@@ -11,7 +11,8 @@ public readonly record struct LsmashIndexProgress(
     int TotalVideos,
     string CurrentFileName,
     int FilePercent,
-    string CapturedLine);
+    string CapturedLine,
+    bool AlreadyIndexed = false);
 
 /// <summary>
 /// Pre-builds .lwi indexes with the bundled LSMASHSource_indexing.exe so the
@@ -74,9 +75,17 @@ public static partial class LsmashIndexRunner
                     continue;
                 }
 
+                // L-SMASH may already have produced the index under any of the
+                // plugin's naming variants; re-indexing it would be wasted work.
+                if (LsmashIndexFileResolver.FindExistingIndex(outputDirectory, videoPath) != null)
+                {
+                    progress.Report(new(i + 1, total, fileName, 100, string.Empty, AlreadyIndexed: true));
+                    continue;
+                }
+
                 string indexPath = Path.Combine(
                     outputDirectory,
-                    Path.GetFileNameWithoutExtension(videoPath) + ".lwi");
+                    LsmashIndexFileResolver.BuildIndexFileName(videoPath));
 
                 try
                 {

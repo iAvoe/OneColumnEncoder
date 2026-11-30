@@ -3987,6 +3987,10 @@ public class MainVM : BaseVM
             : [.. videoPaths.Where(path => !string.IsNullOrWhiteSpace(path))];
         if (videos.Length == 0) return;
 
+        // Sources that already have a usable .lwi in the cache folder need no prefetch.
+        videos = [.. videos.Where(path => !LsmashIndexFileResolver.HasIndexInCache(path))];
+        if (videos.Length == 0) return;
+
         // If no frame server is selected, ask user if they want to proceed
         if (!HasFrameServerUpstreamSelected())
         {

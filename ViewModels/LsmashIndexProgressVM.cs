@@ -61,9 +61,11 @@ public class LsmashIndexProgressVM : BaseVM
                 ProgressTitle = $"{p.CompletedVideos}/{p.TotalVideos}";
                 ProgressValue = p.FilePercent;
                 ProgressText = $"{p.FilePercent}%";
-                HintText = string.IsNullOrWhiteSpace(p.CapturedLine)
-                    ? string.Format(lang["LsmashIndex.CurrentFile"], p.CurrentFileName)
-                    : p.CapturedLine;
+                HintText = p.AlreadyIndexed
+                    ? string.Format(lang["LsmashIndex.AlreadyIndexed"], p.CurrentFileName)
+                    : string.IsNullOrWhiteSpace(p.CapturedLine)
+                        ? string.Format(lang["LsmashIndex.CurrentFile"], p.CurrentFileName)
+                        : p.CapturedLine;
             });
 
             HintText = lang["LsmashIndex.Preparing"];

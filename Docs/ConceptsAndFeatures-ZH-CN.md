@@ -436,6 +436,8 @@ AviSynth 和 VapourSynth 脚本中使用 L-SMASH / LWLibav 读取视频时，底
 
 在“设置 → 源索引缓存”中启用“将 .lwi 索引放入 1cenc/LSMASHCaches”后，生成的脚本会向 `LWLibavVideoSource` / `LWLibavSource` 传入 `cachedir`，新的索引将写入 `1cenc/LSMASHCaches` 文件夹。该文件夹会自动创建；关闭该选项即可恢复默认的源文件旁存放行为。
 
+启用“导入源后预先建立 .lwi 索引”后，1cenc 会对导入的源运行 `LSMASHSource_indexing.exe`。建立索引前会先在同一文件夹中检测已有索引，找到非空索引文件时跳过该源。L-SMASH 的索引名可能保留完整文件名、去掉容器扩展名或去掉全部扩展名，还可能带 `<盘符>__` 前缀；这六种变体都会被识别。
+
 ### 预览与日志
 
 单图预览会在系统临时目录创建 `1cenc-image-preview-*` 工作目录，窗口关闭时会尝试删除。
