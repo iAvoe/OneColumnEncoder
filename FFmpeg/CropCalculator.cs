@@ -46,8 +46,7 @@ public static class CropCalculator
 
     private static bool IsRgbLike(string? pixelFormat) =>
         !string.IsNullOrWhiteSpace(pixelFormat)
-        && (pixelFormat.Contains("rgb", StringComparison.OrdinalIgnoreCase)
-            || pixelFormat.Contains("gbr", StringComparison.OrdinalIgnoreCase)
+        && (FFProbePixelFormatRules.IsRgb(pixelFormat)
             || pixelFormat.Contains("gray", StringComparison.OrdinalIgnoreCase)
             || pixelFormat.Contains("444", StringComparison.OrdinalIgnoreCase)
             || pixelFormat.Contains("400", StringComparison.OrdinalIgnoreCase));

@@ -26,11 +26,13 @@ public static class ScriptTemplate
         return LsmashPluginPathProvider.WithAvsLoadPlugin($"LWLibavVideoSource({arguments})");
     }
 
-    public static string BuildVpySourceHeader(string srcPath, int fpsnum = 0, int fpsden = 0)
+    public static string BuildVpySourceHeader(string srcPath, int fpsnum = 0, int fpsden = 0, string? sourceFormat = null)
     {
         string arguments = $"source=r\"{srcPath}\"{BuildVpyCacheDirArgument()}";
         if (fpsnum > 0 && fpsden > 0)
             arguments += $", fpsnum={fpsnum}, fpsden={fpsden}";
+        if (!string.IsNullOrWhiteSpace(sourceFormat))
+            arguments += $", format=\"{sourceFormat}\"";
         return $"import vapoursynth as vs\r\ncore = vs.core\r\n{LsmashPluginPathProvider.BuildVpyLoadPluginSection()}src = core.lsmas.LWLibavSource({arguments})";
     }
 
@@ -42,25 +44,25 @@ public static class ScriptTemplate
         return $"{BuildAvsSourceLine(srcPath, fpsnum, fpsden)}\r\n{content}";
     }
 
-    public static string BuildVpyExportScript(string srcPath, string vpyPrefix2, string vpySuffix, string userInput = "", int fpsnum = 0, int fpsden = 0)
+    public static string BuildVpyExportScript(string srcPath, string vpyPrefix2, string vpySuffix, string userInput = "", int fpsnum = 0, int fpsden = 0, string? sourceFormat = null)
     {
         string content = string.IsNullOrEmpty(userInput)
             ? $"\r\n{vpyPrefix2}\r\n\r\n{vpySuffix}"
             : $"\r\n{vpyPrefix2}\r\n{userInput}\r\n{vpySuffix}";
-        return $"{BuildVpySourceHeader(srcPath, fpsnum, fpsden)}{content}";
+        return $"{BuildVpySourceHeader(srcPath, fpsnum, fpsden, sourceFormat)}{content}";
     }
 
     public static string BuildAvsInOutSection(string srcPath, string avsPrefix2, string avsSuffix, int fpsnum = 0, int fpsden = 0)
         => $"{BuildAvsSourceLine(srcPath, fpsnum, fpsden)}\r\n{avsPrefix2}\r\n\r\n{avsSuffix}";
 
-    public static string BuildVpyInOutSection(string srcPath, string vpyPrefix2, string vpySuffix, int fpsnum = 0, int fpsden = 0)
-        => $"{BuildVpySourceHeader(srcPath, fpsnum, fpsden)}\r\n{vpyPrefix2}\r\n\r\n{vpySuffix}";
+    public static string BuildVpyInOutSection(string srcPath, string vpyPrefix2, string vpySuffix, int fpsnum = 0, int fpsden = 0, string? sourceFormat = null)
+        => $"{BuildVpySourceHeader(srcPath, fpsnum, fpsden, sourceFormat)}\r\n{vpyPrefix2}\r\n\r\n{vpySuffix}";
 
     public static string BuildAvsEditorScript(string srcPath, string avsPrefix2, string userInput, int fpsnum = 0, int fpsden = 0)
         => $"{BuildAvsSourceLine(srcPath, fpsnum, fpsden)}\r\n{avsPrefix2}\r\n{userInput}";
 
-    public static string BuildVpyEditorScript(string srcPath, string vpyPrefix2, string vpySuffix, string userInput, int fpsnum = 0, int fpsden = 0)
-        => $"{BuildVpySourceHeader(srcPath, fpsnum, fpsden)}\r\n{vpyPrefix2}\r\n{userInput}\r\n{vpySuffix}";
+    public static string BuildVpyEditorScript(string srcPath, string vpyPrefix2, string vpySuffix, string userInput, int fpsnum = 0, int fpsden = 0, string? sourceFormat = null)
+        => $"{BuildVpySourceHeader(srcPath, fpsnum, fpsden, sourceFormat)}\r\n{vpyPrefix2}\r\n{userInput}\r\n{vpySuffix}";
 
     public static string BuildConcatAvsSourceHeader(string[] filePaths, int fpsnum = 0, int fpsden = 0)
     {
@@ -141,9 +143,9 @@ public static class ScriptTemplate
         return $"{BuildConcatVpySourceHeader(filePaths, fpsnum, fpsden)}{content}";
     }
 
-    public static string BuildVpyPreviewScript(string srcPath, string userInput, int fpsnum = 0, int fpsden = 0)
+    public static string BuildVpyPreviewScript(string srcPath, string userInput, int fpsnum = 0, int fpsden = 0, string? sourceFormat = null)
     {
-        string header = BuildVpySourceHeader(srcPath, fpsnum, fpsden);
+        string header = BuildVpySourceHeader(srcPath, fpsnum, fpsden, sourceFormat);
         string previewInsert = "\r\nref = src\r\nsrc.set_output(0)";
         string suffix = "\r\n# ...force src as the B preview output, so A/B preview can display output 1...\r\nsrc.set_output(1)";
 

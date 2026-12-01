@@ -77,13 +77,70 @@ public static class FFProbePixelFormatRules
         _ => null
     };
 
+    /// <summary>
+    /// Matches RGB formats in both planar (gbrp*) and packed/interleaved (rgb*, bgr*, argb, abgr) layouts.
+    /// </summary>
+    public static bool IsRgb(string? pixelFormat)
+    {
+        if (string.IsNullOrWhiteSpace(pixelFormat)) return false;
+
+        string format = pixelFormat.Trim();
+        return format.Contains("rgb", StringComparison.OrdinalIgnoreCase)
+            || format.Contains("bgr", StringComparison.OrdinalIgnoreCase)
+            || format.Contains("gbr", StringComparison.OrdinalIgnoreCase);
+    }
+
+    /// <summary>
+    /// Matches packed/interleaved RGB formats such as bgr0 or bgra. LSMASH reports
+    /// planar RGB sources with the gbr* prefix, so anything else that is RGB is packed.
+    /// </summary>
+    public static bool IsPackedRgb(string? pixelFormat) =>
+        IsRgb(pixelFormat) && !pixelFormat!.Contains("gbr", StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>
+    /// Returns the LSMASH output format name (the <c>format</c> argument of
+    /// LWLibavSource) that makes a packed RGB source decode to planar RGB, or null
+    /// when the source is already planar or not RGB.
+    /// </summary>
+    public static string? GetPackedRgbSourceFormat(string? pixelFormat, int bitDepth)
+    {
+        if (!IsPackedRgb(pixelFormat)) return null;
+
+        // ffprobe does not always expose bits_per_raw_sample for packed RGB, so the
+        // depth encoded in the format name (bgr48, rgb30, x2rgb10, ...) is the floor.
+        int depth = Math.Max(bitDepth, GetPackedRgbBitDepthFromName(pixelFormat!));
+        return depth switch
+        {
+            >= 11 => "RGB48",
+            10 => "RGB30",
+            9 => "RGB27",
+            _ => "RGB24"
+        };
+    }
+
+    private static int GetPackedRgbBitDepthFromName(string pixelFormat)
+    {
+        if (pixelFormat.Contains("64", StringComparison.OrdinalIgnoreCase)
+            || pixelFormat.Contains("48", StringComparison.OrdinalIgnoreCase)
+            || pixelFormat.Contains("16", StringComparison.OrdinalIgnoreCase))
+            return 16;
+        if (pixelFormat.Contains("14", StringComparison.OrdinalIgnoreCase)) return 14;
+        if (pixelFormat.Contains("12", StringComparison.OrdinalIgnoreCase)) return 12;
+        if (pixelFormat.Contains("10", StringComparison.OrdinalIgnoreCase)
+            || pixelFormat.Contains("30", StringComparison.OrdinalIgnoreCase))
+            return 10;
+        if (pixelFormat.Contains("9", StringComparison.OrdinalIgnoreCase)
+            || pixelFormat.Contains("27", StringComparison.OrdinalIgnoreCase))
+            return 9;
+        return 8;
+    }
+
     public static bool IsYuvRgbOrGray(string? pixelFormat)
     {
         if (string.IsNullOrWhiteSpace(pixelFormat)) return false;
 
         return pixelFormat.Contains("yuv", StringComparison.OrdinalIgnoreCase)
-            || pixelFormat.Contains("rgb", StringComparison.OrdinalIgnoreCase)
-            || pixelFormat.Contains("gbr", StringComparison.OrdinalIgnoreCase)
+            || IsRgb(pixelFormat)
             || pixelFormat.Contains("gray", StringComparison.OrdinalIgnoreCase);
     }
 
@@ -93,8 +150,7 @@ public static class FFProbePixelFormatRules
         if (string.IsNullOrWhiteSpace(pixelFormat)) return false;
 
         if (pixelFormat.Contains("444", StringComparison.OrdinalIgnoreCase)
-            || pixelFormat.Contains("rgb", StringComparison.OrdinalIgnoreCase)
-            || pixelFormat.Contains("gbr", StringComparison.OrdinalIgnoreCase)
+            || IsRgb(pixelFormat)
             || pixelFormat.Contains("gray", StringComparison.OrdinalIgnoreCase))
             return true;
 
@@ -123,8 +179,7 @@ public static class FFProbePixelFormatRules
         if (string.IsNullOrWhiteSpace(pixelFormat)) return -2;
         if (pixelFormat.Contains("411", StringComparison.OrdinalIgnoreCase)) return 2;
         if (pixelFormat.Contains("444", StringComparison.OrdinalIgnoreCase)
-            || pixelFormat.Contains("rgb", StringComparison.OrdinalIgnoreCase)
-            || pixelFormat.Contains("gbr", StringComparison.OrdinalIgnoreCase)
+            || IsRgb(pixelFormat)
             || pixelFormat.Contains("gray", StringComparison.OrdinalIgnoreCase)
             || pixelFormat.Contains("400", StringComparison.OrdinalIgnoreCase))
             return 0;

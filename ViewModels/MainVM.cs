@@ -537,7 +537,8 @@ public class MainVM : BaseVM
             IsConcatRouteActive,
             GetConcatFilePaths,
             IsRepartRouteActive,
-            GetRepartFilePaths);
+            GetRepartFilePaths,
+            () => _srcVideoAnalysis.RawJson);
         OpenFilterScribe = new OpenFilterScribeCmd(
             modalNavS,
             () => GetCurrentVideoSrcPath(),
@@ -3185,7 +3186,12 @@ public class MainVM : BaseVM
         {
             inputPath = Path.ChangeExtension(fileListPath, ".vpy");
             string script = srcPaths.Length == 1
-                ? ScriptTemplate.BuildVpyExportScript(srcPaths[0], FilterScribeVM.VpyPrefix2, FilterScribeVM.VpySuffix, _repartVpyFilterInput)
+                ? ScriptTemplate.BuildVpyExportScript(
+                    srcPaths[0],
+                    FilterScribeVM.VpyPrefix2,
+                    FilterScribeVM.VpySuffix,
+                    _repartVpyFilterInput,
+                    sourceFormat: FFProbeSrcVal.ReadPackedRgbSourceFormat(_srcVideoAnalysis.RawJson))
                 : ScriptTemplate.BuildConcatVpyExportScript(srcPaths, FilterScribeVM.VpyPrefix2, FilterScribeVM.VpySuffix, _repartVpyFilterInput);
             File.WriteAllText(inputPath, script);
         }

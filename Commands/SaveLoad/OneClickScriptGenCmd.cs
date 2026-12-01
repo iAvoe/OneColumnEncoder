@@ -1,3 +1,4 @@
+using OneColumnEncoder.FFmpeg;
 using OneColumnEncoder.ScriptGeneration;
 using System.IO;
 
@@ -14,7 +15,8 @@ public class OneClickScriptGenCmd(
     Func<bool>? isConcatRoute = null,
     Func<string[]>? getConcatFilePaths = null,
     Func<bool>? isRepartRoute = null,
-    Func<string[]>? getRepartFilePaths = null) : BaseCmd
+    Func<string[]>? getRepartFilePaths = null,
+    Func<string?>? getSourceFfprobeJson = null) : BaseCmd
 {
     private readonly Func<string> _getsrcPath = getsrcPath;
     private readonly Func<ToolItemCardVM> _getAvsItem = getAvsItem;
@@ -27,6 +29,7 @@ public class OneClickScriptGenCmd(
     private readonly Func<string[]>? _getConcatFilePaths = getConcatFilePaths;
     private readonly Func<bool>? _isRepartRoute = isRepartRoute;
     private readonly Func<string[]>? _getRepartFilePaths = getRepartFilePaths;
+    private readonly Func<string?>? _getSourceFfprobeJson = getSourceFfprobeJson;
 
     public override bool CanExecute(object? parameter) =>
         IsQueueRoute()
@@ -74,7 +77,8 @@ public class OneClickScriptGenCmd(
         string vpyScript = ScriptTemplate.BuildVpyExportScript(
             srcPath,
             FilterScribeVM.VpyPrefix2,
-            FilterScribeVM.VpySuffix);
+            FilterScribeVM.VpySuffix,
+            sourceFormat: FFProbeSrcVal.ReadPackedRgbSourceFormat(_getSourceFfprobeJson?.Invoke()));
 
         SaveFileDialog dialog = new()
         {

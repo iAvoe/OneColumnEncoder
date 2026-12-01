@@ -48,6 +48,27 @@ public static class FFProbeSrcVal
         catch { return 0; }
     }
 
+    /// <summary>
+    /// Returns the LSMASH planar RGB format name needed for a packed RGB source,
+    /// or null when the source is not packed RGB (or cannot be analysed).
+    /// </summary>
+    public static string? ReadPackedRgbSourceFormat(string? rawJson)
+    {
+        if (string.IsNullOrWhiteSpace(rawJson)) return null;
+
+        try
+        {
+            using JsonDocument document = JsonDocument.Parse(rawJson);
+            if (!FrameRate.TryGetFirstVideoStream(document.RootElement, out JsonElement stream))
+                return null;
+
+            return FFProbePixelFormatRules.GetPackedRgbSourceFormat(
+                TryGetString(stream, "pix_fmt"),
+                FFProbePixelFormatRules.GetBitDepth(stream));
+        }
+        catch { return null; }
+    }
+
     public static FFProbeSrcValResult Analyze(string rawJson)
     {
         using JsonDocument document = JsonDocument.Parse(rawJson);

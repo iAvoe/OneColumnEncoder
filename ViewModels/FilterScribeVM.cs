@@ -329,8 +329,29 @@ public class FilterScribeVM : BaseVM
             string sourcePrefix = _isFrameRateVariable && _vpyEnableFpsParams && _frameRateNum > 0 && _frameRateDen > 0
                 ? $"import vapoursynth as vs\r\ncore = vs.core\r\nsrc = core.lsmas.LWLibavSource(source=r\"video file path\", fpsnum={_frameRateNum}, fpsden={_frameRateDen})"
                 : _baseVpyPrefix;
-            return LsmashPluginPathProvider.WithVpyLoadPlugin(sourcePrefix);
+            return LsmashPluginPathProvider.WithVpyLoadPlugin(
+                AppendVpySourceFormat(sourcePrefix, VpySourceFormat));
         }
+    }
+
+    /// <summary>
+    /// LSMASH output format that keeps a packed RGB source in planar RGB, or null
+    /// when no source-level conversion is needed. The VapourSynth source filter is
+    /// fixed, so packed RGB is handled there instead of by a later fmtconv conversion.
+    /// </summary>
+    private string? VpySourceFormat =>
+        FFProbePixelFormatRules.GetPackedRgbSourceFormat(
+            _colorSpaceAnalysis.PixelFormat,
+            _sourceBitDepth);
+
+    private static string AppendVpySourceFormat(string sourceLine, string? sourceFormat)
+    {
+        if (string.IsNullOrWhiteSpace(sourceFormat)) return sourceLine;
+
+        int closingParenthesis = sourceLine.LastIndexOf(')');
+        return closingParenthesis < 0
+            ? sourceLine
+            : sourceLine.Insert(closingParenthesis, $", format=\"{sourceFormat}\"");
     }
     private string _vpyUserInput = "";
     public string VpyUserInput
@@ -897,7 +918,8 @@ public class FilterScribeVM : BaseVM
                 ? ""
                 : $"core.std.LoadPlugin(r\"{fmtconvDllPath}\")\r\n" +
                 $"src = core.fmtc.bitdepth(src, bits={targetBpp})\r\n";
-            string convOut = targetBpp == 0
+            // Restore the source bit depth so downstream filters see the original depth.
+            string convOut = targetBpp == 0 || _sourceBitDepth <= 0 || _sourceBitDepth == targetBpp
                 ? ""
                 : $"src = core.fmtc.bitdepth(src, bits={_sourceBitDepth})\r\n";
 
@@ -2061,6 +2083,7 @@ public class FilterScribeVM : BaseVM
         OnPropertyChanged(nameof(VSZipCLFilter));
         OnPropertyChanged(nameof(VSZipCLHasFmtconv));
         OnPropertyChanged(nameof(VSZipCLFmtconvHint));
+        OnPropertyChanged(nameof(VpyPrefix));
         RecomputeCrop();
     }
 
@@ -2346,7 +2369,8 @@ public class FilterScribeVM : BaseVM
             _avsEnableFpsParams ? _frameRateNum : 0, _avsEnableFpsParams ? _frameRateDen : 0);
         string vpyScript = ScriptTemplate.BuildVpyExportScript(
             srcPath, VpyPrefix2, VpySuffix, VpyUserInput,
-            _vpyEnableFpsParams ? _frameRateNum : 0, _vpyEnableFpsParams ? _frameRateDen : 0);
+            _vpyEnableFpsParams ? _frameRateNum : 0, _vpyEnableFpsParams ? _frameRateDen : 0,
+            VpySourceFormat);
 
         SaveFileDialog dialog = new()
         {
@@ -2737,13 +2761,18 @@ public class FilterScribeVM : BaseVM
 
         int fpsnum = _isFrameRateVariable && _vpyEnableFpsParams ? _frameRateNum : 0;
         int fpsden = _isFrameRateVariable && _vpyEnableFpsParams ? _frameRateDen : 0;
-        string script = ScriptTemplate.BuildVpyPreviewScript(srcPath, VpyUserInput, fpsnum, fpsden);
+        string script = ScriptTemplate.BuildVpyPreviewScript(srcPath, VpyUserInput, fpsnum, fpsden, VpySourceFormat);
 
         long total = _getTotalFrames?.Invoke() ?? 0;
         int frameCount = (int)Math.Min(total > 0 ? total : 1, int.MaxValue);
 
         string[] previewsrcPaths = GetVpyPreviewsrcPaths();
-        string buildScript(string path) => ScriptTemplate.BuildVpyPreviewScript(path, VpyUserInput, fpsnum, fpsden);
+        string buildScript(string path) => ScriptTemplate.BuildVpyPreviewScript(
+            path,
+            VpyUserInput,
+            fpsnum,
+            fpsden,
+            string.Equals(path, srcPath, StringComparison.OrdinalIgnoreCase) ? VpySourceFormat : null);
 
         var previewVm = new VpyPreviewerVM(
             _modalNavS,
