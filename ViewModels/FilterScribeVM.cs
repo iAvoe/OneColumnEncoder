@@ -907,7 +907,8 @@ public class FilterScribeVM : BaseVM
             // vspipe can only apply y4m headers to YUV and Gray format clips without alpha.
             // Packed RGB sources are converted to YUV444 at the source filter level (via format parameter),
             // so no additional RGB→YUV conversion is needed here.
-            bool isPackedRgb = FFProbePixelFormatRules.IsPackedRgb(_colorSpaceAnalysis.PixelFormat);
+            // No need to assign variable for now...
+            // bool isPackedRgb = FFProbePixelFormatRules.IsPackedRgb(_colorSpaceAnalysis.PixelFormat);
 
             string pluginsDir = BundledToolPathResolver.ResolveFolder("x64-AVS-VS-plugins");
             string vszipclDllPath = Path.Combine(pluginsDir, "vszipcl.dll");

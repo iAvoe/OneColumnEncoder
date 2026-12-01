@@ -1,6 +1,5 @@
 using OneColumnEncoder.Converters;
 using OneColumnEncoder.CPU;
-using OneColumnEncoder.FileManagement;
 using OneColumnEncoder.Models.Encoding;
 using System.Collections.Concurrent;
 using System.IO;

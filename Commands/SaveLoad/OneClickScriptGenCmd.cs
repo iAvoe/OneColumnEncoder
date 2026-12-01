@@ -1,4 +1,3 @@
-using OneColumnEncoder.FFmpeg;
 using OneColumnEncoder.ScriptGeneration;
 using System.IO;
 

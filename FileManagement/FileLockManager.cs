@@ -34,7 +34,7 @@ public class FileLockManager : IDisposable
                 FileMode.Open,
                 FileAccess.Read,
                 FileShare.Read);
-            
+
             _lockedFiles[filePath] = stream;
             return true;
         }
