@@ -1,4 +1,6 @@
-﻿namespace OneColumnEncoder.ScriptGeneration;
+﻿using System.IO;
+
+namespace OneColumnEncoder.ScriptGeneration;
 
 public static class ScriptTemplate
 {

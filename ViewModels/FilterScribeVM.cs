@@ -905,8 +905,8 @@ public class FilterScribeVM : BaseVM
             };
 
             // vspipe can only apply y4m headers to YUV and Gray format clips without alpha.
-            // Packed RGB sources are decoded to planar RGB at the source filter level, so
-            // convert to YUV444 before vszipcl; leave the output as YUV444 for vspipe.
+            // Packed RGB sources are converted to YUV444 at the source filter level (via format parameter),
+            // so no additional RGB→YUV conversion is needed here.
             bool isPackedRgb = FFProbePixelFormatRules.IsPackedRgb(_colorSpaceAnalysis.PixelFormat);
 
             string pluginsDir = BundledToolPathResolver.ResolveFolder("x64-AVS-VS-plugins");
@@ -918,21 +918,16 @@ public class FilterScribeVM : BaseVM
             string vszipclCalls =
                 $"src = core.vszipcl.Deband(src, dither_algo=0, device_id={deviceId}, num_streams=2)\r\n" +
                 $"src = core.vszipcl.NLMeans(src, d=1, a=2, s=4, h=1.2, wmode=0, wref=1.0, device_id={deviceId}, num_streams=2)\r\n" +
-                $"src = core.vszipcl.GaussBlur(src, device_id={deviceId}, num_streams=2)";
+                $"src = core.vszipcl.GaussBlur(src, device_id={deviceId}, num_streams=2, sigma=0.5)";
 
             string convIn = "";
             string convOut = "";
 
-            if (isPackedRgb)
-            {
-                // RGB → YUV444 (Bt.709) → vszipcl → keep YUV444 for vspipe
-                convIn = $"core.std.LoadPlugin(r\"{fmtconvDllPath}\")\r\n" +
-                         $"src = core.fmtc.matrix(src, mat=\"709\", col_fam=vs.YUV)\r\n";
-            }
-            else if (targetBpp != 0)
+            if (targetBpp != 0)
             {
                 // Non-native bit depth → target bpp → vszipcl → restore source depth
-                convIn = $"core.std.LoadPlugin(r\"{fmtconvDllPath}\")\r\n" +
+                convIn = $"if not hasattr(core, 'fmtc'):\r\n" +
+                         $"    core.std.LoadPlugin(r\"{fmtconvDllPath}\")\r\n" +
                          $"src = core.fmtc.bitdepth(src, bits={targetBpp})\r\n";
                 convOut = (_sourceBitDepth > 0 && _sourceBitDepth != targetBpp)
                     ? $"src = core.fmtc.bitdepth(src, bits={_sourceBitDepth})\r\n"

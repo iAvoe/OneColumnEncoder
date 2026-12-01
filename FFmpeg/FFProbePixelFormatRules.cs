@@ -99,8 +99,9 @@ public static class FFProbePixelFormatRules
 
     /// <summary>
     /// Returns the LSMASH output format name (the <c>format</c> argument of
-    /// LWLibavSource) that makes a packed RGB source decode to planar RGB, or null
-    /// when the source is already planar or not RGB.
+    /// LWLibavSource) for a packed RGB source. LSMASH can directly decode
+    /// packed RGB to YUV444, avoiding RGB planar intermediate and fmtconv conversion.
+    /// Returns null when the source is already planar or not RGB.
     /// </summary>
     public static string? GetPackedRgbSourceFormat(string? pixelFormat, int bitDepth)
     {
@@ -109,12 +110,13 @@ public static class FFProbePixelFormatRules
         // ffprobe does not always expose bits_per_raw_sample for packed RGB, so the
         // depth encoded in the format name (bgr48, rgb30, x2rgb10, ...) is the floor.
         int depth = Math.Max(bitDepth, GetPackedRgbBitDepthFromName(pixelFormat!));
+        
+        // Convert packed RGB directly to YUV444 at source level to avoid vspipe Y4M limitation.
         return depth switch
         {
-            >= 11 => "RGB48",
-            10 => "RGB30",
-            9 => "RGB27",
-            _ => "RGB24"
+            > 10 => "YUV444P16",
+            9 or 10 => "YUV444P10",
+            _ => "YUV444P8"
         };
     }
 
