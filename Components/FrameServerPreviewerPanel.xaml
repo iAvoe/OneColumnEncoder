@@ -63,6 +63,7 @@
                         </Rectangle.OpacityMask>
                     </Rectangle>
                     <TextBlock Text="{Binding PreviewButtonText}"
+                               Foreground="{Binding RelativeSource={RelativeSource AncestorType=Button}, Path=Foreground}"
                                VerticalAlignment="Center"
                                FontWeight="Normal"
                                Margin="5 0 0 0" />
