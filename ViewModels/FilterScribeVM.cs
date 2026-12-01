@@ -904,6 +904,11 @@ public class FilterScribeVM : BaseVM
                 _ => 0
             };
 
+            // vspipe can only apply y4m headers to YUV and Gray format clips without alpha.
+            // Packed RGB sources are decoded to planar RGB at the source filter level, so
+            // convert to YUV before vszipcl and back to RGB after to preserve the source format.
+            bool isPackedRgb = FFProbePixelFormatRules.IsPackedRgb(_colorSpaceAnalysis.PixelFormat);
+
             string pluginsDir = BundledToolPathResolver.ResolveFolder("x64-AVS-VS-plugins");
             string vszipclDllPath = Path.Combine(pluginsDir, "vszipcl.dll");
             string fmtconvDllPath = Path.Combine(pluginsDir, "fmtconv.dll");
@@ -914,15 +919,26 @@ public class FilterScribeVM : BaseVM
                 $"src = core.vszipcl.Deband(src, dither_algo=0, device_id={deviceId}, num_streams=2)\r\n" +
                 $"src = core.vszipcl.NLMeans(src, d=1, a=2, s=4, h=1.2, wmode=0, wref=1.0, device_id={deviceId}, num_streams=2)\r\n" +
                 $"src = core.vszipcl.GaussBlur(src, device_id={deviceId}, num_streams=2)";
-            string convIn = targetBpp == 0
-                ? ""
-                : $"core.std.LoadPlugin(r\"{fmtconvDllPath}\")\r\n" +
-                $"src = core.fmtc.bitdepth(src, bits={targetBpp})\r\n";
-            // Restore the source bit depth so downstream filters see the original depth.
-            string convOut = targetBpp == 0 || _sourceBitDepth <= 0 || _sourceBitDepth == targetBpp
-                ? ""
-                : $"src = core.fmtc.bitdepth(src, bits={_sourceBitDepth})\r\n";
 
+            string convIn = "";
+            string convOut = "";
+
+            if (isPackedRgb)
+            {
+                // RGB → YUV444 (Bt.709) → vszipcl → RGB
+                convIn = $"core.std.LoadPlugin(r\"{fmtconvDllPath}\")\r\n" +
+                         $"src = core.fmtc.matrix(src, mat=\"709\", col_fam=vs.YUV)\r\n";
+                convOut = $"src = core.fmtc.matrix(src, mat=\"709\", col_fam=vs.RGB)\r\n";
+            }
+            else if (targetBpp != 0)
+            {
+                // Non-native bit depth → target bpp → vszipcl → restore source depth
+                convIn = $"core.std.LoadPlugin(r\"{fmtconvDllPath}\")\r\n" +
+                         $"src = core.fmtc.bitdepth(src, bits={targetBpp})\r\n";
+                convOut = (_sourceBitDepth > 0 && _sourceBitDepth != targetBpp)
+                    ? $"src = core.fmtc.bitdepth(src, bits={_sourceBitDepth})\r\n"
+                    : "";
+            }
 
             return $"{loadVszipcl}\r\n{convIn}{vszipclCalls}\r\n{convOut}".TrimEnd();
         }
@@ -948,8 +964,12 @@ public class FilterScribeVM : BaseVM
         FilterScribeModalLangProvider.Current["SrcScribe.VszipclDeviceHint"];
     public bool VSZipCLHasFmtconv =>
         _sourceBitDepth != 8 && _sourceBitDepth != 16 && _sourceBitDepth != 32;
+    public bool VSZipCLHasPackedRgb =>
+        FFProbePixelFormatRules.IsPackedRgb(_colorSpaceAnalysis.PixelFormat);
     public string VSZipCLFmtconvHint =>
         string.Format(FilterScribeModalLangProvider.Current["SrcScribe.VszipclFmtconvHint"], _sourceBitDepth);
+    public static string VSZipCLPackedRgbHint =>
+        FilterScribeModalLangProvider.Current["SrcScribe.VszipclPackedRgbHint"];
 
     public static string BlurSharpenTitle =>
         FilterScribeModalLangProvider.Current["SrcScribe.BlurSharpenTitle"];
@@ -2083,6 +2103,8 @@ public class FilterScribeVM : BaseVM
         OnPropertyChanged(nameof(VSZipCLFilter));
         OnPropertyChanged(nameof(VSZipCLHasFmtconv));
         OnPropertyChanged(nameof(VSZipCLFmtconvHint));
+        OnPropertyChanged(nameof(VSZipCLHasPackedRgb));
+        OnPropertyChanged(nameof(VSZipCLPackedRgbHint));
         OnPropertyChanged(nameof(VpyPrefix));
         RecomputeCrop();
     }

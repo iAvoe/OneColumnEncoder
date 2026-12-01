@@ -1545,6 +1545,9 @@
                     <comps:HintPanel Margin="0 2.5 0 0"
                                      Visibility="{Binding VSZipCLHasFmtconv, Converter={StaticResource BoolToVisibility}}"
                                      Text="{Binding VSZipCLFmtconvHint}" />
+                    <comps:HintPanel Margin="0 2.5 0 0"
+                                     Visibility="{Binding VSZipCLHasPackedRgb, Converter={StaticResource BoolToVisibility}}"
+                                     Text="{Binding VSZipCLPackedRgbHint}" />
                 </StackPanel>
             </StackPanel>
         </ScrollViewer>

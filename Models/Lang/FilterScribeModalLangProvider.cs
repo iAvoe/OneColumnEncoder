@@ -80,6 +80,7 @@ public class FilterScribeModalLangProvider(string languageCode) : LangProviderBa
             ["SrcScribe.VszipclPreviewHint"] = "Use A/B Preview to tune filters, or avoid them entirely. Parameters: https://github.com/dnjulek/vapoursynth-zipcl/wiki",
             ["SrcScribe.VszipclDeviceHint"] = "Use A/B Preview + Task Manager to monitor GPU usage, and assign filters to a capable device_id",
             ["SrcScribe.VszipclFmtconvHint"] = "\u26a0 The source bit depth ({0}-bit) is not natively supported by vszipcl. Copy the fmtconv conversion lines together in the same order as shown above.",
+            ["SrcScribe.VszipclPackedRgbHint"] = "\u26a0 The source is packed RGB. VapourSynth decodes it as planar RGB, which vspipe cannot pipe as Y4M; the fmtconv lines convert RGB ↔ YUV444 around vszipcl. Copy the conversion lines together in the same order as shown above.",
         },
         ["zh-cn"] = new()
         {
@@ -152,6 +153,7 @@ public class FilterScribeModalLangProvider(string languageCode) : LangProviderBa
             ["SrcScribe.VszipclPreviewHint"] = "建议打开 A/B 预览器调试这些滤镜，否则不用。参数说明见 https://github.com/dnjulek/vapoursynth-zipcl/wiki",
             ["SrcScribe.VszipclDeviceHint"] = "建议多 GPU 系统需要打开 A/B 预览器和任务管理器查看占用，按需分配到算力充足的 device_id",
             ["SrcScribe.VszipclFmtconvHint"] = "\u26a0 源位深（{0}-bit）不是 vszipcl 原生支持的位深。请将上方 fmtconv 位深转换行一并按顺序拷贝。",
+            ["SrcScribe.VszipclPackedRgbHint"] = "\u26a0 源为 packed RGB。VapourSynth 会将其解码为 planar RGB，但 vspipe 无法将其以 Y4M 管道输出；fmtconv 行会在 vszipcl 前后进行 RGB ↔ YUV444 转换。请将转换行一并按顺序拷贝。",
         },
         ["zh-tw"] = new()
         {
@@ -224,6 +226,7 @@ public class FilterScribeModalLangProvider(string languageCode) : LangProviderBa
             ["SrcScribe.VszipclPreviewHint"] = "建議打開 A/B 預覽器調試這些濾鏡，否則不用。參數說明見 https://github.com/dnjulek/vapoursynth-zipcl/wiki",
             ["SrcScribe.VszipclDeviceHint"] = "建議多 GPU 系統需要打開 A/B 預覽器和任務管理器查看占用，按需分配到算力充足的 device_id",
             ["SrcScribe.VszipclFmtconvHint"] = "\u26a0 源位深（{0}-bit）不是 vszipcl 原生支援的位深。請將上方 fmtconv 位深轉換行一併按順序複製。",
+            ["SrcScribe.VszipclPackedRgbHint"] = "\u26a0 源為 packed RGB。VapourSynth 會將其解碼為 planar RGB，但 vspipe 無法將其以 Y4M 管道輸出；fmtconv 行會在 vszipcl 前後進行 RGB ↔ YUV444 轉換。請將轉換行一併按順序複製。",
         },
     };
 
@@ -267,6 +270,7 @@ public class FilterScribeModalLangProvider(string languageCode) : LangProviderBa
             ["SrcScribe.VszipclPreviewHint"] = "Utilisez l'aperçu A/B pour régler les paramètres de ces filtres, ou évitez de les utiliser directement. Détails des paramètres : https://github.com/dnjulek/vapoursynth-zipcl/wiki",
             ["SrcScribe.VszipclDeviceHint"] = "Ce sont des filtres GPU OpenCL. Utilisez l'aperçu A/B + le Gestionnaire des tâches pour surveiller l'utilisation GPU, et assignez les filtres lourds à un device_id adapté.",
             ["SrcScribe.VszipclFmtconvHint"] = "⚠ La profondeur de bits source ({0}-bit) n'est pas nativement prise en charge par vszipcl. Copiez aussi les lignes de conversion fmtconv dans le même ordre que ci-dessus.",
+            ["SrcScribe.VszipclPackedRgbHint"] = "⚠ La source est en RGB entrelacé. VapourSynth la décode en RGB planaire, mais vspipe ne peut pas la transmettre en Y4M ; les lignes fmtconv convertissent RGB ↔ YUV444 autour de vszipcl. Copiez les lignes de conversion dans le même ordre que ci-dessus.",
             ["SrcScribe.ColorSpaceConvertTitle"] = "CSP à Bt.709",
             ["SrcScribe.ColorSpacePeakNitsHint"] = "Tonemap peak <nits> nécessite une saisie manuelle; vérifiez le nom du fichier/les métadonnées",
             ["SrcScribe.ColorSpace.DefaultNullValue"] = "non spécifié",
@@ -327,6 +331,7 @@ public class FilterScribeModalLangProvider(string languageCode) : LangProviderBa
             ["SrcScribe.VszipclPreviewHint"] = "Use la vista previa A/B para ajustar los parámetros de estos filtros, o evite usarlos directamente. Detalles de parámetros: https://github.com/dnjulek/vapoursynth-zipcl/wiki",
             ["SrcScribe.VszipclDeviceHint"] = "Son filtros GPU OpenCL. Use la vista previa A/B + el Administrador de tareas para vigilar el uso de la GPU, y asigne los filtros pesados a un device_id adecuado.",
             ["SrcScribe.VszipclFmtconvHint"] = "\u26a0 La profundidad de bits de origen ({0}-bit) no es compatible de forma nativa con vszipcl. Copie también las líneas de conversión fmtconv en el mismo orden mostrado arriba.",
+            ["SrcScribe.VszipclPackedRgbHint"] = "\u26a0 La fuente es RGB empaquetado. VapourSynth la decodifica como RGB planar, pero vspipe no puede transmitirla como Y4M; las líneas fmtconv convierten RGB ↔ YUV444 alrededor de vszipcl. Copie las líneas de conversión en el mismo orden mostrado arriba.",
             ["SrcScribe.ColorSpaceConvertTitle"] = "CSP a Bt.709",
             ["SrcScribe.ColorSpacePeakNitsHint"] = "Tonemap peak <nits> requiere entrada manual; compruebe el nombre del archivo/los metadatos",
             ["SrcScribe.ColorSpace.DefaultNullValue"] = "no especificado",
@@ -387,6 +392,7 @@ public class FilterScribeModalLangProvider(string languageCode) : LangProviderBa
             ["SrcScribe.VszipclPreviewHint"] = "A/B プレビューでこれらのフィルタのパラメータを調整してください。直接使うのは推奨しません。詳細：https://github.com/dnjulek/vapoursynth-zipcl/wiki",
             ["SrcScribe.VszipclDeviceHint"] = "これらは GPU OpenCL フィルタです。A/B プレビュー + タスク マネージャーで GPU 使用率を確認し、負荷の高いフィルタは十分な性能の device_id に割り当ててください。",
             ["SrcScribe.VszipclFmtconvHint"] = "⚠ ソースのビット深度（{0}-bit）は vszipcl がネイティブ対応していません。上記の fmtconv 変換行も同じ順序で一緒にコピーしてください。",
+            ["SrcScribe.VszipclPackedRgbHint"] = "⚠ ソースはパックド RGB です。VapourSynth はプラナー RGB としてデコードしますが、vspipe は Y4M パイプで出力できません。fmtconv 行で vszipcl 前後に RGB ↔ YUV444 変換を行います。変換行も同じ順序で一緒にコピーしてください。",
             ["SrcScribe.ColorSpaceConvertTitle"] = "色空間を Bt.709 に変換",
             ["SrcScribe.ColorSpacePeakNitsHint"] = "Tonemap peak <nits> は手動入力が必要です。ファイル名/メタデータを確認してください",
             ["SrcScribe.ColorSpace.DefaultNullValue"] = "未指定",
@@ -435,6 +441,7 @@ public class FilterScribeModalLangProvider(string languageCode) : LangProviderBa
             ["SrcScribe.VszipclPreviewHint"] = "Используйте A/B Preview для подбора параметров этих фильтров; без этого напрямую применять не рекомендуется. Подробности: https://github.com/dnjulek/vapoursynth-zipcl/wiki",
             ["SrcScribe.VszipclDeviceHint"] = "Это GPU OpenCL-фильтры. Используйте A/B Preview + Диспетчер задач для контроля загрузки GPU и назначайте тяжёлые фильтры на подходящий device_id.",
             ["SrcScribe.VszipclFmtconvHint"] = "⚠ Исходная битовая глубина ({0}-bit) не поддерживается vszipcl нативно. Скопируйте строки преобразования fmtconv вместе с остальными строками в указанном выше порядке.",
+            ["SrcScribe.VszipclPackedRgbHint"] = "⚠ Источник — упакованный RGB. VapourSynth декодирует его как планарный RGB, но vspipe не может передать его как Y4M; строки fmtconv выполняют преобразование RGB ↔ YUV444 вокруг vszipcl. Скопируйте строки преобразования в указанном выше порядке.",
             ["SrcScribe.ScaleNotApplicable"] = "Масштабирование неприменимо (источник ≤ {0}x{0})",
             ["SrcScribe.FFmpegFreeTextHint"] = $"Введите пользовательские параметры фильтра {FFmpeg} (только сеанс, без переносов строк)",
             ["SrcScribe.SarRepairTitle"] = "Ремонт SAR",
@@ -507,6 +514,7 @@ public class FilterScribeModalLangProvider(string languageCode) : LangProviderBa
             ["SrcScribe.VszipclPreviewHint"] = "A/B-Vorschau verwenden zum Abstimmen; andernfalls direkte Anwendung nicht empfohlen. Parameter: https://github.com/dnjulek/vapoursynth-zipcl/wiki",
             ["SrcScribe.VszipclDeviceHint"] = "Dies sind GPU-OpenCL-Filter. A/B-Vorschau + Task-Manager zur GPU-Überwachung verwenden; schwere Filter auf geeignetes device_id verteilen.",
             ["SrcScribe.VszipclFmtconvHint"] = "⚠ Die Quell-Bittiefe ({0}-bit) wird nicht nativ von vszipcl unterstützt. fmtconv-Konversionszeilen ebenfalls in oben gezeigter Reihenfolge kopieren.",
+            ["SrcScribe.VszipclPackedRgbHint"] = "⚠ Die Quelle ist gepacktes RGB. VapourSynth dekodiert sie als planares RGB, aber vspipe kann sie nicht als Y4M übertragen; die fmtconv-Zeilen konvertieren RGB ↔ YUV444 um vszipcl herum. Konversionszeilen in oben gezeigter Reihenfolge kopieren.",
             ["SrcScribe.ColorSpaceConvertTitle"] = "CSP nach Bt.709",
             ["SrcScribe.ColorSpacePeakNitsHint"] = "Tonemap-Peak <nits> erfordert manuelle Eingabe; Dateiname/Metadaten prüfen",
             ["SrcScribe.ColorSpace.DefaultNullValue"] = "nicht angegeben",
@@ -589,6 +597,7 @@ public class FilterScribeModalLangProvider(string languageCode) : LangProviderBa
             ["SrcScribe.VszipclPreviewHint"] = "A/B 미리보기로 필터를 조정하거나 아예 사용하지 마세요. 파라미터: https://github.com/dnjulek/vapoursynth-zipcl/wiki",
             ["SrcScribe.VszipclDeviceHint"] = "A/B 미리보기와 작업 관리자로 GPU 사용량을 확인하고, 필터를 성능이 충분한 device_id 에 할당하세요",
             ["SrcScribe.VszipclFmtconvHint"] = "\u26a0 소스 비트 깊이 ({0}-bit) 는 vszipcl 에서 기본 지원되지 않습니다. 위의 fmtconv 변환 줄을 표시된 순서대로 함께 복사하세요.",
+            ["SrcScribe.VszipclPackedRgbHint"] = "\u26a0 소스는 패킹된 RGB입니다. VapourSynth 는 이를 플래너 RGB 로 디코딩하지만 vspipe 는 Y4M 으로 파이프할 수 없습니다. fmtconv 줄이 vszipcl 전후에 RGB ↔ YUV444 변환을 수행합니다. 변환 줄을 표시된 순서대로 함께 복사하세요.",
         };
         Data["pt-br"] = new(Data["en"])
         {
@@ -649,6 +658,7 @@ public class FilterScribeModalLangProvider(string languageCode) : LangProviderBa
             ["SrcScribe.VszipclPreviewHint"] = "Use a Visualização A/B para ajustar os parâmetros destes filtros, ou evite usá-los diretamente. Parâmetros: https://github.com/dnjulek/vapoursynth-zipcl/wiki",
             ["SrcScribe.VszipclDeviceHint"] = "Estes são filtros GPU OpenCL. Use a Visualização A/B + o Gerenciador de Tarefas para monitorar o uso da GPU e atribua os filtros pesados a um device_id adequado.",
             ["SrcScribe.VszipclFmtconvHint"] = "⚠ A profundidade de bits da fonte ({0}-bit) não é nativamente suportada pelo vszipcl. Copie as linhas de conversão fmtconv também na mesma ordem mostrada acima.",
+            ["SrcScribe.VszipclPackedRgbHint"] = "⚠ A fonte é RGB empacotado. O VapourSynth o decodifica como RGB planar, mas o vspipe não pode transmiti-lo como Y4M; as linhas fmtconv convertem RGB ↔ YUV444 ao redor do vszipcl. Copie as linhas de conversão na mesma ordem mostrada acima.",
         };
     }
 
