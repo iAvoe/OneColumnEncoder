@@ -47,6 +47,8 @@ public class FilterScribeVM : BaseVM
     private bool _sourceIsProgressive = true;
     private string _colorSpacePeakNits = string.Empty;
     private string _vszipclDeviceId = "0";
+    private string _nlmVramGb = "8";
+    private string _nlmVkDeviceId = "0";
     private readonly System.Windows.Threading.DispatcherTimer _cropRefreshTimer;
     private bool _cropRefreshPending;
     public CloseModalCmd CloseCmd { get; }
@@ -997,6 +999,71 @@ public class FilterScribeVM : BaseVM
     public static string VSZipCLPackedRgbHint =>
         FilterScribeModalLangProvider.Current["SrcScribe.VszipclPackedRgbHint"];
 
+    public static string NlmVulkanTitle => "NLM Vulkan Denoise";
+    public static string NlmVulkanHint =>
+        "Minimum GPU: NVIDIA Ampere (RTX 30xx / A-series) or AMD RDNA3 (RX 7000 / W7000 / 700M). "
+        + "Requires ffmpeg with Vulkan support. t is auto-calculated from VRAM and source resolution.";
+
+    public ObservableCollection<AppConfItem> NlmSettingsListing { get; } = [];
+
+    public string NlmVramGb
+    {
+        get => _nlmVramGb;
+        set
+        {
+            if (!SetProperty(ref _nlmVramGb, value)) return;
+            NotifyNlmVulkanProperties();
+        }
+    }
+
+    public string NlmVkDeviceId
+    {
+        get => _nlmVkDeviceId;
+        set
+        {
+            if (!SetProperty(ref _nlmVkDeviceId, value)) return;
+            NotifyNlmVulkanProperties();
+        }
+    }
+
+    public bool CanInsertNlmVulkanFilter => HasSource;
+
+    public string NlmVulkanFilter
+    {
+        get
+        {
+            if (!CanInsertNlmVulkanFilter) return LangProviderBase.NAText;
+
+            int deviceId = ParseNonNegativeInt(_nlmVkDeviceId);
+            int vramGb = ParseNonNegativeInt(_nlmVramGb);
+            int t = ComputeNlmVulkanParallelism(vramGb, SourceWidth, SourceHeight);
+            string pixFmt = _colorSpaceAnalysis.PixelFormat ?? "yuv420p";
+            return $"-init_hw_device vulkan=vk:{deviceId} -filter_hw_device vk "
+                + $"-filter:v \"hwupload,nlmeans_vulkan=s=1.0:p=7:r=15:t={t},hwdownload,format={pixFmt}\"";
+        }
+    }
+
+    private static int ParseNonNegativeInt(string? value) =>
+        int.TryParse(value, NumberStyles.None, CultureInfo.InvariantCulture, out int parsed) && parsed >= 0
+            ? parsed
+            : 0;
+
+    private static int ComputeNlmVulkanParallelism(int vramGb, int width, int height)
+    {
+        if (vramGb <= 1 || width <= 0 || height <= 0) return 1;
+
+        double bytesPerCopy = 60.0 * width * height;
+        double usableBytes = (vramGb - 1) * 0.7 * 1024.0 * 1024.0 * 1024.0;
+        int t = (int)Math.Floor(usableBytes / bytesPerCopy);
+        return Math.Clamp(t, 1, 64);
+    }
+
+    private void NotifyNlmVulkanProperties()
+    {
+        OnPropertyChanged(nameof(NlmVulkanFilter));
+        OnPropertyChanged(nameof(CanInsertNlmVulkanFilter));
+    }
+
     public static string BlurSharpenTitle =>
         FilterScribeModalLangProvider.Current["SrcScribe.BlurSharpenTitle"];
     public static string AviSynthBlurFilter => "Blur(1.0, 1.0)";
@@ -1765,7 +1832,7 @@ public class FilterScribeVM : BaseVM
             return;
         }
 
-        if (!TrySplitVideoFilterArgs(filter, out string generatedChain, out string generatedSuffix))
+        if (!TrySplitVideoFilterArgs(filter, out string generatedChain, out string generatedSuffix, out string generatedPrefix))
         {
             FFmpegFreeText = string.IsNullOrWhiteSpace(FFmpegFreeText)
                 ? filter.Trim()
@@ -1775,11 +1842,11 @@ public class FilterScribeVM : BaseVM
 
         if (ContainsLibplaceboFilter(generatedChain))
         {
-            AppendFFmpegLibplaceboChain(generatedChain, generatedSuffix, filter);
+            AppendFFmpegLibplaceboChain(generatedChain, generatedSuffix, generatedPrefix);
             return;
         }
 
-        AppendFFmpegChain(generatedChain, generatedSuffix, filter);
+        AppendFFmpegChain(generatedChain, generatedSuffix, generatedPrefix);
     }
 
     private void AppendFFmpegNativeFilter(string? filter)
@@ -1787,15 +1854,15 @@ public class FilterScribeVM : BaseVM
         if (string.IsNullOrWhiteSpace(filter) || filter.Contains(LangProviderBase.NAText, StringComparison.Ordinal))
             return;
 
-        if (!TrySplitVideoFilterArgs(filter, out string generatedChain, out string generatedSuffix))
+        if (!TrySplitVideoFilterArgs(filter, out string generatedChain, out string generatedSuffix, out string generatedPrefix))
         {
             AppendFFmpegFilter(filter);
             return;
         }
 
-        if (!TrySplitVideoFilterArgs(FFmpegFreeText, out string currentChain, out string currentSuffix))
+        if (!TrySplitVideoFilterArgs(FFmpegFreeText, out string currentChain, out string currentSuffix, out string currentPrefix))
         {
-            AppendFFmpegChain(generatedChain, generatedSuffix, filter);
+            AppendFFmpegChain(generatedChain, generatedSuffix, generatedPrefix);
             return;
         }
 
@@ -1803,22 +1870,26 @@ public class FilterScribeVM : BaseVM
         int libplaceboIndex = currentFilters.FindIndex(IsLibplaceboFilter);
         if (libplaceboIndex < 0)
         {
-            AppendFFmpegChain(generatedChain, generatedSuffix, filter);
+            AppendFFmpegChain(generatedChain, generatedSuffix, generatedPrefix);
             return;
         }
 
         currentFilters.InsertRange(libplaceboIndex, SplitFilterChain(generatedChain));
         string suffix = string.IsNullOrWhiteSpace(currentSuffix) ? generatedSuffix : currentSuffix;
-        FFmpegFreeText = BuildVideoFilterArgs(string.Join(",", currentFilters), suffix);
+        string prefix = string.IsNullOrWhiteSpace(generatedPrefix) ? currentPrefix : generatedPrefix;
+        FFmpegFreeText = BuildVideoFilterArgs(string.Join(",", currentFilters), suffix, prefix);
     }
 
-    private void AppendFFmpegLibplaceboChain(string generatedChain, string generatedSuffix, string originalFilter)
+    private void AppendFFmpegLibplaceboChain(
+        string generatedChain,
+        string generatedSuffix,
+        string generatedPrefix)
     {
-        if (!TrySplitVideoFilterArgs(FFmpegFreeText, out string currentChain, out string currentSuffix))
+        if (!TrySplitVideoFilterArgs(FFmpegFreeText, out string currentChain, out string currentSuffix, out string currentPrefix))
         {
             FFmpegFreeText = string.IsNullOrWhiteSpace(FFmpegFreeText)
-                ? originalFilter.Trim()
-                : $"-filter:v \"{FFmpegFreeText.Trim()},{generatedChain}\"{generatedSuffix}";
+                ? BuildVideoFilterArgs(generatedChain, generatedSuffix, generatedPrefix)
+                : BuildVideoFilterArgs($"{FFmpegFreeText.Trim()},{generatedChain}", generatedSuffix, generatedPrefix);
             return;
         }
 
@@ -1859,21 +1930,26 @@ public class FilterScribeVM : BaseVM
         }
 
         string suffix = string.IsNullOrWhiteSpace(currentSuffix) ? generatedSuffix : currentSuffix;
-        FFmpegFreeText = BuildVideoFilterArgs(string.Join(",", filters), suffix);
+        string prefix = string.IsNullOrWhiteSpace(generatedPrefix) ? currentPrefix : generatedPrefix;
+        FFmpegFreeText = BuildVideoFilterArgs(string.Join(",", filters), suffix, prefix);
     }
 
-    private void AppendFFmpegChain(string generatedChain, string generatedSuffix, string originalFilter)
+    private void AppendFFmpegChain(
+        string generatedChain,
+        string generatedSuffix,
+        string generatedPrefix)
     {
-        if (!TrySplitVideoFilterArgs(FFmpegFreeText, out string currentChain, out string currentSuffix))
+        if (!TrySplitVideoFilterArgs(FFmpegFreeText, out string currentChain, out string currentSuffix, out string currentPrefix))
         {
             FFmpegFreeText = string.IsNullOrWhiteSpace(FFmpegFreeText)
-                ? originalFilter.Trim()
-                : $"-filter:v \"{FFmpegFreeText.Trim()},{generatedChain}\"{generatedSuffix}";
+                ? BuildVideoFilterArgs(generatedChain, generatedSuffix, generatedPrefix)
+                : BuildVideoFilterArgs($"{FFmpegFreeText.Trim()},{generatedChain}", generatedSuffix, generatedPrefix);
             return;
         }
 
         string suffix = string.IsNullOrWhiteSpace(currentSuffix) ? generatedSuffix : currentSuffix;
-        FFmpegFreeText = $"-filter:v \"{currentChain},{generatedChain}\"{suffix}".Trim();
+        string prefix = string.IsNullOrWhiteSpace(generatedPrefix) ? currentPrefix : generatedPrefix;
+        FFmpegFreeText = BuildVideoFilterArgs($"{currentChain},{generatedChain}", suffix, prefix);
     }
 
     private static List<string> SplitFilterChain(string chain) =>
@@ -1892,13 +1968,17 @@ public class FilterScribeVM : BaseVM
         return equalsIndex < 0 ? string.Empty : filter[(equalsIndex + 1)..].Trim();
     }
 
-    private static string BuildVideoFilterArgs(string chain, string suffix) =>
-        $"-filter:v \"{chain}\"{suffix}".Trim();
+    private static string BuildVideoFilterArgs(string chain, string suffix, string prefix)
+    {
+        string filterPart = $"-filter:v \"{chain}\"{suffix}".Trim();
+        return string.IsNullOrWhiteSpace(prefix) ? filterPart : $"{prefix} {filterPart}".Trim();
+    }
 
-    private static bool TrySplitVideoFilterArgs(string? value, out string chain, out string suffix)
+    private static bool TrySplitVideoFilterArgs(string? value, out string chain, out string suffix, out string prefix)
     {
         chain = string.Empty;
         suffix = string.Empty;
+        prefix = string.Empty;
         if (string.IsNullOrWhiteSpace(value)) return false;
 
         int optionIndex = value.IndexOf("-filter:v", StringComparison.OrdinalIgnoreCase);
@@ -1909,6 +1989,8 @@ public class FilterScribeVM : BaseVM
             option = "-vf";
         }
         if (optionIndex < 0) return false;
+
+        prefix = value[..optionIndex].Trim();
 
         int contentStart = optionIndex + option.Length;
         while (contentStart < value.Length && char.IsWhiteSpace(value[contentStart])) contentStart++;
@@ -2042,6 +2124,7 @@ public class FilterScribeVM : BaseVM
         _cropRefreshTimer.Tick += (_, _) => FlushPendingCropRefresh();
         BuildColorSpaceSettingsListing();
         BuildVSZipCLSettingsListing();
+        BuildNlmVulkanSettingsListing();
         OpenVpyPreviewCommand = new ActionCmd(_ => OpenVpyPreview(), _ => CanOpenVpyPreview);
         OpenAvsPreviewCommand = new ActionCmd(_ => OpenAvsPreview(), _ => CanOpenAvsPreview);
         OpenFfmpegPreviewCommand = new ActionCmd(_ => OpenFfmpegPreview(), _ => CanOpenFfmpegPreview);
@@ -2185,6 +2268,68 @@ public class FilterScribeVM : BaseVM
         });
     }
 
+    private void BuildNlmVulkanSettingsListing()
+    {
+        TextBox vramBox = new()
+        {
+            Width = 200,
+            HorizontalAlignment = HorizontalAlignment.Right
+        };
+        vramBox.PreviewTextInput += NlmIntegerPreviewTextInput;
+        DataObject.AddPastingHandler(vramBox, NlmIntegerPasting);
+        vramBox.SetBinding(
+            TextBox.TextProperty,
+            new Binding(nameof(NlmVramGb))
+            {
+                Source = this,
+                Mode = BindingMode.TwoWay,
+                UpdateSourceTrigger = UpdateSourceTrigger.PropertyChanged
+            });
+
+        NlmSettingsListing.Add(new AppConfItem
+        {
+            Text = "VRAM (GB)",
+            Content = vramBox
+        });
+
+        TextBox deviceBox = new()
+        {
+            Width = 200,
+            HorizontalAlignment = HorizontalAlignment.Right
+        };
+        deviceBox.PreviewTextInput += NlmIntegerPreviewTextInput;
+        DataObject.AddPastingHandler(deviceBox, NlmIntegerPasting);
+        deviceBox.SetBinding(
+            TextBox.TextProperty,
+            new Binding(nameof(NlmVkDeviceId))
+            {
+                Source = this,
+                Mode = BindingMode.TwoWay,
+                UpdateSourceTrigger = UpdateSourceTrigger.PropertyChanged
+            });
+
+        NlmSettingsListing.Add(new AppConfItem
+        {
+            Text = "Vulkan Device ID",
+            Content = deviceBox
+        });
+    }
+
+    private static void NlmIntegerPreviewTextInput(object sender, TextCompositionEventArgs e)
+    {
+        if (sender is not TextBox textBox) return;
+        e.Handled = !IsValidVSZipCLDeviceIdText(textBox, e.Text);
+    }
+
+    private static void NlmIntegerPasting(object sender, DataObjectPastingEventArgs e)
+    {
+        if (sender is not TextBox textBox) return;
+        string? pastedText = e.DataObject.GetData(DataFormats.UnicodeText) as string
+            ?? e.DataObject.GetData(DataFormats.Text) as string;
+        if (pastedText is null || !IsValidVSZipCLDeviceIdText(textBox, pastedText))
+            e.CancelCommand();
+    }
+
     private static void PeakNitsPreviewTextInput(object sender, TextCompositionEventArgs e)
     {
         if (sender is not TextBox textBox) return;
@@ -2255,6 +2400,7 @@ public class FilterScribeVM : BaseVM
         OnPropertyChanged(nameof(CanInsertFFmpegFpsFilter));
         OnPropertyChanged(nameof(CanInsertFFmpegSarRepairFilter));
         OnPropertyChanged(nameof(CanInsertFFmpegResizeFilter));
+        NotifyNlmVulkanProperties();
     }
 
     private void ParseSourceResolution(string? sourceFfprobeJson)
@@ -2268,6 +2414,7 @@ public class FilterScribeVM : BaseVM
         }
         RecomputeCrop();
         OnPropertyChanged(nameof(AviSynthAssRenderFilter));
+        NotifyNlmVulkanProperties();
     }
 
     private void ParseFrameRateInfo(string? sourceFfprobeJson)

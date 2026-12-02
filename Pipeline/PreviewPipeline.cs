@@ -40,17 +40,21 @@ public static partial class PreviewPipeline
     public static string[] BuildFFmpegBitmapPipeArgs(
         string srcPath,
         TimeSpan previewPosition,
-        string? videoFilter = null)
+        string? videoFilter = null,
+        string? globalArgs = null)
     {
         List<string> args =
         [
             "-hide_banner",
             "-loglevel", "error",
             "-nostdin",
-            "-y",
-            "-ss", EncodingPipeline.FormatTimestamp(previewPosition),
-            "-i", srcPath
+            "-y"
         ];
+
+        if (!string.IsNullOrWhiteSpace(globalArgs))
+            args.AddRange(globalArgs.Split(' ', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries));
+
+        args.AddRange(["-ss", EncodingPipeline.FormatTimestamp(previewPosition), "-i", srcPath]);
 
         if (!string.IsNullOrWhiteSpace(videoFilter))
             args.AddRange(["-vf", videoFilter]);
@@ -65,8 +69,12 @@ public static partial class PreviewPipeline
         return [.. args];
     }
 
-    public static bool TryExtractVideoFilter(string? ffmpegArgs, out string filter)
+    public static bool TryExtractVideoFilter(string? ffmpegArgs, out string filter) =>
+        TryExtractVideoFilter(ffmpegArgs, out _, out filter);
+
+    public static bool TryExtractVideoFilter(string? ffmpegArgs, out string globalArgs, out string filter)
     {
+        globalArgs = string.Empty;
         filter = string.Empty;
         if (string.IsNullOrWhiteSpace(ffmpegArgs)) return false;
 
@@ -89,6 +97,8 @@ public static partial class PreviewPipeline
             filter = ffmpegArgs.Trim();
             return filter.Length > 0;
         }
+
+        globalArgs = ffmpegArgs[..optionIndex].Trim();
 
         int contentStart = optionIndex + matchedOption!.Length;
         while (contentStart < ffmpegArgs.Length && char.IsWhiteSpace(ffmpegArgs[contentStart])) contentStart++;

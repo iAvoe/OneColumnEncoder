@@ -188,7 +188,7 @@ public class FFmpegPreviewerVM : BaseVM, IPreviewViewModel
             IsBusy = true;
             FrameServerLogText = string.Empty;
             TimeSpan position = TimeSpan.FromSeconds(CurrentFrame / _frameRate);
-            string? filter = PreviewPipeline.TryExtractVideoFilter(_getFilterArgs(), out string chain)
+            string? filter = PreviewPipeline.TryExtractVideoFilter(_getFilterArgs(), out string globalArgs, out string chain)
                 ? chain
                 : null;
 
@@ -196,7 +196,7 @@ public class FFmpegPreviewerVM : BaseVM, IPreviewViewModel
             SourceImage = await RunFFmpegBitmapPipeAsync(sourcePath, position, null, token);
 
             SetStatus(PreviewTextState.ExtractingFiltered);
-            EncodedImage = await RunFFmpegBitmapPipeAsync(sourcePath, position, filter, token);
+            EncodedImage = await RunFFmpegBitmapPipeAsync(sourcePath, position, filter, token, globalArgs);
 
             SetStatus(PreviewTextState.FrameRendered);
         }
@@ -225,9 +225,10 @@ public class FFmpegPreviewerVM : BaseVM, IPreviewViewModel
         string sourcePath,
         TimeSpan position,
         string? filter,
-        CancellationToken token)
+        CancellationToken token,
+        string? globalArgs = null)
     {
-        string[] args = PreviewPipeline.BuildFFmpegBitmapPipeArgs(sourcePath, position, filter);
+        string[] args = PreviewPipeline.BuildFFmpegBitmapPipeArgs(sourcePath, position, filter, globalArgs);
         FFmpegProcessResultWithOutput result = await FFmpegProcessRunner
             .RunAsyncWithOutput(_ffmpegPath, args, TimeSpan.FromMinutes(1), token)
             .ConfigureAwait(false);

@@ -1192,6 +1192,36 @@
                              VerticalAlignment="Center" />
                 </StackPanel>
 
+                <StackPanel Visibility="{Binding IsFFmpegTabSelected, Converter={StaticResource BoolToVisibility}}">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Text="{Binding NlmVulkanTitle}"
+                                   Style="{StaticResource H3}"
+                                   Margin="0 15 0 0" />
+                        <Button Grid.Column="1"
+                                Command="{Binding InsertFFmpegFilterCommand}"
+                                CommandParameter="{Binding NlmVulkanFilter}"
+                                IsEnabled="{Binding CanInsertNlmVulkanFilter}"
+                                Style="{StaticResource AppendLinkButton}" />
+                    </Grid>
+                    <ItemsControl ItemsSource="{Binding NlmSettingsListing}" />
+                    <TextBox Text="{Binding NlmVulkanFilter, Mode=OneWay}"
+                             Padding="0 2.5"
+                             IsReadOnly="True"
+                             BorderThickness="0"
+                             FontFamily="{DynamicResource CodeFont}"
+                             Background="{DynamicResource Background}"
+                             Foreground="{DynamicResource ButtonTertiary}"
+                             TextWrapping="NoWrap"
+                             AcceptsReturn="True"
+                             VerticalAlignment="Center" />
+                    <comps:HintPanel Margin="0 2.5 0 0"
+                                     Text="{Binding NlmVulkanHint}" />
+                </StackPanel>
+
                 <StackPanel Visibility="{Binding IsCropSectionVisible, Converter={StaticResource BoolToVisibility}}">
                     <Grid>
                         <Grid.ColumnDefinitions>

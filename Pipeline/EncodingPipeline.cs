@@ -238,13 +238,14 @@ public static partial class EncodingPipeline
             : request.FFmpegFilterArgs;
         if (isFrameExactRepart && isFFmpeg && request.ConcatVideoSourcePaths is { Length: > 0 })
             return BuildFFmpegRepartArgs(request);
+        (string? ffmpegGlobalArgs, string? ffmpegFilterPart) = SplitFFmpegFilterArgs(ffmpegFilterArgs);
         return request.UpstreamExeName.ToLowerInvariant() switch
         {
             "ffmpeg.exe" => isConcat
                 ? request.ConcatVideoSourcePaths is { Length: > 0 }
                     ? BuildFFmpegConcatArgs(request)
-                    : JoinArgs("-hide_banner", "-f concat -safe 0", $"-i {Quote(request.ConcatFileListPath!)}", clipArgs, ffmpegFilterArgs, "-f yuv4mpegpipe -an -sn -strict unofficial -")
-                : JoinArgs($"-hide_banner", clipArgs, $"-i {input}", ffmpegFilterArgs, "-f yuv4mpegpipe -an -strict unofficial -"), // unofficial allows 10bit pipe
+                    : JoinArgs("-hide_banner", ffmpegGlobalArgs, "-f concat -safe 0", $"-i {Quote(request.ConcatFileListPath!)}", clipArgs, ffmpegFilterPart, "-f yuv4mpegpipe -an -sn -strict unofficial -")
+                : JoinArgs($"-hide_banner", ffmpegGlobalArgs, clipArgs, $"-i {input}", ffmpegFilterPart, "-f yuv4mpegpipe -an -strict unofficial -"), // unofficial allows 10bit pipe
             "vspipe.exe" => JoinArgs(input, clipArgs, NormalizeRequired(request.VspipeY4mArg, "vspipe Y4M argument"), "-"),
             "avs2yuv.exe" => JoinArgs(input, clipArgs, "-"),
             "avs2pipemod.exe" => JoinArgs(input, clipArgs, "-y4mp"),
@@ -267,6 +268,7 @@ public static partial class EncodingPipeline
         // This path reconstructs the clipped video frames only; audio is left for muxing.
         string[] paths = request.ConcatVideoSourcePaths!;
         string inputs = string.Join(" ", paths.Select(path => $"-i {Quote(path)}"));
+        string? globalArgs = ExtractFFmpegGlobalArgs(request.FFmpegFilterArgs);
         EncodingClipRequest clip = request.Clip!;
         string setPts = BuildRepartSetPts(request);
         string? extraFilter = ExtractVideoFilter(request.FFmpegFilterArgs);
@@ -278,6 +280,7 @@ public static partial class EncodingPipeline
                 extraFilter);
             return JoinArgs(
                 "-hide_banner",
+                globalArgs,
                 inputs,
                 $"-vf \"{filter}\" -fps_mode passthrough",
                 "-f yuv4mpegpipe -an -sn -strict unofficial -");
@@ -294,6 +297,7 @@ public static partial class EncodingPipeline
             "[repartv]";
         return JoinArgs(
             "-hide_banner",
+            globalArgs,
             inputs,
             $"-filter_complex \"{filterComplex}\" -map \"[repartv]\" -fps_mode passthrough",
             "-f yuv4mpegpipe -an -sn -strict unofficial -");
@@ -303,6 +307,7 @@ public static partial class EncodingPipeline
     {
         string[] paths = request.ConcatVideoSourcePaths!;
         string inputs = string.Join(" ", paths.Select(path => $"-i {Quote(path)}"));
+        string? globalArgs = ExtractFFmpegGlobalArgs(request.FFmpegFilterArgs);
         string resetInputs = string.Join(";", Enumerable.Range(0, paths.Length)
             .Select(index => $"[{index}:v:0]setpts=PTS-STARTPTS[rv{index}]"));
         string concatInputs = string.Concat(Enumerable.Range(0, paths.Length).Select(index => $"[rv{index}]"));
@@ -313,6 +318,7 @@ public static partial class EncodingPipeline
             "[catv]";
         return JoinArgs(
             "-hide_banner",
+            globalArgs,
             inputs,
             $"-filter_complex \"{filterComplex}\" -map \"[catv]\" -fps_mode passthrough",
             "-f yuv4mpegpipe -an -sn -strict unofficial -");
@@ -335,11 +341,41 @@ public static partial class EncodingPipeline
                 : match.Groups["plain"].Value;
     }
 
+    private static string? ExtractFFmpegGlobalArgs(string? filterArgs)
+    {
+        if (string.IsNullOrWhiteSpace(filterArgs)) return null;
+
+        Match match = RegexProviderM.FFmpegFilterVScaleRegex().Match(filterArgs);
+        if (!match.Success || match.Index <= 0) return null;
+
+        string prefix = filterArgs[..match.Index].Trim();
+        return string.IsNullOrWhiteSpace(prefix) ? null : prefix;
+    }
+
+    private static (string? GlobalArgs, string? FilterArgs) SplitFFmpegFilterArgs(string? filterArgs)
+    {
+        if (string.IsNullOrWhiteSpace(filterArgs)) return (null, null);
+
+        Match match = RegexProviderM.FFmpegFilterVScaleRegex().Match(filterArgs);
+        if (!match.Success) return (null, filterArgs.Trim());
+
+        string prefix = filterArgs[..match.Index].Trim();
+        string filterPart = filterArgs[match.Index..].Trim();
+        return (string.IsNullOrWhiteSpace(prefix) ? null : prefix, filterPart);
+    }
+
     private static string BuildFrameExactRepartFilter(EncodingPipelineRequest request)
     {
         EncodingClipRequest clip = request.Clip!;
         string setPts = BuildRepartSetPts(request);
-        return $"-vf \"trim=start_frame={clip.FirstFrame!.Value}:end_frame={clip.LastFrame!.Value + 1},setpts={setPts}\" -fps_mode passthrough";
+        string? extraFilter = ExtractVideoFilter(request.FFmpegFilterArgs);
+        string filter = JoinFilterChain(
+            $"trim=start_frame={clip.FirstFrame!.Value}:end_frame={clip.LastFrame!.Value + 1}",
+            $"setpts={setPts}",
+            extraFilter);
+        string filterPart = $"-vf \"{filter}\" -fps_mode passthrough";
+        string? globalArgs = ExtractFFmpegGlobalArgs(request.FFmpegFilterArgs);
+        return string.IsNullOrWhiteSpace(globalArgs) ? filterPart : $"{globalArgs} {filterPart}";
     }
 
     private static string BuildRepartSetPts(EncodingPipelineRequest request)
