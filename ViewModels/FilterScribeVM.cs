@@ -870,8 +870,8 @@ public class FilterScribeVM : BaseVM
             return $"LoadPlugin(\"{hqdn3dPath}\")\r\nhqdn3d(ls=4.0, cs=3.0, lt=6.0, ct=4.5, restart=7, y=3, u=3, v=3)";
         }
     }
-    public static string FFmpegHqdn3dDenoiseFilter => "-filter:v \"hqdn3d\"";
-    public static string FFmpegHqdn3dDenoiseFilterDisplay => "hqdn3d";
+    public static string FFmpegHqdn3dDenoiseFilter => "-filter:v \"hqdn3d=luma_spatial=4.00:chroma_spatial=3.00:luma_tmp=6.00:chroma_tmp=4.5\"";
+    public static string FFmpegHqdn3dDenoiseFilterDisplay => "hqdn3d=luma_spatial=4.00:chroma_spatial=3.00:luma_tmp=6.00:chroma_tmp=4.5";
     public string AviSynthAssRenderFilter =>
         "SupTitle(\"x:\\path\\to\\DVD_BDMV.sup\", forcedOnly=false)\r\n" +
         "assrender(\"x:\\path\\to\\subtitle.ass\", scale=1.0, frame_width=" +
