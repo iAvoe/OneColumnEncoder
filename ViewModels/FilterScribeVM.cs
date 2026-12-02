@@ -49,6 +49,7 @@ public class FilterScribeVM : BaseVM
     private string _vszipclDeviceId = "0";
     private string _nlmVramGb = "8";
     private string _nlmVkDeviceId = "0";
+    private string _nlmResearchRadius = "15";
     private readonly System.Windows.Threading.DispatcherTimer _cropRefreshTimer;
     private bool _cropRefreshPending;
     public CloseModalCmd CloseCmd { get; }
@@ -1003,6 +1004,8 @@ public class FilterScribeVM : BaseVM
         FilterScribeModalLangProvider.Current["SrcScribe.NlmVulkanTitle"];
     public static string NlmVulkanHint =>
         FilterScribeModalLangProvider.Current["SrcScribe.NlmVulkanHint"];
+    public static string NlmResearchRadiusLabel =>
+        FilterScribeModalLangProvider.Current["SrcScribe.NlmResearchRadiusLabel"];
 
     public ObservableCollection<AppConfItem> NlmSettingsListing { get; } = [];
 
@@ -1026,6 +1029,16 @@ public class FilterScribeVM : BaseVM
         }
     }
 
+    public string NlmResearchRadius
+    {
+        get => _nlmResearchRadius;
+        set
+        {
+            if (!SetProperty(ref _nlmResearchRadius, value)) return;
+            NotifyNlmVulkanProperties();
+        }
+    }
+
     public bool CanInsertNlmVulkanFilter => HasSource;
 
     public string NlmVulkanFilter
@@ -1036,10 +1049,11 @@ public class FilterScribeVM : BaseVM
 
             int deviceId = ParseNonNegativeInt(_nlmVkDeviceId);
             int vramGb = ParseNonNegativeInt(_nlmVramGb);
+            int r = Math.Clamp(ParseNonNegativeInt(_nlmResearchRadius), 1, 99);
             string pixFmt = _colorSpaceAnalysis.PixelFormat ?? "yuv420p";
-            int t = ComputeNlmVulkanParallelism(vramGb, SourceWidth, SourceHeight, pixFmt);
+            int t = ComputeNlmVulkanParallelism(vramGb, SourceWidth, SourceHeight, pixFmt, r);
             return $"-init_hw_device vulkan=vk:{deviceId} -filter_hw_device vk "
-                + $"-filter:v \"hwupload,nlmeans_vulkan=s=1.0:p=7:r=15:t={t},hwdownload,format={pixFmt}\"";
+                + $"-filter:v \"hwupload,nlmeans_vulkan=s=1.0:p=7:r={r}:t={t},hwdownload,format={pixFmt}\"";
         }
     }
 
@@ -1109,28 +1123,29 @@ public class FilterScribeVM : BaseVM
         }
 
         if (family.StartsWith("gbrp"))
-        {
             return hasAlpha ? 110 : 85;
-        }
 
         if (family.StartsWith("rgb") || family.StartsWith("bgr") ||
             family == "argb" || family == "abgr")
-        {
             return hasAlpha ? 110 : 85;
-        }
 
         return 60; // fallback
     }
 
-    private static int ComputeNlmVulkanParallelism(int vramGb, int width, int height, string pixFmt)
+    private static int ComputeNlmVulkanParallelism(int vramGb, int width, int height, string pixFmt, int r)
     {
         if (vramGb <= 1 || width <= 0 || height <= 0) return 1;
 
         int coefficient = GetMemoryCoefficient(pixFmt);
-        double usableBytes = (vramGb - 1) * 0.6 * 1024.0 * 1024.0 * 1024.0;
+        double usableBytes = (vramGb - 1) * 0.3 * 1024.0 * 1024.0 * 1024.0;
         double bytesPerCopy = coefficient * width * height;
         int t = (int)Math.Floor(usableBytes / bytesPerCopy);
-        return Math.Clamp(t, 1, 64);
+
+        // maxT based on research window: (r^2 - 1) / 4
+        int maxT = r > 0 ? (r * r - 1) / 4 : 64;
+        maxT = Math.Max(1, maxT); // ensure at least 1
+
+        return Math.Clamp(t, 1, maxT);
     }
 
     private void NotifyNlmVulkanProperties()
@@ -2387,6 +2402,28 @@ public class FilterScribeVM : BaseVM
         {
             Text = "Vulkan Device ID",
             Content = deviceBox
+        });
+
+        TextBox radiusBox = new()
+        {
+            Width = 200,
+            HorizontalAlignment = HorizontalAlignment.Right
+        };
+        radiusBox.PreviewTextInput += NlmIntegerPreviewTextInput;
+        DataObject.AddPastingHandler(radiusBox, NlmIntegerPasting);
+        radiusBox.SetBinding(
+            TextBox.TextProperty,
+            new Binding(nameof(NlmResearchRadius))
+            {
+                Source = this,
+                Mode = BindingMode.TwoWay,
+                UpdateSourceTrigger = UpdateSourceTrigger.PropertyChanged
+            });
+
+        NlmSettingsListing.Add(new AppConfItem
+        {
+            Text = NlmResearchRadiusLabel,
+            Content = radiusBox
         });
     }
 
