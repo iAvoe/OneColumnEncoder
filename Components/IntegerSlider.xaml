@@ -4,6 +4,7 @@
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:conv="clr-namespace:OneColumnEncoder.Converters"
+             xmlns:comps="clr-namespace:OneColumnEncoder.Components"
              mc:Ignorable="d"
              d:DesignHeight="50"
              d:DesignWidth="520">
@@ -13,6 +14,9 @@
         <conv:SliderValuePopupPositionConverter x:Key="SliderValuePopupPositionConverter" />
         <conv:TickLabelPositionConverter x:Key="TickLabelPositionConverter" />
         <conv:SliderZeroDisplayConverter x:Key="SliderZeroDisplayConverter" />
+        <!-- Tick label containers are styled before they join the visual tree, so their bindings
+             read the slider through this proxy instead of RelativeSource FindAncestor. -->
+        <comps:SliderBindingProxy x:Key="SliderProxy" />
     </UserControl.Resources>
     <Grid VerticalAlignment="Center">
         <Grid.ColumnDefinitions>
@@ -144,21 +148,21 @@
                         <Setter Property="Canvas.Left">
                             <Setter.Value>
                                 <MultiBinding Converter="{StaticResource TickLabelPositionConverter}">
-                                    <Binding ElementName="TrackHost"
-                                             Path="ActualWidth" />
+                                    <Binding Source="{StaticResource SliderProxy}"
+                                             Path="Slider.TrackWidth" />
                                     <Binding RelativeSource="{RelativeSource Self}"
                                              Path="ActualWidth" />
                                     <Binding />
-                                    <Binding RelativeSource="{RelativeSource AncestorType=UserControl}"
-                                             Path="Minimum" />
-                                    <Binding RelativeSource="{RelativeSource AncestorType=UserControl}"
-                                             Path="Maximum" />
-                                    <Binding RelativeSource="{RelativeSource AncestorType=UserControl}"
-                                             Path="IsLogarithmic" />
+                                    <Binding Source="{StaticResource SliderProxy}"
+                                             Path="Slider.Minimum" />
+                                    <Binding Source="{StaticResource SliderProxy}"
+                                             Path="Slider.Maximum" />
+                                    <Binding Source="{StaticResource SliderProxy}"
+                                             Path="Slider.IsLogarithmic" />
                                     <Binding RelativeSource="{RelativeSource Self}"
                                              Path="(ItemsControl.AlternationIndex)" />
-                                    <Binding RelativeSource="{RelativeSource AncestorType=UserControl}"
-                                             Path="TickLabelValues" />
+                                    <Binding Source="{StaticResource SliderProxy}"
+                                             Path="Slider.TickLabelValues" />
                                 </MultiBinding>
                             </Setter.Value>
                         </Setter>

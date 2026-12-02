@@ -12,6 +12,8 @@ public partial class IntegerSlider : UserControl
     public IntegerSlider()
     {
         InitializeComponent();
+        ((SliderBindingProxy)Resources["SliderProxy"]).Slider = this;
+        TrackHost.SizeChanged += (_, e) => TrackWidth = e.NewSize.Width;
         IsEnabledChanged += (_, _) =>
         {
             Opacity = IsEnabled ? 1.0 : 0.5;
@@ -56,6 +58,12 @@ public partial class IntegerSlider : UserControl
     public static readonly DependencyProperty SliderMaxWidthProperty = DependencyProperty.Register(
         nameof(SliderMaxWidth), typeof(double), typeof(IntegerSlider), new PropertyMetadata(double.PositiveInfinity));
 
+    // Mirrors TrackHost.ActualWidth so tick-label containers can position themselves through
+    // the SliderBindingProxy, without an ElementName/FindAncestor lookup that cannot resolve
+    // while the container is still being generated.
+    public static readonly DependencyProperty TrackWidthProperty = DependencyProperty.Register(
+        nameof(TrackWidth), typeof(double), typeof(IntegerSlider), new PropertyMetadata(0d));
+
     public static readonly DependencyProperty LabelWidthProperty = DependencyProperty.Register(
         nameof(LabelWidth), typeof(double), typeof(IntegerSlider), new PropertyMetadata(double.NaN));
 
@@ -76,6 +84,7 @@ public partial class IntegerSlider : UserControl
     public bool SnapToTicks { get => (bool)GetValue(SnapToTicksProperty); set => SetValue(SnapToTicksProperty, value); }
     public int Step { get => (int)GetValue(StepProperty); set => SetValue(StepProperty, value); }
     public double SliderMaxWidth { get => (double)GetValue(SliderMaxWidthProperty); set => SetValue(SliderMaxWidthProperty, value); }
+    public double TrackWidth { get => (double)GetValue(TrackWidthProperty); set => SetValue(TrackWidthProperty, value); }
     public double LabelWidth { get => (double)GetValue(LabelWidthProperty); set => SetValue(LabelWidthProperty, value); }
     public string ZeroText { get => (string)GetValue(ZeroTextProperty); set => SetValue(ZeroTextProperty, value); }
     public string ValueText { get => (string)GetValue(ValueTextProperty); set => SetValue(ValueTextProperty, value); }
