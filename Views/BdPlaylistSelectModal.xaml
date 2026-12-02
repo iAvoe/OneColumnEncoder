@@ -71,9 +71,9 @@
 
     <Grid Margin="15 10 15 15">
         <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="32*" />
             <ColumnDefinition Width="30*" />
-            <ColumnDefinition Width="33*" />
-            <ColumnDefinition Width="37*" />
+            <ColumnDefinition Width="36*" />
         </Grid.ColumnDefinitions>
 
         <!-- Cluster -->
@@ -134,10 +134,10 @@
 
         <!-- Playlist -->
         <Grid Grid.Column="1"
-              Margin="7.5 0 0 0">
+              Margin="5 0 0 0">
             <Grid.RowDefinitions>
                 <RowDefinition Height="Auto" />
-                <RowDefinition Height="*" />
+                <RowDefinition Height="Auto" />
                 <RowDefinition Height="Auto" />
             </Grid.RowDefinitions>
 
