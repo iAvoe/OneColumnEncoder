@@ -233,6 +233,14 @@
     <SolidColorBrush Color="#3A2A2A"
                      x:Key="ScriptRemixedBackgroundRed" />
 
+    <!-- Image previewer palette (checkerboard viewport + watermark text) -->
+    <SolidColorBrush Color="#E7E6E5"
+                     x:Key="PreviewCheckerBase" />
+    <SolidColorBrush Color="#FFFFFF"
+                     x:Key="PreviewCheckerSquare" />
+    <SolidColorBrush Color="#6C767D"
+                     x:Key="PreviewWatermarkForeground" />
+
     <!-- Theme support colors -->
     <SolidColorBrush Color="#30679FAB"
                      x:Key="DragDropHighlight" />

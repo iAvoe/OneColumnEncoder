@@ -228,6 +228,14 @@
     <SolidColorBrush Color="#398244"
                      x:Key="MemoryRangeCache8" />
 
+    <!-- Image previewer palette (checkerboard viewport + watermark text) -->
+    <SolidColorBrush Color="#2A2E33"
+                     x:Key="PreviewCheckerBase" />
+    <SolidColorBrush Color="#1E2126"
+                     x:Key="PreviewCheckerSquare" />
+    <SolidColorBrush Color="#5E686F"
+                     x:Key="PreviewWatermarkForeground" />
+
     <!-- Dark-mode support colors -->
     <SolidColorBrush Color="#40679FAB"
                      x:Key="DragDropHighlight" />
