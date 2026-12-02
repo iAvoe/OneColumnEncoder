@@ -677,7 +677,7 @@ public class EncoderConfLangProvider : LangProviderBase
             ["Hrd100GbpsText"] = "100Gbps(비트레이트 제한 우회)",
             ["Hrd1TbpsText"] = "1Tbps(8K+ 비트레이트 제한 우회)",
             ["HrdManualText"] = "수동 VBV 지정",
-            ["AutoParamsTitle"] = "자동 매개변수(ffprobe)",
+            ["AutoParamsTitle"] = "자동 매개변수 (ffprobe)",
             ["AutoLookaheadText"] = "rc-lookahead ×fps",
             ["AutoLookaheadHint"] = "프레임 수 = 프레임률 × 배율, 최소 B-프레임 + 1. 값은 인코딩 시 생성됩니다.",
             ["AutoMerangeText"] = "merange(소스 해상도별)",
@@ -685,7 +685,7 @@ public class EncoderConfLangProvider : LangProviderBase
             ["AutoSubmeText"] = "subme(소스 프레임률별)",
             ["AutoSubmeHint"] = "프레임률 단계별 서브픽셀 정밀도. 높을수록 정밀하지만 느려집니다.",
             ["AutoFixedMappingHint"] = "색상/HDR/범위/크로마 위치는 ffprobe 메타데이터에서 직접 매핑됩니다. 사용자 지정 매개변수는 계속 우선합니다.",
-            ["AutoNoAdjustHint"] = "SVT-AV1 자동 매개변수는 ffprobe 메타데이터 직접 매핑(색상, 범위, 크로마 위치, HDR)입니다. 여기서 조정할 항목이 없습니다.",
+            ["AutoNoAdjustHint"] = "SVT-AV1 자동 매개변수는 ffprobe 메타데이터 직접 매핑 (색상, 범위, 크로마 위치, HDR) 입니다. 여기서 조정할 항목이 없습니다.",
         };
         Data["pt-br"] = new(Data["en"])
         {

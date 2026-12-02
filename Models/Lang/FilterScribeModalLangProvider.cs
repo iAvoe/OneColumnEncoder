@@ -84,6 +84,8 @@ public class FilterScribeModalLangProvider(string languageCode) : LangProviderBa
             ["SrcScribe.NlmVulkanTitle"] = "NLM Denoise (Vulkan)",
             ["SrcScribe.NlmVulkanHint"] = "Minimum: NVIDIA Ampere (RTX 30xx / A-series), AMD RDNA3 (RX 7000 / W7000 / 700M), (Intel Arc?)\nt = [(vramGB-1) * 0.3 * 1024^3] / (pix_fmt * w * h); 1 ≤ t ≤ (r^2-1)/4",
             ["SrcScribe.NlmResearchRadiusLabel"] = "Research radius",
+            ["SrcScribe.NlmVramLabel"] = "VRAM (GB)",
+            ["SrcScribe.NlmVkDeviceIdLabel"] = "Vulkan Device ID",
         },
         ["zh-cn"] = new()
         {
@@ -160,6 +162,8 @@ public class FilterScribeModalLangProvider(string languageCode) : LangProviderBa
             ["SrcScribe.NlmVulkanTitle"] = "NLM 降噪 (Vulkan)",
             ["SrcScribe.NlmVulkanHint"] = "最低硬件要求：NVIDIA Ampere（RTX 30xx / A 系列）、AMD RDNA3（RX 7000 / W7000 / 700M）、（Intel Arc？）\nt = [(vramGB-1) * 0.3 * 1024^3] / (pix_fmt * w * h); 1 ≤ t ≤ (r^2-1)/4",
             ["SrcScribe.NlmResearchRadiusLabel"] = "分析半径",
+            ["SrcScribe.NlmVramLabel"] = "显存（GB）",
+            ["SrcScribe.NlmVkDeviceIdLabel"] = "Vulkan 设备 ID",
         },
         ["zh-tw"] = new()
         {
@@ -236,6 +240,8 @@ public class FilterScribeModalLangProvider(string languageCode) : LangProviderBa
             ["SrcScribe.NlmVulkanTitle"] = "NLM 降噪 (Vulkan)",
             ["SrcScribe.NlmVulkanHint"] = "最低硬體要求：NVIDIA Ampere（RTX 30xx / A 系列）、AMD RDNA3（RX 7000 / W7000 / 700M）、（Intel Arc？）\nt = [(vramGB-1) * 0.3 * 1024^3] / (pix_fmt * w * h); 1 ≤ t ≤ (r^2-1)/4",
             ["SrcScribe.NlmResearchRadiusLabel"] = "分析半徑",
+            ["SrcScribe.NlmVramLabel"] = "顯示記憶體（GB）",
+            ["SrcScribe.NlmVkDeviceIdLabel"] = "Vulkan 裝置 ID",
         },
     };
 
@@ -304,6 +310,8 @@ public class FilterScribeModalLangProvider(string languageCode) : LangProviderBa
             ["SrcScribe.NlmVulkanTitle"] = "Débruitage NLM (Vulkan)",
             ["SrcScribe.NlmVulkanHint"] = "Configuration minimale : NVIDIA Ampere (RTX 30xx / série A), AMD RDNA3 (RX 7000 / W7000 / 700M), (Intel Arc ?)\nt = [(vramGB-1) * 0.3 * 1024^3] / (pix_fmt * w * h); 1 ≤ t ≤ (r^2-1)/4",
             ["SrcScribe.NlmResearchRadiusLabel"] = "Rayon de recherche",
+            ["SrcScribe.NlmVramLabel"] = "VRAM (Go)",
+            ["SrcScribe.NlmVkDeviceIdLabel"] = "ID de périphérique Vulkan",
         };
         Data["es"] = new(Data["en"])
         {
@@ -368,6 +376,8 @@ public class FilterScribeModalLangProvider(string languageCode) : LangProviderBa
             ["SrcScribe.NlmVulkanTitle"] = "Reducción de ruido NLM (Vulkan)",
             ["SrcScribe.NlmVulkanHint"] = "Mínimo: NVIDIA Ampere (RTX 30xx / serie A), AMD RDNA3 (RX 7000 / W7000 / 700M), (Intel Arc?)\nt = [(vramGB-1) * 0.3 * 1024^3] / (pix_fmt * w * h); 1 ≤ t ≤ (r^2-1)/4",
             ["SrcScribe.NlmResearchRadiusLabel"] = "Radio de búsqueda",
+            ["SrcScribe.NlmVramLabel"] = "VRAM (GB)",
+            ["SrcScribe.NlmVkDeviceIdLabel"] = "ID de dispositivo Vulkan",
         };
         Data["ja"] = new(Data["en"])
         {
@@ -432,6 +442,8 @@ public class FilterScribeModalLangProvider(string languageCode) : LangProviderBa
             ["SrcScribe.NlmVulkanTitle"] = "NLM ノイズリダクション (Vulkan)",
             ["SrcScribe.NlmVulkanHint"] = "最小要件：NVIDIA Ampere（RTX 30xx / A シリーズ）、AMD RDNA3（RX 7000 / W7000 / 700M）、（Intel Arc？）\nt = [(vramGB-1) * 0.3 * 1024^3] / (pix_fmt * w * h); 1 ≤ t ≤ (r^2-1)/4",
             ["SrcScribe.NlmResearchRadiusLabel"] = "探索半径",
+            ["SrcScribe.NlmVramLabel"] = "VRAM (GB)",
+            ["SrcScribe.NlmVkDeviceIdLabel"] = "Vulkan デバイス ID",
         };
         Data["ru"] = new(Data["en"])
         {
@@ -496,6 +508,8 @@ public class FilterScribeModalLangProvider(string languageCode) : LangProviderBa
             ["SrcScribe.NlmVulkanTitle"] = "Шумоподавление NLM (Vulkan)",
             ["SrcScribe.NlmVulkanHint"] = "Минимум: NVIDIA Ampere (RTX 30xx / серия A), AMD RDNA3 (RX 7000 / W7000 / 700M), (Intel Arc?)\nt = [(vramGB-1) * 0.3 * 1024^3] / (pix_fmt * w * h); 1 ≤ t ≤ (r^2-1)/4",
             ["SrcScribe.NlmResearchRadiusLabel"] = "Радиус поиска",
+            ["SrcScribe.NlmVramLabel"] = "VRAM (ГБ)",
+            ["SrcScribe.NlmVkDeviceIdLabel"] = "ID устройства Vulkan",
         };
         Data["de"] = new(Data["en"])
         {
@@ -560,6 +574,8 @@ public class FilterScribeModalLangProvider(string languageCode) : LangProviderBa
             ["SrcScribe.NlmVulkanTitle"] = "NLM Rauschunterdrückung (Vulkan)",
             ["SrcScribe.NlmVulkanHint"] = "Mindestanforderung: NVIDIA Ampere (RTX 30xx / A-Serie), AMD RDNA3 (RX 7000 / W7000 / 700M), (Intel Arc?)\nt = [(vramGB-1) * 0.3 * 1024^3] / (pix_fmt * w * h); 1 ≤ t ≤ (r^2-1)/4",
             ["SrcScribe.NlmResearchRadiusLabel"] = "Forschungsradius",
+            ["SrcScribe.NlmVramLabel"] = "VRAM (GB)",
+            ["SrcScribe.NlmVkDeviceIdLabel"] = "Vulkan-Geräte-ID",
         };
         Data["ko"] = new(Data["en"])
         {
@@ -621,10 +637,12 @@ public class FilterScribeModalLangProvider(string languageCode) : LangProviderBa
             ["SrcScribe.VszipclPreviewHint"] = "A/B 미리보기로 필터를 조정하거나 아예 사용하지 마세요. 파라미터: https://github.com/dnjulek/vapoursynth-zipcl/wiki",
             ["SrcScribe.VszipclDeviceHint"] = "A/B 미리보기와 작업 관리자로 GPU 사용량을 확인하고, 필터를 성능이 충분한 device_id 에 할당하세요",
             ["SrcScribe.VszipclFmtconvHint"] = "\u26a0 소스 비트 깊이 ({0}-bit) 는 vszipcl 에서 기본 지원되지 않습니다. 위의 fmtconv 변환 줄을 표시된 순서대로 함께 복사하세요.",
-            ["SrcScribe.VszipclPackedRgbHint"] = "\u26a0 소스는 패킹된 RGB입니다. 소스 필터가 YUV444 를 직접 출력합니다 (format 매개변수 통해), 수동 변환이 필요하지 않습니다.",
+            ["SrcScribe.VszipclPackedRgbHint"] = "\u26a0 소스는 패킹된 RGB 입니다. 소스 필터가 YUV444 를 직접 출력합니다 (format 매개변수 통해), 수동 변환이 필요하지 않습니다.",
             ["SrcScribe.NlmVulkanTitle"] = "NLM 노이즈 감소 (Vulkan)",
             ["SrcScribe.NlmVulkanHint"] = "최소 사양: NVIDIA Ampere (RTX 30xx / A 시리즈), AMD RDNA3 (RX 7000 / W7000 / 700M), (Intel Arc?)\nt = [(vramGB-1) * 0.3 * 1024^3] / (pix_fmt * w * h); 1 ≤ t ≤ (r^2-1)/4",
             ["SrcScribe.NlmResearchRadiusLabel"] = "탐색 반경",
+            ["SrcScribe.NlmVramLabel"] = "VRAM(GB)",
+            ["SrcScribe.NlmVkDeviceIdLabel"] = "Vulkan 장치 ID",
         };
         Data["pt-br"] = new(Data["en"])
         {
@@ -689,6 +707,8 @@ public class FilterScribeModalLangProvider(string languageCode) : LangProviderBa
             ["SrcScribe.NlmVulkanTitle"] = "Redução de ruído NLM (Vulkan)",
             ["SrcScribe.NlmVulkanHint"] = "Mínimo: NVIDIA Ampere (RTX 30xx / série A), AMD RDNA3 (RX 7000 / W7000 / 700M), (Intel Arc?)\nt = [(vramGB-1) * 0.3 * 1024^3] / (pix_fmt * w * h); 1 ≤ t ≤ (r^2-1)/4",
             ["SrcScribe.NlmResearchRadiusLabel"] = "Raio de pesquisa",
+            ["SrcScribe.NlmVramLabel"] = "VRAM (GB)",
+            ["SrcScribe.NlmVkDeviceIdLabel"] = "ID do dispositivo Vulkan",
         };
     }
 

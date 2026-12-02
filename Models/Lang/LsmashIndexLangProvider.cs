@@ -53,8 +53,8 @@ public class LsmashIndexLangProvider(string languageCode) : LangProviderBase(lan
         ["ja"] = new()
         {
             ["LsmashIndex.Preparing"] = "インデックスを準備中…",
-            ["LsmashIndex.CurrentFile"] = "インデックス作成中: {0}",
-            ["LsmashIndex.AlreadyIndexed"] = "インデックスは既に存在するためスキップ: {0}",
+            ["LsmashIndex.CurrentFile"] = "インデックス作成中：{0}",
+            ["LsmashIndex.AlreadyIndexed"] = "インデックスは既に存在するためスキップ：{0}",
             ["LsmashIndex.ConfirmTitle"] = "L-SMASH インデックスを事前作成",
             ["LsmashIndex.ConfirmMessage"] = "フレームサーバー上流（vspipe/avs2yuv/avs2pipemod）が選択されていません。\n\nL-SMASH インデックスは AviSynth と VapourSynth のソース読み込みを高速化します。FFmpeg は .lwi インデックスを使用しません。\n\nそれでもインデックスを作成しますか？",
         },
@@ -80,7 +80,7 @@ public class LsmashIndexLangProvider(string languageCode) : LangProviderBase(lan
             ["LsmashIndex.CurrentFile"] = "{0} 인덱싱 중",
             ["LsmashIndex.AlreadyIndexed"] = "인덱스가 이미 있어 건너뜀: {0}",
             ["LsmashIndex.ConfirmTitle"] = "L-SMASH 인덱스 미리 생성",
-            ["LsmashIndex.ConfirmMessage"] = "프레임 서버 업스트림(vspipe/avs2yuv/avs2pipemod)이 선택되지 않았습니다.\n\nL-SMASH 인덱싱은 AviSynth 및 VapourSynth 소스 로딩을 가속화합니다. FFmpeg는 .lwi 인덱스를 사용하지 않습니다.\n\n그래도 인덱싱을 진행하시겠습니까?",
+            ["LsmashIndex.ConfirmMessage"] = "프레임 서버 업스트림 (vspipe/avs2yuv/avs2pipemod) 이 선택되지 않았습니다.\n\nL-SMASH 인덱싱은 AviSynth 및 VapourSynth 소스 로딩을 가속화합니다. FFmpeg 는 .lwi 인덱스를 사용하지 않습니다.\n\n그래도 인덱싱을 진행하시겠습니까?",
         },
         ["pt-br"] = new()
         {

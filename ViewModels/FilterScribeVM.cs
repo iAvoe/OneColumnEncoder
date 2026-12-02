@@ -1006,6 +1006,10 @@ public class FilterScribeVM : BaseVM
         FilterScribeModalLangProvider.Current["SrcScribe.NlmVulkanHint"];
     public static string NlmResearchRadiusLabel =>
         FilterScribeModalLangProvider.Current["SrcScribe.NlmResearchRadiusLabel"];
+    public static string NlmVramLabel =>
+        FilterScribeModalLangProvider.Current["SrcScribe.NlmVramLabel"];
+    public static string NlmVkDeviceIdLabel =>
+        FilterScribeModalLangProvider.Current["SrcScribe.NlmVkDeviceIdLabel"];
 
     public ObservableCollection<AppConfItem> NlmSettingsListing { get; } = [];
 
@@ -2378,7 +2382,7 @@ public class FilterScribeVM : BaseVM
 
         NlmSettingsListing.Add(new AppConfItem
         {
-            Text = "VRAM (GB)",
+            Text = NlmVramLabel,
             Content = vramBox
         });
 
@@ -2400,7 +2404,7 @@ public class FilterScribeVM : BaseVM
 
         NlmSettingsListing.Add(new AppConfItem
         {
-            Text = "Vulkan Device ID",
+            Text = NlmVkDeviceIdLabel,
             Content = deviceBox
         });
 
