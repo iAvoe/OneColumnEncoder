@@ -999,10 +999,10 @@ public class FilterScribeVM : BaseVM
     public static string VSZipCLPackedRgbHint =>
         FilterScribeModalLangProvider.Current["SrcScribe.VszipclPackedRgbHint"];
 
-    public static string NlmVulkanTitle => "NLM Vulkan Denoise";
-    public static string NlmVulkanHint =>
-        "Minimum GPU: NVIDIA Ampere (RTX 30xx / A-series) or AMD RDNA3 (RX 7000 / W7000 / 700M). "
-        + "Requires ffmpeg with Vulkan support. t is auto-calculated from VRAM and source resolution.";
+    //public static string NlmVulkanTitle =>
+    //    FilterScribeModalLangProvider.Current["SrcScribe.NlmVulkanTitle"];
+    //public static string NlmVulkanHint =>
+    //    FilterScribeModalLangProvider.Current["SrcScribe.NlmVulkanHint"];
 
     public ObservableCollection<AppConfItem> NlmSettingsListing { get; } = [];
 
