@@ -1036,8 +1036,8 @@ public class FilterScribeVM : BaseVM
 
             int deviceId = ParseNonNegativeInt(_nlmVkDeviceId);
             int vramGb = ParseNonNegativeInt(_nlmVramGb);
-            int t = ComputeNlmVulkanParallelism(vramGb, SourceWidth, SourceHeight);
             string pixFmt = _colorSpaceAnalysis.PixelFormat ?? "yuv420p";
+            int t = ComputeNlmVulkanParallelism(vramGb, SourceWidth, SourceHeight, pixFmt);
             return $"-init_hw_device vulkan=vk:{deviceId} -filter_hw_device vk "
                 + $"-filter:v \"hwupload,nlmeans_vulkan=s=1.0:p=7:r=15:t={t},hwdownload,format={pixFmt}\"";
         }
@@ -1048,12 +1048,38 @@ public class FilterScribeVM : BaseVM
             ? parsed
             : 0;
 
-    private static int ComputeNlmVulkanParallelism(int vramGb, int width, int height)
+    private static int GetMemoryCoefficient(string pixFmt)
+    {
+        var match = RegexProviderM.PixelFormatRegex().Match(pixFmt);
+
+        if (!match.Success)
+            return 60; // fallback to yuv420 default
+
+        var family = match.Groups["family"].Value.ToLowerInvariant();
+        var sub = match.Groups["sub"].Value;
+
+        return family switch
+        {
+            "yuv" => sub switch
+            {
+                "420" => 60,
+                "422" => 80,
+                "444" => 120,
+                _ => 60 // default to 420 if subsampling is not specified
+            },
+            "gbrp" => 120,
+            "rgba" or "bgra" or "rgb0" or "bgr0" => 80,
+            _ => 60 // fallback default
+        };
+    }
+
+    private static int ComputeNlmVulkanParallelism(int vramGb, int width, int height, string pixFmt)
     {
         if (vramGb <= 1 || width <= 0 || height <= 0) return 1;
 
-        double bytesPerCopy = 60.0 * width * height;
-        double usableBytes = (vramGb - 1) * 0.7 * 1024.0 * 1024.0 * 1024.0;
+        int coefficient = GetMemoryCoefficient(pixFmt);
+        double usableBytes = (vramGb - 1) * 0.6 * 1024.0 * 1024.0 * 1024.0;
+        double bytesPerCopy = coefficient * width * height;
         int t = (int)Math.Floor(usableBytes / bytesPerCopy);
         return Math.Clamp(t, 1, 64);
     }

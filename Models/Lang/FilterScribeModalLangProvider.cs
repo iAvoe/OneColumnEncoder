@@ -82,7 +82,7 @@ public class FilterScribeModalLangProvider(string languageCode) : LangProviderBa
             ["SrcScribe.VszipclFmtconvHint"] = "\u26a0 The source bit depth ({0}-bit) is not natively supported by vszipcl. Copy the fmtconv conversion lines together in the same order as shown above.",
             ["SrcScribe.VszipclPackedRgbHint"] = "\u26a0 The source is packed RGB. The source filter outputs YUV444 directly (via format parameter), no manual conversion needed.",
             ["SrcScribe.NlmVulkanTitle"] = "NLM Denoise (Vulkan)",
-            ["SrcScribe.NlmVulkanHint"] = "Minimum: NVIDIA Ampere (RTX 30xx / A-series), AMD RDNA3 (RX 7000 / W7000 / 700M), (Intel Arc?).\nt is calculated from VRAM & source resolution.",
+            ["SrcScribe.NlmVulkanHint"] = "Minimum: NVIDIA Ampere (RTX 30xx / A-series), AMD RDNA3 (RX 7000 / W7000 / 700M), (Intel Arc?)\nt = [(vramGB-1) * 0.6 * 1024^3] / (pix_fmt * w * h); 1 ≤ t ≤ 64",
         },
         ["zh-cn"] = new()
         {
@@ -157,7 +157,7 @@ public class FilterScribeModalLangProvider(string languageCode) : LangProviderBa
             ["SrcScribe.VszipclFmtconvHint"] = "\u26a0 源位深（{0}-bit）不是 vszipcl 原生支持的位深。请将上方 fmtconv 位深转换行一并按顺序拷贝。",
             ["SrcScribe.VszipclPackedRgbHint"] = "\u26a0 源为 packed RGB。源滤镜会直接输出为 YUV444（通过 format 参数），无需手动转换。",
             ["SrcScribe.NlmVulkanTitle"] = "NLM 降噪 (Vulkan)",
-            ["SrcScribe.NlmVulkanHint"] = "最低硬件要求：NVIDIA Ampere（RTX 30xx / A 系列）、AMD RDNA3（RX 7000 / W7000 / 700M）、（Intel Arc？）\n参数 t 根据显存和源分辨率自动计算。",
+            ["SrcScribe.NlmVulkanHint"] = "最低硬件要求：NVIDIA Ampere（RTX 30xx / A 系列）、AMD RDNA3（RX 7000 / W7000 / 700M）、（Intel Arc？）\nt = [(vramGB-1) * 0.6 * 1024^3] / (pix_fmt * w * h); 1 ≤ t ≤ 64",
         },
         ["zh-tw"] = new()
         {
@@ -232,7 +232,7 @@ public class FilterScribeModalLangProvider(string languageCode) : LangProviderBa
             ["SrcScribe.VszipclFmtconvHint"] = "\u26a0 源位深（{0}-bit）不是 vszipcl 原生支援的位深。請將上方 fmtconv 位深轉換行一併按順序複製。",
             ["SrcScribe.VszipclPackedRgbHint"] = "\u26a0 源為 packed RGB。源濾鏡會直接輸出為 YUV444（通過 format 參數），無需手動轉換。",
             ["SrcScribe.NlmVulkanTitle"] = "NLM 降噪 (Vulkan)",
-            ["SrcScribe.NlmVulkanHint"] = "最低硬體要求：NVIDIA Ampere（RTX 30xx / A 系列）、AMD RDNA3（RX 7000 / W7000 / 700M）、（Intel Arc？）\n參數 t 根據視訊記憶體和源解析度自動計算。",
+            ["SrcScribe.NlmVulkanHint"] = "最低硬體要求：NVIDIA Ampere（RTX 30xx / A 系列）、AMD RDNA3（RX 7000 / W7000 / 700M）、（Intel Arc？）\nt = [(vramGB-1) * 0.6 * 1024^3] / (pix_fmt * w * h); 1 ≤ t ≤ 64",
         },
     };
 
@@ -299,7 +299,7 @@ public class FilterScribeModalLangProvider(string languageCode) : LangProviderBa
             ["SrcScribe.ColorSpace.NoVideoStream"] = "Aucun flux vidéo trouvé.",
             ["SrcScribe.ColorSpace.FailedToParse"] = "Échec de l'analyse du JSON ffprobe.",
             ["SrcScribe.NlmVulkanTitle"] = "Débruitage NLM (Vulkan)",
-            ["SrcScribe.NlmVulkanHint"] = "Configuration minimale : NVIDIA Ampere (RTX 30xx / série A), AMD RDNA3 (RX 7000 / W7000 / 700M), (Intel Arc ?).\nLe paramètre t est calculé à partir de la VRAM et de la résolution source.",
+            ["SrcScribe.NlmVulkanHint"] = "Configuration minimale : NVIDIA Ampere (RTX 30xx / série A), AMD RDNA3 (RX 7000 / W7000 / 700M), (Intel Arc ?)\nt = [(vramGB-1) * 0.6 * 1024^3] / (pix_fmt * w * h); 1 ≤ t ≤ 64",
         };
         Data["es"] = new(Data["en"])
         {
@@ -362,7 +362,7 @@ public class FilterScribeModalLangProvider(string languageCode) : LangProviderBa
             ["SrcScribe.ColorSpace.NoVideoStream"] = "No se encontró flujo de video.",
             ["SrcScribe.ColorSpace.FailedToParse"] = "Error al analizar JSON de ffprobe.",
             ["SrcScribe.NlmVulkanTitle"] = "Reducción de ruido NLM (Vulkan)",
-            ["SrcScribe.NlmVulkanHint"] = "Mínimo: NVIDIA Ampere (RTX 30xx / serie A), AMD RDNA3 (RX 7000 / W7000 / 700M), (Intel Arc?).\nEl parámetro t se calcula a partir de la VRAM y la resolución de origen.",
+            ["SrcScribe.NlmVulkanHint"] = "Mínimo: NVIDIA Ampere (RTX 30xx / serie A), AMD RDNA3 (RX 7000 / W7000 / 700M), (Intel Arc?)\nt = [(vramGB-1) * 0.6 * 1024^3] / (pix_fmt * w * h); 1 ≤ t ≤ 64",
         };
         Data["ja"] = new(Data["en"])
         {
@@ -425,7 +425,7 @@ public class FilterScribeModalLangProvider(string languageCode) : LangProviderBa
             ["SrcScribe.ColorSpace.NoVideoStream"] = "映像ストリームが見つかりません。",
             ["SrcScribe.ColorSpace.FailedToParse"] = "ffprobe JSON の解析に失敗しました。",
             ["SrcScribe.NlmVulkanTitle"] = "NLM ノイズリダクション (Vulkan)",
-            ["SrcScribe.NlmVulkanHint"] = "最小要件：NVIDIA Ampere（RTX 30xx / A シリーズ）、AMD RDNA3（RX 7000 / W7000 / 700M）、（Intel Arc？）\nパラメータ t は VRAM とソース解像度から計算されます。",
+            ["SrcScribe.NlmVulkanHint"] = "最小要件：NVIDIA Ampere（RTX 30xx / A シリーズ）、AMD RDNA3（RX 7000 / W7000 / 700M）、（Intel Arc？）\nt = [(vramGB-1) * 0.6 * 1024^3] / (pix_fmt * w * h); 1 ≤ t ≤ 64",
         };
         Data["ru"] = new(Data["en"])
         {
@@ -488,7 +488,7 @@ public class FilterScribeModalLangProvider(string languageCode) : LangProviderBa
             ["SrcScribe.ColorSpace.NoVideoStream"] = "Видеопоток не найден.",
             ["SrcScribe.ColorSpace.FailedToParse"] = "Не удалось проанализировать JSON ffprobe.",
             ["SrcScribe.NlmVulkanTitle"] = "Шумоподавление NLM (Vulkan)",
-            ["SrcScribe.NlmVulkanHint"] = "Минимум: NVIDIA Ampere (RTX 30xx / серия A), AMD RDNA3 (RX 7000 / W7000 / 700M), (Intel Arc?).\nПараметр t рассчитывается по объёму VRAM и разрешению источника.",
+            ["SrcScribe.NlmVulkanHint"] = "Минимум: NVIDIA Ampere (RTX 30xx / серия A), AMD RDNA3 (RX 7000 / W7000 / 700M), (Intel Arc?)\nt = [(vramGB-1) * 0.6 * 1024^3] / (pix_fmt * w * h); 1 ≤ t ≤ 64",
         };
         Data["de"] = new(Data["en"])
         {
@@ -551,7 +551,7 @@ public class FilterScribeModalLangProvider(string languageCode) : LangProviderBa
             ["SrcScribe.ColorSpace.NoVideoStream"] = "Kein Videostream gefunden.",
             ["SrcScribe.ColorSpace.FailedToParse"] = "ffprobe-JSON-Analyse fehlgeschlagen.",
             ["SrcScribe.NlmVulkanTitle"] = "NLM Rauschunterdrückung (Vulkan)",
-            ["SrcScribe.NlmVulkanHint"] = "Mindestanforderung: NVIDIA Ampere (RTX 30xx / A-Serie), AMD RDNA3 (RX 7000 / W7000 / 700M), (Intel Arc?).\nt wird aus VRAM und Quellauflösung berechnet.",
+            ["SrcScribe.NlmVulkanHint"] = "Mindestanforderung: NVIDIA Ampere (RTX 30xx / A-Serie), AMD RDNA3 (RX 7000 / W7000 / 700M), (Intel Arc?)\nt = [(vramGB-1) * 0.6 * 1024^3] / (pix_fmt * w * h); 1 ≤ t ≤ 64",
         };
         Data["ko"] = new(Data["en"])
         {
@@ -615,7 +615,7 @@ public class FilterScribeModalLangProvider(string languageCode) : LangProviderBa
             ["SrcScribe.VszipclFmtconvHint"] = "\u26a0 소스 비트 깊이 ({0}-bit) 는 vszipcl 에서 기본 지원되지 않습니다. 위의 fmtconv 변환 줄을 표시된 순서대로 함께 복사하세요.",
             ["SrcScribe.VszipclPackedRgbHint"] = "\u26a0 소스는 패킹된 RGB입니다. 소스 필터가 YUV444 를 직접 출력합니다 (format 매개변수 통해), 수동 변환이 필요하지 않습니다.",
             ["SrcScribe.NlmVulkanTitle"] = "NLM 노이즈 감소 (Vulkan)",
-            ["SrcScribe.NlmVulkanHint"] = "최소 사양: NVIDIA Ampere (RTX 30xx / A 시리즈), AMD RDNA3 (RX 7000 / W7000 / 700M), (Intel Arc?).\n매개변수 t는 VRAM 및 소스 해상도에서 계산됩니다.",
+            ["SrcScribe.NlmVulkanHint"] = "최소 사양: NVIDIA Ampere (RTX 30xx / A 시리즈), AMD RDNA3 (RX 7000 / W7000 / 700M), (Intel Arc?)\nt = [(vramGB-1) * 0.6 * 1024^3] / (pix_fmt * w * h); 1 ≤ t ≤ 64",
         };
         Data["pt-br"] = new(Data["en"])
         {
@@ -678,7 +678,7 @@ public class FilterScribeModalLangProvider(string languageCode) : LangProviderBa
             ["SrcScribe.VszipclFmtconvHint"] = "⚠ A profundidade de bits da fonte ({0}-bit) não é nativamente suportada pelo vszipcl. Copie as linhas de conversão fmtconv também na mesma ordem mostrada acima.",
             ["SrcScribe.VszipclPackedRgbHint"] = "⚠ A fonte é RGB empacotado. O filtro de origem gera YUV444 diretamente (via parâmetro format), nenhuma conversão manual necessária.",
             ["SrcScribe.NlmVulkanTitle"] = "Redução de ruído NLM (Vulkan)",
-            ["SrcScribe.NlmVulkanHint"] = "Mínimo: NVIDIA Ampere (RTX 30xx / série A), AMD RDNA3 (RX 7000 / W7000 / 700M), (Intel Arc?).\nO parâmetro t é calculado a partir da VRAM e da resolução da fonte.",
+            ["SrcScribe.NlmVulkanHint"] = "Mínimo: NVIDIA Ampere (RTX 30xx / série A), AMD RDNA3 (RX 7000 / W7000 / 700M), (Intel Arc?)\nt = [(vramGB-1) * 0.6 * 1024^3] / (pix_fmt * w * h); 1 ≤ t ≤ 64",
         };
     }
 
