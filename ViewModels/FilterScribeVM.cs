@@ -1056,8 +1056,17 @@ public class FilterScribeVM : BaseVM
             int r = Math.Clamp(ParseNonNegativeInt(_nlmResearchRadius), 1, 99);
             string pixFmt = _colorSpaceAnalysis.PixelFormat ?? "yuv420p";
             int t = ComputeNlmVulkanParallelism(vramGb, SourceWidth, SourceHeight, pixFmt, r);
+            
+            string nlmCompatFmt = NlmVulkanFormatProvider.ResolveUploadFormat(pixFmt);
+            string y4mCompatFmt = NlmVulkanFormatProvider.ResolveY4mOutputFormat(pixFmt);
+            
+            // hwdownload needs to output the same format as hwupload input, then convert to y4m format
+            string downloadChain = nlmCompatFmt.Equals(y4mCompatFmt, StringComparison.OrdinalIgnoreCase)
+                ? $"hwdownload,format={y4mCompatFmt}"
+                : $"hwdownload,format={nlmCompatFmt},format={y4mCompatFmt}";
+            
             return $"-init_hw_device vulkan=vk:{deviceId} -filter_hw_device vk "
-                + $"-filter:v \"hwupload,nlmeans_vulkan=s=1.0:p=7:r={r}:t={t},hwdownload,format={pixFmt}\"";
+                + $"-filter:v \"format={nlmCompatFmt},hwupload,nlmeans_vulkan=s=1.0:p=7:r={r}:t={t},{downloadChain}\"";
         }
     }
 
