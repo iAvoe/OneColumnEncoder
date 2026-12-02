@@ -70,7 +70,7 @@ public static partial class RegexProviderM
     [GeneratedRegex(@"(?<!\d)(\d+)\s+frames?\s+encoded", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
     public static partial Regex FramesEncodedRegex();
 
-    [GeneratedRegex(@"^(?<family>yuv|gbrp|rgba|bgra|rgb0|bgr0)(?<sub>420|422|444)?p?(?<depth>9|10|12|14|16)?(?:le|be)?$", RegexOptions.Compiled | RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
+    [GeneratedRegex(@"^(?<family>gray|yuva?|gbrp?a?|rgba?|bgra?|argb|abgr|rgb0|bgr0|nv\d+|p\d+)(?<sub>420|422|444|410|411)?(?<packed>24|48|64)?p?(?<depth>8|9|10|12|14|16)?(?:le|be)?$", RegexOptions.Compiled | RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
     public static partial Regex PixelFormatRegex();
 
     public static Match MatchIntegerArg(string args, string name) =>

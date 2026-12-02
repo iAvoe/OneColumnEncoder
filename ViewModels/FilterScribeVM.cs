@@ -1050,27 +1050,76 @@ public class FilterScribeVM : BaseVM
 
     private static int GetMemoryCoefficient(string pixFmt)
     {
-        var match = RegexProviderM.PixelFormatRegex().Match(pixFmt);
+        if (string.IsNullOrWhiteSpace(pixFmt))
+            return 60; // default to yuv420
 
+        string fmt = pixFmt.Trim().ToLowerInvariant();
+
+        // Exact match for common formats
+        switch (fmt)
+        {
+            case "gray":
+            case "gray8":
+            case "gray10le":
+            case "gray12le":
+            case "gray16le":
+                return 30;
+
+            case "nv12":
+            case "nv21":
+            case "p010le":
+            case "p012le":
+            case "p016le":
+                return 60; // semi-planar 4:2:0
+
+            case "rgb24":
+            case "bgr24":
+            case "rgb48le":
+            case "bgr48le":
+                return 85;
+        }
+
+        var match = RegexProviderM.PixelFormatRegex().Match(fmt);
         if (!match.Success)
-            return 60; // fallback to yuv420 default
+            return 60; // fallback
 
-        var family = match.Groups["family"].Value.ToLowerInvariant();
+        var family = match.Groups["family"].Value;
         var sub = match.Groups["sub"].Value;
 
-        return family switch
+        bool hasAlpha = family.StartsWith("yuva") || family.StartsWith("gbrap") ||
+                        family.StartsWith("rgba") || family.StartsWith("bgra") ||
+                        family == "argb" || family == "abgr";
+
+        if (family.StartsWith("gray"))
+            return 30;
+
+        if (family.StartsWith("yuv") || family.StartsWith("yuva"))
         {
-            "yuv" => sub switch
+            return (hasAlpha, sub) switch
             {
-                "420" => 60,
-                "422" => 80,
-                "444" => 120,
-                _ => 60 // default to 420 if subsampling is not specified
-            },
-            "gbrp" => 120,
-            "rgba" or "bgra" or "rgb0" or "bgr0" => 80,
-            _ => 60 // fallback default
-        };
+                (false, "420") => 60,
+                (false, "422") => 70,
+                (false, "444") => 85,
+                (true, "420") => 95,
+                (true, "422") => 100,
+                (true, "444") => 110,
+                (false, _) => 60, // unspecified subsampling, default to 420
+                (true, _) => 95   // unspecified subsampling, default to 420
+            };
+        }
+
+        if (family.StartsWith("gbrp"))
+        {
+            return hasAlpha ? 110 : 85;
+        }
+
+        if (family.StartsWith("rgb") || family.StartsWith("bgr") ||
+            family == "argb" || family == "abgr")
+        {
+            return hasAlpha ? 110 : 85;
+        }
+
+        return 60; // fallback
     }
 
     private static int ComputeNlmVulkanParallelism(int vramGb, int width, int height, string pixFmt)
