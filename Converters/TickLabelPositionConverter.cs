@@ -80,9 +80,28 @@ public class TickLabelPositionConverter : IMultiValueConverter
             return false;
         }
 
+        switch (value)
+        {
+            case int intValue:
+                result = intValue;
+                return true;
+            case double doubleValue:
+                result = doubleValue;
+                return true;
+            case float floatValue:
+                result = floatValue;
+                return true;
+        }
+
         string text = value.ToString() ?? string.Empty;
-        if (TryParseTimecode(text, out result))
+
+        // Only timestamp-shaped text can be a timecode. Checking for ':' first keeps plain
+        // numeric tick labels off the parsing path entirely (no exceptions, even under a debugger).
+        if (text.Contains(':') && OneColumnEncoder.Pipeline.EncodingPipeline.TryParseTimestamp(text, out TimeSpan timecode))
+        {
+            result = timecode.TotalSeconds;
             return true;
+        }
 
         int length = 0;
         while (length < text.Length && (char.IsDigit(text[length]) || text[length] == '.' || text[length] == '-' || text[length] == '+'))
@@ -97,19 +116,5 @@ public class TickLabelPositionConverter : IMultiValueConverter
 
         return double.TryParse(text, NumberStyles.Float, CultureInfo.InvariantCulture, out result) ||
                double.TryParse(text, NumberStyles.Float, CultureInfo.CurrentCulture, out result);
-    }
-
-    private static bool TryParseTimecode(string text, out double result)
-    {
-        try
-        {
-            result = OneColumnEncoder.Pipeline.EncodingPipeline.ParseTimestamp(text).TotalSeconds;
-            return true;
-        }
-        catch
-        {
-            result = 0d;
-            return false;
-        }
     }
 }

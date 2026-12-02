@@ -483,23 +483,56 @@ public static partial class EncodingPipeline
 
     public static TimeSpan ParseTimestamp(string timestamp)
     {
+        if (!TryParseTimestamp(timestamp, out TimeSpan result, out string error))
+            throw new InvalidOperationException(error);
+        return result;
+    }
+
+    /// <summary>
+    /// Non-throwing counterpart of <see cref="ParseTimestamp"/>. Hot paths such as the
+    /// slider tick-label converter must not rely on exceptions for ordinary input: with a
+    /// debugger attached every first-chance exception is very expensive.
+    /// </summary>
+    public static bool TryParseTimestamp(string? timestamp, out TimeSpan result) =>
+        TryParseTimestamp(timestamp, out result, out _);
+
+    private static bool TryParseTimestamp(string? timestamp, out TimeSpan result, out string error)
+    {
+        result = default;
         if (string.IsNullOrWhiteSpace(timestamp))
-            throw new InvalidOperationException("Clip timestamp cannot be empty.");
+        {
+            error = "Clip timestamp cannot be empty.";
+            return false;
+        }
 
         string[] parts = timestamp.Trim().Split(':');
         if (parts.Length is < 2 or > 3)
-            throw new InvalidOperationException("Clip timestamp must use [HH:]MM:SS[.sss].");
+        {
+            error = "Clip timestamp must use [HH:]MM:SS[.sss].";
+            return false;
+        }
 
         if (!long.TryParse(parts.Length == 3 ? parts[0] : "0", NumberStyles.None, CultureInfo.InvariantCulture, out long hours) || hours < 0)
-            throw new InvalidOperationException("Clip timestamp hour must be a non-negative integer.");
+        {
+            error = "Clip timestamp hour must be a non-negative integer.";
+            return false;
+        }
 
         if (!int.TryParse(parts[^2], NumberStyles.None, CultureInfo.InvariantCulture, out int minutes) || minutes is < 0 or > 59)
-            throw new InvalidOperationException("Clip timestamp minute must be 0-59.");
+        {
+            error = "Clip timestamp minute must be 0-59.";
+            return false;
+        }
 
         if (!double.TryParse(parts[^1], NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out double seconds) || seconds < 0 || seconds >= 60)
-            throw new InvalidOperationException("Clip timestamp second must be 0-59.999...");
+        {
+            error = "Clip timestamp second must be 0-59.999...";
+            return false;
+        }
 
-        return TimeSpan.FromSeconds(hours * 3600d + minutes * 60d + seconds);
+        error = string.Empty;
+        result = TimeSpan.FromSeconds(hours * 3600d + minutes * 60d + seconds);
+        return true;
     }
 
     public static string FormatTimestamp(TimeSpan timestamp)

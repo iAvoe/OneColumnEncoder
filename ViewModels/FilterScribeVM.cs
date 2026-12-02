@@ -448,14 +448,22 @@ public class FilterScribeVM : BaseVM
     public static int CropWidthMinimum => 120; // Arbitrary but small enough, if user needs lower, just edit manually in textbox
     public int CropWidthMaximum => HasSource ? SourceWidth : CropWidthMinimum;
     public int CropWidthStep => CropCalculator.GetWidthMod(_colorSpaceAnalysis.PixelFormat);
+
+    // Reusing the same list instance keeps WPF from regenerating every tick-label container
+    // when only the value changed; the range is what actually defines the labels.
+    private (int Min, int Max, List<string> Labels)? _cropWidthTickLabelCache;
+    private (int Min, int Max, List<string> Labels)? _cropHeightTickLabelCache;
+
     public List<string> CropWidthTickLabels =>
-        GenerateCropTickLabels(CropWidthMinimum, CropWidthMaximum, 5);
+        GetCachedTickLabels(ref _cropWidthTickLabelCache, CropWidthMinimum, CropWidthMaximum,
+            static (min, max) => GenerateCropTickLabels(min, max, 5));
 
     public static int CropHeightMinimum => 120;  // Arbitrary but small enough
     public int CropHeightMaximum => HasSource ? SourceHeight : CropHeightMinimum;
     public int CropHeightStep => CropCalculator.GetHeightMod(_colorSpaceAnalysis.PixelFormat, _sourceIsProgressive);
     public List<string> CropHeightTickLabels =>
-        GenerateCropTickLabels(CropHeightMinimum, CropHeightMaximum, 5);
+        GetCachedTickLabels(ref _cropHeightTickLabelCache, CropHeightMinimum, CropHeightMaximum,
+            static (min, max) => GenerateCropTickLabels(min, max, 5));
 
     public bool HasCropFilter => HasSource && (_cropWidth != SourceWidth || _cropHeight != SourceHeight);
 
@@ -544,10 +552,33 @@ public class FilterScribeVM : BaseVM
     public int ScaleStep => ResolutionStep;
 
     public List<string> ResolutionWidthTickLabels =>
-        ResolutionScale.GenerateHeightTickLabels(ResolutionWidthMinimum, ResolutionWidthMaximum, 5);
+        GetCachedTickLabels(ref _resolutionWidthTickLabelCache, ResolutionWidthMinimum, ResolutionWidthMaximum,
+            static (min, max) => ResolutionScale.GenerateHeightTickLabels(min, max, 5));
     public List<string> ResolutionHeightTickLabels =>
-        ResolutionScale.GenerateHeightTickLabels(ResolutionHeightMinimum, ResolutionHeightMaximum, 5);
+        GetCachedTickLabels(ref _resolutionHeightTickLabelCache, ResolutionHeightMinimum, ResolutionHeightMaximum,
+            static (min, max) => ResolutionScale.GenerateHeightTickLabels(min, max, 5));
     public List<string> ScaleTickLabels => ResolutionHeightTickLabels;
+
+    private (int Min, int Max, List<string> Labels)? _resolutionWidthTickLabelCache;
+    private (int Min, int Max, List<string> Labels)? _resolutionHeightTickLabelCache;
+
+    /// <summary>
+    /// Returns the same list instance while the range is unchanged so tick-label
+    /// containers are not rebuilt on every value change.
+    /// </summary>
+    private static List<string> GetCachedTickLabels(
+        ref (int Min, int Max, List<string> Labels)? cache,
+        int min,
+        int max,
+        Func<int, int, List<string>> factory)
+    {
+        if (cache is { } cached && cached.Min == min && cached.Max == max)
+            return cached.Labels;
+
+        List<string> labels = factory(min, max);
+        cache = (min, max, labels);
+        return labels;
+    }
 
     private int ResolutionMinimum(int sourceDimension) => IsResolutionUpscale
         ? ResolutionScale.EnsureValid(sourceDimension)
