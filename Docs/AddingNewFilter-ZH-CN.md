@@ -282,22 +282,19 @@ DoviHdrToSdr
 
 ### 5.3 依赖像素格式或色度采样
 
-使用 `FFProbePixelFormatRules.GetChromaSubsampling()`，不要只使用旧的 `GetChromaSubsamplingDepth()`。当前枚举为：
+优先复用 `FFmpeg/PixelFormatDescriptor.cs`：用 `FFProbePixelFormatRules.Describe(pix_fmt)` 或 `PixelFormatDescriptor.Create(...)` 解析一次，然后读取：
 
-```text
-Unknown / Yuv420 / Yuv422 / Yuv444 / Other
-```
+- `Family`：`Gray` / `YuvPlanar` / `YuvPlanarWithAlpha` / `YuvSemiPlanar` / `PlanarRgb` / `PackedRgb`；
+- `Subsampling`：`Unknown` / `Mono` / `Yuv410` / `Yuv411` / `Yuv420` / `Yuv422` / `Yuv440` / `Yuv444` / `YuvOther`；
+- `Depth`：名称中的位深，0 表示名称未编码位深（例如 `p010le`）；
+- `HasAlpha`、`IsPackedRgb`、`LooksLikeYuv` / `LooksLikeRgb` / `LooksLikeGray`；
+- `Has(tag)` / `StartsWith(tag)`：与历史的大小写不敏感 `Contains` / `StartsWith` 等价，仅在迁移旧规则时使用。
 
-当前规则识别 `yuv*`、`nv12`/`nv16`、`p010`/`p016`、`p210`/`p216` 等格式，但新增格式时要检查：
+`FilterScribeVM` 在 `ParseColorSpaceInfo` 里解析一次并存到 `_sourceFormat`，属性 getter 直接读取它，不要重复解析字符串。
 
-- `GetChromaSubsampling`；
-- `IsYuv`；
-- `GetBitDepth`；
-- `GetYuv420PixelFormat`；
-- `GetYuv422PixelFormat`；
-- 如影响缩放或裁切，再检查 `GetResolutionScaleStep` 和相关规则。
+具体 ffmpeg 格式名用 `FFProbePixelFormatRules.GetYuv420PixelFormat` / `GetYuv422PixelFormat`（内部是 `PixelFormatNames.Yuv`）。需要色度位置时使用 `ColorChromaLocation`，通过 VM 中的 `NormalizeChromaLocation` 映射到后端语法。未知位置时省略输入位置参数（`in_chroma_loc`/`cplace_in`/`ChromaInPlacement`），让后端使用其默认值，不要用猜测值替代缺失 metadata。对于 YUV444，当前代码不会机械添加 `cplace_in`/`ChromaInPlacement`，YUV422 未知位置时同样省略，新增功能应保持同样原则。
 
-需要色度位置时使用 `ColorChromaLocation`，通过 VM 中的 `NormalizeChromaLocation` 映射到后端语法。未知位置时省略输入位置参数（`in_chroma_loc`/`cplace_in`/`ChromaInPlacement`），让后端使用其默认值，不要用猜测值替代缺失 metadata。对于 YUV444，当前代码不会机械添加 `cplace_in`/`ChromaInPlacement`，YUV422 未知位置时同样省略，新增功能应保持同样原则。
+`GetBitDepth` 的 9/10/12/14/16 名称扫描和 `PipeBufferSizeConverter` 的 `le/be` 后缀扫描是两套已知会互相矛盾的历史规则，现保留为 descriptor 的 `LegacyScanDepth` / `SuffixScanDepth` / `LegacyBytesPerPixel`，有意不改变行为。新增代码不要把这两套扫描再复制一遍。
 
 **当前实现的事实检查：** `FilterScribeVM` 有 `FFmpegChroma422Filter` 和 `FFmpegChroma420Filter` 两个属性，它们调用 `BuildFFmpegChromaFilter(target)`；该 helper 按目标采样类型选择输出格式（`422` → `GetYuv422PixelFormat`，`420` → `GetYuv420PixelFormat`）。新增或修改色度转换时必须检查并测试实际生成的 `-pix_fmt` 是否与目标采样类型一致。
 

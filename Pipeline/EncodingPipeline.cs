@@ -1042,8 +1042,8 @@ public static partial class EncodingPipeline
             else if (isSvtAv1) result.Add(range == "pc" ? "--color-range 1" : "--color-range 0");
         }
 
-        int chromaDepth = FFProbePixelFormatRules.GetChromaSubsamplingDepth(pixelFormat);
-        if (chromaDepth <= 0) return JoinArgs([.. result]);
+        if (!PixelFormatDescriptor.Create(pixelFormat).HasSubsampledChroma)
+            return JoinArgs([.. result]);
 
         if (isX264 || isX265)
         {

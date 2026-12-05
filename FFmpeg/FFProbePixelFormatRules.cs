@@ -12,90 +12,54 @@ public enum ChromaSubsampling
 }
 
 /// <summary>
-/// Applies pixel-format rules used by ffprobe-based validation and filtering
+/// Applies pixel-format rules used by ffprobe-based validation and filtering.
+/// All string-based rules parse the name once into a <see cref="PixelFormatDescriptor"/>;
+/// callers that already hold a descriptor should use the descriptor overloads.
 /// </summary>
 public static class FFProbePixelFormatRules
 {
-    public static ChromaSubsampling GetChromaSubsampling(string? pixelFormat)
-    {
-        if (string.IsNullOrWhiteSpace(pixelFormat)) return ChromaSubsampling.Unknown;
+    /// <summary>Parses a pixel-format name for reuse across several checks.</summary>
+    public static PixelFormatDescriptor Describe(string? pixelFormat) =>
+        PixelFormatDescriptor.Create(pixelFormat);
 
-        string format = pixelFormat.Trim();
-        if (format.Contains("444", StringComparison.OrdinalIgnoreCase))
-            return IsYuv(format) ? ChromaSubsampling.Yuv444 : ChromaSubsampling.Unknown;
+    public static ChromaSubsampling GetChromaSubsampling(string? pixelFormat) =>
+        GetChromaSubsampling(PixelFormatDescriptor.Create(pixelFormat));
 
-        if (format.Contains("422", StringComparison.OrdinalIgnoreCase)
-            || format.Contains("nv16", StringComparison.OrdinalIgnoreCase)
-            || format.Contains("p210", StringComparison.OrdinalIgnoreCase)
-            || format.Contains("p216", StringComparison.OrdinalIgnoreCase))
-            return ChromaSubsampling.Yuv422;
+    public static ChromaSubsampling GetChromaSubsampling(PixelFormatDescriptor format) =>
+        format.Subsampling switch
+        {
+            PixelFormatSubsampling.Yuv420 => ChromaSubsampling.Yuv420,
+            PixelFormatSubsampling.Yuv422 => ChromaSubsampling.Yuv422,
+            PixelFormatSubsampling.Yuv444 => ChromaSubsampling.Yuv444,
+            PixelFormatSubsampling.Unknown => ChromaSubsampling.Unknown,
+            _ => ChromaSubsampling.Other
+        };
 
-        if (format.Contains("420", StringComparison.OrdinalIgnoreCase)
-            || format.Contains("nv12", StringComparison.OrdinalIgnoreCase)
-            || format.Contains("nv21", StringComparison.OrdinalIgnoreCase)
-            || format.Contains("p010", StringComparison.OrdinalIgnoreCase)
-            || format.Contains("p016", StringComparison.OrdinalIgnoreCase))
-            return ChromaSubsampling.Yuv420;
+    public static bool IsYuv(string? pixelFormat) => IsYuv(PixelFormatDescriptor.Create(pixelFormat));
 
-        return IsYuv(format) ? ChromaSubsampling.Other : ChromaSubsampling.Unknown;
-    }
+    public static bool IsYuv(PixelFormatDescriptor format) => format.IsYuvName;
 
-    public static bool IsYuv(string? pixelFormat)
-    {
-        if (string.IsNullOrWhiteSpace(pixelFormat)) return false;
+    public static string? GetYuv420PixelFormat(int bitDepth) =>
+        PixelFormatNames.Yuv(PixelFormatSubsampling.Yuv420, bitDepth);
 
-        string format = pixelFormat.Trim();
-        return format.Contains("yuv", StringComparison.OrdinalIgnoreCase)
-            || format.Contains("nv12", StringComparison.OrdinalIgnoreCase)
-            || format.Contains("nv21", StringComparison.OrdinalIgnoreCase)
-            || format.Contains("nv16", StringComparison.OrdinalIgnoreCase)
-            || format.Contains("p010", StringComparison.OrdinalIgnoreCase)
-            || format.Contains("p016", StringComparison.OrdinalIgnoreCase)
-            || format.Contains("p210", StringComparison.OrdinalIgnoreCase)
-            || format.Contains("p216", StringComparison.OrdinalIgnoreCase);
-    }
-
-    public static string? GetYuv420PixelFormat(int bitDepth) => bitDepth switch
-    {
-        8 => "yuv420p",
-        9 => "yuv420p9le",
-        10 => "yuv420p10le",
-        12 => "yuv420p12le",
-        14 => "yuv420p14le",
-        16 => "yuv420p16le",
-        _ => null
-    };
-
-    public static string? GetYuv422PixelFormat(int bitDepth) => bitDepth switch
-    {
-        8 => "yuv422p",
-        9 => "yuv422p9le",
-        10 => "yuv422p10le",
-        12 => "yuv422p12le",
-        14 => "yuv422p14le",
-        16 => "yuv422p16le",
-        _ => null
-    };
+    public static string? GetYuv422PixelFormat(int bitDepth) =>
+        PixelFormatNames.Yuv(PixelFormatSubsampling.Yuv422, bitDepth);
 
     /// <summary>
     /// Matches RGB formats in both planar (gbrp*) and packed/interleaved (rgb*, bgr*, argb, abgr) layouts.
     /// </summary>
-    public static bool IsRgb(string? pixelFormat)
-    {
-        if (string.IsNullOrWhiteSpace(pixelFormat)) return false;
+    public static bool IsRgb(string? pixelFormat) => IsRgb(PixelFormatDescriptor.Create(pixelFormat));
 
-        string format = pixelFormat.Trim();
-        return format.Contains("rgb", StringComparison.OrdinalIgnoreCase)
-            || format.Contains("bgr", StringComparison.OrdinalIgnoreCase)
-            || format.Contains("gbr", StringComparison.OrdinalIgnoreCase);
-    }
+    public static bool IsRgb(PixelFormatDescriptor format) => format.LooksLikeRgb;
 
     /// <summary>
     /// Matches packed/interleaved RGB formats such as bgr0 or bgra. LSMASH reports
     /// planar RGB sources with the gbr* prefix, so anything else that is RGB is packed.
     /// </summary>
     public static bool IsPackedRgb(string? pixelFormat) =>
-        IsRgb(pixelFormat) && !pixelFormat!.Contains("gbr", StringComparison.OrdinalIgnoreCase);
+        IsPackedRgb(PixelFormatDescriptor.Create(pixelFormat));
+
+    public static bool IsPackedRgb(PixelFormatDescriptor format) => format.IsPackedRgb;
 
     /// <summary>
     /// Returns the LSMASH output format name (the <c>format</c> argument of
@@ -103,13 +67,16 @@ public static class FFProbePixelFormatRules
     /// packed RGB to YUV444, avoiding RGB planar intermediate and fmtconv conversion.
     /// Returns null when the source is already planar or not RGB.
     /// </summary>
-    public static string? GetPackedRgbSourceFormat(string? pixelFormat, int bitDepth)
+    public static string? GetPackedRgbSourceFormat(string? pixelFormat, int bitDepth) =>
+        GetPackedRgbSourceFormat(PixelFormatDescriptor.Create(pixelFormat), bitDepth);
+
+    public static string? GetPackedRgbSourceFormat(PixelFormatDescriptor format, int bitDepth)
     {
-        if (!IsPackedRgb(pixelFormat)) return null;
+        if (!format.IsPackedRgb) return null;
 
         // ffprobe does not always expose bits_per_raw_sample for packed RGB, so the
         // depth encoded in the format name (bgr48, rgb30, x2rgb10, ...) is the floor.
-        int depth = Math.Max(bitDepth, GetPackedRgbBitDepthFromName(pixelFormat!));
+        int depth = Math.Max(bitDepth, GetPackedRgbBitDepthFromName(format));
 
         // Convert packed RGB directly to YUV444 at source level to avoid vspipe Y4M limitation.
         return depth switch
@@ -120,44 +87,36 @@ public static class FFProbePixelFormatRules
         };
     }
 
-    private static int GetPackedRgbBitDepthFromName(string pixelFormat)
+    private static int GetPackedRgbBitDepthFromName(PixelFormatDescriptor format)
     {
-        if (pixelFormat.Contains("64", StringComparison.OrdinalIgnoreCase)
-            || pixelFormat.Contains("48", StringComparison.OrdinalIgnoreCase)
-            || pixelFormat.Contains("16", StringComparison.OrdinalIgnoreCase))
+        if (format.Has("64") || format.Has("48") || format.Has("16"))
             return 16;
-        if (pixelFormat.Contains("14", StringComparison.OrdinalIgnoreCase)) return 14;
-        if (pixelFormat.Contains("12", StringComparison.OrdinalIgnoreCase)) return 12;
-        if (pixelFormat.Contains("10", StringComparison.OrdinalIgnoreCase)
-            || pixelFormat.Contains("30", StringComparison.OrdinalIgnoreCase))
+        if (format.Has("14")) return 14;
+        if (format.Has("12")) return 12;
+        if (format.Has("10") || format.Has("30"))
             return 10;
-        if (pixelFormat.Contains("9", StringComparison.OrdinalIgnoreCase)
-            || pixelFormat.Contains("27", StringComparison.OrdinalIgnoreCase))
+        if (format.Has("9") || format.Has("27"))
             return 9;
         return 8;
     }
 
-    public static bool IsYuvRgbOrGray(string? pixelFormat)
-    {
-        if (string.IsNullOrWhiteSpace(pixelFormat)) return false;
+    public static bool IsYuvRgbOrGray(string? pixelFormat) =>
+        IsYuvRgbOrGray(PixelFormatDescriptor.Create(pixelFormat));
 
-        return pixelFormat.Contains("yuv", StringComparison.OrdinalIgnoreCase)
-            || IsRgb(pixelFormat)
-            || pixelFormat.Contains("gray", StringComparison.OrdinalIgnoreCase);
-    }
+    public static bool IsYuvRgbOrGray(PixelFormatDescriptor format) =>
+        format.LooksLikeYuv || format.LooksLikeRgb || format.LooksLikeGray;
 
     public static bool HasSupportedChroma(JsonElement stream)
     {
         string? pixelFormat = TryGetString(stream, "pix_fmt");
         if (string.IsNullOrWhiteSpace(pixelFormat)) return false;
 
-        if (pixelFormat.Contains("444", StringComparison.OrdinalIgnoreCase)
-            || IsRgb(pixelFormat)
-            || pixelFormat.Contains("gray", StringComparison.OrdinalIgnoreCase))
+        PixelFormatDescriptor format = PixelFormatDescriptor.Create(pixelFormat);
+        if (format.Has("444") || format.LooksLikeRgb || format.LooksLikeGray)
             return true;
 
         string? chromaLocation = TryGetString(stream, "chroma_location");
-        return pixelFormat.Contains("yuv", StringComparison.OrdinalIgnoreCase)
+        return format.LooksLikeYuv
             && (chromaLocation?.Equals("left", StringComparison.OrdinalIgnoreCase) == true
                 || chromaLocation?.Equals("topleft", StringComparison.OrdinalIgnoreCase) == true);
     }
@@ -167,44 +126,16 @@ public static class FFProbePixelFormatRules
         if (TryGetInt(stream, "bits_per_raw_sample", out int rawBits)) return rawBits;
         if (TryGetInt(stream, "bits_per_sample", out int sampleBits)) return sampleBits;
 
-        string pixFmt = TryGetString(stream, "pix_fmt") ?? string.Empty;
-        if (pixFmt.Contains("9", StringComparison.OrdinalIgnoreCase)) return 9;
-        if (pixFmt.Contains("10", StringComparison.OrdinalIgnoreCase)) return 10;
-        if (pixFmt.Contains("12", StringComparison.OrdinalIgnoreCase)) return 12;
-        if (pixFmt.Contains("14", StringComparison.OrdinalIgnoreCase)) return 14;
-        if (pixFmt.Contains("16", StringComparison.OrdinalIgnoreCase)) return 16;
-        return string.IsNullOrWhiteSpace(pixFmt) ? 0 : 8;
+        return PixelFormatDescriptor.Create(TryGetString(stream, "pix_fmt")).LegacyScanDepth;
     }
 
-    public static int GetChromaSubsamplingDepth(string? pixelFormat)
-    {
-        if (string.IsNullOrWhiteSpace(pixelFormat)) return -2;
-        if (pixelFormat.Contains("411", StringComparison.OrdinalIgnoreCase)) return 2;
-        if (pixelFormat.Contains("444", StringComparison.OrdinalIgnoreCase)
-            || IsRgb(pixelFormat)
-            || pixelFormat.Contains("gray", StringComparison.OrdinalIgnoreCase)
-            || pixelFormat.Contains("400", StringComparison.OrdinalIgnoreCase))
-            return 0;
-        if (pixelFormat.Contains("420", StringComparison.OrdinalIgnoreCase)
-            || pixelFormat.Contains("422", StringComparison.OrdinalIgnoreCase)
-            || pixelFormat.Contains("nv12", StringComparison.OrdinalIgnoreCase)
-            || pixelFormat.Contains("nv16", StringComparison.OrdinalIgnoreCase)
-            || pixelFormat.Contains("nv21", StringComparison.OrdinalIgnoreCase)
-            || pixelFormat.Contains("p010", StringComparison.OrdinalIgnoreCase)
-            || pixelFormat.Contains("p016", StringComparison.OrdinalIgnoreCase)
-            || pixelFormat.Contains("p210", StringComparison.OrdinalIgnoreCase)
-            || pixelFormat.Contains("p216", StringComparison.OrdinalIgnoreCase))
-            return 1;
-        return -2;
-    }
+    public static int GetResolutionScaleStep(string? pixelFormat) =>
+        GetResolutionScaleStep(PixelFormatDescriptor.Create(pixelFormat));
 
-    public static int GetResolutionScaleStep(string? pixelFormat)
+    public static int GetResolutionScaleStep(PixelFormatDescriptor format)
     {
-        if (string.IsNullOrWhiteSpace(pixelFormat)) return 2;
-        if (pixelFormat.Contains("rgb", StringComparison.OrdinalIgnoreCase)
-            || pixelFormat.Contains("gbr", StringComparison.OrdinalIgnoreCase)
-            || pixelFormat.Contains("bgr", StringComparison.OrdinalIgnoreCase))
-            return 1;
-        return pixelFormat.Contains("411", StringComparison.OrdinalIgnoreCase) ? 4 : 2;
+        if (format.Raw.Length == 0) return 2;
+        if (format.LooksLikeRgb) return 1;
+        return format.Has("411") ? 4 : 2;
     }
 }

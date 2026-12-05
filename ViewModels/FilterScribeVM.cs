@@ -42,6 +42,7 @@ public class FilterScribeVM : BaseVM
     private readonly string? _sourceFfprobeJson;
     private const int DisplayConcatPathMaxLength = 90;
     private ColorSpaceAnalysisM _colorSpaceAnalysis = ColorSpaceConverter.Analyze(null);
+    private PixelFormatDescriptor _sourceFormat = PixelFormatDescriptor.Empty;
     private int _sourceBitDepth;
     private bool _hasSourceAnalysis;
     private bool _sourceIsProgressive = true;
@@ -344,7 +345,7 @@ public class FilterScribeVM : BaseVM
     /// </summary>
     private string? VpySourceFormat =>
         FFProbePixelFormatRules.GetPackedRgbSourceFormat(
-            _colorSpaceAnalysis.PixelFormat,
+            _sourceFormat,
             _sourceBitDepth);
 
     private static string AppendVpySourceFormat(string sourceLine, string? sourceFormat)
@@ -450,7 +451,7 @@ public class FilterScribeVM : BaseVM
 
     public static int CropWidthMinimum => 120; // Arbitrary but small enough, if user needs lower, just edit manually in textbox
     public int CropWidthMaximum => HasSource ? SourceWidth : CropWidthMinimum;
-    public int CropWidthStep => CropCalculator.GetWidthMod(_colorSpaceAnalysis.PixelFormat);
+    public int CropWidthStep => CropCalculator.GetWidthMod(_sourceFormat);
 
     // Reusing the same list instance keeps WPF from regenerating every tick-label container
     // when only the value changed; the range is what actually defines the labels.
@@ -463,7 +464,7 @@ public class FilterScribeVM : BaseVM
 
     public static int CropHeightMinimum => 120;  // Arbitrary but small enough
     public int CropHeightMaximum => HasSource ? SourceHeight : CropHeightMinimum;
-    public int CropHeightStep => CropCalculator.GetHeightMod(_colorSpaceAnalysis.PixelFormat, _sourceIsProgressive);
+    public int CropHeightStep => CropCalculator.GetHeightMod(_sourceFormat, _sourceIsProgressive);
     public List<string> CropHeightTickLabels =>
         GetCachedTickLabels(ref _cropHeightTickLabelCache, CropHeightMinimum, CropHeightMaximum,
             static (min, max) => GenerateCropTickLabels(min, max, 5));
@@ -551,7 +552,7 @@ public class FilterScribeVM : BaseVM
     public int ResolutionWidthMaximum => ResolutionMaximum(ScaleSourceWidth);
     public int ResolutionHeightMinimum => ResolutionMinimum(ScaleSourceHeight);
     public int ResolutionHeightMaximum => ResolutionMaximum(ScaleSourceHeight);
-    public int ResolutionStep => FFProbePixelFormatRules.GetResolutionScaleStep(_colorSpaceAnalysis.PixelFormat);
+    public int ResolutionStep => FFProbePixelFormatRules.GetResolutionScaleStep(_sourceFormat);
     public int ScaleStep => ResolutionStep;
 
     public List<string> ResolutionWidthTickLabels =>
@@ -925,7 +926,7 @@ public class FilterScribeVM : BaseVM
             if (!LibImportProviderM.IsOpenCLAvailable) return $"{LangProviderBase.NAText} (!OpenCL)";
 
             // isSrcYuvRGBOrGray
-            if (!FFProbePixelFormatRules.IsYuvRgbOrGray(_colorSpaceAnalysis.PixelFormat))
+            if (!FFProbePixelFormatRules.IsYuvRgbOrGray(_sourceFormat))
                 return $"{LangProviderBase.NAText} (!YUV/RGB/Gray Colorspace)";
 
             // vszipcl only supports 8 (int), 16 (int, half), 32 (float)
@@ -991,10 +992,8 @@ public class FilterScribeVM : BaseVM
         FilterScribeModalLangProvider.Current["SrcScribe.VszipclPreviewHint"];
     public static string VSZipCLDeviceHint =>
         FilterScribeModalLangProvider.Current["SrcScribe.VszipclDeviceHint"];
-    public bool VSZipCLHasFmtconv =>
-        _sourceBitDepth != 8 && _sourceBitDepth != 16 && _sourceBitDepth != 32;
-    public bool VSZipCLHasPackedRgb =>
-        FFProbePixelFormatRules.IsPackedRgb(_colorSpaceAnalysis.PixelFormat);
+    public bool VSZipCLHasFmtconv => !IsNativeWorkingBitDepth(_sourceBitDepth);
+    public bool VSZipCLHasPackedRgb => _sourceFormat.IsPackedRgb;
     public string VSZipCLFmtconvHint =>
         string.Format(FilterScribeModalLangProvider.Current["SrcScribe.VszipclFmtconvHint"], _sourceBitDepth);
     public static string VSZipCLPackedRgbHint =>
@@ -1079,13 +1078,10 @@ public class FilterScribeVM : BaseVM
 
     private static int GetMemoryCoefficient(string pixFmt)
     {
-        if (string.IsNullOrWhiteSpace(pixFmt))
-            return 60; // default to yuv420
-
-        string fmt = pixFmt.Trim().ToLowerInvariant();
+        PixelFormatDescriptor format = PixelFormatDescriptor.Create(pixFmt);
 
         // Exact match for common formats
-        switch (fmt)
+        switch (format.Normalized)
         {
             case "gray":
             case "gray8":
@@ -1108,12 +1104,11 @@ public class FilterScribeVM : BaseVM
                 return 85;
         }
 
-        var match = RegexProviderM.PixelFormatRegex().Match(fmt);
-        if (!match.Success)
-            return 60; // fallback
+        if (!format.IsRecognizedName)
+            return 60; // fallback (includes empty pix_fmt)
 
-        var family = match.Groups["family"].Value;
-        var sub = match.Groups["sub"].Value;
+        string family = format.NameFamilyToken;
+        string sub = format.NameSubsamplingToken;
 
         bool hasAlpha = family.StartsWith("yuva") || family.StartsWith("gbrap") ||
                         family.StartsWith("rgba") || family.StartsWith("bgra") ||
@@ -1298,7 +1293,7 @@ public class FilterScribeVM : BaseVM
         && FFProbePixelFormatRules.GetYuv420PixelFormat(_sourceBitDepth) != null;
 
     private ChromaSubsampling SourceChromaSubsampling =>
-        FFProbePixelFormatRules.GetChromaSubsampling(_colorSpaceAnalysis.PixelFormat);
+        FFProbePixelFormatRules.GetChromaSubsampling(_sourceFormat);
 
     private string? SourceChromaLocation => NormalizeChromaLocation(_colorSpaceAnalysis.ColorChromaLocation);
 
@@ -1651,7 +1646,10 @@ public class FilterScribeVM : BaseVM
     }
 
     private bool NeedsResolutionBitDepthWrapper =>
-        _sourceBitDepth > 0 && _sourceBitDepth is not (8 or 16 or 32);
+        _sourceBitDepth > 0 && !IsNativeWorkingBitDepth(_sourceBitDepth);
+
+    /// <summary>Depths vszipcl and libplacebo work in natively; others need a fmtconv wrapper.</summary>
+    private static bool IsNativeWorkingBitDepth(int bitDepth) => bitDepth is 8 or 16 or 32;
 
     private int ResolutionWorkingBitDepth => _sourceBitDepth switch
     {
@@ -1747,7 +1745,7 @@ public class FilterScribeVM : BaseVM
 
     private bool CanUseVSZipCL =>
         LibImportProviderM.IsOpenCLAvailable
-        && FFProbePixelFormatRules.IsYuvRgbOrGray(_colorSpaceAnalysis.PixelFormat);
+        && FFProbePixelFormatRules.IsYuvRgbOrGray(_sourceFormat);
 
     private void RecomputeTarget()
     {
@@ -2286,6 +2284,7 @@ public class FilterScribeVM : BaseVM
     {
         _sourceBitDepth = FFProbeSrcVal.ReadBitDepthFromJson(sourceFfprobeJson);
         _colorSpaceAnalysis = ColorSpaceConverter.Analyze(sourceFfprobeJson);
+        _sourceFormat = PixelFormatDescriptor.Create(_colorSpaceAnalysis.PixelFormat);
         _sourceIsProgressive = string.IsNullOrWhiteSpace(sourceFfprobeJson) || FFProbeSrcVal.Analyze(sourceFfprobeJson).IsProgressive;
         OnPropertyChanged(nameof(IsColorSpacePeakNitsVisible));
         OnPropertyChanged(nameof(FFmpegLowToHighColorFilter));

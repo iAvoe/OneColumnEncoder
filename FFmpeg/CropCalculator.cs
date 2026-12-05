@@ -6,8 +6,9 @@ public static class CropCalculator
     {
         if (width <= 0 || height <= 0) return null;
 
-        int widthMod = GetWidthMod(pixelFormat);
-        int heightMod = GetHeightMod(pixelFormat, isProgressive);
+        PixelFormatDescriptor format = PixelFormatDescriptor.Create(pixelFormat);
+        int widthMod = GetWidthMod(format);
+        int heightMod = GetHeightMod(format, isProgressive);
 
         if (widthMod <= 1 && heightMod <= 1)
             return null;
@@ -23,56 +24,33 @@ public static class CropCalculator
             : (croppedWidth, croppedHeight);
     }
 
-    public static int GetWidthMod(string? pixelFormat)
+    public static int GetWidthMod(string? pixelFormat) =>
+        GetWidthMod(PixelFormatDescriptor.Create(pixelFormat));
+
+    public static int GetWidthMod(PixelFormatDescriptor format)
     {
-        if (IsRgbLike(pixelFormat) || IsYv24Like(pixelFormat)) return 1;
-        if (IsYv411Like(pixelFormat)) return 4;
+        if (format.LooksLikeRgb || format.Has("gray") || format.Has("444") || format.Has("400")) return 1;
+        if (format.Has("411")) return 4;
         return 2;
     }
 
-    public static int GetHeightMod(string? pixelFormat, bool isProgressive)
+    public static int GetHeightMod(string? pixelFormat, bool isProgressive) =>
+        GetHeightMod(PixelFormatDescriptor.Create(pixelFormat), isProgressive);
+
+    public static int GetHeightMod(PixelFormatDescriptor format, bool isProgressive)
     {
-        if (IsRgbLike(pixelFormat) || IsYv24Like(pixelFormat) || IsYuy2Like(pixelFormat) || IsYv16Like(pixelFormat))
+        if (format.LooksLikeRgb || format.Has("gray") || format.Has("444") || format.Has("400")
+            || format.Has("422") || format.Has("yuy") || format.Has("uyvy") || format.Has("nv16"))
+        {
+            return isProgressive ? 1 : 2;
+        }
+
+        if (format.Has("411"))
             return isProgressive ? 1 : 2;
 
-        if (IsYv411Like(pixelFormat))
-            return isProgressive ? 1 : 2;
-
-        if (IsYv12Like(pixelFormat))
+        if (format.Has("420") || format.Has("nv12"))
             return isProgressive ? 2 : 4;
 
         return isProgressive ? 1 : 2;
     }
-
-    private static bool IsRgbLike(string? pixelFormat) =>
-        !string.IsNullOrWhiteSpace(pixelFormat)
-        && (FFProbePixelFormatRules.IsRgb(pixelFormat)
-            || pixelFormat.Contains("gray", StringComparison.OrdinalIgnoreCase)
-            || pixelFormat.Contains("444", StringComparison.OrdinalIgnoreCase)
-            || pixelFormat.Contains("400", StringComparison.OrdinalIgnoreCase));
-
-    private static bool IsYuy2Like(string? pixelFormat) =>
-        !string.IsNullOrWhiteSpace(pixelFormat)
-        && (pixelFormat.Contains("422", StringComparison.OrdinalIgnoreCase)
-            || pixelFormat.Contains("yuy", StringComparison.OrdinalIgnoreCase)
-            || pixelFormat.Contains("uyvy", StringComparison.OrdinalIgnoreCase)
-            || pixelFormat.Contains("nv16", StringComparison.OrdinalIgnoreCase));
-
-    private static bool IsYv12Like(string? pixelFormat) =>
-        !string.IsNullOrWhiteSpace(pixelFormat)
-        && (pixelFormat.Contains("420", StringComparison.OrdinalIgnoreCase)
-            || pixelFormat.Contains("nv12", StringComparison.OrdinalIgnoreCase));
-
-    private static bool IsYv16Like(string? pixelFormat) =>
-        !string.IsNullOrWhiteSpace(pixelFormat)
-        && (pixelFormat.Contains("422", StringComparison.OrdinalIgnoreCase)
-            || pixelFormat.Contains("nv16", StringComparison.OrdinalIgnoreCase));
-
-    private static bool IsYv24Like(string? pixelFormat) =>
-        !string.IsNullOrWhiteSpace(pixelFormat)
-        && pixelFormat.Contains("444", StringComparison.OrdinalIgnoreCase);
-
-    private static bool IsYv411Like(string? pixelFormat) =>
-        !string.IsNullOrWhiteSpace(pixelFormat)
-        && pixelFormat.Contains("411", StringComparison.OrdinalIgnoreCase);
 }

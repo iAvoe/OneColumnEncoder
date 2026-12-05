@@ -66,19 +66,6 @@ public class PipeBufferSizeConverter : IMultiValueConverter
     {
         if (string.IsNullOrWhiteSpace(pixelFormat)) return 1.5;
 
-        string fmt = pixelFormat.ToLowerInvariant();
-
-        int bitDepth = 8;
-        if (fmt.Contains("10le") || fmt.Contains("10be")) bitDepth = 10;
-        else if (fmt.Contains("12le") || fmt.Contains("12be")) bitDepth = 12;
-        else if (fmt.Contains("14le") || fmt.Contains("14be")) bitDepth = 14;
-        else if (fmt.Contains("16le") || fmt.Contains("16be")) bitDepth = 16;
-
-        double bpc = bitDepth / 8.0;
-
-        if (fmt.Contains("gray") || fmt.Contains("yuv400p")) return bpc;
-        if (fmt.Contains("rgb") || fmt.Contains("gbr") || fmt.Contains("bgr") || fmt.Contains("444")) return 3 * bpc;
-        if (fmt.Contains("422") || fmt.Contains("nv16")) return 2 * bpc;
-        return 1.5 * bpc;
+        return PixelFormatDescriptor.Create(pixelFormat).LegacyBytesPerPixel;
     }
 }

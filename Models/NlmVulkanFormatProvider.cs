@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.Text.RegularExpressions;
 
 namespace OneColumnEncoder.Models;
 
@@ -34,23 +33,21 @@ public static class NlmVulkanFormatProvider
         if (string.IsNullOrWhiteSpace(sourcePixFmt))
             return "yuv420p";
 
-        string fmt = sourcePixFmt.Trim().ToLowerInvariant();
+        PixelFormatDescriptor format = PixelFormatDescriptor.Create(sourcePixFmt);
+        string fmt = format.Normalized;
 
         // 1. If already in supported list, use directly
-        if (Supported8BitFormats.Contains(fmt) || Supported10BitFormats.Contains(fmt))
+        if (IsSupported(fmt))
             return fmt;
 
         // 2. Parse format
-        Match match = RegexProviderM.PixelFormatRegex().Match(fmt);
-        if (!match.Success)
+        if (!format.IsRecognizedName)
             return "yuv420p"; // fallback
 
-        string family = match.Groups["family"].Value.ToLowerInvariant();
-        string sub = match.Groups["sub"].Value;
-        string depthStr = match.Groups["depth"].Value;
+        string family = format.NameFamilyToken;
 
         // 3. Determine bit depth
-        int targetBitDepth = ResolveTargetBitDepth(family, fmt, depthStr);
+        int targetBitDepth = ResolveTargetBitDepth(format);
         bool use10Bit = targetBitDepth == 10;
 
         // 4. Map based on format family
@@ -67,7 +64,7 @@ public static class NlmVulkanFormatProvider
             return use10Bit ? "gbrp10le" : "gbrp";
 
         // YUV/NV/P series → resolve subsampling
-        string resolvedSub = ResolveSubsampling(fmt, sub);
+        string resolvedSub = ResolveSubsampling(format);
         string candidate = use10Bit ? $"yuv{resolvedSub}p10le" : $"yuv{resolvedSub}p";
 
         // Validate candidate format is in supported list
@@ -113,7 +110,8 @@ public static class NlmVulkanFormatProvider
         if (string.IsNullOrWhiteSpace(sourcePixFmt))
             return "yuv420p";
 
-        string fmt = sourcePixFmt.Trim().ToLowerInvariant();
+        PixelFormatDescriptor format = PixelFormatDescriptor.Create(sourcePixFmt);
+        string fmt = format.Normalized;
 
         // Already accepted by the y4m pipe: keep it so the caller can skip the extra conversion.
         if (Y4mCompatibleFormats.Contains(fmt) &&
@@ -121,58 +119,53 @@ public static class NlmVulkanFormatProvider
             return fmt;
 
         // Not pipe-compatible (or 10-bit while disallowed): convert once to the safest format.
-        return allow10BitOutput && Is10BitFormat(fmt) ? "yuv420p10le" : "yuv420p";
+        return allow10BitOutput && Is10BitFormat(format) ? "yuv420p10le" : "yuv420p";
     }
 
-    private static bool Is10BitFormat(string fmt)
-    {
-        Match match = RegexProviderM.PixelFormatRegex().Match(fmt);
-        if (match.Success &&
-            int.TryParse(match.Groups["depth"].Value, out int depth) && depth >= 10)
-            return true;
-
+    private static bool Is10BitFormat(PixelFormatDescriptor format) =>
+        format.Depth >= 10
         // Common semi-planar/10-bit naming fallback (e.g., p010 / p210)
-        return fmt.Contains("10le", StringComparison.Ordinal) ||
-               fmt.StartsWith("p010", StringComparison.Ordinal) ||
-               fmt.StartsWith("p210", StringComparison.Ordinal);
-    }
+        || format.Has("10le")
+        || format.StartsWith("p010")
+        || format.StartsWith("p210");
 
-    private static int ResolveTargetBitDepth(string family, string rawPixFmt, string depthStr)
+    private static int ResolveTargetBitDepth(PixelFormatDescriptor format)
     {
         // nlmeans_vulkan supports 8 and 10 bit; >10 downgrade to 10
-        if (int.TryParse(depthStr, out int parsedDepth))
-            return parsedDepth >= 10 ? 10 : 8;
+        if (format.Depth > 0)
+            return format.Depth >= 10 ? 10 : 8;
 
         // Common semi-planar/10-bit naming fallback (e.g., p010 / p210 / y210)
-        if (family.StartsWith("p01", StringComparison.Ordinal) ||
-            family.StartsWith("p21", StringComparison.Ordinal) ||
-            rawPixFmt.Contains("10", StringComparison.Ordinal))
+        if (format.NameFamilyToken.StartsWith("p01", StringComparison.Ordinal) ||
+            format.NameFamilyToken.StartsWith("p21", StringComparison.Ordinal) ||
+            format.Normalized.Contains("10", StringComparison.Ordinal))
             return 10;
 
         return 8;
     }
 
-    private static string ResolveSubsampling(string fmt, string sub)
+    private static string ResolveSubsampling(PixelFormatDescriptor format)
     {
-        // If regex already captured subsampling
+        // If the name already captured subsampling
+        string sub = format.NameSubsamplingToken;
         if (!string.IsNullOrEmpty(sub) && SupportedSubsamplings.Contains(sub))
             return sub;
 
         // Common NV/P format mappings
-        if (fmt.StartsWith("nv12", StringComparison.Ordinal) ||
-            fmt.StartsWith("nv21", StringComparison.Ordinal) ||
-            fmt.StartsWith("p010", StringComparison.Ordinal) ||
-            fmt.StartsWith("p016", StringComparison.Ordinal))
+        if (format.StartsWith("nv12") ||
+            format.StartsWith("nv21") ||
+            format.StartsWith("p010") ||
+            format.StartsWith("p016"))
             return "420";
 
-        if (fmt.StartsWith("nv16", StringComparison.Ordinal) ||
-            fmt.StartsWith("nv61", StringComparison.Ordinal) ||
-            fmt.StartsWith("p210", StringComparison.Ordinal) ||
-            fmt.StartsWith("p216", StringComparison.Ordinal))
+        if (format.StartsWith("nv16") ||
+            format.StartsWith("nv61") ||
+            format.StartsWith("p210") ||
+            format.StartsWith("p216"))
             return "422";
 
-        if (fmt.StartsWith("nv24", StringComparison.Ordinal) ||
-            fmt.StartsWith("nv42", StringComparison.Ordinal))
+        if (format.StartsWith("nv24") ||
+            format.StartsWith("nv42"))
             return "444";
 
         // Default to 420
