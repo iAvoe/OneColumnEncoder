@@ -41,6 +41,9 @@ public class FilterScribeVM : BaseVM
     private readonly Func<string?>? _getFfmpegPath;
     private readonly string? _sourceFfprobeJson;
     private const int DisplayConcatPathMaxLength = 90;
+    private const int NlmResearchRadiusMinimum = 2;
+    private const int NlmResearchRadiusMaximum = 99;
+    private const int NlmResearchRadiusDefault = 15;
     private ColorSpaceAnalysisM _colorSpaceAnalysis = ColorSpaceConverter.Analyze(null);
     private PixelFormatDescriptor _sourceFormat = PixelFormatDescriptor.Empty;
     private int _sourceBitDepth;
@@ -50,7 +53,7 @@ public class FilterScribeVM : BaseVM
     private string _vszipclDeviceId = "0";
     private string _nlmVramGb = "8";
     private string _nlmVkDeviceId = "0";
-    private string _nlmResearchRadius = "15";
+    private int _nlmResearchRadius = NlmResearchRadiusDefault;
     private readonly System.Windows.Threading.DispatcherTimer _cropRefreshTimer;
     private bool _cropRefreshPending;
     public CloseModalCmd CloseCmd { get; }
@@ -1032,12 +1035,13 @@ public class FilterScribeVM : BaseVM
         }
     }
 
-    public string NlmResearchRadius
+    public int NlmResearchRadius
     {
         get => _nlmResearchRadius;
         set
         {
-            if (!SetProperty(ref _nlmResearchRadius, value)) return;
+            int clamped = Math.Clamp(value, NlmResearchRadiusMinimum, NlmResearchRadiusMaximum);
+            if (!SetProperty(ref _nlmResearchRadius, clamped)) return;
             NotifyNlmVulkanProperties();
         }
     }
@@ -1052,7 +1056,7 @@ public class FilterScribeVM : BaseVM
 
             int deviceId = ParseNonNegativeInt(_nlmVkDeviceId);
             int vramGb = ParseNonNegativeInt(_nlmVramGb);
-            int r = Math.Clamp(ParseNonNegativeInt(_nlmResearchRadius), 1, 99);
+            int r = Math.Clamp(_nlmResearchRadius, NlmResearchRadiusMinimum, NlmResearchRadiusMaximum);
             string pixFmt = _colorSpaceAnalysis.PixelFormat ?? "yuv420p";
             int t = ComputeNlmVulkanParallelism(vramGb, SourceWidth, SourceHeight, pixFmt, r);
             
@@ -2418,15 +2422,18 @@ public class FilterScribeVM : BaseVM
             Content = deviceBox
         });
 
-        TextBox radiusBox = new()
+        IntegerSlider radiusSlider = new()
         {
+            Minimum = NlmResearchRadiusMinimum,
+            Maximum = NlmResearchRadiusMaximum,
+            Step = 1,
+            SnapToTicks = true,
+            Value = _nlmResearchRadius,
             Width = 200,
             HorizontalAlignment = HorizontalAlignment.Right
         };
-        radiusBox.PreviewTextInput += NlmIntegerPreviewTextInput;
-        DataObject.AddPastingHandler(radiusBox, NlmIntegerPasting);
-        radiusBox.SetBinding(
-            TextBox.TextProperty,
+        radiusSlider.SetBinding(
+            IntegerSlider.ValueProperty,
             new Binding(nameof(NlmResearchRadius))
             {
                 Source = this,
@@ -2437,7 +2444,7 @@ public class FilterScribeVM : BaseVM
         NlmSettingsListing.Add(new AppConfItem
         {
             Text = NlmResearchRadiusLabel,
-            Content = radiusBox
+            Content = radiusSlider
         });
     }
 
