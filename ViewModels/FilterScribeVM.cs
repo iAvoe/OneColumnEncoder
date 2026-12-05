@@ -1077,12 +1077,20 @@ public class FilterScribeVM : BaseVM
             // compatibility against that instead of the original source format.
             string y4mCompatFmt = NlmVulkanFormatProvider.ResolveY4mOutputFormat(nlmCompatFmt);
 
-            // hwdownload needs to output the same format as hwupload input, then convert to y4m format
-            string downloadChain = nlmCompatFmt.Equals(y4mCompatFmt, StringComparison.OrdinalIgnoreCase)
-                ? $"hwdownload,format={y4mCompatFmt}"
-                : $"hwdownload,format={nlmCompatFmt},format={y4mCompatFmt}";
+            // Pre-convert only when the source cannot be uploaded as-is.
+            string uploadChain = NlmVulkanFormatProvider.IsNlmeansCompatible(pixFmt)
+                ? "hwupload"
+                : $"format={nlmCompatFmt},hwupload";
 
-            return $"-filter:v \"format={nlmCompatFmt},hwupload,nlmeans_vulkan=s=1.0:p=7:r={r}:t={t},{downloadChain}\"";
+            // hwdownload already yields the nlmeans format, so convert only when the
+            // y4m pipe cannot carry it. This keeps all four source/output cases minimal:
+            // both compatible -> no format; only input incompatible -> prefix;
+            // only output incompatible -> suffix; both incompatible -> prefix + suffix.
+            string downloadChain = NlmVulkanFormatProvider.IsY4mCompatible(nlmCompatFmt)
+                ? "hwdownload"
+                : $"hwdownload,format={y4mCompatFmt}";
+
+            return $"-filter:v \"{uploadChain},nlmeans_vulkan=s=1.0:p=7:r={r}:t={t},{downloadChain}\"";
         }
     }
 

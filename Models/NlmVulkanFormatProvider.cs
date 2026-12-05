@@ -24,6 +24,16 @@ public static class NlmVulkanFormatProvider
     };
 
     /// <summary>
+    /// True when <paramref name="pixFmt"/> can be uploaded to nlmeans_vulkan without a
+    /// preceding conversion filter. Callers should use this to avoid emitting a redundant
+    /// <c>format=...</c> before <c>hwupload</c>.
+    /// </summary>
+    /// <param name="pixFmt">pix_fmt of source such as yuv420p、rgb24、bgra、yuv422p10le</param>
+    public static bool IsNlmeansCompatible(string? pixFmt) =>
+        !string.IsNullOrWhiteSpace(pixFmt) &&
+        IsSupported(PixelFormatDescriptor.Create(pixFmt).Normalized);
+
+    /// <summary>
     /// Ensure upload format can be read by nlmeans_vulkan
     /// </summary>
     /// <param name="sourcePixFmt">pix_fmt of source such as yuv420p、rgb24、bgra、yuv422p10le</param>
@@ -97,6 +107,22 @@ public static class NlmVulkanFormatProvider
     };
 
     /// <summary>
+    /// True when the y4m pipe can carry <paramref name="pixFmt"/> unchanged, so the caller
+    /// can skip the conversion filter after <c>hwdownload</c>.
+    /// </summary>
+    /// <param name="pixFmt">pix_fmt that reaches the y4m pipe, i.e. the nlmeans upload format</param>
+    /// <param name="allow10BitOutput">whether to allow 10-bit output; default true</param>
+    public static bool IsY4mCompatible(string? pixFmt, bool allow10BitOutput = true)
+    {
+        if (string.IsNullOrWhiteSpace(pixFmt))
+            return false;
+
+        string fmt = PixelFormatDescriptor.Create(pixFmt).Normalized;
+        return Y4mCompatibleFormats.Contains(fmt) &&
+            (allow10BitOutput || !Y4mCompatible10BitFormats.Contains(fmt));
+    }
+
+    /// <summary>
     /// Ensure output format can be read by y4m pipeline after hwdownload.
     /// If the format reaching the pipe is already y4m-compatible it is returned unchanged,
     /// so the caller does not add a second conversion. Previously a yuv422p10le source
@@ -114,8 +140,7 @@ public static class NlmVulkanFormatProvider
         string fmt = format.Normalized;
 
         // Already accepted by the y4m pipe: keep it so the caller can skip the extra conversion.
-        if (Y4mCompatibleFormats.Contains(fmt) &&
-            (allow10BitOutput || !Y4mCompatible10BitFormats.Contains(fmt)))
+        if (IsY4mCompatible(fmt, allow10BitOutput))
             return fmt;
 
         // Not pipe-compatible (or 10-bit while disallowed): convert once to the safest format.
