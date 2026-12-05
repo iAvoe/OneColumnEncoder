@@ -1215,10 +1215,10 @@
                         </Grid.ColumnDefinitions>
                         <comps:IntegerSlider Grid.Column="0"
                                              Label="{Binding NlmResearchRadiusLabel}"
-                                             Minimum="2"
+                                             Minimum="3"
                                              Maximum="99"
                                              Value="{Binding NlmResearchRadius, Mode=TwoWay}"
-                                             Step="1" />
+                                             Step="2" />
                         <TextBlock Grid.Column="1"
                                    Text="{Binding NlmResearchRadius}"
                                    Foreground="{DynamicResource GlobalSecondary}"
