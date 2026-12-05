@@ -10,7 +10,7 @@
         <Platforms>AnyCPU;x64</Platforms>
         <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
         <ApplicationIcon>favicon.ico</ApplicationIcon>
-        <Version>2.31.47</Version>
+        <Version>2.31.48</Version>
     </PropertyGroup>
 
     <!-- App icon and BluRay MPLS parser -->
