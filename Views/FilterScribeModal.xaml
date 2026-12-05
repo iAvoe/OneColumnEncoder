@@ -1208,7 +1208,23 @@
                                 Style="{StaticResource AppendLinkButton}" />
                     </Grid>
                     <ItemsControl ItemsSource="{Binding NlmSettingsListing}" />
-                    <TextBox Text="{Binding NlmVulkanFilter, Mode=OneWay}"
+                    <Grid Margin="0 5 0 0">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <comps:IntegerSlider Grid.Column="0"
+                                             Label="{Binding NlmResearchRadiusLabel}"
+                                             Minimum="2"
+                                             Maximum="99"
+                                             Value="{Binding NlmResearchRadius, Mode=TwoWay}"
+                                             Step="1" />
+                        <TextBlock Grid.Column="1"
+                                   Text="{Binding NlmResearchRadius}"
+                                   Foreground="{DynamicResource GlobalSecondary}"
+                                   VerticalAlignment="Center" />
+                    </Grid>
+                    <TextBox Text="{Binding NlmVulkanFilterDisplay, Mode=OneWay}"
                              Padding="0 2.5"
                              IsReadOnly="True"
                              BorderThickness="0"

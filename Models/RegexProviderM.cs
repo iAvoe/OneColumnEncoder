@@ -73,6 +73,9 @@ public static partial class RegexProviderM
     [GeneratedRegex(@"^(?<family>gray|yuva?|gbrp?a?|rgba?|bgra?|argb|abgr|rgb0|bgr0|nv\d+|p\d+)(?<sub>420|422|444|410|411)?(?<packed>24|48|64)?p?(?<depth>8|9|10|12|14|16)?(?:le|be)?$", RegexOptions.Compiled | RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
     public static partial Regex PixelFormatRegex();
 
+    [GeneratedRegex(@"Creating lwi index file\s+(\d+)\s*%", RegexOptions.IgnoreCase | RegexOptions.Compiled, "zh-CN")]
+    public static partial Regex LwiIndexingRegex();
+
     public static Match MatchIntegerArg(string args, string name) =>
         Regex.Match(args, $@"(?:^|\s){Regex.Escape(name)}\s+(-?\d+)(?=\s|$)");
 

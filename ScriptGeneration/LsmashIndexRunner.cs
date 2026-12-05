@@ -20,9 +20,9 @@ public readonly record struct LsmashIndexProgress(
 /// The runner writes indexes into the same cache folder used by generated
 /// scripts (1cenc/LSMASHCaches).
 /// </summary>
-public static partial class LsmashIndexRunner
+public static class LsmashIndexRunner
 {
-    private static readonly Regex ProgressPattern = CreateProgressPattern();
+    private static readonly Regex ProgressPattern = RegexProviderM.LwiIndexingRegex();
     private static bool _isRunning;
 
     public static bool IsRunning
@@ -226,7 +226,4 @@ public static partial class LsmashIndexRunner
         if (pending.Length > 0)
             onLine(pending.ToString());
     }
-
-    private static Regex CreateProgressPattern() =>
-        new(@"Creating lwi index file\s+(\d+)\s*%", RegexOptions.IgnoreCase | RegexOptions.Compiled);
 }

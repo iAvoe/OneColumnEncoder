@@ -1054,24 +1054,35 @@ public class FilterScribeVM : BaseVM
         {
             if (!CanInsertNlmVulkanFilter) return LangProviderBase.NAText;
 
+            // The Vulkan hw device options are global args the filter chain needs to run,
+            // but they only clutter the preview, so keep them out of NlmVulkanFilterDisplay.
             int deviceId = ParseNonNegativeInt(_nlmVkDeviceId);
+            return $"-init_hw_device vulkan=vk:{deviceId} -filter_hw_device vk {NlmVulkanFilterDisplay}";
+        }
+    }
+
+    public string NlmVulkanFilterDisplay
+    {
+        get
+        {
+            if (!CanInsertNlmVulkanFilter) return LangProviderBase.NAText;
+
             int vramGb = ParseNonNegativeInt(_nlmVramGb);
             int r = Math.Clamp(_nlmResearchRadius, NlmResearchRadiusMinimum, NlmResearchRadiusMaximum);
             string pixFmt = _colorSpaceAnalysis.PixelFormat ?? "yuv420p";
             int t = ComputeNlmVulkanParallelism(vramGb, SourceWidth, SourceHeight, pixFmt, r);
-            
+
             string nlmCompatFmt = NlmVulkanFormatProvider.ResolveUploadFormat(pixFmt);
             // The y4m pipe receives the nlmeans format after hwdownload, so judge
             // compatibility against that instead of the original source format.
             string y4mCompatFmt = NlmVulkanFormatProvider.ResolveY4mOutputFormat(nlmCompatFmt);
-            
+
             // hwdownload needs to output the same format as hwupload input, then convert to y4m format
             string downloadChain = nlmCompatFmt.Equals(y4mCompatFmt, StringComparison.OrdinalIgnoreCase)
                 ? $"hwdownload,format={y4mCompatFmt}"
                 : $"hwdownload,format={nlmCompatFmt},format={y4mCompatFmt}";
-            
-            return $"-init_hw_device vulkan=vk:{deviceId} -filter_hw_device vk "
-                + $"-filter:v \"format={nlmCompatFmt},hwupload,nlmeans_vulkan=s=1.0:p=7:r={r}:t={t},{downloadChain}\"";
+
+            return $"-filter:v \"format={nlmCompatFmt},hwupload,nlmeans_vulkan=s=1.0:p=7:r={r}:t={t},{downloadChain}\"";
         }
     }
 
@@ -1165,6 +1176,7 @@ public class FilterScribeVM : BaseVM
     private void NotifyNlmVulkanProperties()
     {
         OnPropertyChanged(nameof(NlmVulkanFilter));
+        OnPropertyChanged(nameof(NlmVulkanFilterDisplay));
         OnPropertyChanged(nameof(CanInsertNlmVulkanFilter));
     }
 
@@ -2420,31 +2432,6 @@ public class FilterScribeVM : BaseVM
         {
             Text = NlmVkDeviceIdLabel,
             Content = deviceBox
-        });
-
-        IntegerSlider radiusSlider = new()
-        {
-            Minimum = NlmResearchRadiusMinimum,
-            Maximum = NlmResearchRadiusMaximum,
-            Step = 1,
-            SnapToTicks = true,
-            Value = _nlmResearchRadius,
-            Width = 200,
-            HorizontalAlignment = HorizontalAlignment.Right
-        };
-        radiusSlider.SetBinding(
-            IntegerSlider.ValueProperty,
-            new Binding(nameof(NlmResearchRadius))
-            {
-                Source = this,
-                Mode = BindingMode.TwoWay,
-                UpdateSourceTrigger = UpdateSourceTrigger.PropertyChanged
-            });
-
-        NlmSettingsListing.Add(new AppConfItem
-        {
-            Text = NlmResearchRadiusLabel,
-            Content = radiusSlider
         });
     }
 
