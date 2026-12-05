@@ -1058,7 +1058,9 @@ public class FilterScribeVM : BaseVM
             int t = ComputeNlmVulkanParallelism(vramGb, SourceWidth, SourceHeight, pixFmt, r);
             
             string nlmCompatFmt = NlmVulkanFormatProvider.ResolveUploadFormat(pixFmt);
-            string y4mCompatFmt = NlmVulkanFormatProvider.ResolveY4mOutputFormat(pixFmt);
+            // The y4m pipe receives the nlmeans format after hwdownload, so judge
+            // compatibility against that instead of the original source format.
+            string y4mCompatFmt = NlmVulkanFormatProvider.ResolveY4mOutputFormat(nlmCompatFmt);
             
             // hwdownload needs to output the same format as hwupload input, then convert to y4m format
             string downloadChain = nlmCompatFmt.Equals(y4mCompatFmt, StringComparison.OrdinalIgnoreCase)
