@@ -76,6 +76,10 @@ public static class SettinglistProviderM
     public static List<SettingItemDefinitionM> GetFontSettings() =>
     [
         new(UICaptionProvider.AppConf.Groups.Fonts,
+            Lang["Setting.Font.LoadOnOpen"],
+            SettingControlType.CheckBox,
+            nameof(AppConfM.FontSettings.LoadOnOpen)),
+        new(UICaptionProvider.AppConf.Groups.Fonts,
             Lang["Setting.Font.Ui"],
             SettingControlType.Font,
             nameof(AppConfM.FontSettings.UiFontFamily)),

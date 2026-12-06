@@ -9,6 +9,8 @@ public class AppConfVM : BaseVM
     private readonly AppConfM _appConfM;
     private readonly ModalNavS _modalNavS;
     private AppConfLangProvider _lang = AppConfLangProvider.Current;
+    private bool _fontListingReloadQueued;
+    private bool _fontsLoadedInListing;
 
     public AppConfLangProvider Lang
     {
@@ -63,7 +65,8 @@ public class AppConfVM : BaseVM
         FinishSettingButtons.B3_2Icon = SvgIconProvider.GameDelete;
         FinishSettingButtons.B3_3Icon = SvgIconProvider.GameSave;
         BuildSettingsListing();
-        ShowFontLoadWarningIfNeeded();
+        if (_appConfM.Font.LoadOnOpen)
+            ShowFontLoadWarningIfNeeded();
         UILangProvider.CurrentChanged += OnLanguageChanged;
     }
 
@@ -71,6 +74,7 @@ public class AppConfVM : BaseVM
 
     private void BuildSettingsListing()
     {
+        _fontsLoadedInListing = _appConfM.Font.LoadOnOpen;
         Dictionary<string, object> sourceMap = new()
         {
             [UICaptionProvider.AppConf.Groups.Overwrite] = _appConfM.Overwrite,
@@ -98,12 +102,19 @@ public class AppConfVM : BaseVM
                 switch (setting.ControlType)
                 {
                     case SettingControlType.CheckBox:
-                        AddCheckboxItem(container,
+                        CheckBox checkBox = AddCheckboxItem(container,
                             setting.Label,
                             source,
                             setting.PropertyName,
                             setting.EnabledWhenProperty,
                             groupCheckboxes);
+                        if (setting.PropertyName == nameof(AppConfM.FontSettings.LoadOnOpen))
+                        {
+                            // Rebuild the listing right away so unchecking removes the
+                            // (slow) font pickers and checking brings them back.
+                            checkBox.Checked += (_, _) => ReloadFontSettingsListing();
+                            checkBox.Unchecked += (_, _) => ReloadFontSettingsListing();
+                        }
                         break;
                     case SettingControlType.TextBox:
                         AddTextboxItem(container,
@@ -125,7 +136,8 @@ public class AppConfVM : BaseVM
                                 : UICaptionProvider.AppConf.LanguageOptions.GetDisplayName));
                         break;
                     case SettingControlType.Font:
-                        AddFontItem(container, setting.Label, source, setting.PropertyName);
+                        if (_appConfM.Font.LoadOnOpen)
+                            AddFontItem(container, setting.Label, source, setting.PropertyName);
                         break;
                     case SettingControlType.AutoMux:
                         AddAutoMuxRow(container, setting.Label, source, setting.CheckboxProperties);
@@ -136,7 +148,8 @@ public class AppConfVM : BaseVM
                 }
             }
 
-            if (group.Key == UICaptionProvider.AppConf.Groups.Fonts)
+            if (group.Key == UICaptionProvider.AppConf.Groups.Fonts
+                && _appConfM.Font.LoadOnOpen)
                 AddFontRefreshItem(container);
 
             SettingsListing.Add(container);
@@ -144,7 +157,7 @@ public class AppConfVM : BaseVM
     }
 
     #region Setting control elements
-    private static void AddCheckboxItem(AppConfContainer container, string text, object source, string propertyPath,
+    private static CheckBox AddCheckboxItem(AppConfContainer container, string text, object source, string propertyPath,
         string? enabledWhenProperty, Dictionary<string, CheckBox> groupCheckboxes)
     {
         CheckBox cb = new() { HorizontalAlignment = HorizontalAlignment.Right };
@@ -170,6 +183,7 @@ public class AppConfVM : BaseVM
         groupCheckboxes[propertyPath] = cb;
         container.Items.Add(
             new AppConfItem { Text = text, Content = cb });
+        return cb;
     }
 
     private void AddTextboxItem(AppConfContainer container, string text, object source, string propertyPath,
@@ -475,6 +489,28 @@ public class AppConfVM : BaseVM
         SettingsListing.Clear();
         BuildSettingsListing();
         ShowFontLoadWarningIfNeeded();
+    }
+
+    private void ReloadFontSettingsListing()
+    {
+        var dispatcher = Application.Current?.Dispatcher;
+        if (dispatcher is null || _fontListingReloadQueued) return;
+
+        _fontListingReloadQueued = true;
+        dispatcher.InvokeAsync(() =>
+        {
+            _fontListingReloadQueued = false;
+
+            // The checkbox binding has already written the new value, so read it
+            // here instead of capturing the state when the event was raised.
+            bool loadFonts = _appConfM.Font.LoadOnOpen;
+            if (loadFonts == _fontsLoadedInListing) return;
+
+            SettingsListing.Clear();
+            BuildSettingsListing();
+            if (loadFonts)
+                ShowFontLoadWarningIfNeeded();
+        });
     }
 
     private void ShowFontLoadWarningIfNeeded()

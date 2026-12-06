@@ -47,6 +47,12 @@ public class AppConfM : SaveLoadBase<AppConfM>
     }
     public class FontSettings
     {
+        /// <summary>
+        /// Build the font pickers (system/custom font scan and measurement) when the
+        /// settings modal opens. This is very slow, so it can be disabled and the
+        /// pickers are only built after this option is turned back on.
+        /// </summary>
+        public bool LoadOnOpen { get; set; } = true;
         public string UiFontFamily { get; set; } = string.Empty;
         public string CodeFontFamily { get; set; } = string.Empty;
     }
