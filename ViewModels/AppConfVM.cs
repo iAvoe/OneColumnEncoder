@@ -74,7 +74,8 @@ public class AppConfVM : BaseVM
 
     private void BuildSettingsListing()
     {
-        _fontsLoadedInListing = _appConfM.Font.LoadOnOpen;
+        bool loadFonts = _appConfM.Font.LoadOnOpen;
+        _fontsLoadedInListing = loadFonts;
         Dictionary<string, object> sourceMap = new()
         {
             [UICaptionProvider.AppConf.Groups.Overwrite] = _appConfM.Overwrite,
@@ -112,8 +113,9 @@ public class AppConfVM : BaseVM
                         {
                             // Rebuild the listing right away so unchecking removes the
                             // (slow) font pickers and checking brings them back.
-                            checkBox.Checked += (_, _) => ReloadFontSettingsListing();
-                            checkBox.Unchecked += (_, _) => ReloadFontSettingsListing();
+                            RoutedEventHandler reload = (_, _) => ReloadFontSettingsListing();
+                            checkBox.Checked += reload;
+                            checkBox.Unchecked += reload;
                         }
                         break;
                     case SettingControlType.TextBox:
@@ -136,7 +138,7 @@ public class AppConfVM : BaseVM
                                 : UICaptionProvider.AppConf.LanguageOptions.GetDisplayName));
                         break;
                     case SettingControlType.Font:
-                        if (_appConfM.Font.LoadOnOpen)
+                        if (loadFonts)
                             AddFontItem(container, setting.Label, source, setting.PropertyName);
                         break;
                     case SettingControlType.AutoMux:
@@ -148,12 +150,17 @@ public class AppConfVM : BaseVM
                 }
             }
 
-            if (group.Key == UICaptionProvider.AppConf.Groups.Fonts
-                && _appConfM.Font.LoadOnOpen)
+            if (group.Key == UICaptionProvider.AppConf.Groups.Fonts && loadFonts)
                 AddFontRefreshItem(container);
 
             SettingsListing.Add(container);
         }
+    }
+
+    private void RebuildSettingsListing()
+    {
+        SettingsListing.Clear();
+        BuildSettingsListing();
     }
 
     #region Setting control elements
@@ -486,8 +493,7 @@ public class AppConfVM : BaseVM
     {
         AppFontProvider.Refresh();
         AppFontProvider.ApplyFrom(_appConfM);
-        SettingsListing.Clear();
-        BuildSettingsListing();
+        RebuildSettingsListing();
         ShowFontLoadWarningIfNeeded();
     }
 
@@ -506,8 +512,7 @@ public class AppConfVM : BaseVM
             bool loadFonts = _appConfM.Font.LoadOnOpen;
             if (loadFonts == _fontsLoadedInListing) return;
 
-            SettingsListing.Clear();
-            BuildSettingsListing();
+            RebuildSettingsListing();
             if (loadFonts)
                 ShowFontLoadWarningIfNeeded();
         });
@@ -540,8 +545,7 @@ public class AppConfVM : BaseVM
         FinishSettingButtons.B3_2Text = UICaptionProvider.AppConf.Buttons.ClearOldQueueJson;
         FinishSettingButtons.B3_3Text = UICaptionProvider.AppConf.Buttons.Save;
 
-        SettingsListing.Clear();
-        BuildSettingsListing();
+        RebuildSettingsListing();
     }
 
     #endregion

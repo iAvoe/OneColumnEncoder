@@ -48,9 +48,9 @@ public class AppConfM : SaveLoadBase<AppConfM>
     public class FontSettings
     {
         /// <summary>
-        /// Build the font pickers (system/custom font scan and measurement) when the
-        /// settings modal opens. This is very slow, so it can be disabled and the
-        /// pickers are only built after this option is turned back on.
+        /// Build the font pickers when the settings modal opens. That scans and
+        /// measures every system/custom font, which is very slow. When disabled the
+        /// pickers are skipped; they are built as soon as this option is turned on again.
         /// </summary>
         public bool LoadOnOpen { get; set; } = true;
         public string UiFontFamily { get; set; } = string.Empty;
