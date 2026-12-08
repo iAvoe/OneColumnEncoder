@@ -36,7 +36,7 @@
         </Style>
     </UserControl.Resources>
     <Grid>
-        <StackPanel Margin="10 2 10 15">
+        <StackPanel Margin="10 2 5 15">
             <comps:ToolsImportCard DataContext="{Binding ToolsImportCard}"
                                    ToggleCommand="{Binding DataContext.ToggleMiniToolsImportCardCmd, RelativeSource={RelativeSource AncestorType=views:MainUI}}"
                                    ToggleTag="{Binding DataContext.IsMiniToolsImportCard, RelativeSource={RelativeSource AncestorType=views:MainUI}}"

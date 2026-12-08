@@ -573,11 +573,13 @@
                                             Background="{DynamicResource Background}"
                                             CornerRadius="10"
                                             BorderThickness="2"
-                                            BorderBrush="{DynamicResource GlobalSecondary}"
-                                            ClipToBounds="True">
-                                        <ScrollViewer ClipToBounds="True">
-                                            <ItemsPresenter />
-                                        </ScrollViewer>
+                                            BorderBrush="{DynamicResource GlobalSecondary}">
+                                        <Border CornerRadius="8"
+                                                ClipToBounds="True">
+                                            <ScrollViewer>
+                                                <ItemsPresenter />
+                                            </ScrollViewer>
+                                        </Border>
                                     </Border>
                                 </Popup>
                             </Grid>
