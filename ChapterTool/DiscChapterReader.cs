@@ -236,7 +236,7 @@ public static class DiscChapterReader
         }
     }
 
-    private static IReadOnlyList<string> ResolveReferencedPaths(
+    internal static IReadOnlyList<string> ResolveReferencedPaths(
         IEnumerable<ReferencedMediaFile> mediaFiles,
         string chapterFilePath)
     {

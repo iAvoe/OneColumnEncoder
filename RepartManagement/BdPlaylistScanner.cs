@@ -2,6 +2,7 @@ using ChapterTool.Core.Editing;
 using ChapterTool.Core.Importing;
 using ChapterTool.Core.Importing.Disc;
 using ChapterTool.Core.Models;
+using OneColumnEncoder.ChapterTool;
 using System.IO;
 
 namespace OneColumnEncoder.RepartManagement;
@@ -79,7 +80,8 @@ public static class BdPlaylistScanner
 
         try
         {
-            ChapterSet chapterSet = source.Entries.Count > 1 && source.Entries.Any(entry => entry.CanCombine)
+            bool combinable = source.Entries.Count > 1 && source.Entries.Any(entry => entry.CanCombine);
+            ChapterSet chapterSet = combinable
                 ? ChapterSegmentService.Combine(source).ChapterSet
                 : source.Entries[Math.Clamp(source.DefaultEntryIndex, 0, source.Entries.Count - 1)].ChapterSet;
 
@@ -94,18 +96,80 @@ public static class BdPlaylistScanner
                 .Select(chapter => chapter.StartTime)
                 .ToList();
 
+            // Resolve the media files this playlist actually points at (usually
+            // STREAM/*.m2ts) the same way DiscChapterReader does for the final
+            // import, so the selector can offer to open the underlying video.
+            // A combinable multi-entry source contributes every entry's files;
+            // otherwise only the default entry is used.
+            List<ReferencedMediaFile> mediaFiles = [];
+            if (combinable)
+            {
+                foreach (ChapterImportEntry entry in source.Entries)
+                {
+                    if (entry.ReferencedMediaFiles != null)
+                        mediaFiles.AddRange(entry.ReferencedMediaFiles);
+                }
+            }
+            else
+            {
+                ChapterImportEntry entry = source.Entries[Math.Clamp(source.DefaultEntryIndex, 0, source.Entries.Count - 1)];
+                if (entry.ReferencedMediaFiles != null)
+                    mediaFiles.AddRange(entry.ReferencedMediaFiles);
+            }
+
+            IReadOnlyList<string> referencedFilePaths = DiscChapterReader.ResolveReferencedPaths(mediaFiles, playlistPath);
+            if (referencedFilePaths.Count == 0)
+                referencedFilePaths = ProbeStreamFiles(playlistPath, clips);
+
             return new BdPlaylistM(
                 Path.GetFileNameWithoutExtension(playlistPath),
                 Path.GetFullPath(playlistPath),
                 chapterSet.Duration,
                 clips,
-                chapters);
+                chapters,
+                referencedFilePaths);
         }
         catch (Exception exception)
         {
             diagnostics.Add($"{Path.GetFileName(playlistPath)}: {exception.Message}");
             return null;
         }
+    }
+
+    // Fallback when the parser exposes no resolvable referenced paths: look for
+    // each clip id next to the PLAYLIST folder, i.e. in the sibling STREAM folder
+    // (BDMV/STREAM/<clip>.m2ts), which is the standard Blu-ray layout.
+    private static IReadOnlyList<string> ProbeStreamFiles(string playlistPath, IReadOnlyList<string> clips)
+    {
+        string? playlistDirectory = Path.GetDirectoryName(Path.GetFullPath(playlistPath));
+        string? parentDirectory = playlistDirectory != null ? Path.GetDirectoryName(playlistDirectory) : null;
+        if (string.IsNullOrWhiteSpace(parentDirectory))
+            return [];
+
+        string streamDirectory = Path.Combine(parentDirectory, "STREAM");
+        if (!Directory.Exists(streamDirectory))
+            return [];
+
+        string[] extensions = [".m2ts", ".mts", ".m2t", ".ts"];
+        List<string> paths = [];
+        foreach (string clip in clips)
+        {
+            string clipName = Path.GetFileNameWithoutExtension(clip.Trim());
+            if (string.IsNullOrWhiteSpace(clipName))
+                continue;
+
+            foreach (string extension in extensions)
+            {
+                string candidate = Path.GetFullPath(Path.Combine(streamDirectory, clipName + extension));
+                if (File.Exists(candidate) && !paths.Contains(candidate, StringComparer.OrdinalIgnoreCase))
+                {
+                    paths.Add(candidate);
+                    break;
+                }
+            }
+        }
+
+        return paths;
     }
 
     private static string GetClipId(ChapterImportEntry entry)

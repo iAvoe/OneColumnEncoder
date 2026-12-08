@@ -10,7 +10,8 @@ public sealed record BdPlaylistM(
     string FilePath,
     TimeSpan Duration,
     IReadOnlyList<string> Clips,
-    IReadOnlyList<TimeSpan> Chapters)
+    IReadOnlyList<TimeSpan> Chapters,
+    IReadOnlyList<string>? ReferencedFilePaths = null)
 {
     public string FileName => Path.GetFileName(FilePath);
     public string TitleText => $"{Id}.mpls";
@@ -19,6 +20,28 @@ public sealed record BdPlaylistM(
     public string DurationText => FormatTimeSpan(Duration);
     public string ClipSequenceText => string.Join(" > ", Clips);
     public string ChapterTimestampsText => string.Join(", ", Chapters.Select(FormatTimeSpan));
+
+    /// <summary>
+    /// Existing media files (usually STREAM/*.m2ts) referenced by this playlist, in clip order.
+    /// </summary>
+    public IReadOnlyList<string> ReferencedFiles => ReferencedFilePaths ?? [];
+
+    /// <summary>
+    /// First referenced media file, or null when the playlist resolves to none.
+    /// </summary>
+    public string? FirstVideoPath => ReferencedFiles.FirstOrDefault();
+
+    /// <summary>
+    /// Directory containing the playlist (.mpls) file itself.
+    /// </summary>
+    public string ContainingDirectoryPath => Path.GetDirectoryName(FilePath) ?? string.Empty;
+
+    public bool CanOpenContainingDirectory =>
+        !string.IsNullOrWhiteSpace(ContainingDirectoryPath) && Directory.Exists(ContainingDirectoryPath);
+
+    public bool CanOpenVideo => FirstVideoPath is { } videoPath && File.Exists(videoPath);
+
+    public bool CanCopyPath => !string.IsNullOrWhiteSpace(FilePath);
 
     private static string FormatTimeSpan(TimeSpan value) => value.ToString(@"hh\:mm\:ss\.fff");
 }

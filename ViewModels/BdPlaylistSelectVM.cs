@@ -1,10 +1,16 @@
 using System.Collections.Specialized;
+using System.Runtime.InteropServices;
+using System.Threading;
 
 namespace OneColumnEncoder.ViewModels;
 
 public sealed class BdPlaylistSelectVM : BaseVM
 {
     public const string WindowTitleText = RepartLangProvider.BdPlaylistSelectWindowTitle;
+
+    private const int ClipboardCopyRetryCount = 5;
+    private const int ClipboardCopyRetryDelayMs = 100;
+    private const int ClipboardCannotOpenHResult = unchecked((int)0x800401D0);
 
     private readonly Action _cancelAction;
     private readonly Action _confirmAction;
@@ -51,6 +57,16 @@ public sealed class BdPlaylistSelectVM : BaseVM
         _finalPlaylistButtons2.B2_1Icon = SvgIconProvider.GameXMark;
         _finalPlaylistButtons2.B2_2Icon = SvgIconProvider.GameCorrectMark;
 
+        OpenContainingDirectoryCommand = new ActionCmd(
+            parameter => OpenContainingDirectory(parameter as BdPlaylistM),
+            parameter => CanOpenContainingDirectory(parameter as BdPlaylistM));
+        OpenVideoCommand = new ActionCmd(
+            parameter => OpenVideo(parameter as BdPlaylistM),
+            parameter => CanOpenVideo(parameter as BdPlaylistM));
+        CopyPathCommand = new ActionCmd(
+            parameter => CopyPath(parameter as BdPlaylistM),
+            parameter => CanCopyPath(parameter as BdPlaylistM));
+
         Clusters = new ReadOnlyObservableCollection<BdPlaylistClusterM>(_clusters);
         Playlists = new ReadOnlyObservableCollection<BdPlaylistM>(_playlists);
         FinalPlaylists = new ReadOnlyObservableCollection<BdPlaylistM>(_finalPlaylists);
@@ -79,6 +95,9 @@ public sealed class BdPlaylistSelectVM : BaseVM
     public static string MoveDownText => LangProviderBase.MoveDownText;
     public static string CancelText => RepartLangProvider.Current["Cancel"];
     public static string ConfirmText => RepartLangProvider.Current["PlaylistConfirm"];
+    public static string OpenContainingDirectoryText => RepartLangProvider.Current["PlaylistOpenContainingDirectory"];
+    public static string OpenVideoText => RepartLangProvider.Current["PlaylistOpenVideo"];
+    public static string CopyPathText => RepartLangProvider.Current["PlaylistCopyPath"];
     public static string PlaylistSummaryFormat => "{0} cluster(s) / {1} playlist(s)";
     public static string FinalPlaylistSummaryFormat => "{0} playlist(s) | {1}";
     public static string SelectedClusterFormat => "{0} playlist(s) | {1} | {2} clips | {3} chapters";
@@ -99,6 +118,9 @@ public sealed class BdPlaylistSelectVM : BaseVM
     public ButtonGroupVM PlaylistButtons => _playlistButtons;
     public ButtonGroupVM FinalPlaylistButtons1 => _finalPlaylistButtons1;
     public ButtonGroupVM FinalPlaylistButtons2 => _finalPlaylistButtons2;
+    public ActionCmd OpenContainingDirectoryCommand { get; }
+    public ActionCmd OpenVideoCommand { get; }
+    public ActionCmd CopyPathCommand { get; }
 
     public BdPlaylistClusterM? SelectedCluster
     {
@@ -223,6 +245,77 @@ public sealed class BdPlaylistSelectVM : BaseVM
             return;
 
         _confirmAction();
+    }
+
+    private static bool CanOpenContainingDirectory(BdPlaylistM? playlist) =>
+        playlist?.CanOpenContainingDirectory ?? false;
+
+    private static bool CanOpenVideo(BdPlaylistM? playlist) =>
+        playlist?.CanOpenVideo ?? false;
+
+    private static bool CanCopyPath(BdPlaylistM? playlist) =>
+        playlist?.CanCopyPath ?? false;
+
+    // Opens the folder containing the playlist (.mpls) file in Explorer,
+    // with that file selected.
+    private static void OpenContainingDirectory(BdPlaylistM? playlist)
+    {
+        if (playlist is not { CanOpenContainingDirectory: true })
+            return;
+
+        try
+        {
+            Process.Start(new ProcessStartInfo("explorer.exe")
+            {
+                Arguments = $"/select,\"{playlist.FilePath}\"",
+                UseShellExecute = true
+            });
+        }
+        catch (Exception exception) when (exception is Win32Exception or InvalidOperationException)
+        {
+            // No error surface is available in this selector; ignore launch failures.
+        }
+    }
+
+    // Opens the first media file referenced by the playlist (usually the
+    // matching STREAM/*.m2ts) with its default player, e.g. to preview a
+    // candidate before adding it to the final playlist.
+    private static void OpenVideo(BdPlaylistM? playlist)
+    {
+        if (playlist is not { CanOpenVideo: true, FirstVideoPath: { } videoPath })
+            return;
+
+        try
+        {
+            Process.Start(new ProcessStartInfo(videoPath) { UseShellExecute = true });
+        }
+        catch (Exception exception) when (exception is Win32Exception or InvalidOperationException)
+        {
+            // No default player may be associated; ignore launch failures.
+        }
+    }
+
+    // Copies the playlist (.mpls) file path to the clipboard.
+    private static void CopyPath(BdPlaylistM? playlist)
+    {
+        if (playlist is not { CanCopyPath: true })
+            return;
+
+        for (int attempt = 0; attempt < ClipboardCopyRetryCount; attempt++)
+        {
+            try
+            {
+                Clipboard.SetText(playlist.FilePath);
+                return;
+            }
+            catch (COMException exception) when (exception.ErrorCode == ClipboardCannotOpenHResult)
+            {
+                // Another process may hold the clipboard briefly. Do not let that transient
+                // Windows-specific failure escape the button command (mirrors EncodingMonitorVM).
+                if (attempt + 1 < ClipboardCopyRetryCount)
+                    Thread.Sleep(ClipboardCopyRetryDelayMs);
+            }
+        }
     }
 
     private void PopulatePlaylists(BdPlaylistClusterM? cluster)

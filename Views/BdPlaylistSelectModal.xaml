@@ -67,6 +67,138 @@
                 </Trigger>
             </Style.Triggers>
         </Style>
+
+        <!-- InlineLinkButton cannot be used here: its PaletteIndex triggers bind to an
+             ancestor UserControl (meant for MiniItemCard), which does not exist inside
+             this Window and raises binding errors. This is the same borderless
+             icon-button look based on BaseButton, without those triggers. -->
+        <Style x:Key="PlaylistItemIconButton"
+               TargetType="Button"
+               BasedOn="{StaticResource BaseButton}">
+            <Setter Property="Background"
+                    Value="Transparent" />
+            <Setter Property="Foreground"
+                    Value="{DynamicResource GlobalPrimary}" />
+            <Setter Property="BorderThickness"
+                    Value="0" />
+            <Setter Property="Padding"
+                    Value="0" />
+            <Setter Property="MinWidth"
+                    Value="0" />
+            <Setter Property="Cursor"
+                    Value="Hand" />
+            <Style.Triggers>
+                <Trigger Property="IsMouseOver"
+                         Value="True">
+                    <Setter Property="Opacity"
+                            Value="0.7" />
+                </Trigger>
+                <Trigger Property="IsPressed"
+                         Value="True">
+                    <Setter Property="Opacity"
+                            Value="0.5" />
+                </Trigger>
+                <Trigger Property="IsEnabled"
+                         Value="False">
+                    <Setter Property="Foreground"
+                            Value="{DynamicResource GlobalSecondary}" />
+                    <Setter Property="Cursor"
+                            Value="Arrow" />
+                </Trigger>
+            </Style.Triggers>
+        </Style>
+
+        <!-- Shared by the Playlists (column 2) and Final Playlist (column 3) lists.
+             The right-aligned icon buttons open the folder containing the .mpls
+             file, copy the .mpls path, and open the first video file referenced
+             by the playlist. -->
+        <DataTemplate x:Key="BdPlaylistItemTemplate">
+            <Border Margin="0 0 0 2.5"
+                    Padding="7.5"
+                    BorderThickness="1"
+                    CornerRadius="5"
+                    Background="{Binding RelativeSource={RelativeSource AncestorType=ListBoxItem}, Path=Background}"
+                    BorderBrush="{Binding RelativeSource={RelativeSource AncestorType=ListBoxItem}, Path=BorderBrush}">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <StackPanel MinWidth="0">
+                        <TextBlock Text="{Binding TitleText}"
+                                   FontWeight="SemiBold" />
+                        <TextBlock Text="{Binding DurationText, StringFormat=Duration: {0}}"
+                                   Foreground="{DynamicResource GlobalSecondary}" />
+                        <TextBlock Text="{Binding ChapterCount, StringFormat={}{0} chapters}"
+                                   Foreground="{DynamicResource GlobalSecondary}" />
+                        <TextBlock Text="{Binding ClipSequenceText}"
+                                   Foreground="{DynamicResource GlobalSecondary}"
+                                   TextTrimming="CharacterEllipsis" />
+                    </StackPanel>
+                    <StackPanel Grid.Column="1"
+                                Orientation="Horizontal"
+                                VerticalAlignment="Top"
+                                Margin="5 0 0 0">
+                        <Button Width="24"
+                                Height="24"
+                                Padding="0"
+                                Focusable="False"
+                                Style="{StaticResource PlaylistItemIconButton}"
+                                ToolTip="{Binding DataContext.OpenContainingDirectoryText, RelativeSource={RelativeSource AncestorType=ui:AdaptiveWindow}}"
+                                Command="{Binding DataContext.OpenContainingDirectoryCommand, RelativeSource={RelativeSource AncestorType=ui:AdaptiveWindow}}"
+                                CommandParameter="{Binding}"
+                                IsEnabled="{Binding CanOpenContainingDirectory}">
+                            <Rectangle Width="14"
+                                       Height="14"
+                                       Fill="{Binding RelativeSource={RelativeSource AncestorType=Button}, Path=Foreground}">
+                                <Rectangle.OpacityMask>
+                                    <ImageBrush ImageSource="{x:Static ui:SvgIconProvider.GameFolder}"
+                                                  Stretch="Uniform" />
+                                </Rectangle.OpacityMask>
+                            </Rectangle>
+                        </Button>
+                        <Button Width="24"
+                                Height="24"
+                                Padding="0"
+                                Margin="2.5 0 0 0"
+                                Focusable="False"
+                                Style="{StaticResource PlaylistItemIconButton}"
+                                ToolTip="{Binding DataContext.CopyPathText, RelativeSource={RelativeSource AncestorType=ui:AdaptiveWindow}}"
+                                Command="{Binding DataContext.CopyPathCommand, RelativeSource={RelativeSource AncestorType=ui:AdaptiveWindow}}"
+                                CommandParameter="{Binding}"
+                                IsEnabled="{Binding CanCopyPath}">
+                            <Rectangle Width="14"
+                                       Height="14"
+                                       Fill="{Binding RelativeSource={RelativeSource AncestorType=Button}, Path=Foreground}">
+                                <Rectangle.OpacityMask>
+                                    <ImageBrush ImageSource="{x:Static ui:SvgIconProvider.GameCopy}"
+                                                  Stretch="Uniform" />
+                                </Rectangle.OpacityMask>
+                            </Rectangle>
+                        </Button>
+                        <Button Width="24"
+                                Height="24"
+                                Padding="0"
+                                Margin="2.5 0 0 0"
+                                Focusable="False"
+                                Style="{StaticResource PlaylistItemIconButton}"
+                                ToolTip="{Binding DataContext.OpenVideoText, RelativeSource={RelativeSource AncestorType=ui:AdaptiveWindow}}"
+                                Command="{Binding DataContext.OpenVideoCommand, RelativeSource={RelativeSource AncestorType=ui:AdaptiveWindow}}"
+                                CommandParameter="{Binding}"
+                                IsEnabled="{Binding CanOpenVideo}">
+                            <Rectangle Width="14"
+                                       Height="14"
+                                       Fill="{Binding RelativeSource={RelativeSource AncestorType=Button}, Path=Foreground}">
+                                <Rectangle.OpacityMask>
+                                    <ImageBrush ImageSource="{x:Static ui:SvgIconProvider.GamePlay}"
+                                                  Stretch="Uniform" />
+                                </Rectangle.OpacityMask>
+                            </Rectangle>
+                        </Button>
+                    </StackPanel>
+                </Grid>
+            </Border>
+        </DataTemplate>
     </ui:AdaptiveWindow.Resources>
 
     <Grid Margin="15 10 15 15">
@@ -159,34 +291,13 @@
             <ListBox Grid.Row="1"
                      ItemsSource="{Binding Playlists}"
                      SelectedItem="{Binding SelectedPlaylist, Mode=TwoWay}"
+                     ItemTemplate="{StaticResource BdPlaylistItemTemplate}"
                      ItemContainerStyle="{StaticResource PlaylistSelectListBoxItemStyle}"
                      Margin="0 10 0 0"
                      BorderThickness="0"
                      Background="Transparent"
                      HorizontalContentAlignment="Stretch"
                      ScrollViewer.HorizontalScrollBarVisibility="Disabled">
-                <ListBox.ItemTemplate>
-                    <DataTemplate>
-                        <Border Margin="0 0 0 2.5"
-                                Padding="7.5"
-                                BorderThickness="1"
-                                CornerRadius="5"
-                                Background="{Binding RelativeSource={RelativeSource AncestorType=ListBoxItem}, Path=Background}"
-                                BorderBrush="{Binding RelativeSource={RelativeSource AncestorType=ListBoxItem}, Path=BorderBrush}">
-                            <StackPanel>
-                                <TextBlock Text="{Binding TitleText}"
-                                           FontWeight="SemiBold" />
-                                <TextBlock Text="{Binding DurationText, StringFormat=Duration: {0}}"
-                                           Foreground="{DynamicResource GlobalSecondary}" />
-                                <TextBlock Text="{Binding ChapterCount, StringFormat={}{0} chapters}"
-                                           Foreground="{DynamicResource GlobalSecondary}" />
-                                <TextBlock Text="{Binding ClipSequenceText}"
-                                           Foreground="{DynamicResource GlobalSecondary}"
-                                           TextTrimming="CharacterEllipsis" />
-                            </StackPanel>
-                        </Border>
-                    </DataTemplate>
-                </ListBox.ItemTemplate>
             </ListBox>
 
             <comps:TwoButtonGroup Grid.Row="2"
@@ -214,34 +325,13 @@
             <ListBox Grid.Row="1"
                      ItemsSource="{Binding FinalPlaylists}"
                      SelectedItem="{Binding SelectedFinalPlaylist, Mode=TwoWay}"
+                     ItemTemplate="{StaticResource BdPlaylistItemTemplate}"
                      ItemContainerStyle="{StaticResource PlaylistSelectListBoxItemStyle}"
                      Margin="0 10 0 0"
                      BorderThickness="0"
                      Background="Transparent"
                      HorizontalContentAlignment="Stretch"
                      ScrollViewer.HorizontalScrollBarVisibility="Disabled">
-                <ListBox.ItemTemplate>
-                    <DataTemplate>
-                        <Border Margin="0 0 0 2.5"
-                                Padding="7.5"
-                                BorderThickness="1"
-                                CornerRadius="5"
-                                Background="{Binding RelativeSource={RelativeSource AncestorType=ListBoxItem}, Path=Background}"
-                                BorderBrush="{Binding RelativeSource={RelativeSource AncestorType=ListBoxItem}, Path=BorderBrush}">
-                            <StackPanel>
-                                <TextBlock Text="{Binding TitleText}"
-                                           FontWeight="SemiBold" />
-                                <TextBlock Text="{Binding DurationText, StringFormat=Duration: {0}}"
-                                           Foreground="{DynamicResource GlobalSecondary}" />
-                                <TextBlock Text="{Binding ChapterCount, StringFormat={}{0} chapters}"
-                                           Foreground="{DynamicResource GlobalSecondary}" />
-                                <TextBlock Text="{Binding ClipSequenceText}"
-                                           Foreground="{DynamicResource GlobalSecondary}"
-                                           TextTrimming="CharacterEllipsis" />
-                            </StackPanel>
-                        </Border>
-                    </DataTemplate>
-                </ListBox.ItemTemplate>
             </ListBox>
 
             <Grid Grid.Row="2">

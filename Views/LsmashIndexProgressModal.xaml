@@ -17,7 +17,7 @@
         <StackPanel>
             <!-- Current file position -->
             <comps:SectionHeader HeaderText="{Binding CurrentFileTitle}"
-                                 Margin="-2.5 0 0 5" />
+                                 Margin="2.5 0 0 5" />
             <!-- Current file progress -->
             <comps:ProgressBar
                 ProgressValue="{Binding CurrentFileValue}"
