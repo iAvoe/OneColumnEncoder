@@ -1,58 +1,99 @@
 using System.IO;
+using System.Text;
 
 namespace OneColumnEncoder.ScriptGeneration;
 
 /// <summary>
-/// Predicts the .lwi index file names that L-SMASH Works may create for a video
-/// inside a cachedir. The plugin's naming is not fixed: it may prefix the drive
-/// letter ("G__") and may keep zero, one or two extensions of the source file
-/// name, so one video maps to up to six possible index files.
+/// Resolves the .lwi index file names that L-SMASH Works writes inside a
+/// cachedir. With cachedir set, the plugin encodes the full source path into
+/// the index name (see create_lwi_path in L-SMASH-Works): ':' , '/' and '\'
+/// become '_', and the name is shortened from the front when it exceeds the
+/// plugin's conservative 254-byte file-name limit.
+/// Encoding the full path is what keeps identically named sources apart, e.g.
+/// 00014.m2ts on every Blu-ray disc maps to a different index file.
 /// </summary>
 public static class LsmashIndexFileResolver
 {
     public const string Extension = ".lwi";
-    private const string DrivePrefixSeparator = "__";
+
+    // L-SMASH-Works uses 254 as a conservative limit and counts UTF-8 bytes.
+    private const int MaxFileNameBytes = 254;
 
     /// <summary>
-    /// Candidate index file names for <paramref name="videoPath"/>, without the
-    /// directory. Non-prefixed names come first, then the drive-letter-prefixed
-    /// variants.
+    /// Index file name (without directory) the plugin uses for
+    /// <paramref name="videoPath"/> when the scripts pass its cachedir.
     /// </summary>
-    public static IReadOnlyList<string> EnumerateCandidateNames(string videoPath)
+    public static string BuildIndexFileName(string videoPath)
     {
-        IReadOnlyList<string> stems = EnumerateCandidateStems(videoPath);
-        if (stems.Count == 0) return [];
+        if (string.IsNullOrWhiteSpace(videoPath)) return string.Empty;
 
-        List<string> names = [];
-        foreach (string stem in stems)
-            AddName(names, stem + Extension);
-
-        if (GetDriveLetter(videoPath) is char letter)
+        string fullPath;
+        try
         {
-            foreach (string stem in stems)
-                AddName(names, $"{letter}{DrivePrefixSeparator}{stem}{Extension}");
+            fullPath = Path.GetFullPath(videoPath);
+        }
+        catch (Exception exception) when (exception is ArgumentException
+            or NotSupportedException
+            or PathTooLongException
+            or IOException
+            or UnauthorizedAccessException)
+        {
+            fullPath = videoPath;
         }
 
-        return names;
+        StringBuilder builder = new(fullPath.Length + Extension.Length);
+        foreach (char value in fullPath)
+            builder.Append(value is ':' or '/' or '\\' ? '_' : value);
+
+        // Mirror the plugin: drop whole characters from the front until the
+        // name fits. Replacing ':' and separators is byte-for-byte, so the
+        // flattened string measures the same as the source path.
+        int maxSourceBytes = MaxFileNameBytes - Extension.Length;
+        string flattened = builder.ToString();
+        int start = 0;
+        while (start < flattened.Length
+            && Encoding.UTF8.GetByteCount(flattened.AsSpan(start)) > maxSourceBytes)
+        {
+            bool isSurrogatePair = char.IsHighSurrogate(flattened[start])
+                && start + 1 < flattened.Length
+                && char.IsLowSurrogate(flattened[start + 1]);
+            start += isSurrogatePair ? 2 : 1;
+        }
+
+        return flattened[start..] + Extension;
+    }
+
+    /// <summary>
+    /// Full path of the index file for <paramref name="videoPath"/> inside
+    /// <paramref name="cacheDirectory"/>, or null when the arguments are unusable.
+    /// </summary>
+    public static string? BuildIndexPath(string cacheDirectory, string videoPath)
+    {
+        if (string.IsNullOrWhiteSpace(cacheDirectory)) return null;
+
+        string fileName = BuildIndexFileName(videoPath);
+        if (fileName.Length == 0) return null;
+
+        try
+        {
+            return Path.Combine(cacheDirectory, fileName);
+        }
+        catch (ArgumentException)
+        {
+            return null;
+        }
     }
 
     /// <summary>
     /// Returns the path of an existing index file for <paramref name="videoPath"/>
-    /// inside <paramref name="cacheDirectory"/>, or null when none of the known
-    /// names exist. Zero-byte files are ignored: L-SMASH leaves them behind when
-    /// an index build is aborted, and they cannot be used.
+    /// inside <paramref name="cacheDirectory"/>, or null when it does not exist.
+    /// Zero-byte files are ignored: L-SMASH leaves them behind when an index
+    /// build is aborted, and they cannot be used.
     /// </summary>
     public static string? FindExistingIndex(string cacheDirectory, string videoPath)
     {
-        if (string.IsNullOrWhiteSpace(cacheDirectory)) return null;
-
-        foreach (string candidate in EnumerateCandidateNames(videoPath))
-        {
-            string path = Path.Combine(cacheDirectory, candidate);
-            if (IsUsableIndex(path)) return path;
-        }
-
-        return FindIndexByDirectoryScan(cacheDirectory, videoPath);
+        string? path = BuildIndexPath(cacheDirectory, videoPath);
+        return path != null && IsUsableIndex(path) ? path : null;
     }
 
     /// <summary>True when <paramref name="indexPath"/> exists and holds data.</summary>
@@ -68,104 +109,12 @@ public static class LsmashIndexFileResolver
     }
 
     /// <summary>
-    /// True when an index for <paramref name="videoPath"/> already exists in the
-    /// configured LSMASHCaches folder.
+    /// True when the index the plugin would use for <paramref name="videoPath"/>
+    /// already exists in the configured LSMASHCaches folder.
     /// </summary>
     public static bool HasIndexInCache(string videoPath)
     {
         string? cacheDirectory = LwiCacheDirectoryProvider.EnsureDirectory();
-        return FindExistingIndex(cacheDirectory ?? string.Empty, videoPath) != null;
-    }
-
-    /// <summary>
-    /// Index file name the prefetch writes when no index exists yet. Keeps the
-    /// historical no-drive-prefix, single-extension-stripped naming.
-    /// </summary>
-    public static string BuildIndexFileName(string videoPath) =>
-        Path.GetFileNameWithoutExtension(Path.GetFileName(videoPath)) + Extension;
-
-    /// <summary>
-    /// The source name without the directory, plus the same name with one or two
-    /// extensions dropped. The container extension is kept as its own stem so
-    /// "name.video.mkv.lwi" is covered too.
-    /// </summary>
-    private static IReadOnlyList<string> EnumerateCandidateStems(string videoPath)
-    {
-        if (string.IsNullOrWhiteSpace(videoPath)) return [];
-
-        string fileName = Path.GetFileName(videoPath);
-        if (string.IsNullOrEmpty(fileName)) return [];
-
-        // "name.video.mkv" -> "name.video" (drop the container extension)
-        //                  -> "name"       (drop every extension)
-        string oneExtensionStripped = Path.GetFileNameWithoutExtension(fileName);
-        string allExtensionsStripped = Path.GetFileNameWithoutExtension(oneExtensionStripped);
-
-        List<string> stems = [oneExtensionStripped];
-        AddStem(stems, fileName);
-        AddStem(stems, allExtensionsStripped);
-        return stems;
-
-        static void AddStem(List<string> target, string stem)
-        {
-            if (string.IsNullOrEmpty(stem)) return;
-            if (!target.Contains(stem, StringComparer.OrdinalIgnoreCase))
-                target.Add(stem);
-        }
-    }
-
-    /// <summary>
-    /// Fallback for indexes whose drive-letter prefix differs from the current
-    /// source drive, for example after moving the source to another disk.
-    /// </summary>
-    private static string? FindIndexByDirectoryScan(string cacheDirectory, string videoPath)
-    {
-        IReadOnlyList<string> stems = EnumerateCandidateStems(videoPath);
-        if (stems.Count == 0) return null;
-
-        int prefixLength = 1 + DrivePrefixSeparator.Length;
-        try
-        {
-            foreach (string path in Directory.EnumerateFiles(cacheDirectory, "*" + Extension))
-            {
-                string fileName = Path.GetFileName(path);
-                if (!fileName.EndsWith(Extension, StringComparison.OrdinalIgnoreCase))
-                    continue;
-
-                string stem = fileName[..^Extension.Length];
-                if (stem.Length > prefixLength
-                    && char.IsLetter(stem[0])
-                    && stem[1] == '_'
-                    && stem[2] == '_')
-                    stem = stem[prefixLength..];
-
-                if (!stems.Contains(stem, StringComparer.OrdinalIgnoreCase))
-                    continue;
-                if (IsUsableIndex(path)) return path;
-            }
-        }
-        catch (IOException) { }
-        catch (UnauthorizedAccessException) { }
-
-        return null;
-    }
-
-    private static void AddName(List<string> target, string name)
-    {
-        if (!target.Contains(name, StringComparer.OrdinalIgnoreCase))
-            target.Add(name);
-    }
-
-    private static char? GetDriveLetter(string videoPath)
-    {
-        try
-        {
-            string? root = Path.GetPathRoot(videoPath);
-            if (root is { Length: >= 2 } && char.IsLetter(root[0]) && root[1] == ':')
-                return char.ToUpperInvariant(root[0]);
-        }
-        catch (ArgumentException) { }
-
-        return null;
+        return cacheDirectory != null && FindExistingIndex(cacheDirectory, videoPath) != null;
     }
 }

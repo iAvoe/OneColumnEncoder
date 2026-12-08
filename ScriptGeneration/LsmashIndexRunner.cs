@@ -83,17 +83,21 @@ public static class LsmashIndexRunner
                     continue;
                 }
 
-                // L-SMASH may already have produced the index under any of the
-                // plugin's naming variants; re-indexing it would be wasted work.
+                // Look for the exact index the plugin would use for this source,
+                // so identically named files from other folders are not mistaken
+                // for an existing index.
                 if (LsmashIndexFileResolver.FindExistingIndex(outputDirectory, videoPath) != null)
                 {
                     progress.Report(new(i + 1, total, fileName, 100, CompletedPercent(i + 1, total), string.Empty, AlreadyIndexed: true));
                     continue;
                 }
 
-                string indexPath = Path.Combine(
-                    outputDirectory,
-                    LsmashIndexFileResolver.BuildIndexFileName(videoPath));
+                string? indexPath = LsmashIndexFileResolver.BuildIndexPath(outputDirectory, videoPath);
+                if (indexPath == null)
+                {
+                    progress.Report(new(i + 1, total, fileName, 100, CompletedPercent(i + 1, total), string.Empty));
+                    continue;
+                }
 
                 try
                 {

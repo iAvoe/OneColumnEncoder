@@ -436,7 +436,7 @@ When AviSynth and VapourSynth scripts use L-SMASH / LWLibav for video reading, t
 
 In Settings → Source Index Cache, enabling "Put .lwi index in 1cenc/LSMASHCaches" makes generated scripts pass `cachedir` to `LWLibavVideoSource` / `LWLibavSource`, so new indexes are written to the `1cenc/LSMASHCaches` folder instead. The folder is created automatically; disabling the option restores the default side-by-side behavior.
 
-Enabling "Pre-build .lwi index after source import" runs `LSMASHSource_indexing.exe` for the imported sources. Before indexing, 1cenc looks for an existing index in the same folder and skips the source when a non-empty file is found. L-SMASH may keep the full file name, drop the container extension, or drop every extension, and may prefix the name with the source drive letter (`G__`); all six variants are recognized.
+Enabling "Pre-build .lwi index after source import" runs `LSMASHSource_indexing.exe` for the imported sources. Before indexing, 1cenc looks for an existing index in the same folder and skips the source when a non-empty file is found. Because all indexes share one `1cenc/LSMASHCaches` folder, the index name encodes the source's full path the same way L-SMASH does for `cachedir`: `:` and path separators become `_` (for example `D__BDMV_Show_BDMV_STREAM_00014.m2ts.lwi`). Identically named Blu-ray stream files from different discs therefore get distinct indexes instead of overwriting or blocking each other.
 
 ### Preview & Logs
 

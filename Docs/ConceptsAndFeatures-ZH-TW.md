@@ -436,7 +436,7 @@ AviSynth 和 VapourSynth 腳本中使用 L-SMASH / LWLibav 讀取影片時，底
 
 在「設定 → 來源索引快取」中啟用「將 .lwi 索引放入 1cenc/LSMASHCaches」後，生成的腳本會向 `LWLibavVideoSource` / `LWLibavSource` 傳入 `cachedir`，新的索引將寫入 `1cenc/LSMASHCaches` 資料夾。該資料夾會自動建立；關閉該選項即可恢復預設的源檔案旁存放行為。
 
-啟用「匯入來源後預先建立 .lwi 索引」後，1cenc 會對匯入的來源執行 `LSMASHSource_indexing.exe`。建立索引前會先在同一資料夾中偵測既有索引，找到非空索引檔時跳過該來源。L-SMASH 的索引名可能保留完整檔名、去掉容器副檔名或去掉全部副檔名，還可能帶 `<磁碟機>__` 前綴；這六種變體都會被辨識。
+啟用「匯入來源後預先建立 .lwi 索引」後，1cenc 會對匯入的來源執行 `LSMASHSource_indexing.exe`。建立索引前會先在同一資料夾中偵測既有索引，找到非空索引檔時跳過該來源。由於所有索引共用 `1cenc/LSMASHCaches` 一個資料夾，索引名與 L-SMASH 的 `cachedir` 規則一致，會把來源的完整路徑編入檔名：`:` 和路徑分隔符都替換為 `_`（例如 `D__BDMV_Show_BDMV_STREAM_00014.m2ts.lwi`）。因此不同光碟上同名的藍光串流檔案會各自產生獨立索引，不會互相覆蓋或互相阻擋。
 
 ### 預覽與日誌
 
