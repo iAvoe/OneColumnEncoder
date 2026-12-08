@@ -10,29 +10,43 @@ public class LsmashIndexProgressVM : BaseVM
     private readonly Action _closeAction;
     private CancellationTokenSource? _cancellationTokenSource;
 
-    private string _progressTitle = string.Empty;
-    private double _progressValue;
-    private string _progressText = string.Empty;
+    private string _currentFileTitle = string.Empty;
+    private double _currentFileValue;
+    private string _currentFileText = "0%";
+    private double _overallValue;
+    private string _overallText = "0%";
     private string _hintText = string.Empty;
 
     public static string WindowTitle => LsmashIndexLangProvider.WindowTitle;
 
-    public string ProgressTitle
+    public string CurrentFileTitle
     {
-        get => _progressTitle;
-        set => SetProperty(ref _progressTitle, value);
+        get => _currentFileTitle;
+        set => SetProperty(ref _currentFileTitle, value);
     }
 
-    public double ProgressValue
+    public double CurrentFileValue
     {
-        get => _progressValue;
-        set => SetProperty(ref _progressValue, value);
+        get => _currentFileValue;
+        set => SetProperty(ref _currentFileValue, value);
     }
 
-    public string ProgressText
+    public string CurrentFileText
     {
-        get => _progressText;
-        set => SetProperty(ref _progressText, value);
+        get => _currentFileText;
+        set => SetProperty(ref _currentFileText, value);
+    }
+
+    public double OverallValue
+    {
+        get => _overallValue;
+        set => SetProperty(ref _overallValue, value);
+    }
+
+    public string OverallText
+    {
+        get => _overallText;
+        set => SetProperty(ref _overallText, value);
     }
 
     public string HintText
@@ -58,9 +72,11 @@ public class LsmashIndexProgressVM : BaseVM
         {
             Progress<LsmashIndexProgress> progress = new(p =>
             {
-                ProgressTitle = $"{p.CompletedVideos}/{p.TotalVideos}";
-                ProgressValue = p.FilePercent;
-                ProgressText = $"{p.FilePercent}%";
+                CurrentFileTitle = $"{p.CurrentIndex}/{p.TotalVideos}";
+                CurrentFileValue = p.FilePercent;
+                CurrentFileText = $"{p.FilePercent}%";
+                OverallValue = p.OverallPercent;
+                OverallText = $"{Math.Floor(p.OverallPercent)}%";
                 HintText = p.AlreadyIndexed
                     ? string.Format(lang["LsmashIndex.AlreadyIndexed"], p.CurrentFileName)
                     : string.IsNullOrWhiteSpace(p.CapturedLine)
@@ -69,7 +85,11 @@ public class LsmashIndexProgressVM : BaseVM
             });
 
             HintText = lang["LsmashIndex.Preparing"];
-            ProgressTitle = $"0/{videoPaths.Count}";
+            CurrentFileTitle = $"0/{videoPaths.Count}";
+            CurrentFileValue = 0;
+            CurrentFileText = "0%";
+            OverallValue = 0;
+            OverallText = "0%";
             await LsmashIndexRunner.RunAsync(videoPaths, progress, _cancellationTokenSource.Token);
         }
         catch (OperationCanceledException)

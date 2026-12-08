@@ -6,11 +6,19 @@ namespace OneColumnEncoder.ScriptGeneration;
 /// <summary>
 /// Progress snapshot for the L-SMASH index prefetch.
 /// </summary>
+/// <param name="CurrentIndex">1-based index of the video currently being indexed.</param>
+/// <param name="TotalVideos">Total number of videos in this batch.</param>
+/// <param name="CurrentFileName">File name of the video currently being indexed.</param>
+/// <param name="FilePercent">Indexing progress of the current video (0-100).</param>
+/// <param name="OverallPercent">Batch progress, including the current video's fraction (0-100).</param>
+/// <param name="CapturedLine">Raw indexing tool output line, if any.</param>
+/// <param name="AlreadyIndexed">True when an existing index was reused instead of rebuilt.</param>
 public readonly record struct LsmashIndexProgress(
-    int CompletedVideos,
+    int CurrentIndex,
     int TotalVideos,
     string CurrentFileName,
     int FilePercent,
+    double OverallPercent,
     string CapturedLine,
     bool AlreadyIndexed = false);
 
@@ -71,7 +79,7 @@ public static class LsmashIndexRunner
                 string fileName = Path.GetFileName(videoPath);
                 if (string.IsNullOrWhiteSpace(videoPath) || !File.Exists(videoPath))
                 {
-                    progress.Report(new(i + 1, total, fileName, 100, string.Empty));
+                    progress.Report(new(i + 1, total, fileName, 100, CompletedPercent(i + 1, total), string.Empty));
                     continue;
                 }
 
@@ -79,7 +87,7 @@ public static class LsmashIndexRunner
                 // plugin's naming variants; re-indexing it would be wasted work.
                 if (LsmashIndexFileResolver.FindExistingIndex(outputDirectory, videoPath) != null)
                 {
-                    progress.Report(new(i + 1, total, fileName, 100, string.Empty, AlreadyIndexed: true));
+                    progress.Report(new(i + 1, total, fileName, 100, CompletedPercent(i + 1, total), string.Empty, AlreadyIndexed: true));
                     continue;
                 }
 
@@ -107,7 +115,7 @@ public static class LsmashIndexRunner
                     Debug.WriteLine($"[LsmashIndexRunner] Indexing failed for '{videoPath}': {ex.Message}");
                 }
 
-                progress.Report(new(i + 1, total, fileName, 100, string.Empty));
+                progress.Report(new(i + 1, total, fileName, 100, CompletedPercent(i + 1, total), string.Empty));
             }
         }
         finally
@@ -115,6 +123,12 @@ public static class LsmashIndexRunner
             IsRunning = false;
         }
     }
+
+    /// <summary>
+    /// Batch progress after <paramref name="completedVideos"/> videos are fully done.
+    /// </summary>
+    private static double CompletedPercent(int completedVideos, int totalVideos) =>
+        totalVideos <= 0 ? 0d : Math.Clamp(completedVideos * 100d / totalVideos, 0d, 100d);
 
     private static async Task RunSingleAsync(
         string executablePath,
@@ -164,11 +178,15 @@ public static class LsmashIndexRunner
                 lastPercent = percent;
             }
 
+            double overallPercent =
+                (completedVideos + percent / 100d) / totalVideos * 100d;
+
             progress.Report(new(
-                completedVideos,
+                completedVideos + 1,
                 totalVideos,
                 fileName,
                 percent,
+                Math.Clamp(overallPercent, 0d, 100d),
                 line.Trim()));
         }
 

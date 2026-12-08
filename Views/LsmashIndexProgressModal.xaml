@@ -15,10 +15,20 @@
         Background="{DynamicResource Background}">
     <Grid Margin="15">
         <StackPanel>
+            <!-- Current file position -->
+            <comps:SectionHeader HeaderText="{Binding CurrentFileTitle}"
+                                 Margin="-2.5 0 0 5" />
+            <!-- Current file progress -->
             <comps:ProgressBar
-                ProgressTitle="{Binding ProgressTitle}"
-                ProgressValue="{Binding ProgressValue}"
-                ProgressText="{Binding ProgressText}"
+                ProgressValue="{Binding CurrentFileValue}"
+                ProgressText="{Binding CurrentFileText}"
+                IsProgressTrackingAvailable="True"
+                IsEncodingActive="True"
+                Margin="0 0 0 10" />
+            <!-- Overall progress across all files -->
+            <comps:ProgressBar
+                ProgressValue="{Binding OverallValue}"
+                ProgressText="{Binding OverallText}"
                 IsProgressTrackingAvailable="True"
                 IsEncodingActive="True"
                 Margin="0 0 0 10" />
