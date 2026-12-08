@@ -576,7 +576,7 @@
                                             BorderBrush="{DynamicResource GlobalSecondary}">
                                         <Border CornerRadius="8"
                                                 ClipToBounds="True">
-                                            <ScrollViewer>
+                                            <ScrollViewer Background="Transparent">
                                                 <ItemsPresenter />
                                             </ScrollViewer>
                                         </Border>
