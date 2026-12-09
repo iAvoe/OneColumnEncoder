@@ -131,6 +131,7 @@ public sealed class RepartConfVM : BaseVM, IClipRangeSelectorDragAware
 
     public static string WindowTitle => WindowTitleText;
     public static string InputSourcesTitle => RepartLangProvider.Current["InputSources"];
+    public static string OutputEpisodesText => RepartLangProvider.Current["OutputEpisodes"];
     public static string EditHistoryTitle => RepartLangProvider.Current["EditHistory"];
     public static string ViewZoomTitle => RepartLangProvider.Current["ViewZoom"];
     public static string TimelineControlTitle => RepartLangProvider.Current["TimelineControl"];
@@ -1744,7 +1745,7 @@ public sealed class RepartConfVM : BaseVM, IClipRangeSelectorDragAware
     {
         foreach (string property in new[]
         {
-            nameof(InputSourcesTitle), nameof(EditHistoryTitle), nameof(ViewZoomTitle),
+            nameof(InputSourcesTitle), nameof(OutputEpisodesText), nameof(EditHistoryTitle), nameof(ViewZoomTitle),
             nameof(TimelineControlTitle), nameof(DividerControlTitle), nameof(AddNewDividerTitle), nameof(DividerOpsTitle),
             nameof(OutputNameLabel), nameof(StartTimeLabel), nameof(SegmentDurationLabel),
             nameof(EndTimeLabel), nameof(TimeFormatText), nameof(FirstFrameLabel), nameof(FrameCountLabel),

@@ -309,7 +309,7 @@
                         <RowDefinition Height="*" />
                         <RowDefinition Height="Auto" />
                     </Grid.RowDefinitions>
-                    <TextBlock Text="{Binding EditHistoryTitle}"
+                    <TextBlock Text="{Binding OutputEpisodesText}"
                                FontSize="11"
                                FontWeight="SemiBold"
                                Foreground="{DynamicResource GlobalPrimary}"
