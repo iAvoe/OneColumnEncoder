@@ -80,12 +80,32 @@ public sealed record RepartOutputSegmentM(
 }
 
 /// <summary>
+/// Divider semantics on the repart timeline. The frame stored by
+/// <see cref="RepartDividerM"/> is the last frame on the left side of the line.
+/// </summary>
+public enum RepartDividerKind
+{
+    /// <summary>Hard split: both sides become output partitions.</summary>
+    Split = 0,
+
+    /// <summary>Keep the left side and mask everything to the right until the next left ripple or the timeline end.</summary>
+    RippleRightDelete = 1,
+
+    /// <summary>Keep the right side and mask everything to the left until the previous right ripple or the timeline start.</summary>
+    RippleLeftDelete = 2,
+
+    /// <summary>Chapter marker: no split and no masking.</summary>
+    Chapter = 3
+}
+
+/// <summary>
 /// One locked or movable divider on the repart timeline.
 /// </summary>
 public sealed record RepartDividerM(
     Guid Id,
     long Frame,
-    bool IsLocked);
+    bool IsLocked,
+    RepartDividerKind Kind = RepartDividerKind.Split);
 
 /// <summary>
 /// One rendered timeline range for repart output.

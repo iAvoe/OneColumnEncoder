@@ -16,7 +16,7 @@
     <ui:AdaptiveWindow.Resources>
         <DataTemplate x:Key="IconTextButtonTemplate">
             <StackPanel Orientation="Horizontal"
-                         HorizontalAlignment="Center">
+                        HorizontalAlignment="Center">
                 <Rectangle Width="16"
                            Height="16"
                            Margin="0 0 5 0"
@@ -44,15 +44,16 @@
             </StackPanel>
         </DataTemplate>
     </ui:AdaptiveWindow.Resources>
-    <Grid Margin="12.5 12.5 12.5 15">
+    
+    <Grid Margin="10 10 10 15">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
-            <RowDefinition Height="100" />
-            <RowDefinition Height="*" />
             <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
             <RowDefinition Height="Auto" />
         </Grid.RowDefinitions>
 
+        <!-- Title row: timeline title and summary stats -->
         <Grid Grid.Row="0">
             <TextBlock Text="{Binding TimelineTitle}"
                        Style="{StaticResource H2}" />
@@ -62,467 +63,73 @@
                        Foreground="{DynamicResource GlobalSecondary}" />
         </Grid>
 
-        <!-- Timeline -->
-        <Grid Grid.Row="1"
-              Margin="0 5 0 0"
-              IsEnabled="{Binding CanEdit}">
-            <Grid.RowDefinitions>
-                <RowDefinition Height="*" />
-                <RowDefinition Height="Auto" />
-            </Grid.RowDefinitions>
-            <Border Background="{DynamicResource TimelineTrackBackgroundDark}"
-                    BorderBrush="{DynamicResource TimelineTrackBorderDark}"
-                    BorderThickness="1"
-                    CornerRadius="5"
-                    MouseLeftButtonDown="TimelineTrack_MouseLeftButtonDown">
-                <Grid>
-                    <ItemsControl ItemsSource="{Binding DividerItems}"
-                                  Panel.ZIndex="1">
-                        <ItemsControl.ItemsPanel>
-                            <ItemsPanelTemplate>
-                                <comps:RepartDividerPanel />
-                            </ItemsPanelTemplate>
-                        </ItemsControl.ItemsPanel>
-                        <ItemsControl.ItemContainerStyle>
-                            <Style TargetType="ContentPresenter">
-                                <Setter Property="comps:RepartDividerPanel.Position"
-                                        Value="{Binding Position}" />
-                            </Style>
-                        </ItemsControl.ItemContainerStyle>
+        <!-- Repart track editor: overview, toolbar, input sources, outputs -->
+        <comps:RepartTrackEditor Grid.Row="1"
+                                 Height="262"
+                                 Margin="0 5 0 0"
+                                 IsEnabled="{Binding CanEdit}" />
+
+        <!-- Output list and preview (temporary, will be replaced by history+5-frame in step 2) -->
+        <Grid Grid.Row="2"
+              IsEnabled="{Binding CanEdit}"
+              Margin="0 10 0 0">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="3*" />
+                <ColumnDefinition Width="2*"
+                                  MinWidth="300" />
+            </Grid.ColumnDefinitions>
+
+            <!-- Output episode repartition list -->
+            <Grid Grid.Column="0"
+                  Margin="0 0 15 0">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="*" />
+                </Grid.RowDefinitions>
+                <Grid Grid.Row="0"
+                      Margin="0 0 0 5">
+                    <comps:SectionHeader HeaderText="{Binding OutputEpisodesTitle}" />
+                    <TextBlock Text="{Binding OutputCountText}"
+                               HorizontalAlignment="Right"
+                               Foreground="{DynamicResource GlobalSecondary}" />
+                </Grid>
+                <ScrollViewer Grid.Row="1"
+                              Margin="5 0 0 0"
+                              VerticalScrollBarVisibility="Auto"
+                              HorizontalScrollBarVisibility="Disabled">
+                    <ItemsControl ItemsSource="{Binding Outputs}">
                         <ItemsControl.ItemTemplate>
                             <DataTemplate>
-                                <Thumb Width="20"
-                                       Height="70"
-                                       ToolTip="{Binding Frame}"
-                                       Cursor="SizeWE"
-                                       MouseLeftButtonUp="DividerThumb_MouseLeftButtonUp"
-                                       PreviewMouseRightButtonDown="DividerThumb_PreviewMouseRightButtonDown"
-                                       DragStarted="DividerThumb_DragStarted"
-                                       DragDelta="DividerThumb_DragDelta"
-                                       DragCompleted="DividerThumb_DragCompleted">
-                                    <Thumb.Tag>
-                                        <Binding Path="DataContext"
-                                                 RelativeSource="{RelativeSource AncestorType=ui:AdaptiveWindow}" />
-                                    </Thumb.Tag>
-                                    <Thumb.ContextMenu>
-                                        <ContextMenu>
-                                            <MenuItem Header="{Binding PlacementTarget.Tag.DeleteSelectedDividerText, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
-                                                      Command="{Binding PlacementTarget.Tag.DeleteSelectedDividerCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
-                                                      IsEnabled="{Binding PlacementTarget.Tag.CanDeleteSelectedDivider, RelativeSource={RelativeSource AncestorType=ContextMenu}}" />
-                                            <MenuItem Header="{Binding PlacementTarget.Tag.ClearDividersText, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
-                                                      Command="{Binding PlacementTarget.Tag.ClearOutputsCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
-                                                      IsEnabled="{Binding PlacementTarget.Tag.CanClearOutputs, RelativeSource={RelativeSource AncestorType=ContextMenu}}" />
-                                            <Separator />
-                                            <MenuItem Header="{Binding PlacementTarget.Tag.DeleteLeftDividerText, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
-                                                      Command="{Binding PlacementTarget.Tag.DeleteLeftDividerCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
-                                                      IsEnabled="{Binding PlacementTarget.Tag.CanDeleteLeftDivider, RelativeSource={RelativeSource AncestorType=ContextMenu}}" />
-                                            <MenuItem Header="{Binding PlacementTarget.Tag.DeleteRightDividerText, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
-                                                      Command="{Binding PlacementTarget.Tag.DeleteRightDividerCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
-                                                      IsEnabled="{Binding PlacementTarget.Tag.CanDeleteRightDivider, RelativeSource={RelativeSource AncestorType=ContextMenu}}" />
-                                        </ContextMenu>
-                                    </Thumb.ContextMenu>
-                                    <Thumb.Style>
-                                        <Style TargetType="Thumb">
-                                            <Setter Property="Background"
-                                                    Value="Transparent" />
-                                            <Setter Property="BorderThickness"
-                                                    Value="0" />
-                                            <Setter Property="Foreground"
-                                                    Value="{DynamicResource ButtonTertiary}" />
-                                            <Setter Property="Template">
-                                                <Setter.Value>
-                                                    <ControlTemplate TargetType="Thumb">
-                                                        <Border Width="2"
-                                                                Background="{TemplateBinding Foreground}" />
-                                                    </ControlTemplate>
-                                                </Setter.Value>
-                                            </Setter>
-                                            <Style.Triggers>
-                                                <DataTrigger Binding="{Binding IsSelected}"
-                                                             Value="True">
-                                                    <Setter Property="Foreground"
-                                                            Value="{DynamicResource BorderAmber}" />
-                                                </DataTrigger>
-                                            </Style.Triggers>
-                                        </Style>
-                                    </Thumb.Style>
-                                </Thumb>
+                                <Border Margin="0 5 0 0"
+                                        Padding="5"
+                                        BorderBrush="{DynamicResource GlobalSecondary}"
+                                        BorderThickness="1"
+                                        CornerRadius="5">
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="Auto" />
+                                        </Grid.ColumnDefinitions>
+                                        <StackPanel>
+                                            <TextBlock Text="{Binding Name}"
+                                                       FontWeight="Bold" />
+                                            <TextBlock Text="{Binding FrameRangeText}"
+                                                       Foreground="{DynamicResource GlobalSecondary}" />
+                                        </StackPanel>
+                                        <TextBlock Grid.Column="1"
+                                                   Text="{Binding FrameCountText}"
+                                                   VerticalAlignment="Center"
+                                                   Foreground="{DynamicResource GlobalSecondary}" />
+                                    </Grid>
+                                </Border>
                             </DataTemplate>
                         </ItemsControl.ItemTemplate>
                     </ItemsControl>
-                </Grid>
-            </Border>
-            <Grid Grid.Row="1"
-                  Margin="0 5 0 0">
-                <TextBlock Text="{Binding TimelineStartText}"
-                           Foreground="{DynamicResource GlobalSecondary}" />
-                <TextBlock Text="{Binding TimelineEndText}"
-                           HorizontalAlignment="Right"
-                           Foreground="{DynamicResource GlobalSecondary}" />
-            </Grid>
-        </Grid>
-
-        <!-- Everything thats below timeline -->
-        <Grid Grid.Row="2"
-              IsEnabled="{Binding CanEdit}"
-              Margin="0 15 0 0">
-            <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="*" />
-                <ColumnDefinition Width="*" />
-                <ColumnDefinition Width="2*" />
-                <ColumnDefinition Width="*" />
-            </Grid.ColumnDefinitions>
-            <Grid.RowDefinitions>
-                <RowDefinition Height="Auto" />
-                <RowDefinition Height="*" />
-            </Grid.RowDefinitions>
-
-            <!-- Leftmost column under timeline -->
-            <Grid Grid.Column="0"
-                  Grid.RowSpan="2">
-                <Grid.RowDefinitions>
-                    <RowDefinition Height="Auto" />
-                    <RowDefinition Height="Auto" />
-                    <RowDefinition Height="*" />
-                </Grid.RowDefinitions>
-
-                <!-- Import Source Control -->
-                <comps:SectionHeader Grid.Row="0"
-                                     HeaderText="{Binding InputSourcesTitle}" />
-                <Grid Grid.Row="1"
-                      DataContext="{Binding SourceSortButtons}"
-                      Margin="5 20 0 0">
-                    <!-- Sort by frames, sort by filename -->
-                    <Grid.RowDefinitions>
-                        <RowDefinition Height="Auto" />
-                        <RowDefinition Height="5" />
-                        <RowDefinition Height="Auto" />
-                    </Grid.RowDefinitions>
-                    <Button Grid.Row="0"
-                            Command="{Binding Cmd1}"
-                            IsEnabled="{Binding B2_1IsEnabled}"
-                            Height="28"
-                            HorizontalAlignment="Stretch"
-                            Style="{StaticResource NormalButton}">
-                        <StackPanel Orientation="Horizontal"
-                                    HorizontalAlignment="Center">
-                            <Rectangle Width="14"
-                                       Height="14"
-                                       Margin="0 0 4 0"
-                                       VerticalAlignment="Center"
-                                       Fill="{Binding RelativeSource={RelativeSource AncestorType=Button}, Path=Foreground}">
-                                <Rectangle.OpacityMask>
-                                    <ImageBrush ImageSource="{Binding B2_1Icon}"
-                                                Stretch="Uniform" />
-                                </Rectangle.OpacityMask>
-                                <Rectangle.Style>
-                                    <Style TargetType="Rectangle">
-                                        <Style.Triggers>
-                                            <DataTrigger Binding="{Binding B2_1Icon}"
-                                                         Value="{x:Null}">
-                                                <Setter Property="Visibility"
-                                                        Value="Collapsed" />
-                                            </DataTrigger>
-                                        </Style.Triggers>
-                                    </Style>
-                                </Rectangle.Style>
-                            </Rectangle>
-                            <TextBlock Text="{Binding B2_1Text}"
-                                       VerticalAlignment="Center" />
-                        </StackPanel>
-                    </Button>
-                    <Button Grid.Row="2"
-                            Command="{Binding Cmd2}"
-                            IsEnabled="{Binding B2_2IsEnabled}"
-                            Height="28"
-                            HorizontalAlignment="Stretch"
-                            Style="{StaticResource NormalButton}">
-                        <StackPanel Orientation="Horizontal"
-                                    HorizontalAlignment="Center">
-                            <Rectangle Width="14"
-                                       Height="14"
-                                       Margin="0 0 4 0"
-                                       VerticalAlignment="Center"
-                                       Fill="{Binding RelativeSource={RelativeSource AncestorType=Button}, Path=Foreground}">
-                                <Rectangle.OpacityMask>
-                                    <ImageBrush ImageSource="{Binding B2_2Icon}"
-                                                Stretch="Uniform" />
-                                </Rectangle.OpacityMask>
-                                <Rectangle.Style>
-                                    <Style TargetType="Rectangle">
-                                        <Style.Triggers>
-                                            <DataTrigger Binding="{Binding B2_2Icon}"
-                                                         Value="{x:Null}">
-                                                <Setter Property="Visibility"
-                                                        Value="Collapsed" />
-                                            </DataTrigger>
-                                        </Style.Triggers>
-                                    </Style>
-                                </Rectangle.Style>
-                            </Rectangle>
-                            <TextBlock Text="{Binding B2_2Text}"
-                                       VerticalAlignment="Center" />
-                        </StackPanel>
-                    </Button>
-                </Grid>
-                <!-- Input source list -->
-                <ListBox Grid.Row="2"
-                         ItemsSource="{Binding Sources}"
-                         Margin="-1 8 -6 0"
-                         BorderThickness="0"
-                         Background="Transparent"
-                         HorizontalContentAlignment="Stretch"
-                         ScrollViewer.HorizontalScrollBarVisibility="Disabled">
-                    <ListBox.ItemTemplate>
-                        <DataTemplate>
-                            <Border Margin="0 2.5"
-                                    Padding="5"
-                                    BorderThickness="1"
-                                    CornerRadius="4">
-                                <Border.Style>
-                                    <Style TargetType="Border">
-                                        <Setter Property="Background"
-                                                Value="Transparent" />
-                                        <Setter Property="BorderBrush"
-                                                Value="{DynamicResource GlobalSecondary}" />
-                                        <Style.Triggers>
-                                            <DataTrigger Binding="{Binding IndexState}"
-                                                         Value="{x:Static vms:RepartSourceIndexState.Loading}">
-                                                <Setter Property="Background"
-                                                        Value="{DynamicResource BackgroundAmber}" />
-                                                <Setter Property="BorderBrush"
-                                                        Value="{DynamicResource BorderAmber}" />
-                                            </DataTrigger>
-                                            <DataTrigger Binding="{Binding IndexState}"
-                                                         Value="{x:Static vms:RepartSourceIndexState.Ready}">
-                                                <Setter Property="Background"
-                                                        Value="{DynamicResource BackgroundGreen}" />
-                                                <Setter Property="BorderBrush"
-                                                        Value="{DynamicResource BorderGreen}" />
-                                            </DataTrigger>
-                                            <DataTrigger Binding="{Binding IndexState}"
-                                                         Value="{x:Static vms:RepartSourceIndexState.Failed}">
-                                                <Setter Property="Background"
-                                                        Value="{DynamicResource BackgroundRed}" />
-                                                <Setter Property="BorderBrush"
-                                                        Value="{DynamicResource BorderRed}" />
-                                            </DataTrigger>
-                                        </Style.Triggers>
-                                    </Style>
-                                </Border.Style>
-                                 <Grid>
-                                     <Grid.ColumnDefinitions>
-                                         <ColumnDefinition Width="*" />
-                                         <ColumnDefinition Width="Auto" />
-                                     </Grid.ColumnDefinitions>
-                                     <StackPanel>
-                                     <TextBlock Text="{Binding Name}"
-                                                FontWeight="SemiBold"
-                                                TextTrimming="CharacterEllipsis" />
-                                     <TextBlock Text="{Binding P1Text}"
-                                                Foreground="{DynamicResource GlobalSecondary}" />
-                                     </StackPanel>
-                                     <StackPanel Grid.Column="1"
-                                                 Orientation="Horizontal"
-                                                 VerticalAlignment="Center">
-                                         <Button Content="{Binding DataContext.RemoveSourceText, RelativeSource={RelativeSource AncestorType=ui:AdaptiveWindow}}"
-                                                 Command="{Binding DataContext.RemoveSourceCommand, RelativeSource={RelativeSource AncestorType=ui:AdaptiveWindow}}"
-                                                 CommandParameter="{Binding}"
-                                                 IsEnabled="{Binding CanRemove}"
-                                                 ToolTip="Remove source"
-                                                 Padding="4 0"
-                                                 Style="{StaticResource InlineLinkButton}" />
-                                         <Button Content="{Binding DataContext.MoveUpText, RelativeSource={RelativeSource AncestorType=ui:AdaptiveWindow}}"
-                                                 Command="{Binding DataContext.MoveSourceUpCommand, RelativeSource={RelativeSource AncestorType=ui:AdaptiveWindow}}"
-                                                 CommandParameter="{Binding}"
-                                                 IsEnabled="{Binding CanMoveUp}"
-                                                 ToolTip="Move source up"
-                                                 Padding="4 0"
-                                                 Margin="2.5 0 0 0"
-                                                 Style="{StaticResource InlineLinkButton}" />
-                                         <Button Content="{Binding DataContext.MoveDownText, RelativeSource={RelativeSource AncestorType=ui:AdaptiveWindow}}"
-                                                 Command="{Binding DataContext.MoveSourceDownCommand, RelativeSource={RelativeSource AncestorType=ui:AdaptiveWindow}}"
-                                                 CommandParameter="{Binding}"
-                                                 IsEnabled="{Binding CanMoveDown}"
-                                                 ToolTip="Move source down"
-                                                 Padding="4 0"
-                                                 Margin="2.5 0 0 0"
-                                                 Style="{StaticResource InlineLinkButton}" />
-                                     </StackPanel>
-                                 </Grid>
-                             </Border>
-                        </DataTemplate>
-                    </ListBox.ItemTemplate>
-                </ListBox>
-
+                </ScrollViewer>
             </Grid>
 
-            <!-- Add new divider controls -->
-            <Grid Grid.Column="1"
-                  Margin="10 0 0 0">
-                <Grid.RowDefinitions>
-                    <RowDefinition Height="Auto" />
-                    <RowDefinition Height="Auto" />
-                    <RowDefinition Height="Auto" />
-                </Grid.RowDefinitions>
-                <comps:SectionHeader Grid.Row="0"
-                                     HeaderText="{Binding AddNewDividerTitle}" />
-                <StackPanel Grid.Row="1"
-                            Margin="5 15 0 0">
-                    <TextBlock Text="{Binding DividerTimestampLabel}"
-                               Style="{StaticResource H3}"
-                               Margin="0 0 0 2.5" />
-                    <TextBox Text="{Binding NewDividerTimestampText, Mode=TwoWay, UpdateSourceTrigger=LostFocus}"
-                             Padding="5"
-                             Margin="0 0 0 10" />
-                    <TextBlock Text="{Binding DividerFrameLabel}"
-                               Style="{StaticResource H3}"
-                               Margin="0 0 0 2.5" />
-                    <TextBox Text="{Binding NewDividerFrameText, Mode=TwoWay, UpdateSourceTrigger=LostFocus}"
-                             Padding="5"
-                             Margin="0" />
-                </StackPanel>
-                <!-- Add new divider -->
-                <Button Grid.Row="2"
-                        Content="{Binding AddDividerText}"
-                        Command="{Binding AddEpisodeCommand}"
-                        IsEnabled="{Binding CanAddEpisode}"
-                        Style="{StaticResource PrimaryButton}"
-                        Height="40"
-                        HorizontalAlignment="Stretch"
-                        Margin="2.5 10 0 0"
-                        Tag="{x:Static ui:SvgIconProvider.GamePlus}"
-                        ContentTemplate="{StaticResource IconTextButtonTemplate}" />
-            </Grid>
-
-            <!-- Ops buttons (move and deletes) -->
-            <Grid Grid.Column="2"
-                  Margin="15 0 0 0">
-                <Grid.RowDefinitions>
-                    <RowDefinition Height="Auto" />
-                    <RowDefinition Height="Auto" />
-                    <RowDefinition Height="*" />
-                </Grid.RowDefinitions>
-                <comps:SectionHeader HeaderText="{Binding DividerOpsTitle}" />
-                <Grid Grid.Row="1"
-                      Margin="5 15 0 0">
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="65*" />
-                        <ColumnDefinition Width="35*" />
-                    </Grid.ColumnDefinitions>
-                    <Grid.RowDefinitions>
-                        <RowDefinition Height="Auto" />
-                        <RowDefinition Height="Auto" />
-                        <RowDefinition Height="Auto" />
-                        <RowDefinition Height="Auto" />
-                    </Grid.RowDefinitions>
-                    <TextBlock Grid.Row="0"
-                               Grid.ColumnSpan="2"
-                               Text="{Binding DividerTimestampLabel}"
-                               Style="{StaticResource H3}"
-                               Margin="0 0 0 2.5" />
-                    <TextBox Grid.Row="1"
-                             Grid.Column="0"
-                             Text="{Binding DividerTimestampText, Mode=TwoWay, UpdateSourceTrigger=LostFocus}"
-                             IsEnabled="{Binding CanNudgeDivider}"
-                             Padding="5"
-                             Margin="0 0 0 10" />
-
-                    <Button Grid.Row="1"
-                            Grid.Column="1"
-                            Content="{Binding UndoEditText}"
-                            Command="{Binding UndoEditCommand}"
-                            IsEnabled="{Binding CanUndo}"
-                            Style="{StaticResource SecondaryButton}"
-                            HorizontalAlignment="Stretch"
-                            VerticalAlignment="Top"
-                            Margin="5 0 0 2.5"
-                            Height="30"
-                            Tag="{x:Static ui:SvgIconProvider.GameUndo}"
-                            ContentTemplate="{StaticResource IconTextButtonTemplate}" />
-
-                    <TextBlock Grid.Row="2"
-                               Grid.ColumnSpan="2"
-                               Text="{Binding DividerFrameLabel}"
-                               Style="{StaticResource H3}"
-                               Margin="0 0 0 2.5" />
-                    <TextBox Grid.Row="3"
-                             Grid.Column="0"
-                             Text="{Binding DividerFrameText, Mode=TwoWay, UpdateSourceTrigger=LostFocus}"
-                             IsEnabled="{Binding CanNudgeDivider}"
-                             Padding="5"
-                             Margin="0 0 0 10" />
-
-                    <Button Grid.Row="3"
-                            Grid.Column="1"
-                            Content="{Binding RedoEditText}"
-                            Command="{Binding RedoEditCommand}"
-                            IsEnabled="{Binding CanRedo}"
-                            Style="{StaticResource SecondaryButton}"
-                            HorizontalAlignment="Stretch"
-                            VerticalAlignment="Top"
-                            Margin="5 0 0 2.5"
-                            Height="30"
-                            Tag="{x:Static ui:SvgIconProvider.GameRedo}"
-                            ContentTemplate="{StaticResource IconTextButtonTemplate}" />
-                </Grid>
-
-                <Grid Grid.Row="2"
-                      Margin="5 10 0 0">
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="*" />
-                        <ColumnDefinition Width="*" />
-                    </Grid.ColumnDefinitions>
-                    <Grid.RowDefinitions>
-                        <RowDefinition Height="Auto" />
-                        <RowDefinition Height="Auto" />
-                    </Grid.RowDefinitions>
-                    <Button Content="{Binding DeleteSelectedDividerText}"
-                            Command="{Binding DeleteSelectedDividerCommand}"
-                            IsEnabled="{Binding CanDeleteSelectedDivider}"
-                            Style="{StaticResource NormalButton}"
-                            HorizontalAlignment="Stretch"
-                            Margin="0 0 5 5"
-                            Height="35"
-                            Tag="{x:Static ui:SvgIconProvider.GameDelete}"
-                            ContentTemplate="{StaticResource IconTextButtonTemplate}" />
-                    <Button Grid.Column="1"
-                            Content="{Binding ClearDividersText}"
-                            Command="{Binding ClearOutputsCommand}"
-                            IsEnabled="{Binding CanClearOutputs}"
-                            Style="{StaticResource NormalButton}"
-                            HorizontalAlignment="Stretch"
-                            Margin="0 0 0 5"
-                            Height="35"
-                            Tag="{x:Static ui:SvgIconProvider.GameDelete}"
-                            ContentTemplate="{StaticResource IconTextButtonTemplate}" />
-                    <Button Grid.Row="1"
-                            Content="{Binding DeleteLeftDividerText}"
-                            Command="{Binding DeleteLeftDividerCommand}"
-                            IsEnabled="{Binding CanDeleteLeftDivider}"
-                            Style="{StaticResource NormalButton}"
-                            HorizontalAlignment="Stretch"
-                            Margin="0 5 5 0"
-                            Height="35"
-                            Tag="{x:Static ui:SvgIconProvider.GameDelete}"
-                            ContentTemplate="{StaticResource IconTextButtonTemplate}" />
-                    <Button Grid.Row="1"
-                            Grid.Column="1"
-                            Content="{Binding DeleteRightDividerText}"
-                            Command="{Binding DeleteRightDividerCommand}"
-                            IsEnabled="{Binding CanDeleteRightDivider}"
-                            Style="{StaticResource NormalButton}"
-                            HorizontalAlignment="Stretch"
-                            Margin="0 5 0 0"
-                            Height="35"
-                            Tag="{x:Static ui:SvgIconProvider.GameDelete}"
-                            ContentTemplate="{StaticResource IconTextButtonTemplate}" />
-                </Grid>
-            </Grid>
-
-            <Grid Grid.Column="3"
-                  Grid.RowSpan="2"
-                  Margin="15 0 0 0">
+            <!-- Divider frame preview (retained for step 2) -->
+            <Grid Grid.Column="1">
                 <Grid.RowDefinitions>
                     <RowDefinition Height="*" />
                     <RowDefinition Height="Auto" />
@@ -539,18 +146,18 @@
                     <ScrollViewer VerticalScrollBarVisibility="Auto"
                                   HorizontalScrollBarVisibility="Disabled">
                         <ItemsControl ItemsSource="{Binding DividerPreviewFrames}">
-                        <ItemsControl.ItemsPanel>
-                            <ItemsPanelTemplate>
-                                <StackPanel />
-                            </ItemsPanelTemplate>
-                        </ItemsControl.ItemsPanel>
-                        <ItemsControl.ItemContainerStyle>
-                            <Style TargetType="ContentPresenter">
-                                <Setter Property="HorizontalAlignment"
-                                        Value="Stretch" />
-                            </Style>
-                        </ItemsControl.ItemContainerStyle>
-                        <ItemsControl.ItemTemplate>
+                            <ItemsControl.ItemsPanel>
+                                <ItemsPanelTemplate>
+                                    <StackPanel />
+                                </ItemsPanelTemplate>
+                            </ItemsControl.ItemsPanel>
+                            <ItemsControl.ItemContainerStyle>
+                                <Style TargetType="ContentPresenter">
+                                    <Setter Property="HorizontalAlignment"
+                                            Value="Stretch" />
+                                </Style>
+                            </ItemsControl.ItemContainerStyle>
+                            <ItemsControl.ItemTemplate>
                                 <DataTemplate>
                                     <Border CornerRadius="5"
                                             BorderThickness="0">
@@ -622,97 +229,9 @@
                                      Margin="0 0 -5 0"
                                      HorizontalAlignment="Stretch" />
             </Grid>
-
-            <!-- Output episode repartition list/queue -->
-            <Grid Grid.Row="1"
-                  Grid.Column="1"
-                  Grid.ColumnSpan="2"
-                  Margin="15 15 0 0">
-                <Grid.RowDefinitions>
-                    <RowDefinition Height="Auto" />
-                    <RowDefinition Height="Auto" />
-                    <RowDefinition Height="*" />
-                </Grid.RowDefinitions>
-                <Grid Grid.Row="0">
-                    <comps:SectionHeader HeaderText="{Binding OutputEpisodesTitle}" />
-                    <TextBlock Text="{Binding OutputCountText}"
-                               HorizontalAlignment="Right"
-                               Foreground="{DynamicResource GlobalSecondary}" />
-                </Grid>
-                <comps:TwoButtonGroup Grid.Row="1"
-                                      DataContext="{Binding OutputSortButtons}"
-                                      Button1Command="{Binding Cmd1}"
-                                      Button2Command="{Binding Cmd2}"
-                                      Button1IsEnabled="{Binding B2_1IsEnabled}"
-                                      Button2IsEnabled="{Binding B2_2IsEnabled}"
-                                      ButtonHeight="28"
-                                      Height="28"
-                                      Margin="5 5 0 0" />
-                <ScrollViewer Grid.Row="2"
-                              Margin="5 5 0 0"
-                              VerticalScrollBarVisibility="Auto"
-                              HorizontalScrollBarVisibility="Disabled">
-                    <ItemsControl ItemsSource="{Binding Outputs}">
-                        <ItemsControl.ItemTemplate>
-                            <DataTemplate>
-                                <Border Margin="0 5 0 0"
-                                        Padding="5"
-                                        BorderBrush="{DynamicResource GlobalSecondary}"
-                                        BorderThickness="1"
-                                        CornerRadius="5">
-                                    <Grid>
-                                         <Grid.ColumnDefinitions>
-                                             <ColumnDefinition Width="*" />
-                                             <ColumnDefinition Width="Auto" />
-                                             <ColumnDefinition Width="Auto" />
-                                         </Grid.ColumnDefinitions>
-                                        <StackPanel>
-                                            <TextBlock Text="{Binding Name}"
-                                                       FontWeight="Bold" />
-                                            <TextBlock Text="{Binding FrameRangeText}"
-                                                       Foreground="{DynamicResource GlobalSecondary}" />
-                                        </StackPanel>
-                                         <TextBlock Grid.Column="1"
-                                                    Text="{Binding FrameCountText}"
-                                                    VerticalAlignment="Center"
-                                                    Foreground="{DynamicResource GlobalSecondary}" />
-                                         <StackPanel Grid.Column="2"
-                                                     Orientation="Horizontal"
-                                                     VerticalAlignment="Center"
-                                                     Margin="7.5 0 0 0">
-                                             <Button Content="{Binding DataContext.RemoveOutputText, RelativeSource={RelativeSource AncestorType=ui:AdaptiveWindow}}"
-                                                     Command="{Binding DataContext.RemoveOutputCommand, RelativeSource={RelativeSource AncestorType=ui:AdaptiveWindow}}"
-                                                     CommandParameter="{Binding}"
-                                                     IsEnabled="{Binding CanRemove}"
-                                                     ToolTip="Remove output"
-                                                     Padding="4 0"
-                                                     Style="{StaticResource InlineLinkButton}" />
-                                             <Button Content="{Binding DataContext.MoveUpText, RelativeSource={RelativeSource AncestorType=ui:AdaptiveWindow}}"
-                                                     Command="{Binding DataContext.MoveOutputUpCommand, RelativeSource={RelativeSource AncestorType=ui:AdaptiveWindow}}"
-                                                     CommandParameter="{Binding}"
-                                                     IsEnabled="{Binding CanMoveUp}"
-                                                     ToolTip="Move output up"
-                                                     Padding="4 0"
-                                                     Margin="2.5 0 0 0"
-                                                     Style="{StaticResource InlineLinkButton}" />
-                                             <Button Content="{Binding DataContext.MoveDownText, RelativeSource={RelativeSource AncestorType=ui:AdaptiveWindow}}"
-                                                     Command="{Binding DataContext.MoveOutputDownCommand, RelativeSource={RelativeSource AncestorType=ui:AdaptiveWindow}}"
-                                                     CommandParameter="{Binding}"
-                                                     IsEnabled="{Binding CanMoveDown}"
-                                                     ToolTip="Move output down"
-                                                     Padding="4 0"
-                                                     Margin="2.5 0 0 0"
-                                                     Style="{StaticResource InlineLinkButton}" />
-                                         </StackPanel>
-                                     </Grid>
-                                </Border>
-                            </DataTemplate>
-                        </ItemsControl.ItemTemplate>
-                    </ItemsControl>
-                </ScrollViewer>
-            </Grid>
         </Grid>
 
+        <!-- Bottom row: hint text and confirm/cancel buttons -->
         <Grid Grid.Row="3"
               Margin="0 10 0 0">
             <Grid.ColumnDefinitions>
@@ -720,16 +239,9 @@
                 <ColumnDefinition Width="Auto"
                                   MinWidth="400" />
             </Grid.ColumnDefinitions>
-            <!-- Load Status -->
-            <TextBlock Grid.Column="0"
-                       Text="{Binding StatusText}"
-                       FontSize="11"
-                       Height="Auto"
-                       TextAlignment="Left"
-                       VerticalAlignment="Bottom"
-                       Foreground="{DynamicResource GlobalSecondary}"
-                       TextWrapping="Wrap" />
-            <!-- Master cancel confirm buttons -->
+            <comps:HintPanel Grid.Column="0"
+                             Text="{Binding TimelineHintText}"
+                             RefreshTextOnLanguageChanged="True" />
             <comps:TwoButtonGroup Grid.Column="1"
                                   ButtonHeight="30"
                                   DataContext="{Binding FinishButtons}"
@@ -738,10 +250,5 @@
                                   Button1IsEnabled="{Binding B2_1IsEnabled}"
                                   Button2IsEnabled="{Binding B2_2IsEnabled}" />
         </Grid>
-
-        <comps:HintPanel Grid.Row="4"
-                         Margin="0 5 0 0"
-                         Text="{Binding TimelineHintText}"
-                         RefreshTextOnLanguageChanged="True" />
     </Grid>
 </ui:AdaptiveWindow>

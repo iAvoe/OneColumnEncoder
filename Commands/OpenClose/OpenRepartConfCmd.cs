@@ -243,71 +243,32 @@ public sealed class OpenRepartConfCmd(
     //    plan.Dividers.AddRange(outputs.Take(outputs.Count - 1)
     //        .Select(output => new RepartDividerM(Guid.NewGuid(), output.LastFrame, false)));
     //}
+    /// <summary>
+    /// Converts imported chapter starts into chapter markers. Chapter lines only
+    /// annotate the timeline; they do not split or mask outputs by default.
+    /// </summary>
     private static void ApplyChapterDividers(RepartPlanM plan, DiscChapterReadResult chapters)
     {
         if (plan.FrameRate <= 0d || plan.TotalFrames <= 0 || chapters == null) return;
         plan.Outputs.Clear();
         plan.Dividers.Clear();
 
-        // Calculate raw frame markers without creating an intermediate array (faster)
-        var rawMarkers = chapters.Chapters
-            .Where(ch => !ch.IsSeparator)
-            .Select(ch => (
-                Frame: (long)Math.Round(ch.StartTime.TotalSeconds * plan.FrameRate),
-                ch.Name))
-            .Where(m => m.Frame >= 0 && m.Frame < plan.TotalFrames)
-            .OrderBy(m => m.Frame) // Sort first
-            .ToList();
-
-        if (rawMarkers.Count == 0) return;
-
-        // Unduplicate in linear complexity (avoid HashSet alloc from DistinctBy)
-        var markers = new List<(long Frame, string Name)>(rawMarkers.Count);
-        long previousFrame = -1;
-        foreach (var m in rawMarkers)
+        HashSet<long> dividerFrames = [];
+        foreach (DiscChapterMarker chapter in chapters.Chapters)
         {
-            if (m.Frame != previousFrame)
-            {
-                markers.Add(m);
-                previousFrame = m.Frame;
-            }
+            if (chapter.IsSeparator) continue;
+
+            // A divider stores the last frame on its left; a chapter that starts
+            // at frame N is therefore marked at N - 1.
+            long startFrame = (long)Math.Round(chapter.StartTime.TotalSeconds * plan.FrameRate);
+            long dividerFrame = startFrame - 1;
+            if (dividerFrame < 0 || dividerFrame >= plan.TotalFrames - 1) continue;
+            dividerFrames.Add(dividerFrame);
         }
 
-        // Release extra memory (probably not needed):
-        // rawMarkers.Clear(); 
-
-        if (markers.Count == 0) return;
-
-        // Build seg list
-        var outputs = new List<RepartOutputSegmentM>(markers.Count);
-        long startFrame = 0;
-
-        for (int i = 0; i < markers.Count; i++)
-        {
-            long nextStart = (i + 1 < markers.Count) ? markers[i + 1].Frame : plan.TotalFrames;
-            // if statment eliminated here since markers are ordered (nextStart > startFrame)
-
-            outputs.Add(new RepartOutputSegmentM(
-                Guid.NewGuid(),
-                RepartConfVM.BuildEpisodeName(i + 1, markers[i].Name),
-                startFrame,
-                nextStart - 1));
-
-            startFrame = nextStart;
-        }
-
-        // Replace Outputs, Clear+AddRange is inevitable due to plan.xxx is Init-only
-        if (outputs.Count > 0) { plan.Outputs.AddRange(outputs); }
-        else if (outputs.Count > 1) // Build Dividers via for loop, avoids LINQ, Clear+AddRange is inevitable
-        {
-            var dividers = new List<RepartDividerM>(outputs.Count - 1);
-            for (int i = 0; i < outputs.Count - 1; i++)
-            {
-                dividers.Add(new RepartDividerM(Guid.NewGuid(), outputs[i].LastFrame, false));
-            }
-            plan.Dividers.AddRange(dividers);
-        }
-        // Elinimated: else plan.Dividers.Clear();
+        plan.Dividers.AddRange(dividerFrames
+            .OrderBy(frame => frame)
+            .Select(frame => new RepartDividerM(Guid.NewGuid(), frame, false, RepartDividerKind.Chapter)));
     }
 
     /// <summary>

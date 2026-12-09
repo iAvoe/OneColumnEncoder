@@ -1,3 +1,4 @@
+using OneColumnEncoder.RepartManagement;
 using OneColumnEncoder.Validation;
 using System.IO;
 
@@ -26,6 +27,8 @@ public sealed class RepartConfVM : BaseVM, IClipRangeSelectorDragAware
     private double _selectionStart;
     private double _selectionEnd = 1d;
     private List<RepartDividerM> _dividers = [];
+    private List<RepartSourceM> _initialSources = [];
+    private List<RepartDividerM> _initialDividers = [];
     private List<RepartDividerItemVM> _selectedDividers = [];
     private RepartDividerItemVM? _selectedDivider;
     private string _dividerTimestampText = string.Empty;
@@ -56,6 +59,13 @@ public sealed class RepartConfVM : BaseVM, IClipRangeSelectorDragAware
     private bool _isBusy;
     private bool _syncingRange;
     private bool _syncingDivider;
+
+    // Timeline editor state (view and active divider tool).
+    private RepartTimelineResolution _timelineResolution = RepartTimelineResolution.Empty;
+    private long _timelineRevision;
+    private RepartDividerKind _currentDividerKind = RepartDividerKind.Split;
+    private int _zoomLevel = 1;
+    private double _viewStart;
 
     public RepartConfVM(
         ModalNavS modalNavS,
@@ -88,6 +98,7 @@ public sealed class RepartConfVM : BaseVM, IClipRangeSelectorDragAware
         ClearOutputsCommand = new ActionCmd(_ => ClearOutputs());
         UndoEditCommand = new ActionCmd(_ => UndoEdit());
         RedoEditCommand = new ActionCmd(_ => RedoEdit());
+        FitTimelineCommand = new ActionCmd(_ => FitTimeline());
 
         // Button groups: B3 = 3-button group, B2 = 2-button group
         DividerDeleteButtons = ButtonGroupVM.CreateThreeButton(
@@ -155,7 +166,47 @@ public sealed class RepartConfVM : BaseVM, IClipRangeSelectorDragAware
     public static string MoveUpText => LangProviderBase.MoveUpText;
     public static string MoveDownText => LangProviderBase.MoveDownText;
     public static string RemoveOutputText => LangProviderBase.RemoveText;
+    public static string ToolSplitText => RepartLangProvider.Current["DividerToolSplit"];
+    public static string ToolRippleRightText => RepartLangProvider.Current["DividerToolRippleRight"];
+    public static string ToolRippleLeftText => RepartLangProvider.Current["DividerToolRippleLeft"];
+    public static string ToolChapterText => RepartLangProvider.Current["DividerToolChapter"];
+    public static string ToolSplitShortText => RepartLangProvider.Current["DividerToolSplitShort"];
+    public static string ToolRippleRightShortText => RepartLangProvider.Current["DividerToolRippleRightShort"];
+    public static string ToolRippleLeftShortText => RepartLangProvider.Current["DividerToolRippleLeftShort"];
+    public static string ToolChapterShortText => RepartLangProvider.Current["DividerToolChapterShort"];
+    public static string AddDividerShortText => RepartLangProvider.Current["AddDividerShort"];
+    public static string FitTimelineText => RepartLangProvider.Current["FitTimeline"];
+    public static string MaskedAreaText => RepartLangProvider.Current["MaskedArea"];
+
+    // Instance wrappers used by the track component so language changes can
+    // refresh the visible labels through INotifyPropertyChanged.
+    public string InputSourcesLabel => InputSourcesTitle;
+    public string OutputEpisodesLabel => OutputEpisodesTitle;
+    public string ToolSplitLabel => ToolSplitText;
+    public string ToolRippleRightLabel => ToolRippleRightText;
+    public string ToolRippleLeftLabel => ToolRippleLeftText;
+    public string ToolChapterLabel => ToolChapterText;
+    public string ToolSplitShortLabel => ToolSplitShortText;
+    public string ToolRippleRightShortLabel => ToolRippleRightShortText;
+    public string ToolRippleLeftShortLabel => ToolRippleLeftShortText;
+    public string ToolChapterShortLabel => ToolChapterShortText;
+    public string AddDividerShortLabel => AddDividerShortText;
+    public string FitTimelineLabel => FitTimelineText;
+    public string MaskedAreaLabel => MaskedAreaText;
+    public string SortFramesShortLabel => RepartLangProvider.Current["SortFramesShort"];
+    public string SortNameShortLabel => RepartLangProvider.Current["SortNameShort"];
+    public string TimelineZoomLabel => RepartLangProvider.Current["TimelineZoom"];
+    public string ClearDividersShortLabel => RepartLangProvider.Current["ClearDividersShort"];
+    public string DividerTimestampLabelText => DividerTimestampLabel;
+    public string DividerFrameLabelText => DividerFrameLabel;
+    public string ClearDividersLabel => ClearDividersText;
+    public string DeleteSelectedDividerLabel => DeleteSelectedDividerText;
+    public string DeleteLeftDividerLabel => DeleteLeftDividerText;
+    public string DeleteRightDividerLabel => DeleteRightDividerText;
+    public string UndoEditLabel => UndoEditText;
+    public string RedoEditLabel => RedoEditText;
     public string OutputCountText => string.Format(RepartLangProvider.Current["OutputCount"], Outputs.Count);
+    public string OutputSegmentCountText => string.Format(RepartLangProvider.Current["OutputCount"], Outputs.Count);
     public static string TimelineStartText => "00:00:00.000";
     public string TimelineEndText => _analysis == null
         ? "00:00:00.000"
@@ -204,6 +255,7 @@ public sealed class RepartConfVM : BaseVM, IClipRangeSelectorDragAware
     public ICommand ClearOutputsCommand { get; }
     public ICommand UndoEditCommand { get; }
     public ICommand RedoEditCommand { get; }
+    public ICommand FitTimelineCommand { get; }
 
     public bool IsBusy
     {
@@ -222,14 +274,72 @@ public sealed class RepartConfVM : BaseVM, IClipRangeSelectorDragAware
     public bool CanApply => CanEdit && Outputs.Count > 0;
     public bool CanRemoveSource => CanEdit && Sources.Count > 1;
     public bool CanRemoveOutput => CanEdit && Outputs.Count > 1;
-    public bool CanAddEpisode
+    public bool CanAddEpisode => CanEdit && _analysis is { TotalFrames: > 1 };
+    public long TotalFrames => _analysis?.TotalFrames ?? 0;
+    public double FrameRate => _analysis?.FrameRate ?? 0d;
+    public long TimelineRevision => _timelineRevision;
+    public IReadOnlyList<RepartResolvedDividerM> ResolvedDividers => _timelineResolution.Dividers;
+    public IReadOnlyList<RepartMaskRangeM> MaskRanges => _timelineResolution.MaskRanges;
+    public IReadOnlyList<RepartFrameRangeM> OutputRanges => _timelineResolution.OutputRanges;
+    public RepartDividerKind CurrentDividerKind
     {
-        get
+        get => _currentDividerKind;
+        set
         {
-            if (!CanEdit || _analysis == null) return false;
-            return TryGetSuggestedNewDividerFrame(out _);
+            if (!Enum.IsDefined(value) || !SetProperty(ref _currentDividerKind, value)) return;
+            OnPropertyChanged(nameof(CurrentDividerKindSymbol));
         }
     }
+    public string CurrentDividerKindSymbol => CurrentDividerKind switch
+    {
+        RepartDividerKind.RippleRightDelete => "]",
+        RepartDividerKind.RippleLeftDelete => "[",
+        RepartDividerKind.Chapter => "§",
+        _ => "‖"
+    };
+    public int ZoomLevel
+    {
+        get => _zoomLevel;
+        set
+        {
+            int clamped = Math.Max(1, Math.Min(20, value));
+            int oldZoom = _zoomLevel;
+            if (!SetProperty(ref _zoomLevel, clamped)) return;
+
+            if (_analysis != null && TotalFrames > 0)
+            {
+                double oldWidth = 1d / oldZoom;
+                double newWidth = 1d / clamped;
+                double anchorRatio = 0.5d;
+                if (SelectedDivider != null)
+                {
+                    double anchor = (SelectedDivider.Frame + 1d) / TotalFrames;
+                    if (anchor >= _viewStart && anchor <= _viewStart + oldWidth)
+                        anchorRatio = (anchor - _viewStart) / oldWidth;
+                }
+
+                double absoluteAnchor = _viewStart + anchorRatio * oldWidth;
+                _viewStart = Clamp(absoluteAnchor - anchorRatio * newWidth, 0d, Math.Max(0d, 1d - newWidth));
+                OnPropertyChanged(nameof(ViewStart));
+            }
+
+            OnPropertyChanged(nameof(ViewWidth));
+            OnPropertyChanged(nameof(ZoomLevelText));
+        }
+    }
+    public double ViewStart
+    {
+        get => _viewStart;
+        set
+        {
+            double clamped = Clamp(value, 0d, Math.Max(0d, 1d - ViewWidth));
+            if (SetProperty(ref _viewStart, clamped))
+                OnPropertyChanged(nameof(ViewEnd));
+        }
+    }
+    public double ViewWidth => 1d / Math.Max(1, _zoomLevel);
+    public double ViewEnd => _viewStart + ViewWidth;
+    public string ZoomLevelText => $"×{_zoomLevel}";
     public bool CanDeleteSelectedDivider => CanEdit && _selectedDividers.Any(item => !item.IsLocked);
     public bool CanDeleteLeftDivider => CanEdit && SelectedDivider != null
         && _dividers.Any(divider => divider.Frame < SelectedDivider.Frame && !divider.IsLocked);
@@ -283,6 +393,11 @@ public sealed class RepartConfVM : BaseVM, IClipRangeSelectorDragAware
         {
             if (!SetProperty(ref _selectedDivider, value)) return;
             SetDividerTexts(value?.Model.Frame);
+            if (value != null)
+            {
+                SetNewDividerFrame(value.Frame);
+                SetNewDividerTimestamp(value.Frame);
+            }
             RefreshDividerAvailability();
             if (!_suppressDividerPreviewRefresh)
                 RefreshDividerPreview();
@@ -455,11 +570,21 @@ public sealed class RepartConfVM : BaseVM, IClipRangeSelectorDragAware
         LoadSources();
         BuildAxisLabels();
         _dividers = GetPlanDividers(currentPlan);
-        ReplaceOutputs(
-            currentPlan.Outputs.Count > 0
-                ? currentPlan.Outputs
-                : BuildDividerOutputs(),
-            sortByTimeline: false);
+        _initialSources = [.. _analysis.Sources];
+        _initialDividers = [.. _dividers];
+        _zoomLevel = 1;
+        _viewStart = 0d;
+
+        // Plans with ripple/chapter lines must derive outputs from the new
+        // semantics even if they already carry output segments.
+        bool rebuildOutputs = currentPlan.Outputs.Count == 0
+            || currentPlan.Dividers.Any(divider => divider.Kind != RepartDividerKind.Split);
+        List<RepartOutputSegmentM> initialOutputs = rebuildOutputs
+            ? BuildDividerOutputs(forceRebuild: true)
+            : [.. currentPlan.Outputs];
+        _analysis.Outputs.Clear();
+        _analysis.Outputs.AddRange(initialOutputs);
+        ReplaceOutputs(initialOutputs);
         ResetEditHistory();
         StatusText = RepartLangProvider.Current["Ready"];
         PrepareNextDraft();
@@ -580,40 +705,34 @@ public sealed class RepartConfVM : BaseVM, IClipRangeSelectorDragAware
     private void ApplySourceOrder(IEnumerable<RepartSrcItemVM> orderedItems)
     {
         if (_analysis == null) return;
-        RepartSourceM[] sourceModels = [.. orderedItems.Select(item =>
-            _analysis.Sources.First(source => string.Equals(source.FilePath, item.FilePath, StringComparison.OrdinalIgnoreCase)))];
+        RepartSourceM[] sourceModels = [.. orderedItems
+            .Select(item => _analysis.Sources.FirstOrDefault(source =>
+                string.Equals(source.FilePath, item.FilePath, StringComparison.OrdinalIgnoreCase)))
+            .Where(source => source != null)
+            .Select(source => source!)];
         if (sourceModels.Length == 0) return;
+        if (sourceModels.SequenceEqual(_analysis.Sources)) return;
 
-        long totalFrames = 0;
-        List<RepartSourceM> updatedSources = [];
-        foreach (RepartSourceM source in sourceModels)
-        {
-            long frameCount = source.FrameCount;
-            updatedSources.Add(source with
-            {
-                FirstFrame = totalFrames,
-                LastFrame = totalFrames + frameCount - 1,
-                TotalFrames = frameCount
-            });
-            totalFrames += frameCount;
-        }
+        List<RepartSourceM> previousSources = [.. _analysis.Sources];
+        List<RepartSourceM> updatedSources = RepartTimelineRules.RebuildSourceRanges(sourceModels);
+        long totalFrames = updatedSources.Count == 0
+            ? 0
+            : updatedSources[^1].LastFrame + 1;
+        List<RepartDividerM> updatedDividers = RepartTimelineRules.RemapDividersForSourceOrder(
+            previousSources,
+            updatedSources,
+            _dividers);
 
-        List<RepartOutputSegmentM> updatedOutputs = [.. Outputs
-            .Select(output => ClampOutput(output.Model, totalFrames))
-            .Where(output => output != null)
-            .Select(output => output!)];
-        List<RepartDividerM> updatedDividers = [.. _dividers
-            .Where(divider => divider.Frame >= 0 && divider.Frame < totalFrames - 1)];
-
-        _analysis = ClonePlan(_analysis, updatedSources, updatedOutputs, updatedDividers, totalFrames);
+        _analysis = ClonePlan(_analysis, updatedSources, _analysis.Outputs, updatedDividers, totalFrames);
         _dividers = updatedDividers;
         LoadSources();
         BuildAxisLabels();
-        ReplaceOutputs(updatedOutputs, sortByTimeline: false);
+        ReplaceOutputs(BuildDividerOutputs());
         OnPropertyChanged(nameof(CanRemoveSource));
         OnPropertyChanged(nameof(SummaryText));
         OnPropertyChanged(nameof(TimelineEndText));
         RefreshAnalysisProperties();
+        PushEditState();
     }
 
     private void RefreshQueueItemStates()
@@ -641,13 +760,6 @@ public sealed class RepartConfVM : BaseVM, IClipRangeSelectorDragAware
         OnPropertyChanged(nameof(CanRemoveSource));
         OnPropertyChanged(nameof(CanRemoveOutput));
         OnPropertyChanged(nameof(CanApply));
-    }
-
-    private static RepartOutputSegmentM? ClampOutput(RepartOutputSegmentM output, long totalFrames)
-    {
-        if (totalFrames <= 0 || output.FirstFrame >= totalFrames) return null;
-        long lastFrame = Math.Min(output.LastFrame, totalFrames - 1);
-        return lastFrame >= output.FirstFrame ? output with { LastFrame = lastFrame } : null;
     }
 
     private static RepartPlanM ClonePlan(
@@ -788,7 +900,10 @@ public sealed class RepartConfVM : BaseVM, IClipRangeSelectorDragAware
         _suppressDividerPreviewRefresh = true;
         try
         {
-            _dividers = [.. _dividers.Append(new RepartDividerM(Guid.NewGuid(), nextDivider, false)).OrderBy(divider => divider.Frame)];
+            _dividers = [.. _dividers
+                .Append(new RepartDividerM(Guid.NewGuid(), nextDivider, false, CurrentDividerKind))
+                .OrderBy(divider => divider.Frame)
+                .ThenBy(divider => divider.Id)];
             ReplaceOutputs(BuildDividerOutputs());
             SetSuggestedNewDividerTexts();
             SelectOnlyDivider(_dividers.First(divider => divider.Frame == nextDivider).Id);
@@ -803,6 +918,17 @@ public sealed class RepartConfVM : BaseVM, IClipRangeSelectorDragAware
         RefreshDividerPreview();
     }
 
+    /// <summary>
+    /// Commits the toolbar frame/timestamp input by moving the selected divider.
+    /// Enter in either input invokes this; plain input changes do not move lines.
+    /// </summary>
+    public void CommitDividerInput()
+    {
+        if (SelectedDivider is not { IsLocked: false }) return;
+        if (!TryGetNewDividerFrame(out long frame)) return;
+        MoveSelectedDivider(frame);
+    }
+
     // Select a single divider by ID. _selectedDividers (plural) holds batch operations set,
     // SelectedDivider (singular) holds the "primary" for text display.
     private void SelectOnlyDivider(Guid? id)
@@ -812,6 +938,8 @@ public sealed class RepartConfVM : BaseVM, IClipRangeSelectorDragAware
 
         _selectedDividers = [.. DividerItems.Where(item => item.IsSelected)];
         SelectedDivider = _selectedDividers.LastOrDefault();
+        if (SelectedDivider == null)
+            SetSuggestedNewDividerTexts();
     }
 
     private void DeleteSelectedDividers()
@@ -944,6 +1072,14 @@ public sealed class RepartConfVM : BaseVM, IClipRangeSelectorDragAware
 
     private void SetSuggestedNewDividerTexts()
     {
+        // The toolbar inputs double as the selected-line position display.
+        if (SelectedDivider != null)
+        {
+            SetNewDividerFrame(SelectedDivider.Frame);
+            SetNewDividerTimestamp(SelectedDivider.Frame);
+            return;
+        }
+
         if (!TryGetSuggestedNewDividerFrame(out long frame))
         {
             SetNewDividerTexts(string.Empty, string.Empty);
@@ -1019,24 +1155,30 @@ public sealed class RepartConfVM : BaseVM, IClipRangeSelectorDragAware
         RefreshDividerPreview();
     }
 
-    // Seed history with the initial plan dividers so undo can never exceed the baseline.
+    private void FitTimeline()
+    {
+        ZoomLevel = 1;
+        ViewStart = 0d;
+    }
+
+    // Seed history with the initial plan state so undo can never exceed the baseline.
     private void ResetEditHistory()
     {
         _editHistory.Clear();
-        _editHistory.Add(new DividerEditSnapshot([.. _dividers]));
+        _editHistory.Add(CaptureEditSnapshot());
         _editCursor = 0;
         OnPropertyChanged(nameof(CanUndo));
         OnPropertyChanged(nameof(CanRedo));
     }
 
-    // Record the current divider state after a committed edit. Truncates any redo tail,
+    // Record the current state after a committed edit. Truncates any redo tail,
     // then bounds history depth to MaxUndoDepth by dropping the oldest snapshot.
     private void PushEditState()
     {
         if (_editCursor < _editHistory.Count - 1)
             _editHistory.RemoveRange(_editCursor + 1, _editHistory.Count - _editCursor - 1);
 
-        _editHistory.Add(new DividerEditSnapshot([.. _dividers]));
+        _editHistory.Add(CaptureEditSnapshot());
         if (_editHistory.Count > MaxUndoDepth)
             _editHistory.RemoveAt(0);
 
@@ -1044,6 +1186,9 @@ public sealed class RepartConfVM : BaseVM, IClipRangeSelectorDragAware
         OnPropertyChanged(nameof(CanUndo));
         OnPropertyChanged(nameof(CanRedo));
     }
+
+    private DividerEditSnapshot CaptureEditSnapshot() =>
+        new(_analysis == null ? [] : [.. _analysis.Sources], [.. _dividers]);
 
     private void UndoEdit()
     {
@@ -1059,18 +1204,36 @@ public sealed class RepartConfVM : BaseVM, IClipRangeSelectorDragAware
         ApplySnapshot(_editHistory[_editCursor]);
     }
 
-    // Restore a saved divider state: rebuild outputs/timeline without carrying selection.
-    // Undo/redo should not change the active divider selection or refresh preview.
+    // Restore a saved source/divider state: rebuild outputs/timeline without
+    // carrying selection. Undo/redo should not change the active selection.
     private void ApplySnapshot(DividerEditSnapshot snapshot)
     {
         _suppressDividerPreviewRefresh = true;
         try
         {
+            if (_analysis != null)
+            {
+                long totalFrames = snapshot.Sources.Count == 0
+                    ? 0
+                    : snapshot.Sources[^1].LastFrame + 1;
+                _analysis = ClonePlan(
+                    _analysis,
+                    snapshot.Sources,
+                    _analysis.Outputs,
+                    snapshot.Dividers,
+                    totalFrames);
+            }
+
             _dividers = [.. snapshot.Dividers];
+            LoadSources();
+            BuildAxisLabels();
             ReplaceOutputs(BuildDividerOutputs());
             SetSuggestedNewDividerTexts();
             SelectOnlyDivider(null);
             RefreshDividerAvailability();
+            OnPropertyChanged(nameof(CanRemoveSource));
+            OnPropertyChanged(nameof(SummaryText));
+            OnPropertyChanged(nameof(TimelineEndText));
         }
         finally
         {
@@ -1081,13 +1244,16 @@ public sealed class RepartConfVM : BaseVM, IClipRangeSelectorDragAware
         OnPropertyChanged(nameof(CanRedo));
     }
 
-    private readonly record struct DividerEditSnapshot(List<RepartDividerM> Dividers);
+    private readonly record struct DividerEditSnapshot(
+        List<RepartSourceM> Sources,
+        List<RepartDividerM> Dividers);
 
     private void ReplaceOutputs(
         IEnumerable<RepartOutputSegmentM> models,
         bool refreshTimeline = true,
         bool sortByTimeline = true)
     {
+        RecalculateTimeline();
         Outputs.Clear();
         List<RepartOutputSegmentM> orderedModels = sortByTimeline
             ? [.. models.OrderBy(model => model.FirstFrame)]
@@ -1102,58 +1268,86 @@ public sealed class RepartConfVM : BaseVM, IClipRangeSelectorDragAware
         if (refreshTimeline) RefreshTimeline();
         OnPropertyChanged(nameof(CanApply));
         OnPropertyChanged(nameof(OutputCountText));
+        OnPropertyChanged(nameof(OutputSegmentCountText));
         RefreshDraftAvailability();
         RefreshDividerAvailability();
         RefreshQueueItemStates();
     }
 
-    // Build output segments from dividers in timeline order, retaining IDs and names
-    // for unchanged ranges so a separately selected execution order survives reopening.
-    private List<RepartOutputSegmentM> BuildDividerOutputs()
+    /// <summary>
+    /// Recomputes mask ranges, divider validity, and output ranges from the
+    /// current divider list. The rendered tracks and generated outputs share
+    /// this single resolution so the view can never drift from the plan.
+    /// </summary>
+    private void RecalculateTimeline()
+    {
+        _timelineResolution = RepartTimelineRules.Resolve(_dividers, TotalFrames);
+        Dictionary<Guid, bool> validById = _timelineResolution.Dividers
+            .ToDictionary(item => item.Divider.Id, item => item.IsValid);
+        foreach (RepartDividerItemVM item in DividerItems)
+            item.SetValidity(validById.TryGetValue(item.Model.Id, out bool valid) && valid);
+
+        _timelineRevision++;
+        OnPropertyChanged(nameof(TimelineRevision));
+        OnPropertyChanged(nameof(ResolvedDividers));
+        OnPropertyChanged(nameof(MaskRanges));
+        OnPropertyChanged(nameof(OutputRanges));
+    }
+
+    // Build output segments from dividers in timeline order. Split lines divide
+    // kept ranges; ripple lines remove masked ranges; chapter lines never split.
+    private List<RepartOutputSegmentM> BuildDividerOutputs(bool forceRebuild = false)
     {
         List<RepartOutputSegmentM> outputs = [];
         if (_analysis == null || _analysis.TotalFrames <= 0) return outputs;
 
+        RecalculateTimeline();
+
         // Output Queue edits may intentionally remove tasks while the timeline remains
-        // unchanged. Keep that subset until the user changes a divider in this modal.
-        if (_analysis.Outputs.Count > 0 && HasOriginalDividerState())
+        // unchanged. Keep that subset until the user changes a source or divider here.
+        if (!forceRebuild && _analysis.Outputs.Count > 0 && HasOriginalDividerState())
             return [.. _analysis.Outputs];
 
-        Dictionary<(long FirstFrame, long LastFrame), RepartOutputSegmentM> existingByRange =
-            _analysis.Outputs.ToDictionary(output => (output.FirstFrame, output.LastFrame));
-
-        RepartOutputSegmentM CreateOutput(string baseName, long firstFrame, long lastFrame) =>
-            existingByRange.TryGetValue((firstFrame, lastFrame), out RepartOutputSegmentM? existing)
-                ? existing
-                : new RepartOutputSegmentM(Guid.NewGuid(), baseName, firstFrame, lastFrame);
-
-        long first = 0;
         int index = 1;
-        foreach (RepartDividerM divider in _dividers.Where(divider => divider.Frame >= 0 && divider.Frame < _analysis.TotalFrames - 1).OrderBy(divider => divider.Frame))
+        foreach (RepartFrameRangeM range in _timelineResolution.OutputRanges)
         {
-            if (divider.Frame >= first)
-            {
-                outputs.Add(CreateOutput(BuildEpisodeName(index++), first, divider.Frame));
-                first = divider.Frame + 1;
-            }
+            outputs.Add(new RepartOutputSegmentM(
+                Guid.NewGuid(),
+                BuildEpisodeName(index++),
+                range.FirstFrame,
+                range.LastFrame));
         }
-
-        if (first < _analysis.TotalFrames)
-            outputs.Add(CreateOutput(BuildEpisodeName(index), first, _analysis.TotalFrames - 1));
 
         return outputs;
     }
 
     private bool HasOriginalDividerState()
     {
-        if (_analysis == null || _analysis.Dividers.Count != _dividers.Count)
+        if (_analysis == null
+            || _initialDividers.Count != _dividers.Count
+            || _initialSources.Count != _analysis.Sources.Count)
+        {
             return false;
+        }
 
-        RepartDividerM[] expected = [.. _analysis.Dividers.OrderBy(divider => divider.Frame)];
+        for (int i = 0; i < _initialSources.Count; i++)
+        {
+            RepartSourceM expectedSource = _initialSources[i];
+            RepartSourceM currentSource = _analysis.Sources[i];
+            if (expectedSource.FilePath != currentSource.FilePath
+                || expectedSource.FirstFrame != currentSource.FirstFrame
+                || expectedSource.LastFrame != currentSource.LastFrame)
+            {
+                return false;
+            }
+        }
+
+        RepartDividerM[] expected = [.. _initialDividers.OrderBy(divider => divider.Frame)];
         RepartDividerM[] current = [.. _dividers.OrderBy(divider => divider.Frame)];
         return expected.Zip(current).All(pair =>
             pair.First.Id == pair.Second.Id
             && pair.First.Frame == pair.Second.Frame
+            && pair.First.Kind == pair.Second.Kind
             && pair.First.IsLocked == pair.Second.IsLocked);
     }
 
@@ -1163,17 +1357,28 @@ public sealed class RepartConfVM : BaseVM, IClipRangeSelectorDragAware
         DividerItems.Clear();
         if (_analysis == null || _analysis.TotalFrames <= 0) return;
         Guid? selectedId = _selectedDivider?.Model.Id;
-        foreach (RepartDividerM divider in _dividers.OrderBy(divider => divider.Frame))
+        Dictionary<Guid, bool> validById = _timelineResolution.Dividers
+            .ToDictionary(item => item.Divider.Id, item => item.IsValid);
+        foreach (RepartDividerM divider in _dividers
+            .OrderBy(divider => divider.Frame)
+            .ThenBy(divider => divider.Id))
         {
-            DividerItems.Add(new RepartDividerItemVM(divider, _analysis.TotalFrames)
+            RepartDividerItemVM item = new(divider, _analysis.TotalFrames)
             {
                 IsSelected = selectedId == divider.Id
-            });
+            };
+            item.SetValidity(validById.TryGetValue(divider.Id, out bool valid) && valid);
+            DividerItems.Add(item);
         }
         _selectedDividers = [.. DividerItems.Where(item => item.IsSelected)];
         _selectedDivider = DividerItems.FirstOrDefault(item => item.IsSelected);
         OnPropertyChanged(nameof(SelectedDivider));
         SetDividerTexts(_selectedDivider?.Frame);
+        if (_selectedDivider != null)
+        {
+            SetNewDividerFrame(_selectedDivider.Frame);
+            SetNewDividerTimestamp(_selectedDivider.Frame);
+        }
         if (!_suppressDividerPreviewRefresh)
             RefreshDividerPreview();
     }
@@ -1551,7 +1756,19 @@ public sealed class RepartConfVM : BaseVM, IClipRangeSelectorDragAware
             nameof(DeleteSelectedDividerText),
             nameof(DeleteLeftDividerText), nameof(DeleteRightDividerText),
             nameof(ClearDividersText), nameof(UndoEditText), nameof(RedoEditText),
-            nameof(OutputCountText), nameof(TimelineHintText)
+            nameof(OutputCountText), nameof(TimelineHintText),
+            nameof(InputSourcesLabel), nameof(OutputEpisodesLabel),
+            nameof(ToolSplitLabel), nameof(ToolRippleRightLabel),
+            nameof(ToolRippleLeftLabel), nameof(ToolChapterLabel),
+            nameof(ToolSplitShortLabel), nameof(ToolRippleRightShortLabel),
+            nameof(ToolRippleLeftShortLabel), nameof(ToolChapterShortLabel),
+            nameof(AddDividerShortLabel), nameof(FitTimelineLabel), nameof(MaskedAreaLabel),
+            nameof(SortFramesShortLabel), nameof(SortNameShortLabel), nameof(TimelineZoomLabel),
+            nameof(ClearDividersShortLabel),
+            nameof(DividerTimestampLabelText), nameof(DividerFrameLabelText),
+            nameof(ClearDividersLabel), nameof(DeleteSelectedDividerLabel),
+            nameof(DeleteLeftDividerLabel), nameof(DeleteRightDividerLabel),
+            nameof(UndoEditLabel), nameof(RedoEditLabel), nameof(OutputSegmentCountText)
         }) OnPropertyChanged(property);
         DividerDeleteButtons.B3_1Text = DeleteEpisodeText;
         DividerDeleteButtons.B3_2Text = DeleteLeftDividerText;
