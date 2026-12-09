@@ -4,7 +4,8 @@
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:local="clr-namespace:OneColumnEncoder.Components"
-             xmlns:vms="clr-namespace:OneColumnEncoder.ViewModels"
+             xmlns:lang="clr-namespace:OneColumnEncoder.Models.Lang"
+              xmlns:vms="clr-namespace:OneColumnEncoder.ViewModels"
              mc:Ignorable="d"
              d:DataContext="{d:DesignInstance Type=vms:RepartConfVM}"
              SnapsToDevicePixels="True"
@@ -107,15 +108,6 @@
                            Foreground="{DynamicResource GlobalPrimary}"
                            TextAlignment="Right"
                            VerticalAlignment="Center" />
-                <Button Content="{Binding FitTimelineLabel}"
-                        Command="{Binding FitTimelineCommand}"
-                        Style="{StaticResource NormalButton}"
-                        Height="26"
-                        FontSize="11"
-                        Padding="7 0"
-                        VerticalAlignment="Center"
-                        Margin="4 0 0 0" />
-
                 <Border Width="1"
                         Background="{DynamicResource GlobalSecondary}"
                         Opacity="0.35"
@@ -124,14 +116,14 @@
                 <!-- Divider tools: the active tool only affects future lines. -->
                 <RadioButton x:Name="SplitToolButton"
                              GroupName="RepartDividerTool"
-                             Content="‖"
+                             Content="{x:Static lang:RepartLangProvider.DividerToolSplitShort}"
                              Tag="Split"
                              ToolTip="{Binding ToolSplitLabel}"
                              Style="{StaticResource TrackToolButton}"
                              Click="ToolButton_Click" />
                 <RadioButton x:Name="RippleRightToolButton"
                              GroupName="RepartDividerTool"
-                             Content="]"
+                             Content="{x:Static lang:RepartLangProvider.DividerToolRippleRightShort}"
                              Tag="RippleRightDelete"
                              ToolTip="{Binding ToolRippleRightLabel}"
                              Style="{StaticResource TrackToolButton}"
@@ -139,7 +131,7 @@
                              Click="ToolButton_Click" />
                 <RadioButton x:Name="RippleLeftToolButton"
                              GroupName="RepartDividerTool"
-                             Content="["
+                             Content="{x:Static lang:RepartLangProvider.DividerToolRippleLeftShort}"
                              Tag="RippleLeftDelete"
                              ToolTip="{Binding ToolRippleLeftLabel}"
                              Style="{StaticResource TrackToolButton}"
@@ -147,7 +139,7 @@
                              Click="ToolButton_Click" />
                 <RadioButton x:Name="ChapterToolButton"
                              GroupName="RepartDividerTool"
-                             Content="§"
+                             Content="{x:Static lang:RepartLangProvider.DividerToolChapterShort}"
                              Tag="Chapter"
                              ToolTip="{Binding ToolChapterLabel}"
                              Style="{StaticResource TrackToolButton}"

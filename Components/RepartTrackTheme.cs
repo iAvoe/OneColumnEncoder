@@ -61,10 +61,10 @@ internal static class RepartTrackTheme
 
     public static string SymbolFor(Models.RepartDividerKind kind) => kind switch
     {
-        Models.RepartDividerKind.RippleRightDelete => "]",
-        Models.RepartDividerKind.RippleLeftDelete => "[",
-        Models.RepartDividerKind.Chapter => "§",
-        _ => "‖"
+        Models.RepartDividerKind.RippleRightDelete => Models.Lang.RepartLangProvider.DividerToolRippleRightShort,
+        Models.RepartDividerKind.RippleLeftDelete => Models.Lang.RepartLangProvider.DividerToolRippleLeftShort,
+        Models.RepartDividerKind.Chapter => Models.Lang.RepartLangProvider.DividerToolChapterShort,
+        _ => Models.Lang.RepartLangProvider.DividerToolSplitShort
     };
 
     public static FormattedText Text(

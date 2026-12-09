@@ -117,7 +117,7 @@ public sealed class RepartDividerPreviewService(string? ffmpegPath, string? ffpr
         return new RepartDividerPreviewResult(
             frames,
             string.Format(
-                RepartLangProvider.Current["DividerPreviewSummary"],
+                RepartLangProvider.Current["DividerStatus"],
                 sourceName,
                 selectedFrame,
                 frames.Count));

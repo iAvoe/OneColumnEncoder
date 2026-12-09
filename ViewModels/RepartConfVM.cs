@@ -98,7 +98,6 @@ public sealed class RepartConfVM : BaseVM, IClipRangeSelectorDragAware
         ClearOutputsCommand = new ActionCmd(_ => ClearOutputs());
         UndoEditCommand = new ActionCmd(_ => UndoEdit());
         RedoEditCommand = new ActionCmd(_ => RedoEdit());
-        FitTimelineCommand = new ActionCmd(_ => FitTimeline());
 
         // Button groups: B3 = 3-button group, B2 = 2-button group
         DividerDeleteButtons = ButtonGroupVM.CreateThreeButton(
@@ -145,7 +144,7 @@ public sealed class RepartConfVM : BaseVM, IClipRangeSelectorDragAware
     public static string FirstFrameLabel => RepartLangProvider.Current["FirstFrame"];
     public static string FrameCountLabel => RepartLangProvider.Current["FrameCount"];
     public static string LastFrameLabel => RepartLangProvider.Current["LastFrame"];
-    public static string TimeFormatText => RepartLangProvider.Current["TimeFormat"];
+    public static string TimeFormatText => RepartLangProvider.TimeFormat;
     public static string FrameFormatText => RepartLangProvider.Current["FrameFormat"];
     public static string AddEpisodeText => RepartLangProvider.Current["AddDivider"];
     public static string DeleteEpisodeText => RepartLangProvider.Current["DeleteDivider"];
@@ -170,12 +169,7 @@ public sealed class RepartConfVM : BaseVM, IClipRangeSelectorDragAware
     public static string ToolRippleRightText => RepartLangProvider.Current["DividerToolRippleRight"];
     public static string ToolRippleLeftText => RepartLangProvider.Current["DividerToolRippleLeft"];
     public static string ToolChapterText => RepartLangProvider.Current["DividerToolChapter"];
-    public static string ToolSplitShortText => RepartLangProvider.Current["DividerToolSplitShort"];
-    public static string ToolRippleRightShortText => RepartLangProvider.Current["DividerToolRippleRightShort"];
-    public static string ToolRippleLeftShortText => RepartLangProvider.Current["DividerToolRippleLeftShort"];
-    public static string ToolChapterShortText => RepartLangProvider.Current["DividerToolChapterShort"];
     public static string AddDividerShortText => RepartLangProvider.Current["AddDividerShort"];
-    public static string FitTimelineText => RepartLangProvider.Current["FitTimeline"];
     public static string MaskedAreaText => RepartLangProvider.Current["MaskedArea"];
 
     // Instance wrappers used by the track component so language changes can
@@ -187,12 +181,7 @@ public sealed class RepartConfVM : BaseVM, IClipRangeSelectorDragAware
     public string ToolRippleRightLabel => ToolRippleRightText;
     public string ToolRippleLeftLabel => ToolRippleLeftText;
     public string ToolChapterLabel => ToolChapterText;
-    public string ToolSplitShortLabel => ToolSplitShortText;
-    public string ToolRippleRightShortLabel => ToolRippleRightShortText;
-    public string ToolRippleLeftShortLabel => ToolRippleLeftShortText;
-    public string ToolChapterShortLabel => ToolChapterShortText;
     public string AddDividerShortLabel => AddDividerShortText;
-    public string FitTimelineLabel => FitTimelineText;
     public string MaskedAreaLabel => MaskedAreaText;
     public string SortFramesShortLabel => RepartLangProvider.Current["SortFramesShort"];
     public string SortNameShortLabel => RepartLangProvider.Current["SortNameShort"];
@@ -256,7 +245,6 @@ public sealed class RepartConfVM : BaseVM, IClipRangeSelectorDragAware
     public ICommand ClearOutputsCommand { get; }
     public ICommand UndoEditCommand { get; }
     public ICommand RedoEditCommand { get; }
-    public ICommand FitTimelineCommand { get; }
 
     public bool IsBusy
     {
@@ -293,10 +281,10 @@ public sealed class RepartConfVM : BaseVM, IClipRangeSelectorDragAware
     }
     public string CurrentDividerKindSymbol => CurrentDividerKind switch
     {
-        RepartDividerKind.RippleRightDelete => "]",
-        RepartDividerKind.RippleLeftDelete => "[",
-        RepartDividerKind.Chapter => "§",
-        _ => "‖"
+        RepartDividerKind.RippleRightDelete => RepartLangProvider.DividerToolRippleRightShort,
+        RepartDividerKind.RippleLeftDelete => RepartLangProvider.DividerToolRippleLeftShort,
+        RepartDividerKind.Chapter => RepartLangProvider.DividerToolChapterShort,
+        _ => RepartLangProvider.DividerToolSplitShort
     };
     public int ZoomLevel
     {
@@ -352,7 +340,13 @@ public sealed class RepartConfVM : BaseVM, IClipRangeSelectorDragAware
     public bool CanRedo => _editCursor < _editHistory.Count - 1;
     public string SummaryText => _analysis == null
         ? string.Empty
-        : $"{_analysis.Sources.Count} {RepartLangProvider.Current["SourcesUnit"]}\n{_analysis.TotalFrames:N0} {RepartLangProvider.Current["FrameFormat"]}\n{_analysis.FrameRateNumerator}/{_analysis.FrameRateDenominator} fps\n{EncodingPipeline.FormatTimestamp(TimeSpan.FromSeconds(_analysis.TotalSeconds))}";
+        : string.Format(
+            RepartLangProvider.Current["SourceSummary"],
+            _analysis.Sources.Count,
+            _analysis.TotalFrames,
+            _analysis.FrameRateNumerator,
+            _analysis.FrameRateDenominator,
+            EncodingPipeline.FormatTimestamp(TimeSpan.FromSeconds(_analysis.TotalSeconds)));
 
     public string StatusText
     {
@@ -1150,12 +1144,6 @@ public sealed class RepartConfVM : BaseVM, IClipRangeSelectorDragAware
         RefreshDividerPreview();
     }
 
-    private void FitTimeline()
-    {
-        ZoomLevel = 1;
-        ViewStart = 0d;
-    }
-
     // Seed history with the initial plan state so undo can never exceed the baseline.
     private void ResetEditHistory()
     {
@@ -1755,9 +1743,7 @@ public sealed class RepartConfVM : BaseVM, IClipRangeSelectorDragAware
             nameof(InputSourcesLabel), nameof(OutputEpisodesLabel), nameof(ViewZoomLabel),
             nameof(ToolSplitLabel), nameof(ToolRippleRightLabel),
             nameof(ToolRippleLeftLabel), nameof(ToolChapterLabel),
-            nameof(ToolSplitShortLabel), nameof(ToolRippleRightShortLabel),
-            nameof(ToolRippleLeftShortLabel), nameof(ToolChapterShortLabel),
-            nameof(AddDividerShortLabel), nameof(FitTimelineLabel), nameof(MaskedAreaLabel),
+            nameof(AddDividerShortLabel), nameof(MaskedAreaLabel),
             nameof(SortFramesShortLabel), nameof(SortNameShortLabel), nameof(TimelineZoomLabel),
             nameof(ClearDividersShortLabel),
             nameof(DividerTimestampLabelText), nameof(DividerFrameLabelText),
