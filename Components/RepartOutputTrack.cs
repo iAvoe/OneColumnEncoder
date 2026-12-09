@@ -325,8 +325,7 @@ public sealed class RepartOutputTrack : RepartTrackControlBase
 
     protected override void OnMouseMove(MouseEventArgs e)
     {
-        if (Vm is not { } vm)
-            return;
+        if (Vm is not { } vm) return;
 
         Point point = e.GetPosition(this);
         if (_dragDivider != null && _mouseDown && e.LeftButton == MouseButtonState.Pressed)

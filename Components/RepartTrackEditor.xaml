@@ -77,213 +77,206 @@
             <RowDefinition Height="28*" />
             <RowDefinition Height="35*" />
             <RowDefinition Height="52*" />
-            <RowDefinition Height="10*" />
+            <RowDefinition Height="11*" />
         </Grid.RowDefinitions>
 
         <!-- Row 1: zoom, divider tools, position inputs, edit and undo actions. -->
-        <Border Grid.Row="0"
-                Background="{DynamicResource Background}"
-                BorderBrush="{DynamicResource GlobalSecondary}"
-                BorderThickness="0 0 0 1"
-                Opacity="0.98">
-            <ScrollViewer HorizontalScrollBarVisibility="Auto"
-                          VerticalScrollBarVisibility="Disabled"
-                          PanningMode="HorizontalOnly">
-                <StackPanel Orientation="Horizontal"
-                            VerticalAlignment="Center"
-                            Margin="4 0">
-                    <!-- Zoom -->
-                    <TextBlock Text="{Binding TimelineZoomLabel}"
-                               FontSize="10"
-                               Foreground="{DynamicResource GlobalSecondary}"
-                               VerticalAlignment="Center"
-                               Margin="2 0 2 0" />
-                    <local:IntegerSlider x:Name="ZoomSlider"
-                                         Width="168"
-                                         Height="40"
-                                         Minimum="1"
-                                         Maximum="20"
-                                         TickCount="3"
-                                         Value="{Binding ZoomLevel, Mode=TwoWay}"
-                                         VerticalAlignment="Center"
-                                         ToolTip="{Binding ZoomLevelText}" />
-                    <TextBlock Text="{Binding ZoomLevelText}"
-                               Width="30"
-                               FontFamily="{DynamicResource CodeFont}"
-                               FontSize="10"
-                               Foreground="{DynamicResource GlobalPrimary}"
-                               TextAlignment="Right"
-                               VerticalAlignment="Center" />
-                    <Button Content="{Binding FitTimelineLabel}"
-                            Command="{Binding FitTimelineCommand}"
+        <ScrollViewer HorizontalScrollBarVisibility="Auto"
+                      VerticalScrollBarVisibility="Disabled"
+                      PanningMode="HorizontalOnly">
+            <StackPanel Orientation="Horizontal"
+                        VerticalAlignment="Center"
+                        Margin="4 0">
+                <!-- Zoom -->
+                <TextBlock Text="{Binding TimelineZoomLabel}"
+                           FontSize="10"
+                           Foreground="{DynamicResource GlobalSecondary}"
+                           VerticalAlignment="Center"
+                           Margin="2 0 2 0" />
+                <local:IntegerSlider x:Name="ZoomSlider"
+                                     Width="168"
+                                     Height="40"
+                                     Minimum="1"
+                                     Maximum="20"
+                                     TickCount="3"
+                                     Value="{Binding ZoomLevel, Mode=TwoWay}"
+                                     VerticalAlignment="Center"
+                                     ToolTip="{Binding ZoomLevelText}" />
+                <TextBlock Text="{Binding ZoomLevelText}"
+                           FontFamily="{DynamicResource CodeFont}"
+                           FontSize="10"
+                           Foreground="{DynamicResource GlobalPrimary}"
+                           TextAlignment="Right"
+                           VerticalAlignment="Center" />
+                <Button Content="{Binding FitTimelineLabel}"
+                        Command="{Binding FitTimelineCommand}"
+                        Style="{StaticResource NormalButton}"
+                        Height="26"
+                        FontSize="11"
+                        Padding="7 0"
+                        VerticalAlignment="Center"
+                        Margin="4 0 0 0" />
+
+                <Border Width="1"
+                        Background="{DynamicResource GlobalSecondary}"
+                        Opacity="0.35"
+                        Margin="7 8" />
+
+                <!-- Divider tools: the active tool only affects future lines. -->
+                <RadioButton x:Name="SplitToolButton"
+                             GroupName="RepartDividerTool"
+                             Content="‖"
+                             Tag="Split"
+                             ToolTip="{Binding ToolSplitLabel}"
+                             Style="{StaticResource TrackToolButton}"
+                             Click="ToolButton_Click" />
+                <RadioButton x:Name="RippleRightToolButton"
+                             GroupName="RepartDividerTool"
+                             Content="]"
+                             Tag="RippleRightDelete"
+                             ToolTip="{Binding ToolRippleRightLabel}"
+                             Style="{StaticResource TrackToolButton}"
+                             Margin="2 0 0 0"
+                             Click="ToolButton_Click" />
+                <RadioButton x:Name="RippleLeftToolButton"
+                             GroupName="RepartDividerTool"
+                             Content="["
+                             Tag="RippleLeftDelete"
+                             ToolTip="{Binding ToolRippleLeftLabel}"
+                             Style="{StaticResource TrackToolButton}"
+                             Margin="2 0 0 0"
+                             Click="ToolButton_Click" />
+                <RadioButton x:Name="ChapterToolButton"
+                             GroupName="RepartDividerTool"
+                             Content="§"
+                             Tag="Chapter"
+                             ToolTip="{Binding ToolChapterLabel}"
+                             Style="{StaticResource TrackToolButton}"
+                             Margin="2 0 0 0"
+                             Click="ToolButton_Click" />
+
+                <Border Width="1"
+                        Background="{DynamicResource GlobalSecondary}"
+                        Opacity="0.35"
+                        Margin="7 8" />
+
+                <!-- Selected divider position and add action. -->
+                <Grid VerticalAlignment="Center">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="5" />
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="5" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="13" />
+                        <RowDefinition Height="26" />
+                    </Grid.RowDefinitions>
+
+                    <TextBlock Grid.Row="0"
+                               Grid.Column="0"
+                               Text="{Binding DividerFrameLabelText}"
+                               FontSize="9"
+                               Foreground="{DynamicResource GlobalSecondary}" />
+                    <TextBox x:Name="FrameInput"
+                             Grid.Row="1"
+                             Grid.Column="0"
+                             Width="58"
+                             Height="24"
+                             Padding="4 1"
+                             FontFamily="{DynamicResource CodeFont}"
+                             FontSize="11"
+                             Text="{Binding NewDividerFrameText, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                             KeyDown="DividerInput_KeyDown" />
+
+                    <TextBlock Grid.Row="0"
+                               Grid.Column="2"
+                               Text="{Binding DividerTimestampLabelText}"
+                               FontSize="9"
+                               Foreground="{DynamicResource GlobalSecondary}" />
+                    <TextBox x:Name="TimestampInput"
+                             Grid.Row="1"
+                             Grid.Column="2"
+                             Width="92"
+                             Height="24"
+                             Padding="4 1"
+                             FontFamily="{DynamicResource CodeFont}"
+                             FontSize="11"
+                             Text="{Binding NewDividerTimestampText, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                             KeyDown="DividerInput_KeyDown" />
+
+                    <Button Grid.Row="1"
+                            Grid.Column="4"
+                            Content="{Binding AddDividerShortLabel}"
+                            Command="{Binding AddEpisodeCommand}"
+                            IsEnabled="{Binding CanAddEpisode}"
                             Style="{StaticResource NormalButton}"
-                            Height="26"
-                            FontSize="11"
-                            Padding="7 0"
-                            VerticalAlignment="Center"
-                            Margin="4 0 0 0" />
-
-                    <Border Width="1"
-                            Background="{DynamicResource GlobalSecondary}"
-                            Opacity="0.35"
-                            Margin="7 8" />
-
-                    <!-- Divider tools: the active tool only affects future lines. -->
-                    <RadioButton x:Name="SplitToolButton"
-                                 GroupName="RepartDividerTool"
-                                 Content="‖"
-                                 Tag="Split"
-                                 ToolTip="{Binding ToolSplitLabel}"
-                                 Style="{StaticResource TrackToolButton}"
-                                 Click="ToolButton_Click" />
-                    <RadioButton x:Name="RippleRightToolButton"
-                                 GroupName="RepartDividerTool"
-                                 Content="]"
-                                 Tag="RippleRightDelete"
-                                 ToolTip="{Binding ToolRippleRightLabel}"
-                                 Style="{StaticResource TrackToolButton}"
-                                 Margin="2 0 0 0"
-                                 Click="ToolButton_Click" />
-                    <RadioButton x:Name="RippleLeftToolButton"
-                                 GroupName="RepartDividerTool"
-                                 Content="["
-                                 Tag="RippleLeftDelete"
-                                 ToolTip="{Binding ToolRippleLeftLabel}"
-                                 Style="{StaticResource TrackToolButton}"
-                                 Margin="2 0 0 0"
-                                 Click="ToolButton_Click" />
-                    <RadioButton x:Name="ChapterToolButton"
-                                 GroupName="RepartDividerTool"
-                                 Content="§"
-                                 Tag="Chapter"
-                                 ToolTip="{Binding ToolChapterLabel}"
-                                 Style="{StaticResource TrackToolButton}"
-                                 Margin="2 0 0 0"
-                                 Click="ToolButton_Click" />
-
-                    <Border Width="1"
-                            Background="{DynamicResource GlobalSecondary}"
-                            Opacity="0.35"
-                            Margin="7 8" />
-
-                    <!-- Selected divider position and add action. -->
-                    <Grid VerticalAlignment="Center">
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="Auto" />
-                            <ColumnDefinition Width="5" />
-                            <ColumnDefinition Width="Auto" />
-                            <ColumnDefinition Width="5" />
-                            <ColumnDefinition Width="Auto" />
-                        </Grid.ColumnDefinitions>
-                        <Grid.RowDefinitions>
-                            <RowDefinition Height="13" />
-                            <RowDefinition Height="26" />
-                        </Grid.RowDefinitions>
-
-                        <TextBlock Grid.Row="0"
-                                   Grid.Column="0"
-                                   Text="{Binding DividerFrameLabelText}"
-                                   FontSize="9"
-                                   Foreground="{DynamicResource GlobalSecondary}" />
-                        <TextBox x:Name="FrameInput"
-                                 Grid.Row="1"
-                                 Grid.Column="0"
-                                 Width="58"
-                                 Height="24"
-                                 Padding="4 1"
-                                 FontFamily="{DynamicResource CodeFont}"
-                                 FontSize="11"
-                                 Text="{Binding NewDividerFrameText, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
-                                 KeyDown="DividerInput_KeyDown" />
-
-                        <TextBlock Grid.Row="0"
-                                   Grid.Column="2"
-                                   Text="{Binding DividerTimestampLabelText}"
-                                   FontSize="9"
-                                   Foreground="{DynamicResource GlobalSecondary}" />
-                        <TextBox x:Name="TimestampInput"
-                                 Grid.Row="1"
-                                 Grid.Column="2"
-                                 Width="92"
-                                 Height="24"
-                                 Padding="4 1"
-                                 FontFamily="{DynamicResource CodeFont}"
-                                 FontSize="11"
-                                 Text="{Binding NewDividerTimestampText, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
-                                 KeyDown="DividerInput_KeyDown" />
-
-                        <Button Grid.Row="1"
-                                Grid.Column="4"
-                                Content="{Binding AddDividerShortLabel}"
-                                Command="{Binding AddEpisodeCommand}"
-                                IsEnabled="{Binding CanAddEpisode}"
-                                Style="{StaticResource NormalButton}"
-                                Height="24"
-                                FontSize="10.5"
-                                Padding="6 0" />
-                    </Grid>
-
-                    <Border Width="1"
-                            Background="{DynamicResource GlobalSecondary}"
-                            Opacity="0.35"
-                            Margin="7 8" />
-
-                    <!-- Divider edits -->
-                    <Button Content="{Binding DeleteSelectedDividerLabel}"
-                            Command="{Binding DeleteSelectedDividerCommand}"
-                            IsEnabled="{Binding CanDeleteSelectedDivider}"
-                            Style="{StaticResource NormalButton}"
-                            Height="26"
+                            Height="24"
                             FontSize="10.5"
                             Padding="6 0" />
-                    <Button Content="{Binding DeleteLeftDividerLabel}"
-                            Command="{Binding DeleteLeftDividerCommand}"
-                            IsEnabled="{Binding CanDeleteLeftDivider}"
-                            Style="{StaticResource NormalButton}"
-                            Height="26"
-                            FontSize="10.5"
-                            Padding="6 0"
-                            Margin="2 0 0 0" />
-                    <Button Content="{Binding DeleteRightDividerLabel}"
-                            Command="{Binding DeleteRightDividerCommand}"
-                            IsEnabled="{Binding CanDeleteRightDivider}"
-                            Style="{StaticResource NormalButton}"
-                            Height="26"
-                            FontSize="10.5"
-                            Padding="6 0"
-                            Margin="2 0 0 0" />
-                    <Button Content="{Binding ClearDividersShortLabel}"
-                            Command="{Binding ClearOutputsCommand}"
-                            IsEnabled="{Binding CanClearOutputs}"
-                            Style="{StaticResource NormalButton}"
-                            Height="26"
-                            FontSize="10.5"
-                            Padding="6 0"
-                            Margin="2 0 0 0" />
+                </Grid>
 
-                    <Border Width="1"
-                            Background="{DynamicResource GlobalSecondary}"
-                            Opacity="0.35"
-                            Margin="7 8" />
+                <Border Width="1"
+                        Background="{DynamicResource GlobalSecondary}"
+                        Opacity="0.35"
+                        Margin="7 8" />
 
-                    <Button Content="{Binding UndoEditLabel}"
-                            Command="{Binding UndoEditCommand}"
-                            IsEnabled="{Binding CanUndo}"
-                            Style="{StaticResource NormalButton}"
-                            Height="26"
-                            FontSize="10.5"
-                            Padding="7 0" />
-                    <Button Content="{Binding RedoEditLabel}"
-                            Command="{Binding RedoEditCommand}"
-                            IsEnabled="{Binding CanRedo}"
-                            Style="{StaticResource NormalButton}"
-                            Height="26"
-                            FontSize="10.5"
-                            Padding="7 0"
-                            Margin="2 0 0 0" />
-                </StackPanel>
-            </ScrollViewer>
-        </Border>
+                <!-- Divider edits -->
+                <Button Content="{Binding DeleteSelectedDividerLabel}"
+                        Command="{Binding DeleteSelectedDividerCommand}"
+                        IsEnabled="{Binding CanDeleteSelectedDivider}"
+                        Style="{StaticResource NormalButton}"
+                        Height="26"
+                        FontSize="10.5"
+                        Padding="6 0" />
+                <Button Content="{Binding DeleteLeftDividerLabel}"
+                        Command="{Binding DeleteLeftDividerCommand}"
+                        IsEnabled="{Binding CanDeleteLeftDivider}"
+                        Style="{StaticResource NormalButton}"
+                        Height="26"
+                        FontSize="10.5"
+                        Padding="6 0"
+                        Margin="2 0 0 0" />
+                <Button Content="{Binding DeleteRightDividerLabel}"
+                        Command="{Binding DeleteRightDividerCommand}"
+                        IsEnabled="{Binding CanDeleteRightDivider}"
+                        Style="{StaticResource NormalButton}"
+                        Height="26"
+                        FontSize="10.5"
+                        Padding="6 0"
+                        Margin="2 0 0 0" />
+                <Button Content="{Binding ClearDividersShortLabel}"
+                        Command="{Binding ClearOutputsCommand}"
+                        IsEnabled="{Binding CanClearOutputs}"
+                        Style="{StaticResource NormalButton}"
+                        Height="26"
+                        FontSize="10.5"
+                        Padding="6 0"
+                        Margin="2 0 0 0" />
+
+                <Border Width="1"
+                        Background="{DynamicResource GlobalSecondary}"
+                        Opacity="0.35"
+                        Margin="7 8" />
+
+                <Button Content="{Binding UndoEditLabel}"
+                        Command="{Binding UndoEditCommand}"
+                        IsEnabled="{Binding CanUndo}"
+                        Style="{StaticResource NormalButton}"
+                        Height="26"
+                        FontSize="10.5"
+                        Padding="7 0" />
+                <Button Content="{Binding RedoEditLabel}"
+                        Command="{Binding RedoEditCommand}"
+                        IsEnabled="{Binding CanRedo}"
+                        Style="{StaticResource NormalButton}"
+                        Height="26"
+                        FontSize="10.5"
+                        Padding="7 0"
+                        Margin="2 0 0 0" />
+            </StackPanel>
+        </ScrollViewer>
 
         <!-- Row 2: input source track. -->
         <Grid Grid.Row="1">
@@ -292,10 +285,11 @@
                 <ColumnDefinition Width="10*" />
             </Grid.ColumnDefinitions>
 
+            <!-- Note: Border applies to right-bottom -->
             <Border Grid.Column="0"
                     Background="{DynamicResource Background}"
                     BorderBrush="{DynamicResource GlobalSecondary}"
-                    BorderThickness="0 0 1 1"
+                    BorderThickness="0 1 0 0"
                     Padding="6 4">
                 <Grid>
                     <Grid.RowDefinitions>
@@ -308,8 +302,8 @@
                                FontWeight="SemiBold"
                                Foreground="{DynamicResource GlobalPrimary}"
                                TextTrimming="CharacterEllipsis" />
-                    
-                    <!-- Note: Temporarily not needed -->
+
+                    <!-- Temporarily not needed -->
                     <!--
                     <StackPanel Grid.Row="2"
                                 Orientation="Horizontal">
@@ -354,7 +348,7 @@
             <Border Grid.Column="0"
                     Background="{DynamicResource Background}"
                     BorderBrush="{DynamicResource GlobalSecondary}"
-                    BorderThickness="0 0 1 1"
+                    BorderThickness="0 1 0 0"
                     Padding="6 4">
                 <Grid>
                     <Grid.RowDefinitions>
@@ -367,7 +361,7 @@
                                FontWeight="SemiBold"
                                Foreground="{DynamicResource GlobalPrimary}"
                                TextTrimming="CharacterEllipsis" />
-                    <!-- Note: Reformat to multiline style-->
+                    <!-- TODO: Reformat to multiline style-->
                     <TextBlock Grid.Row="2"
                                Text="{Binding StatusText}"
                                FontFamily="{DynamicResource CodeFont}"
@@ -375,7 +369,6 @@
                                Foreground="{DynamicResource GlobalSecondary}" />
                 </Grid>
             </Border>
-
             <local:RepartOutputTrack Grid.Column="1" />
         </Grid>
 
@@ -385,13 +378,26 @@
                 <ColumnDefinition Width="*" />
                 <ColumnDefinition Width="10*" />
             </Grid.ColumnDefinitions>
-            <!-- TODO: Add text resource -->
-            <TextBlock Text="{Binding ViewZoomLabel}"
-                       FontSize="11"
-                       FontWeight="SemiBold"
-                       Foreground="{DynamicResource GlobalPrimary}"
-                       TextTrimming="CharacterEllipsis" />
-            <local:RepartOverviewBar Grid.Column="1" />
+
+            <Border Grid.Column="0"
+                    Background="{DynamicResource Background}"
+                    BorderBrush="{DynamicResource GlobalSecondary}"
+                    BorderThickness="0 1 0 1"
+                    Padding="6 4">
+                <!-- TODO: Add text resource -->
+                <TextBlock Text="{Binding ViewZoomLabel}"
+                           FontSize="11"
+                           FontWeight="SemiBold"
+                           Foreground="{DynamicResource GlobalPrimary}"
+                           TextTrimming="CharacterEllipsis" />
+            </Border>
+
+            <Border Grid.Column="1"
+                    Background="{DynamicResource Background}"
+                    BorderBrush="{DynamicResource GlobalSecondary}"
+                    BorderThickness="0 1 0 0">
+                <local:RepartOverviewBar Grid.Column="1" />
+            </Border>
         </Grid>
     </Grid>
 </UserControl>
