@@ -133,7 +133,7 @@ public sealed class RepartConfVM : BaseVM, IClipRangeSelectorDragAware
     public static string WindowTitle => WindowTitleText;
     public static string InputSourcesTitle => RepartLangProvider.Current["InputSources"];
     public static string OutputEpisodesTitle => RepartLangProvider.Current["OutputEpisodes"];
-    public static string TimelineTitle => RepartLangProvider.Current["Timeline"];
+    public static string ViewZoomTitle => RepartLangProvider.Current["ViewZoom"];
     public static string TimelineControlTitle => RepartLangProvider.Current["TimelineControl"];
     public static string DividerControlTitle => RepartLangProvider.Current["DividerControl"];
     public static string AddNewDividerTitle => RepartLangProvider.Current["AddNewDivider"];
@@ -182,6 +182,7 @@ public sealed class RepartConfVM : BaseVM, IClipRangeSelectorDragAware
     // refresh the visible labels through INotifyPropertyChanged.
     public string InputSourcesLabel => InputSourcesTitle;
     public string OutputEpisodesLabel => OutputEpisodesTitle;
+    public string ViewZoomLabel => ViewZoomTitle;
     public string ToolSplitLabel => ToolSplitText;
     public string ToolRippleRightLabel => ToolRippleRightText;
     public string ToolRippleLeftLabel => ToolRippleLeftText;
@@ -351,13 +352,7 @@ public sealed class RepartConfVM : BaseVM, IClipRangeSelectorDragAware
     public bool CanRedo => _editCursor < _editHistory.Count - 1;
     public string SummaryText => _analysis == null
         ? string.Empty
-        : string.Format(
-            RepartLangProvider.Current["Summary"],
-            _analysis.Sources.Count,
-            _analysis.TotalFrames,
-            _analysis.FrameRateNumerator,
-            _analysis.FrameRateDenominator,
-            EncodingPipeline.FormatTimestamp(TimeSpan.FromSeconds(_analysis.TotalSeconds)));
+        : $"{_analysis.Sources.Count} {RepartLangProvider.Current["SourcesUnit"]}\n{_analysis.TotalFrames:N0} {RepartLangProvider.Current["FrameFormat"]}\n{_analysis.FrameRateNumerator}/{_analysis.FrameRateDenominator} fps\n{EncodingPipeline.FormatTimestamp(TimeSpan.FromSeconds(_analysis.TotalSeconds))}";
 
     public string StatusText
     {
@@ -1743,7 +1738,7 @@ public sealed class RepartConfVM : BaseVM, IClipRangeSelectorDragAware
     {
         foreach (string property in new[]
         {
-            nameof(InputSourcesTitle), nameof(OutputEpisodesTitle), nameof(TimelineTitle),
+            nameof(InputSourcesTitle), nameof(OutputEpisodesTitle), nameof(ViewZoomTitle),
             nameof(TimelineControlTitle), nameof(DividerControlTitle), nameof(AddNewDividerTitle), nameof(DividerOpsTitle),
             nameof(OutputNameLabel), nameof(StartTimeLabel), nameof(SegmentDurationLabel),
             nameof(EndTimeLabel), nameof(TimeFormatText), nameof(FirstFrameLabel), nameof(FrameCountLabel),
@@ -1757,7 +1752,7 @@ public sealed class RepartConfVM : BaseVM, IClipRangeSelectorDragAware
             nameof(DeleteLeftDividerText), nameof(DeleteRightDividerText),
             nameof(ClearDividersText), nameof(UndoEditText), nameof(RedoEditText),
             nameof(OutputCountText), nameof(TimelineHintText),
-            nameof(InputSourcesLabel), nameof(OutputEpisodesLabel),
+            nameof(InputSourcesLabel), nameof(OutputEpisodesLabel), nameof(ViewZoomLabel),
             nameof(ToolSplitLabel), nameof(ToolRippleRightLabel),
             nameof(ToolRippleLeftLabel), nameof(ToolChapterLabel),
             nameof(ToolSplitShortLabel), nameof(ToolRippleRightShortLabel),

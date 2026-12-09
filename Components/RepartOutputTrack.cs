@@ -80,14 +80,13 @@ public sealed class RepartOutputTrack : RepartTrackControlBase
                 FillRect(dc, RepartTrackTheme.SeparatorSoft, Math.Round(right) - 1d, outputTop, 1d, outputHeight);
 
             dc.PushClip(new RectangleGeometry(new Rect(left, outputTop, visible, outputHeight)));
-            DrawOutputText(dc, vm, output, left, right, visible, outputTop, height);
+            DrawOutputText(dc, output, left, right, visible, outputTop, height);
             dc.Pop();
         }
     }
 
     private void DrawOutputText(
         DrawingContext dc,
-        RepartConfVM vm,
         RepartOutputItemVM output,
         double left,
         double right,

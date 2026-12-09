@@ -228,9 +228,11 @@
                 <ColumnDefinition Width="Auto"
                                   MinWidth="400" />
             </Grid.ColumnDefinitions>
+            
             <comps:HintPanel Grid.Column="0"
                              Text="{Binding TimelineHintText}"
                              RefreshTextOnLanguageChanged="True" />
+            
             <comps:TwoButtonGroup Grid.Column="1"
                                   ButtonHeight="30"
                                   DataContext="{Binding FinishButtons}"

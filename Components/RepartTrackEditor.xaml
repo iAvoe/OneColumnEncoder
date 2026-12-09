@@ -74,7 +74,7 @@
 
     <Grid>
         <Grid.RowDefinitions>
-            <RowDefinition Height="28*" />
+            <RowDefinition Height="24*" />
             <RowDefinition Height="35*" />
             <RowDefinition Height="52*" />
             <RowDefinition Height="11*" />
@@ -85,8 +85,7 @@
                       VerticalScrollBarVisibility="Disabled"
                       PanningMode="HorizontalOnly">
             <StackPanel Orientation="Horizontal"
-                        VerticalAlignment="Center"
-                        Margin="4 0">
+                        VerticalAlignment="Center">
                 <!-- Zoom -->
                 <TextBlock Text="{Binding TimelineZoomLabel}"
                            FontSize="10"
@@ -94,7 +93,7 @@
                            VerticalAlignment="Center"
                            Margin="2 0 2 0" />
                 <local:IntegerSlider x:Name="ZoomSlider"
-                                     Width="168"
+                                     Width="260"
                                      Height="40"
                                      Minimum="1"
                                      Maximum="20"
@@ -161,61 +160,49 @@
                         Margin="7 8" />
 
                 <!-- Selected divider position and add action. -->
-                <Grid VerticalAlignment="Center">
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="Auto" />
-                        <ColumnDefinition Width="5" />
-                        <ColumnDefinition Width="Auto" />
-                        <ColumnDefinition Width="5" />
-                        <ColumnDefinition Width="Auto" />
-                    </Grid.ColumnDefinitions>
-                    <Grid.RowDefinitions>
-                        <RowDefinition Height="13" />
-                        <RowDefinition Height="26" />
-                    </Grid.RowDefinitions>
-
-                    <TextBlock Grid.Row="0"
-                               Grid.Column="0"
-                               Text="{Binding DividerFrameLabelText}"
+                <StackPanel Orientation="Horizontal"
+                            VerticalAlignment="Center">
+                    <TextBlock Text="{Binding DividerFrameLabelText}"
                                FontSize="9"
-                               Foreground="{DynamicResource GlobalSecondary}" />
+                               Foreground="{DynamicResource GlobalSecondary}"
+                               VerticalAlignment="Center"
+                               Margin="0,0,4,0" />
+
                     <TextBox x:Name="FrameInput"
-                             Grid.Row="1"
-                             Grid.Column="0"
                              Width="58"
                              Height="24"
-                             Padding="4 1"
+                             Padding="4,1"
                              FontFamily="{DynamicResource CodeFont}"
                              FontSize="11"
                              Text="{Binding NewDividerFrameText, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
-                             KeyDown="DividerInput_KeyDown" />
+                             KeyDown="DividerInput_KeyDown"
+                             VerticalContentAlignment="Center" />
 
-                    <TextBlock Grid.Row="0"
-                               Grid.Column="2"
-                               Text="{Binding DividerTimestampLabelText}"
+                    <TextBlock Text="{Binding DividerTimestampLabelText}"
                                FontSize="9"
-                               Foreground="{DynamicResource GlobalSecondary}" />
+                               Foreground="{DynamicResource GlobalSecondary}"
+                               VerticalAlignment="Center"
+                               Margin="8,0,4,0" />
+
                     <TextBox x:Name="TimestampInput"
-                             Grid.Row="1"
-                             Grid.Column="2"
                              Width="92"
                              Height="24"
-                             Padding="4 1"
+                             Padding="4,1"
                              FontFamily="{DynamicResource CodeFont}"
                              FontSize="11"
                              Text="{Binding NewDividerTimestampText, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
-                             KeyDown="DividerInput_KeyDown" />
+                             KeyDown="DividerInput_KeyDown"
+                             VerticalContentAlignment="Center" />
 
-                    <Button Grid.Row="1"
-                            Grid.Column="4"
-                            Content="{Binding AddDividerShortLabel}"
+                    <Button Content="{Binding AddDividerShortLabel}"
                             Command="{Binding AddEpisodeCommand}"
                             IsEnabled="{Binding CanAddEpisode}"
                             Style="{StaticResource NormalButton}"
                             Height="24"
                             FontSize="10.5"
-                            Padding="6 0" />
-                </Grid>
+                            Padding="6,0"
+                            Margin="8,0,0,0" />
+                </StackPanel>
 
                 <Border Width="1"
                         Background="{DynamicResource GlobalSecondary}"
@@ -255,11 +242,7 @@
                         Padding="6 0"
                         Margin="2 0 0 0" />
 
-                <Border Width="1"
-                        Background="{DynamicResource GlobalSecondary}"
-                        Opacity="0.35"
-                        Margin="7 8" />
-
+                <!-- 第二步实现新 RepartConfModal 外观中，历史记录栏的按钮
                 <Button Content="{Binding UndoEditLabel}"
                         Command="{Binding UndoEditCommand}"
                         IsEnabled="{Binding CanUndo}"
@@ -275,6 +258,7 @@
                         FontSize="10.5"
                         Padding="7 0"
                         Margin="2 0 0 0" />
+                -->
             </StackPanel>
         </ScrollViewer>
 
@@ -290,7 +274,7 @@
                     Background="{DynamicResource Background}"
                     BorderBrush="{DynamicResource GlobalSecondary}"
                     BorderThickness="0 1 0 0"
-                    Padding="6 4">
+                    Padding="6 3">
                 <Grid>
                     <Grid.RowDefinitions>
                         <RowDefinition Height="Auto" />
@@ -303,35 +287,12 @@
                                Foreground="{DynamicResource GlobalPrimary}"
                                TextTrimming="CharacterEllipsis" />
 
-                    <!-- Temporarily not needed -->
-                    <!--
-                    <StackPanel Grid.Row="2"
-                                Orientation="Horizontal">
-                        <Button Content="{Binding SortFramesShortLabel}"
-                                Command="{Binding SourceSortButtons.Cmd1}"
-                                IsEnabled="{Binding SourceSortButtons.B2_1IsEnabled}"
-                                Style="{StaticResource NormalButton}"
-                                Height="20"
-                                FontSize="9.5"
-                                Padding="4 0"
-                                ToolTip="{Binding SourceSortButtons.B2_1Text}" />
-                        <Button Content="{Binding SortNameShortLabel}"
-                                Command="{Binding SourceSortButtons.Cmd2}"
-                                IsEnabled="{Binding SourceSortButtons.B2_2IsEnabled}"
-                                Style="{StaticResource NormalButton}"
-                                Height="20"
-                                FontSize="9.5"
-                                Padding="4 0"
-                                Margin="2 0 0 0"
-                                ToolTip="{Binding SourceSortButtons.B2_2Text}" />
-                    </StackPanel>
-                    -->
-                    <!-- Reformat to multi-line style -->
                     <TextBlock Grid.Row="2"
                                Text="{Binding SummaryText}"
                                FontFamily="{DynamicResource CodeFont}"
-                               FontSize="9.5"
-                               Foreground="{DynamicResource GlobalSecondary}" />
+                               FontSize="9"
+                               Foreground="{DynamicResource GlobalSecondary}"
+                               TextWrapping="Wrap" />
                 </Grid>
             </Border>
 
@@ -349,7 +310,7 @@
                     Background="{DynamicResource Background}"
                     BorderBrush="{DynamicResource GlobalSecondary}"
                     BorderThickness="0 1 0 0"
-                    Padding="6 4">
+                    Padding="6 3">
                 <Grid>
                     <Grid.RowDefinitions>
                         <RowDefinition Height="Auto" />
@@ -361,12 +322,12 @@
                                FontWeight="SemiBold"
                                Foreground="{DynamicResource GlobalPrimary}"
                                TextTrimming="CharacterEllipsis" />
-                    <!-- TODO: Reformat to multiline style-->
                     <TextBlock Grid.Row="2"
                                Text="{Binding StatusText}"
                                FontFamily="{DynamicResource CodeFont}"
-                               FontSize="9.5"
-                               Foreground="{DynamicResource GlobalSecondary}" />
+                               FontSize="9"
+                               Foreground="{DynamicResource GlobalSecondary}"
+                               TextWrapping="Wrap" />
                 </Grid>
             </Border>
             <local:RepartOutputTrack Grid.Column="1" />
@@ -383,8 +344,7 @@
                     Background="{DynamicResource Background}"
                     BorderBrush="{DynamicResource GlobalSecondary}"
                     BorderThickness="0 1 0 1"
-                    Padding="6 4">
-                <!-- TODO: Add text resource -->
+                    Padding="6 3">
                 <TextBlock Text="{Binding ViewZoomLabel}"
                            FontSize="11"
                            FontWeight="SemiBold"
