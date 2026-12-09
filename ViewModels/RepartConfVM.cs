@@ -174,27 +174,27 @@ public sealed class RepartConfVM : BaseVM, IClipRangeSelectorDragAware
 
     // Instance wrappers used by the track component so language changes can
     // refresh the visible labels through INotifyPropertyChanged.
-    public string InputSourcesLabel => InputSourcesTitle;
-    public string OutputEpisodesLabel => OutputEpisodesTitle;
-    public string ViewZoomLabel => ViewZoomTitle;
-    public string ToolSplitLabel => ToolSplitText;
-    public string ToolRippleRightLabel => ToolRippleRightText;
-    public string ToolRippleLeftLabel => ToolRippleLeftText;
-    public string ToolChapterLabel => ToolChapterText;
-    public string AddDividerShortLabel => AddDividerShortText;
-    public string MaskedAreaLabel => MaskedAreaText;
-    public string SortFramesShortLabel => RepartLangProvider.Current["SortFramesShort"];
-    public string SortNameShortLabel => RepartLangProvider.Current["SortNameShort"];
-    public string TimelineZoomLabel => RepartLangProvider.Current["TimelineZoom"];
-    public string ClearDividersShortLabel => RepartLangProvider.Current["ClearDividersShort"];
-    public string DividerTimestampLabelText => DividerTimestampLabel;
-    public string DividerFrameLabelText => DividerFrameLabel;
-    public string ClearDividersLabel => ClearDividersText;
-    public string DeleteSelectedDividerLabel => DeleteSelectedDividerText;
-    public string DeleteLeftDividerLabel => DeleteLeftDividerText;
-    public string DeleteRightDividerLabel => DeleteRightDividerText;
-    public string UndoEditLabel => UndoEditText;
-    public string RedoEditLabel => RedoEditText;
+    public static string InputSourcesLabel => InputSourcesTitle;
+    public static string OutputEpisodesLabel => OutputEpisodesTitle;
+    public static string ViewZoomLabel => ViewZoomTitle;
+    public static string ToolSplitLabel => ToolSplitText;
+    public static string ToolRippleRightLabel => ToolRippleRightText;
+    public static string ToolRippleLeftLabel => ToolRippleLeftText;
+    public static string ToolChapterLabel => ToolChapterText;
+    public static string AddDividerShortLabel => AddDividerShortText;
+    public static string MaskedAreaLabel => MaskedAreaText;
+    public static string SortFramesShortLabel => RepartLangProvider.Current["SortFramesShort"];
+    public static string SortNameShortLabel => RepartLangProvider.Current["SortNameShort"];
+    public static string TimelineZoomLabel => RepartLangProvider.Current["TimelineZoom"];
+    public static string ClearDividersShortLabel => RepartLangProvider.Current["ClearDividersShort"];
+    public static string DividerTimestampLabelText => DividerTimestampLabel;
+    public static string DividerFrameLabelText => DividerFrameLabel;
+    public static string ClearDividersLabel => ClearDividersText;
+    public static string DeleteSelectedDividerLabel => DeleteSelectedDividerText;
+    public static string DeleteLeftDividerLabel => DeleteLeftDividerText;
+    public static string DeleteRightDividerLabel => DeleteRightDividerText;
+    public static string UndoEditLabel => UndoEditText;
+    public static string RedoEditLabel => RedoEditText;
     public string OutputCountText => string.Format(RepartLangProvider.Current["OutputCount"], Outputs.Count);
     public string OutputSegmentCountText => string.Format(RepartLangProvider.Current["OutputCount"], Outputs.Count);
     public static string TimelineStartText => "00:00:00.000";
@@ -984,6 +984,36 @@ public sealed class RepartConfVM : BaseVM, IClipRangeSelectorDragAware
         EnsureDividerPreviewUpToDate();
     }
 
+    // Line-kind edits for the selected divider. A kind that the line already
+    // has is reported as unavailable so the caller can disable it.
+    public bool CanChangeSelectedDividerKind(RepartDividerKind kind) =>
+        CanEdit && SelectedDivider is { IsLocked: false } divider && divider.Kind != kind;
+
+    public void ChangeSelectedDividerKind(RepartDividerKind kind)
+    {
+        if (_analysis == null || SelectedDivider is not { IsLocked: false } selected) return;
+        if (!Enum.IsDefined(kind) || selected.Kind == kind) return;
+
+        int index = _dividers.FindIndex(divider => divider.Id == selected.Model.Id);
+        if (index < 0 || _dividers[index].IsLocked) return;
+
+        _suppressDividerPreviewRefresh = true;
+        try
+        {
+            _dividers[index] = _dividers[index] with { Kind = kind };
+            ReplaceOutputs(BuildDividerOutputs());
+            RefreshDividerAvailability();
+        }
+        finally
+        {
+            _suppressDividerPreviewRefresh = false;
+        }
+
+        // The line keeps its frame, so the rendered preview window is unchanged:
+        // no preview refresh here, only the undo snapshot.
+        PushEditState();
+    }
+
     private void MoveSelectedDivider(long requestedFrame)
     {
         if (SelectedDivider is not { IsLocked: false } selected) return;
@@ -1575,6 +1605,18 @@ public sealed class RepartConfVM : BaseVM, IClipRangeSelectorDragAware
 
     private void RefreshDividerPreview()
     {
+        // Skip when the already rendered window is the same frame the selection
+        // points at now: kind edits and timeline rebuilds re-select the same
+        // line, and re-running ffmpeg for an unchanged frame is wasted work.
+        if (_dividerPreviewCts == null
+            && SelectedDivider != null
+            && DividerPreviewFrames.Count > 0
+            && _dividerPreviewRenderedFrame == SelectedDivider.Frame)
+        {
+            Interlocked.Exchange(ref _dividerPreviewRefreshPending, 0);
+            return;
+        }
+
         long requestVersion = Interlocked.Increment(ref _dividerPreviewRequestVersion);
 
         if (_analysis == null || SelectedDivider == null)

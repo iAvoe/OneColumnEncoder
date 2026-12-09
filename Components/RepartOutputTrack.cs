@@ -3,6 +3,8 @@ using OneColumnEncoder.Models.Lang;
 using OneColumnEncoder.RepartManagement;
 using OneColumnEncoder.ViewModels;
 using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
 using System.Windows.Input;
 using System.Windows.Media;
 
@@ -10,12 +12,21 @@ namespace OneColumnEncoder.Components;
 
 /// <summary>
 /// Row 4: output segments plus the divider handle band. Double-click inserts
-/// the active tool, single-click selects, drag moves, right-click deletes.
+/// the active tool, single-click selects, drag moves, right-click opens the
+/// line's kind and delete menu.
 /// </summary>
 public sealed class RepartOutputTrack : RepartTrackControlBase
 {
     private const double HandleHeight = 18d;
     private const double HitSlop = 6d;
+
+    private static readonly RepartDividerKind[] KindMenuOrder =
+    [
+        RepartDividerKind.Split,
+        RepartDividerKind.RippleLeftDelete,
+        RepartDividerKind.RippleRightDelete,
+        RepartDividerKind.Chapter
+    ];
 
     private RepartDividerItemVM? _dragDivider;
     private bool _mouseDown;
@@ -194,11 +205,11 @@ public sealed class RepartOutputTrack : RepartTrackControlBase
                 null,
                 new Rect(left, outputTop, visible, outputHeight));
 
-            double labelWidth = Measure(vm.MaskedAreaLabel, 10d);
+            double labelWidth = Measure(RepartConfVM.MaskedAreaLabel, 10d);
             if (visible >= labelWidth + 10d)
             {
                 FormattedText label = RepartTrackTheme.Text(
-                    vm.MaskedAreaLabel,
+                    RepartConfVM.MaskedAreaLabel,
                     10d,
                     RepartTrackTheme.Secondary,
                     pixelsPerDip: PixelsPerDip);
@@ -380,10 +391,52 @@ public sealed class RepartOutputTrack : RepartTrackControlBase
         if (hit == null) return;
 
         vm.SelectDividerForInteraction(hit);
-        if (vm.CanDeleteSelectedDivider)
-            vm.DeleteSelectedDividerCommand.Execute(null);
+        OpenDividerMenu(vm);
         e.Handled = true;
     }
+
+    // Right-click menu: the line is already selected, so every entry reads its
+    // availability from the current selection and kinds the line already has
+    // stay disabled.
+    private void OpenDividerMenu(RepartConfVM vm)
+    {
+        ContextMenu menu = new()
+        {
+            PlacementTarget = this,
+            Placement = PlacementMode.Mouse
+        };
+
+        foreach (RepartDividerKind kind in KindMenuOrder)
+        {
+            RepartDividerKind captured = kind;
+            bool canApply = vm.CanChangeSelectedDividerKind(captured);
+            MenuItem item = new()
+            {
+                Header = $"{KindLabel(captured)}  {RepartTrackTheme.SymbolFor(captured)}",
+                IsEnabled = canApply
+            };
+            item.Click += (_, _) => vm.ChangeSelectedDividerKind(captured);
+            menu.Items.Add(item);
+        }
+
+        menu.Items.Add(new Separator());
+        menu.Items.Add(new MenuItem
+        {
+            Header = RepartLangProvider.Current["DeleteDividerShort"],
+            IsEnabled = vm.CanDeleteSelectedDivider,
+            Command = vm.DeleteSelectedDividerCommand
+        });
+
+        menu.IsOpen = true;
+    }
+
+    private static string KindLabel(RepartDividerKind kind) => kind switch
+    {
+        RepartDividerKind.RippleLeftDelete => RepartLangProvider.Current["ChangeDividerKindRippleLeft"],
+        RepartDividerKind.RippleRightDelete => RepartLangProvider.Current["ChangeDividerKindRippleRight"],
+        RepartDividerKind.Chapter => RepartLangProvider.Current["ChangeDividerKindChapter"],
+        _ => RepartLangProvider.Current["ChangeDividerKindSplit"]
+    };
 
     private static (string Line1, string Line2) SplitEpisodeName(string name)
     {
