@@ -338,7 +338,7 @@ public partial class EncodingMonitorVM : BaseVM
     public bool IsQueueSidebarVisible => QueueSidebar.IsVisible && !IsRepartBatch;
     public bool IsRepartSidebarVisible => QueueSidebar.IsVisible && IsRepartBatch;
     public bool IsMuxToggleEnabled => CanMux && !IsRepartBatch;
-    public static string RepartOutputSidebarTitle => RepartLangProvider.Current["OutputEpisodes"];
+    public static string RepartOutputSidebarTitle => RepartLangProvider.Current["EditHistory"];
 
     private double _logFontSize = 11;
     public double LogFontSize

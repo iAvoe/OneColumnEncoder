@@ -173,7 +173,6 @@ public abstract class RepartTrackControlBase : FrameworkElement
             case nameof(RepartConfVM.ViewEnd):
             case nameof(RepartConfVM.CanRemoveSource):
             case nameof(RepartConfVM.CurrentDividerKind):
-            case nameof(RepartConfVM.OutputSegmentCountText):
                 InvalidateVisual();
                 break;
         }

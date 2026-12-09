@@ -131,7 +131,7 @@ public sealed class RepartConfVM : BaseVM, IClipRangeSelectorDragAware
 
     public static string WindowTitle => WindowTitleText;
     public static string InputSourcesTitle => RepartLangProvider.Current["InputSources"];
-    public static string OutputEpisodesTitle => RepartLangProvider.Current["OutputEpisodes"];
+    public static string EditHistoryTitle => RepartLangProvider.Current["EditHistory"];
     public static string ViewZoomTitle => RepartLangProvider.Current["ViewZoom"];
     public static string TimelineControlTitle => RepartLangProvider.Current["TimelineControl"];
     public static string DividerControlTitle => RepartLangProvider.Current["DividerControl"];
@@ -146,12 +146,11 @@ public sealed class RepartConfVM : BaseVM, IClipRangeSelectorDragAware
     public static string LastFrameLabel => RepartLangProvider.Current["LastFrame"];
     public static string TimeFormatText => RepartLangProvider.TimeFormat;
     public static string FrameFormatText => RepartLangProvider.Current["FrameFormat"];
-    public static string AddEpisodeText => RepartLangProvider.Current["AddDivider"];
+    public static string AddDividerText => RepartLangProvider.Current["AddDivider"];
     public static string DeleteEpisodeText => RepartLangProvider.Current["DeleteDivider"];
     public static string FrameChangingFiltersWarning => RepartLangProvider.Current["FrameChangingFiltersWarning"];
     public static string ApplyText => RepartLangProvider.Current["Confirm"];
     public static string CancelText => RepartLangProvider.Current["Cancel"];
-    public static string AddDividerText => RepartLangProvider.Current["AddDivider"];
     public static string DividerTimestampLabel => RepartLangProvider.Current["DividerTimestampLabel"];
     public static string DividerFrameLabel => RepartLangProvider.Current["DividerFrameLabel"];
     public static string DeleteSelectedDividerText => RepartLangProvider.Current["DeleteSelectedDivider"];
@@ -164,7 +163,6 @@ public sealed class RepartConfVM : BaseVM, IClipRangeSelectorDragAware
     public static string RemoveSourceText => LangProviderBase.RemoveText;
     public static string MoveUpText => LangProviderBase.MoveUpText;
     public static string MoveDownText => LangProviderBase.MoveDownText;
-    public static string RemoveOutputText => LangProviderBase.RemoveText;
     public static string ToolSplitText => RepartLangProvider.Current["DividerToolSplit"];
     public static string ToolRippleRightText => RepartLangProvider.Current["DividerToolRippleRight"];
     public static string ToolRippleLeftText => RepartLangProvider.Current["DividerToolRippleLeft"];
@@ -172,31 +170,11 @@ public sealed class RepartConfVM : BaseVM, IClipRangeSelectorDragAware
     public static string AddDividerShortText => RepartLangProvider.Current["AddDividerShort"];
     public static string MaskedAreaText => RepartLangProvider.Current["MaskedArea"];
 
-    // Instance wrappers used by the track component so language changes can
-    // refresh the visible labels through INotifyPropertyChanged.
-    public static string InputSourcesLabel => InputSourcesTitle;
-    public static string OutputEpisodesLabel => OutputEpisodesTitle;
-    public static string ViewZoomLabel => ViewZoomTitle;
-    public static string ToolSplitLabel => ToolSplitText;
-    public static string ToolRippleRightLabel => ToolRippleRightText;
-    public static string ToolRippleLeftLabel => ToolRippleLeftText;
-    public static string ToolChapterLabel => ToolChapterText;
-    public static string AddDividerShortLabel => AddDividerShortText;
-    public static string MaskedAreaLabel => MaskedAreaText;
+    // Labels backed by their own language keys (no duplicates).
     public static string SortFramesShortLabel => RepartLangProvider.Current["SortFramesShort"];
     public static string SortNameShortLabel => RepartLangProvider.Current["SortNameShort"];
     public static string TimelineZoomLabel => RepartLangProvider.Current["TimelineZoom"];
     public static string ClearDividersShortLabel => RepartLangProvider.Current["ClearDividersShort"];
-    public static string DividerTimestampLabelText => DividerTimestampLabel;
-    public static string DividerFrameLabelText => DividerFrameLabel;
-    public static string ClearDividersLabel => ClearDividersText;
-    public static string DeleteSelectedDividerLabel => DeleteSelectedDividerText;
-    public static string DeleteLeftDividerLabel => DeleteLeftDividerText;
-    public static string DeleteRightDividerLabel => DeleteRightDividerText;
-    public static string UndoEditLabel => UndoEditText;
-    public static string RedoEditLabel => RedoEditText;
-    public string OutputCountText => string.Format(RepartLangProvider.Current["OutputCount"], Outputs.Count);
-    public string OutputSegmentCountText => string.Format(RepartLangProvider.Current["OutputCount"], Outputs.Count);
     public static string TimelineStartText => "00:00:00.000";
     public string TimelineEndText => _analysis == null
         ? "00:00:00.000"
@@ -1280,8 +1258,6 @@ public sealed class RepartConfVM : BaseVM, IClipRangeSelectorDragAware
         SelectedOutput = null;
         if (refreshTimeline) RefreshTimeline();
         OnPropertyChanged(nameof(CanApply));
-        OnPropertyChanged(nameof(OutputCountText));
-        OnPropertyChanged(nameof(OutputSegmentCountText));
         RefreshDraftAvailability();
         RefreshDividerAvailability();
         RefreshQueueItemStates();
@@ -1768,30 +1744,25 @@ public sealed class RepartConfVM : BaseVM, IClipRangeSelectorDragAware
     {
         foreach (string property in new[]
         {
-            nameof(InputSourcesTitle), nameof(OutputEpisodesTitle), nameof(ViewZoomTitle),
+            nameof(InputSourcesTitle), nameof(EditHistoryTitle), nameof(ViewZoomTitle),
             nameof(TimelineControlTitle), nameof(DividerControlTitle), nameof(AddNewDividerTitle), nameof(DividerOpsTitle),
             nameof(OutputNameLabel), nameof(StartTimeLabel), nameof(SegmentDurationLabel),
             nameof(EndTimeLabel), nameof(TimeFormatText), nameof(FirstFrameLabel), nameof(FrameCountLabel),
-            nameof(LastFrameLabel), nameof(FrameFormatText), nameof(AddEpisodeText),
+            nameof(LastFrameLabel), nameof(FrameFormatText), nameof(AddDividerText),
             nameof(DeleteEpisodeText),
             nameof(FrameChangingFiltersWarning),
-            nameof(ApplyText), nameof(CancelText), nameof(AddDividerText),
+            nameof(ApplyText), nameof(CancelText),
             nameof(DividerTimestampLabel),
             nameof(DividerFrameLabel),
             nameof(DeleteSelectedDividerText),
             nameof(DeleteLeftDividerText), nameof(DeleteRightDividerText),
             nameof(ClearDividersText), nameof(UndoEditText), nameof(RedoEditText),
-            nameof(OutputCountText), nameof(TimelineHintText),
-            nameof(InputSourcesLabel), nameof(OutputEpisodesLabel), nameof(ViewZoomLabel),
-            nameof(ToolSplitLabel), nameof(ToolRippleRightLabel),
-            nameof(ToolRippleLeftLabel), nameof(ToolChapterLabel),
-            nameof(AddDividerShortLabel), nameof(MaskedAreaLabel),
+            nameof(TimelineHintText),
+            nameof(ToolSplitText), nameof(ToolRippleRightText),
+            nameof(ToolRippleLeftText), nameof(ToolChapterText),
+            nameof(AddDividerShortText), nameof(MaskedAreaText),
             nameof(SortFramesShortLabel), nameof(SortNameShortLabel), nameof(TimelineZoomLabel),
-            nameof(ClearDividersShortLabel),
-            nameof(DividerTimestampLabelText), nameof(DividerFrameLabelText),
-            nameof(ClearDividersLabel), nameof(DeleteSelectedDividerLabel),
-            nameof(DeleteLeftDividerLabel), nameof(DeleteRightDividerLabel),
-            nameof(UndoEditLabel), nameof(RedoEditLabel), nameof(OutputSegmentCountText)
+            nameof(ClearDividersShortLabel)
         }) OnPropertyChanged(property);
         DividerDeleteButtons.B3_1Text = DeleteEpisodeText;
         DividerDeleteButtons.B3_2Text = DeleteLeftDividerText;

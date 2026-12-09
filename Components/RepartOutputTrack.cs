@@ -205,11 +205,11 @@ public sealed class RepartOutputTrack : RepartTrackControlBase
                 null,
                 new Rect(left, outputTop, visible, outputHeight));
 
-            double labelWidth = Measure(RepartConfVM.MaskedAreaLabel, 10d);
+            double labelWidth = Measure(RepartConfVM.MaskedAreaText, 10d);
             if (visible >= labelWidth + 10d)
             {
                 FormattedText label = RepartTrackTheme.Text(
-                    RepartConfVM.MaskedAreaLabel,
+                    RepartConfVM.MaskedAreaText,
                     10d,
                     RepartTrackTheme.Secondary,
                     pixelsPerDip: PixelsPerDip);

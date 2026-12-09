@@ -118,14 +118,14 @@
                              GroupName="RepartDividerTool"
                              Content="{x:Static lang:RepartLangProvider.DividerToolSplitShort}"
                              Tag="Split"
-                             ToolTip="{Binding ToolSplitLabel}"
+                             ToolTip="{Binding ToolSplitText}"
                              Style="{StaticResource TrackToolButton}"
                              Click="ToolButton_Click" />
                 <RadioButton x:Name="RippleLeftToolButton"
                              GroupName="RepartDividerTool"
                              Content="{x:Static lang:RepartLangProvider.DividerToolRippleLeftShort}"
                              Tag="RippleLeftDelete"
-                             ToolTip="{Binding ToolRippleLeftLabel}"
+                             ToolTip="{Binding ToolRippleLeftText}"
                              Style="{StaticResource TrackToolButton}"
                              Margin="2 0 0 0"
                              Click="ToolButton_Click" />
@@ -133,7 +133,7 @@
                              GroupName="RepartDividerTool"
                              Content="{x:Static lang:RepartLangProvider.DividerToolRippleRightShort}"
                              Tag="RippleRightDelete"
-                             ToolTip="{Binding ToolRippleRightLabel}"
+                             ToolTip="{Binding ToolRippleRightText}"
                              Style="{StaticResource TrackToolButton}"
                              Margin="2 0 0 0"
                              Click="ToolButton_Click" />
@@ -141,7 +141,7 @@
                              GroupName="RepartDividerTool"
                              Content="{x:Static lang:RepartLangProvider.DividerToolChapterShort}"
                              Tag="Chapter"
-                             ToolTip="{Binding ToolChapterLabel}"
+                             ToolTip="{Binding ToolChapterText}"
                              Style="{StaticResource TrackToolButton}"
                              Margin="2 0 0 0"
                              Click="ToolButton_Click" />
@@ -154,7 +154,7 @@
                 <!-- Selected divider position and add action. -->
                 <StackPanel Orientation="Horizontal"
                             VerticalAlignment="Center">
-                    <TextBlock Text="{Binding DividerFrameLabelText}"
+                    <TextBlock Text="{Binding DividerFrameLabel}"
                                FontSize="9"
                                Foreground="{DynamicResource GlobalSecondary}"
                                VerticalAlignment="Center"
@@ -170,7 +170,7 @@
                              KeyDown="DividerInput_KeyDown"
                              VerticalContentAlignment="Center" />
 
-                    <TextBlock Text="{Binding DividerTimestampLabelText}"
+                    <TextBlock Text="{Binding DividerTimestampLabel}"
                                FontSize="9"
                                Foreground="{DynamicResource GlobalSecondary}"
                                VerticalAlignment="Center"
@@ -186,7 +186,7 @@
                              KeyDown="DividerInput_KeyDown"
                              VerticalContentAlignment="Center" />
 
-                    <Button Content="{Binding AddDividerShortLabel}"
+                    <Button Content="{Binding AddDividerShortText}"
                             Command="{Binding AddEpisodeCommand}"
                             IsEnabled="{Binding CanAddEpisode}"
                             Style="{StaticResource NormalButton}"
@@ -202,14 +202,14 @@
                         Margin="7 8" />
 
                 <!-- Divider edits -->
-                <Button Content="{Binding DeleteSelectedDividerLabel}"
+                <Button Content="{Binding DeleteSelectedDividerText}"
                         Command="{Binding DeleteSelectedDividerCommand}"
                         IsEnabled="{Binding CanDeleteSelectedDivider}"
                         Style="{StaticResource NormalButton}"
                         Height="26"
                         FontSize="10.5"
                         Padding="6 0" />
-                <Button Content="{Binding DeleteLeftDividerLabel}"
+                <Button Content="{Binding DeleteLeftDividerText}"
                         Command="{Binding DeleteLeftDividerCommand}"
                         IsEnabled="{Binding CanDeleteLeftDivider}"
                         Style="{StaticResource NormalButton}"
@@ -217,7 +217,7 @@
                         FontSize="10.5"
                         Padding="6 0"
                         Margin="2 0 0 0" />
-                <Button Content="{Binding DeleteRightDividerLabel}"
+                <Button Content="{Binding DeleteRightDividerText}"
                         Command="{Binding DeleteRightDividerCommand}"
                         IsEnabled="{Binding CanDeleteRightDivider}"
                         Style="{StaticResource NormalButton}"
@@ -235,14 +235,14 @@
                         Margin="2 0 0 0" />
 
                 <!-- 第二步实现新 RepartConfModal 外观中，历史记录栏的按钮
-                <Button Content="{Binding UndoEditLabel}"
+                <Button Content="{Binding UndoEditText}"
                         Command="{Binding UndoEditCommand}"
                         IsEnabled="{Binding CanUndo}"
                         Style="{StaticResource NormalButton}"
                         Height="26"
                         FontSize="10.5"
                         Padding="7 0" />
-                <Button Content="{Binding RedoEditLabel}"
+                <Button Content="{Binding RedoEditText}"
                         Command="{Binding RedoEditCommand}"
                         IsEnabled="{Binding CanRedo}"
                         Style="{StaticResource NormalButton}"
@@ -273,7 +273,7 @@
                         <RowDefinition Height="*" />
                         <RowDefinition Height="Auto" />
                     </Grid.RowDefinitions>
-                    <TextBlock Text="{Binding InputSourcesLabel}"
+                    <TextBlock Text="{Binding InputSourcesTitle}"
                                FontSize="11"
                                FontWeight="SemiBold"
                                Foreground="{DynamicResource GlobalPrimary}"
@@ -309,7 +309,7 @@
                         <RowDefinition Height="*" />
                         <RowDefinition Height="Auto" />
                     </Grid.RowDefinitions>
-                    <TextBlock Text="{Binding OutputEpisodesLabel}"
+                    <TextBlock Text="{Binding EditHistoryTitle}"
                                FontSize="11"
                                FontWeight="SemiBold"
                                Foreground="{DynamicResource GlobalPrimary}"
@@ -337,7 +337,7 @@
                     BorderBrush="{DynamicResource GlobalSecondary}"
                     BorderThickness="0 1 0 1"
                     Padding="6 3">
-                <TextBlock Text="{Binding ViewZoomLabel}"
+                <TextBlock Text="{Binding ViewZoomTitle}"
                            FontSize="11"
                            FontWeight="SemiBold"
                            Foreground="{DynamicResource GlobalPrimary}"
