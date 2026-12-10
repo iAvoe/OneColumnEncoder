@@ -1487,6 +1487,32 @@
                                 ToolTip="ASharp"
                                 Style="{StaticResource AppendLinkButton}" />
                     </Grid>
+                    <!-- AviSynth Blur radius, negative steps sharpen instead of blurring -->
+                    <Grid Margin="0 5 0 0"
+                          Visibility="{Binding IsAvsTabSelected, Converter={StaticResource BoolToVisibility}}">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <comps:IntegerSlider Grid.Column="0"
+                                             Label="{Binding BlurRadiusLabel}"
+                                             Minimum="{Binding BlurRadiusMinimum}"
+                                             Maximum="{Binding BlurRadiusMaximum}"
+                                             Value="{Binding BlurRadius, Mode=TwoWay}"
+                                             ValueText="{Binding BlurRadiusText, Mode=OneWay}"
+                                             TickLabels="{Binding BlurRadiusTickLabels}"
+                                             TickCount="{Binding BlurRadiusTickCount}"
+                                             Step="1" />
+                        <TextBlock Grid.Column="1"
+                                   Text="{Binding BlurRadiusText}"
+                                   Foreground="{DynamicResource GlobalSecondary}"
+                                   VerticalAlignment="Center" />
+                    </Grid>
+                    <CheckBox Content="{Binding BlurAsSharpenLabel}"
+                              IsChecked="{Binding BlurUseAsSharpen, Mode=TwoWay}"
+                              Margin="0 5 0 0"
+                              Foreground="{DynamicResource GlobalSecondary}"
+                              Visibility="{Binding IsAvsTabSelected, Converter={StaticResource BoolToVisibility}}" />
                     <!-- Blur filter, fixed parameters -->
                     <TextBox Text="{Binding SelectedBlurFilterDisplay, Mode=OneWay}"
                              Visibility="{Binding IsScriptTabSelected, Converter={StaticResource BoolToVisibility}}"
@@ -1498,6 +1524,7 @@
                              Background="{DynamicResource Background}"
                              Foreground="{DynamicResource ButtonTertiary}"
                              VerticalAlignment="Center" />
+
                     <!-- ASharp strength slider -->
                     <Grid Margin="0 5 0 0">
                         <Grid.ColumnDefinitions>

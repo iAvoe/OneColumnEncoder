@@ -56,6 +56,15 @@ public class FilterScribeVM : BaseVM
     private const int AsharpBlockEdgeDefault = 2;
     private const int AsharpBlockEdgeTickLabelCount = 4;
     private const string AsharpBlockEdgeDisabledText = "-1.0";
+    // AviSynth Blur() radius range is -1.0..1.58, stepped by 0.316.
+    private const double BlurRadiusStep = 0.316;
+    private const int BlurNormalRadiusMinimum = 1;
+    private const int BlurNormalRadiusMaximum = 5;
+    private const int BlurNormalRadiusDefault = 3;
+    private const int BlurSharpenRadiusMinimum = -4;
+    private const int BlurSharpenRadiusMaximum = -1;
+    private const int BlurSharpenRadiusDefault = -1;
+    private const string BlurSharpenClampedRadiusText = "-1.0";
     private ColorSpaceAnalysisM _colorSpaceAnalysis = ColorSpaceConverter.Analyze(null);
     private PixelFormatDescriptor _sourceFormat = PixelFormatDescriptor.Empty;
     private int _sourceBitDepth;
@@ -69,6 +78,9 @@ public class FilterScribeVM : BaseVM
     private int _asharpMaxStrength = AsharpMaxStrengthDefault;
     private int _asharpSensitivity = AsharpSensitivityDefault;
     private int _asharpBlockEdge = AsharpBlockEdgeDefault;
+    private bool _blurUseAsSharpen;
+    private int _blurRadius = BlurNormalRadiusDefault;
+    private (int Min, int Max, List<string> Labels)? _blurRadiusTickLabelCache;
     private (int Min, int Max, List<string> Labels)? _asharpMaxStrengthTickLabelCache;
     private (int Min, int Max, List<string> Labels)? _asharpSensitivityTickLabelCache;
     private (int Min, int Max, List<string> Labels)? _asharpBlockEdgeTickLabelCache;
@@ -1220,9 +1232,77 @@ public class FilterScribeVM : BaseVM
         FilterScribeModalLangProvider.Current["SrcScribe.ASharpBlockEdgeLabel"];
     public string AsharpBlockySourceLabel =>
         FilterScribeModalLangProvider.Current["SrcScribe.ASharpBlockySourceLabel"];
+    public string BlurRadiusLabel =>
+        FilterScribeModalLangProvider.Current["SrcScribe.BlurRadiusLabel"];
+    public string BlurAsSharpenLabel =>
+        FilterScribeModalLangProvider.Current["SrcScribe.BlurAsSharpenLabel"];
 
-    public string AviSynthBlurFilter => "Blur(1.0, 1.0)";
     public string VapourSynthBlurFilter => "src = core.std.BoxBlur(src, hradius=1, vradius=1, hpasses=1, vpasses=1)";
+
+    // AviSynth Blur() takes a float radius stepped by 0.316, so the integer slider carries the step
+    // count and the text is formatted from it (5 * 0.316 = 1.58, 3 * -0.316 = -0.948).
+    public int BlurRadiusMinimum => BlurUseAsSharpen ? BlurSharpenRadiusMinimum : BlurNormalRadiusMinimum;
+    public int BlurRadiusMaximum => BlurUseAsSharpen ? BlurSharpenRadiusMaximum : BlurNormalRadiusMaximum;
+    public int BlurRadiusTickCount => BlurUseAsSharpen ? BlurSharpenRadiusMaximum - BlurSharpenRadiusMinimum + 1
+                                                       : BlurNormalRadiusMaximum - BlurNormalRadiusMinimum + 1;
+
+    public bool BlurUseAsSharpen
+    {
+        get => _blurUseAsSharpen;
+        set
+        {
+            if (!SetProperty(ref _blurUseAsSharpen, value)) return;
+            SetProperty(ref _blurRadius, value ? BlurSharpenRadiusDefault : BlurNormalRadiusDefault, nameof(BlurRadius));
+            NotifyBlurFilterProperties();
+        }
+    }
+
+    /// <summary>
+    /// Step count behind the Blur radius slider: 1..5 for plain blur, -1..-4 when
+    /// <see cref="BlurUseAsSharpen"/> is checked. The -4 step emits the clamped -1.0 directly.
+    /// </summary>
+    public int BlurRadius
+    {
+        get => _blurRadius;
+        set
+        {
+            int clamped = Math.Clamp(value, BlurRadiusMinimum, BlurRadiusMaximum);
+            if (!SetProperty(ref _blurRadius, clamped)) return;
+            NotifyBlurFilterProperties();
+        }
+    }
+
+    public string BlurRadiusText => FormatBlurRadius(BlurRadius);
+
+    public List<string> BlurRadiusTickLabels =>
+        GetCachedTickLabels(ref _blurRadiusTickLabelCache, BlurRadiusMinimum, BlurRadiusMaximum,
+            static (min, max) => GenerateBlurRadiusTickLabels(min, max));
+
+    private static string FormatBlurRadius(int steps)
+    {
+        if (steps == BlurSharpenRadiusMinimum)
+            return BlurSharpenClampedRadiusText;
+
+        return FormatTrimmedDecimal(steps * BlurRadiusStep);
+    }
+
+    private static string FormatTrimmedDecimal(double value)
+    {
+        string text = value.ToString("F3", CultureInfo.InvariantCulture).TrimEnd('0');
+        return text.EndsWith('.') ? text + '0' : text;
+    }
+
+    // Tick labels carry the plain step numbers, not the 0.316-based radius: the position converter
+    // parses the leading number of each label, so labels must sit on the slider's own integer scale.
+    private static List<string> GenerateBlurRadiusTickLabels(int min, int max)
+    {
+        List<string> labels = [];
+        for (int step = min; step <= max; step++)
+            labels.Add(step.ToString(CultureInfo.InvariantCulture));
+        return labels;
+    }
+
+    public string AviSynthBlurFilter => $"Blur({BlurRadiusText}, {BlurRadiusText})";
 
     // ASharp only accepts float parameters, but the sliders are integer sliders, so every value is
     // emitted with a fixed ".0" fraction and the control itself needs no decimal support.
@@ -1343,6 +1423,20 @@ public class FilterScribeVM : BaseVM
                    $"src = core.asharp.ASharp(src, t={AsharpMaxStrengthText}, d={AsharpSensitivityText}, b={AsharpBlockEdgeText}, hqbf=true)";
         }
     }
+    private void NotifyBlurFilterProperties()
+    {
+        NotifyProperties(
+            nameof(BlurUseAsSharpen),
+            nameof(BlurRadius),
+            nameof(BlurRadiusMinimum),
+            nameof(BlurRadiusMaximum),
+            nameof(BlurRadiusTickCount),
+            nameof(BlurRadiusText),
+            nameof(BlurRadiusTickLabels),
+            nameof(AviSynthBlurFilter),
+            nameof(SelectedBlurFilterDisplay));
+    }
+
     private void NotifyAsharpFilterProperties()
     {
         NotifyProperties(
@@ -3361,6 +3455,8 @@ public class FilterScribeVM : BaseVM
         OnPropertyChanged(nameof(AsharpBlockySourceLabel));
         OnPropertyChanged(nameof(SelectedBlurFilterDisplay));
         OnPropertyChanged(nameof(SelectedAsharpFilterDisplay));
+        OnPropertyChanged(nameof(BlurRadiusLabel));
+        OnPropertyChanged(nameof(BlurAsSharpenLabel));
         OnPropertyChanged(nameof(ColorSpacePeakNitsHint));
         OnPropertyChanged(nameof(FFmpegLowToHighColorFilter));
         OnPropertyChanged(nameof(FFmpegHighToLowColorFilter));

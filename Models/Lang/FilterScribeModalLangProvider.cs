@@ -90,6 +90,8 @@ public class FilterScribeModalLangProvider(string languageCode) : LangProviderBa
             ["SrcScribe.ASharpSensitivityLabel"] = "Sensitivity & strength",
             ["SrcScribe.ASharpBlockEdgeLabel"] = "Block edge suppression",
             ["SrcScribe.ASharpBlockySourceLabel"] = "Blocky source mitigation",
+            ["SrcScribe.BlurRadiusLabel"] = "Blur radius",
+            ["SrcScribe.BlurAsSharpenLabel"] = "Use blur as sharpen",
         },
         ["zh-cn"] = new()
         {
@@ -172,6 +174,8 @@ public class FilterScribeModalLangProvider(string languageCode) : LangProviderBa
             ["SrcScribe.ASharpSensitivityLabel"] = "灵敏度和强度",
             ["SrcScribe.ASharpBlockEdgeLabel"] = "块边缘抑制",
             ["SrcScribe.ASharpBlockySourceLabel"] = "块失真缓解对策",
+            ["SrcScribe.BlurRadiusLabel"] = "模糊半径",
+            ["SrcScribe.BlurAsSharpenLabel"] = "模糊用作锐化",
         },
         ["zh-tw"] = new()
         {
@@ -254,6 +258,8 @@ public class FilterScribeModalLangProvider(string languageCode) : LangProviderBa
             ["SrcScribe.ASharpSensitivityLabel"] = "靈敏度和強度",
             ["SrcScribe.ASharpBlockEdgeLabel"] = "塊邊緣抑制",
             ["SrcScribe.ASharpBlockySourceLabel"] = "塊失真紓解對策",
+            ["SrcScribe.BlurRadiusLabel"] = "模糊半徑",
+            ["SrcScribe.BlurAsSharpenLabel"] = "模糊用作銳化",
         },
     };
 
@@ -328,6 +334,8 @@ public class FilterScribeModalLangProvider(string languageCode) : LangProviderBa
             ["SrcScribe.ASharpSensitivityLabel"] = "Sensibilité et intensité",
             ["SrcScribe.ASharpBlockEdgeLabel"] = "Suppression des bords en blocs",
             ["SrcScribe.ASharpBlockySourceLabel"] = "Atténuation des sources à blocs",
+            ["SrcScribe.BlurRadiusLabel"] = "Rayon de flou",
+            ["SrcScribe.BlurAsSharpenLabel"] = "Utiliser le flou comme netteté",
         };
         Data["es"] = new(Data["en"])
         {
@@ -398,6 +406,8 @@ public class FilterScribeModalLangProvider(string languageCode) : LangProviderBa
             ["SrcScribe.ASharpSensitivityLabel"] = "Sensibilidad e intensidad",
             ["SrcScribe.ASharpBlockEdgeLabel"] = "Supresión de bordes en bloques",
             ["SrcScribe.ASharpBlockySourceLabel"] = "Mitigación de fuentes con bloques",
+            ["SrcScribe.BlurRadiusLabel"] = "Radio de desenfoque",
+            ["SrcScribe.BlurAsSharpenLabel"] = "Usar desenfoque como enfoque",
         };
         Data["ja"] = new(Data["en"])
         {
@@ -468,6 +478,8 @@ public class FilterScribeModalLangProvider(string languageCode) : LangProviderBa
             ["SrcScribe.ASharpSensitivityLabel"] = "感度と強度",
             ["SrcScribe.ASharpBlockEdgeLabel"] = "ブロック縁の抑制",
             ["SrcScribe.ASharpBlockySourceLabel"] = "ブロック歪みの軽減対策",
+            ["SrcScribe.BlurRadiusLabel"] = "ぼかし半径",
+            ["SrcScribe.BlurAsSharpenLabel"] = "ぼかしをシャープ化に使用",
         };
         Data["ru"] = new(Data["en"])
         {
@@ -538,6 +550,8 @@ public class FilterScribeModalLangProvider(string languageCode) : LangProviderBa
             ["SrcScribe.ASharpSensitivityLabel"] = "Чувствительность и сила",
             ["SrcScribe.ASharpBlockEdgeLabel"] = "Подавление блочных границ",
             ["SrcScribe.ASharpBlockySourceLabel"] = "Смягчение блочных искажений",
+            ["SrcScribe.BlurRadiusLabel"] = "Радиус размытия",
+            ["SrcScribe.BlurAsSharpenLabel"] = "Использовать размытие как резкость",
         };
         Data["de"] = new(Data["en"])
         {
@@ -608,6 +622,8 @@ public class FilterScribeModalLangProvider(string languageCode) : LangProviderBa
             ["SrcScribe.ASharpSensitivityLabel"] = "Empfindlichkeit und Stärke",
             ["SrcScribe.ASharpBlockEdgeLabel"] = "Unterdrückung von Blockkanten",
             ["SrcScribe.ASharpBlockySourceLabel"] = "Minderung von Blockartefakten",
+            ["SrcScribe.BlurRadiusLabel"] = "Unschärfe-Radius",
+            ["SrcScribe.BlurAsSharpenLabel"] = "Unschärfe zum Schärfen verwenden",
         };
         Data["ko"] = new(Data["en"])
         {
@@ -679,6 +695,8 @@ public class FilterScribeModalLangProvider(string languageCode) : LangProviderBa
             ["SrcScribe.ASharpSensitivityLabel"] = "민감도 및 강도",
             ["SrcScribe.ASharpBlockEdgeLabel"] = "블록 경계 억제",
             ["SrcScribe.ASharpBlockySourceLabel"] = "블록 왜곡 완화 대책",
+            ["SrcScribe.BlurRadiusLabel"] = "블러 반경",
+            ["SrcScribe.BlurAsSharpenLabel"] = "블러를 샤프닝으로 사용",
         };
         Data["pt-br"] = new(Data["en"])
         {
@@ -749,6 +767,8 @@ public class FilterScribeModalLangProvider(string languageCode) : LangProviderBa
             ["SrcScribe.ASharpSensitivityLabel"] = "Sensibilidade e força",
             ["SrcScribe.ASharpBlockEdgeLabel"] = "Supressão de bordas em blocos",
             ["SrcScribe.ASharpBlockySourceLabel"] = "Mitigação de blocos na fonte",
+            ["SrcScribe.BlurRadiusLabel"] = "Raio do desfoque",
+            ["SrcScribe.BlurAsSharpenLabel"] = "Usar desfoque como nitidez",
         };
     }
 
