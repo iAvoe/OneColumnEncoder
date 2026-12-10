@@ -32,6 +32,19 @@ public sealed record BdPlaylistM(
     public string? FirstVideoPath => ReferencedFiles.FirstOrDefault();
 
     /// <summary>
+    /// Every clip this playlist resolves to, numbered in clip order, so the play
+    /// affordance can offer a choice when the playlist spans more than one clip.
+    /// </summary>
+    public IReadOnlyList<BdClipOptionM> ClipPlayOptions =>
+        [.. ReferencedFiles.Select((filePath, index) => new BdClipOptionM(index + 1, filePath))];
+
+    /// <summary>
+    /// True when the playlist resolves to more than one clip, i.e. the play
+    /// affordance has to ask which clip to open instead of opening one directly.
+    /// </summary>
+    public bool HasMultipleClips => ReferencedFiles.Count > 1;
+
+    /// <summary>
     /// Directory containing the playlist (.mpls) file itself.
     /// </summary>
     public string ContainingDirectoryPath => Path.GetDirectoryName(FilePath) ?? string.Empty;
@@ -39,7 +52,7 @@ public sealed record BdPlaylistM(
     public bool CanOpenContainingDirectory =>
         !string.IsNullOrWhiteSpace(ContainingDirectoryPath) && Directory.Exists(ContainingDirectoryPath);
 
-    public bool CanOpenVideo => MediaPlaybackM.CanOpenMedia(FirstVideoPath);
+    public bool CanOpenVideo => ClipPlayOptions.Any(option => option.CanOpenMedia);
 
     // Play affordance shared with the repart timeline: the playlist itself is not
     // playable, its first referenced media file is.
@@ -50,6 +63,24 @@ public sealed record BdPlaylistM(
     public bool CanCopyPath => !string.IsNullOrWhiteSpace(FilePath);
 
     private static string FormatTimeSpan(TimeSpan value) => value.ToString(@"hh\:mm\:ss\.fff");
+}
+
+/// <summary>
+/// One clip a playlist can be played from, as offered by the play menu.
+/// </summary>
+/// <param name="Index">One-based position of the clip in the playlist's clip sequence.</param>
+/// <param name="FilePath">Existing media file behind that clip (usually STREAM/*.m2ts).</param>
+public sealed record BdClipOptionM(int Index, string FilePath)
+{
+    public string FileName => Path.GetFileName(FilePath);
+
+    /// <summary>
+    /// Menu label: clip position plus file name, e.g. "2. 00002.m2ts". The number
+    /// keeps the playlist's clip order readable when several files share a name.
+    /// </summary>
+    public string HeaderText => $"{Index}. {FileName}";
+
+    public bool CanOpenMedia => MediaPlaybackM.CanOpenMedia(FilePath);
 }
 
 /// <summary>

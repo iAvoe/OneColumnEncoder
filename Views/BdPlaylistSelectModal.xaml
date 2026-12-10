@@ -110,10 +110,27 @@
             </Style.Triggers>
         </Style>
 
+        <!-- Play button: the tooltip follows the clip count, because a multi-clip
+             playlist asks which clip to play instead of opening one. -->
+        <Style x:Key="PlaylistPlayButton"
+               TargetType="Button"
+               BasedOn="{StaticResource PlaylistItemIconButton}">
+            <Setter Property="ToolTip"
+                    Value="{Binding DataContext.OpenVideoText, RelativeSource={RelativeSource AncestorType=ui:AdaptiveWindow}}" />
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding HasMultipleClips}"
+                             Value="True">
+                    <Setter Property="ToolTip"
+                            Value="{Binding DataContext.ChooseClipText, RelativeSource={RelativeSource AncestorType=ui:AdaptiveWindow}}" />
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
+
         <!-- Shared by the Playlists (column 2) and Final Playlist (column 3) lists.
              The right-aligned icon buttons open the folder containing the .mpls
-             file, copy the .mpls path, and open the first video file referenced
-             by the playlist. -->
+             file, copy the .mpls path, and play the video files referenced by the
+             playlist. A playlist that resolves to a single clip plays it directly;
+             one that resolves to several clips opens a menu to pick the clip. -->
         <DataTemplate x:Key="BdPlaylistItemTemplate">
             <Border Margin="0 0 0 2.5"
                     Padding="7.5 6"
@@ -183,10 +200,8 @@
                                 Padding="0"
                                 Margin="2.5 0 0 0"
                                 Focusable="False"
-                                Style="{StaticResource PlaylistItemIconButton}"
-                                ToolTip="{Binding DataContext.OpenVideoText, RelativeSource={RelativeSource AncestorType=ui:AdaptiveWindow}}"
-                                Command="{Binding DataContext.OpenVideoCommand, RelativeSource={RelativeSource AncestorType=ui:AdaptiveWindow}}"
-                                CommandParameter="{Binding}"
+                                Style="{StaticResource PlaylistPlayButton}"
+                                Click="PlayClipButton_Click"
                                 IsEnabled="{Binding CanOpenVideo}">
                             <Rectangle Width="14"
                                        Height="14"

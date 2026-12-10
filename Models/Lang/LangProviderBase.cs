@@ -19,7 +19,7 @@ namespace OneColumnEncoder.Models.Lang;
 /// | `StartEncCmdLangProvider.cs` | 21 keys |
 /// | `SrcReviserLangProvider.cs` | 11 keys |
 /// | `SrcFilePickerLangProvider.cs` | 6 keys |
-/// | `RepartLangProvider.cs` | 110 keys |
+/// | `RepartLangProvider.cs` | 111 keys |
 /// | `QueueSidebarLangProvider.cs` | 5 keys |
 /// | `QueueEditorLangProvider.cs` | 1 key |
 /// | `ParallelismConfLangProvider.cs` | 23 keys |

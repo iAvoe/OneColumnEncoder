@@ -63,6 +63,9 @@ public sealed class BdPlaylistSelectVM : BaseVM
         OpenVideoCommand = new ActionCmd(
             parameter => OpenVideo(parameter as BdPlaylistM),
             parameter => CanOpenVideo(parameter as BdPlaylistM));
+        PlayClipCommand = new ActionCmd(
+            parameter => PlayClip(parameter as BdClipOptionM),
+            parameter => parameter is BdClipOptionM clip && clip.CanOpenMedia);
         CopyPathCommand = new ActionCmd(
             parameter => CopyPath(parameter as BdPlaylistM),
             parameter => CanCopyPath(parameter as BdPlaylistM));
@@ -97,6 +100,7 @@ public sealed class BdPlaylistSelectVM : BaseVM
     public static string ConfirmText => RepartLangProvider.Current["PlaylistConfirm"];
     public static string OpenContainingDirectoryText => RepartLangProvider.Current["PlaylistOpenContainingDirectory"];
     public static string OpenVideoText => RepartLangProvider.Current["PlaylistOpenVideo"];
+    public static string ChooseClipText => RepartLangProvider.Current["PlaylistChooseClip"];
     public static string CopyPathText => RepartLangProvider.Current["PlaylistCopyPath"];
     public static string PlaylistSummaryFormat => "{0} cluster(s) / {1} playlist(s)";
     public static string FinalPlaylistSummaryFormat => "{0} playlist(s) | {1}";
@@ -120,6 +124,7 @@ public sealed class BdPlaylistSelectVM : BaseVM
     public ButtonGroupVM FinalPlaylistButtons2 => _finalPlaylistButtons2;
     public ActionCmd OpenContainingDirectoryCommand { get; }
     public ActionCmd OpenVideoCommand { get; }
+    public ActionCmd PlayClipCommand { get; }
     public ActionCmd CopyPathCommand { get; }
 
     public BdPlaylistClusterM? SelectedCluster
@@ -283,6 +288,10 @@ public sealed class BdPlaylistSelectVM : BaseVM
     // shared with the other play affordances through MediaPlaybackM.
     private static void OpenVideo(BdPlaylistM? playlist) =>
         MediaPlaybackM.OpenMedia(playlist?.FirstVideoPath);
+
+    // Opens one clip chosen from the play menu of a multi-clip playlist.
+    private static void PlayClip(BdClipOptionM? clip) =>
+        MediaPlaybackM.OpenMedia(clip?.FilePath);
 
     // Copies the playlist (.mpls) file path to the clipboard.
     private static void CopyPath(BdPlaylistM? playlist)
