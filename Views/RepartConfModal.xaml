@@ -5,6 +5,7 @@
                    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
                    xmlns:comps="clr-namespace:OneColumnEncoder.Components"
                    xmlns:ui="clr-namespace:OneColumnEncoder.UI"
+                   xmlns:conv="clr-namespace:OneColumnEncoder.Converters"
                    xmlns:vms="clr-namespace:OneColumnEncoder.ViewModels"
                    d:DataContext="{d:DesignInstance Type=vms:RepartConfVM}"
                    mc:Ignorable="d"
@@ -14,6 +15,10 @@
                    WindowStartupLocation="CenterOwner"
                    Background="{DynamicResource Background}">
     <ui:AdaptiveWindow.Resources>
+        <!-- Slot widths come from one shared scale so the strip keeps its size ramp. -->
+        <conv:RepartPreviewSlotWidthConverter
+            x:Key="PreviewSlotWidth" />
+
         <DataTemplate x:Key="IconTextButtonTemplate">
             <StackPanel Orientation="Horizontal"
                         HorizontalAlignment="Center">
@@ -193,102 +198,131 @@
                                       Button2IsEnabled="{Binding B2_2IsEnabled}" />
             </Grid>
 
-            <!-- Divider frame preview (retained for step 2) -->
-            <Grid Grid.Column="1">
-                <Grid.RowDefinitions>
-                    <RowDefinition Height="*" />
-                    <RowDefinition Height="Auto" />
-                </Grid.RowDefinitions>
+            <!-- Multi-frame preview: a horizontal strip around the selected line, N-3 ..
+                 N+3. The selected frame (N, the last frame on the left of the line) sits
+                 in the middle and is the largest; slots step down towards both ends. The
+                 split position is drawn on N's right edge in the line's own color. -->
+            <Border Grid.Column="1"
+                    x:Name="DividerPreviewHost"
+                    BorderBrush="{DynamicResource GlobalSecondary}"
+                    BorderThickness="1.5"
+                    CornerRadius="5"
+                    Background="{DynamicResource Background}">
+                <Grid>
+                    <ItemsControl x:Name="PreviewStrip"
+                                  ItemsSource="{Binding DividerPreviewFrames}"
+                                  VerticalAlignment="Stretch">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate>
+                                <StackPanel Orientation="Horizontal"
+                                            HorizontalAlignment="Center" />
+                            </ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemContainerStyle>
+                            <Style TargetType="ContentPresenter">
+                                <Setter Property="VerticalAlignment"
+                                        Value="Stretch" />
+                                <!-- 3 on each side is the gutter the width converter reserves. -->
+                                <Setter Property="Margin"
+                                        Value="2.5 0" />
+                                <Setter Property="Width">
+                                    <Setter.Value>
+                                        <MultiBinding Converter="{StaticResource PreviewSlotWidth}">
+                                            <Binding Path="ActualWidth"
+                                                     RelativeSource="{RelativeSource AncestorType=ItemsControl}" />
+                                            <Binding Path="PreviewWeight" />
+                                        </MultiBinding>
+                                    </Setter.Value>
+                                </Setter>
+                            </Style>
+                        </ItemsControl.ItemContainerStyle>
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <Grid>
+                                    <Grid.RowDefinitions>
+                                        <RowDefinition Height="*" />
+                                        <RowDefinition Height="Auto" />
+                                        <RowDefinition Height="Auto" />
+                                        <RowDefinition Height="Auto" />
+                                    </Grid.RowDefinitions>
 
-                <Border Grid.Row="0"
-                        x:Name="DividerPreviewHost"
-                        Margin="0 -7.5 0 -40"
-                        BorderBrush="{DynamicResource GlobalSecondary}"
-                        BorderThickness="1.5"
-                        CornerRadius="5"
-                        Background="{DynamicResource Background}"
-                        MinHeight="100">
-                    <ScrollViewer VerticalScrollBarVisibility="Auto"
-                                  HorizontalScrollBarVisibility="Disabled">
-                        <ItemsControl ItemsSource="{Binding DividerPreviewFrames}">
-                            <ItemsControl.ItemsPanel>
-                                <ItemsPanelTemplate>
-                                    <StackPanel />
-                                </ItemsPanelTemplate>
-                            </ItemsControl.ItemsPanel>
-                            <ItemsControl.ItemContainerStyle>
-                                <Style TargetType="ContentPresenter">
-                                    <Setter Property="HorizontalAlignment"
-                                            Value="Stretch" />
-                                </Style>
-                            </ItemsControl.ItemContainerStyle>
-                            <ItemsControl.ItemTemplate>
-                                <DataTemplate>
-                                    <Border CornerRadius="5"
-                                            BorderThickness="0">
+                                    <Border x:Name="FrameCell"
+                                            Grid.Row="0"
+                                            CornerRadius="3"
+                                            BorderThickness="1"
+                                            BorderBrush="Transparent"
+                                            Background="{DynamicResource TimelineTrackBackground}"
+                                            ClipToBounds="True">
                                         <Grid>
-                                            <Grid.RowDefinitions>
-                                                <RowDefinition Height="Auto" />
-                                                <RowDefinition Height="Auto" />
-                                            </Grid.RowDefinitions>
+                                            <Image Source="{Binding FrameImage}"
+                                                   Stretch="Uniform"
+                                                   SnapsToDevicePixels="True"
+                                                   RenderOptions.BitmapScalingMode="NearestNeighbor"
+                                                   Visibility="{Binding HasImage, Converter={StaticResource BoolToVisibility}}" />
 
-                                            <Grid Grid.Row="0"
-                                                  Height="{Binding DataContext.PreviewHeight, RelativeSource={RelativeSource AncestorType=ui:AdaptiveWindow}}">
-                                                <Border CornerRadius="5"
-                                                        ClipToBounds="True"
-                                                        Background="Transparent">
-                                                    <Grid>
-
-                                                    <Image Source="{Binding FrameImage}"
-                                                           Stretch="UniformToFill"
-                                                           SnapsToDevicePixels="True"
-                                                           RenderOptions.BitmapScalingMode="NearestNeighbor" />
-
-                                                    <Border Height="2"
-                                                            VerticalAlignment="Bottom"
-                                                            MaxWidth="250">
-                                                        <Border.Style>
-                                                            <Style TargetType="Border">
-                                                                <Setter Property="Background"
-                                                                        Value="{DynamicResource TimelineTrackBackgroundDark}" />
-                                                                <Style.Triggers>
-                                                                    <DataTrigger Binding="{Binding IsSelected}"
-                                                                                 Value="True">
-                                                                        <Setter Property="Background"
-                                                                                Value="{DynamicResource BorderAmber}" />
-                                                                    </DataTrigger>
-                                                                </Style.Triggers>
-                                                            </Style>
-                                                        </Border.Style>
-                                                    </Border>
-                                                    </Grid>
-                                                </Border>
-                                            </Grid>
-
-                                            <TextBlock Grid.Row="1"
-                                                       Text="{Binding FrameText}"
-                                                       TextAlignment="Center"
-                                                       Foreground="{DynamicResource GlobalPrimary}"
-                                                       FontSize="11"
-                                                       Margin="0 0 0 1" />
+                                            <!-- The line sits between this frame and the next one. -->
+                                            <Border x:Name="SplitMark"
+                                                    Width="2"
+                                                    HorizontalAlignment="Right"
+                                                    Background="{Binding SplitBrush}"
+                                                    Visibility="{Binding IsSplitAnchor, Converter={StaticResource BoolToVisibility}}" />
                                         </Grid>
                                     </Border>
-                                </DataTemplate>
-                            </ItemsControl.ItemTemplate>
-                        </ItemsControl>
-                    </ScrollViewer>
-                </Border>
 
-                <comps:IntegerSlider Grid.Row="1"
-                                     Minimum="22"
-                                     Maximum="{Binding PreviewHeightMaximum}"
-                                     Value="{Binding PreviewHeight, Mode=TwoWay}"
-                                     ValueText="{Binding PreviewHeightValueText}"
-                                     TickLabels="{Binding PreviewHeightTickLabels}"
-                                     TickCount="3"
-                                     Margin="0 0 -5 0"
-                                     HorizontalAlignment="Stretch" />
-            </Grid>
+                                    <TextBlock Grid.Row="1"
+                                               Text="{Binding FrameText}"
+                                               TextAlignment="Center"
+                                               Foreground="{DynamicResource GlobalPrimary}"
+                                               FontFamily="{DynamicResource CodeFont}"
+                                               FontSize="11" />
+                                    <TextBlock Grid.Row="2"
+                                               Text="{Binding TimestampText}"
+                                               TextAlignment="Center"
+                                               Foreground="{DynamicResource GlobalSecondary}"
+                                               FontFamily="{DynamicResource CodeFont}"
+                                               FontSize="9"
+                                               TextTrimming="CharacterEllipsis" />
+                                    <!-- Only the frame where the strip crosses into another source. -->
+                                    <TextBlock Grid.Row="3"
+                                               Text="{Binding SourceNameText}"
+                                               TextAlignment="Center"
+                                               Foreground="{DynamicResource GlobalTertiary}"
+                                               FontSize="10"
+                                               TextTrimming="CharacterEllipsis"
+                                               Visibility="{Binding HasSourceName, Converter={StaticResource BoolToVisibility}}" />
+                                </Grid>
+
+                                <DataTemplate.Triggers>
+                                    <DataTrigger Binding="{Binding IsSelected}"
+                                                 Value="True">
+                                        <Setter TargetName="FrameCell"
+                                                Property="BorderBrush"
+                                                Value="{DynamicResource BorderAmber}" />
+                                    </DataTrigger>
+                                    <!-- Out-of-range positions stay blank. -->
+                                    <DataTrigger Binding="{Binding IsPlaceholder}"
+                                                 Value="True">
+                                        <Setter TargetName="FrameCell"
+                                                Property="Background"
+                                                Value="Transparent" />
+                                        <Setter TargetName="SplitMark"
+                                                Property="Visibility"
+                                                Value="Collapsed" />
+                                    </DataTrigger>
+                                </DataTemplate.Triggers>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+
+                    <TextBlock Text="{Binding PreviewHintText}"
+                               TextAlignment="Center"
+                               TextWrapping="Wrap"
+                               VerticalAlignment="Center"
+                               Foreground="{DynamicResource GlobalTertiary}"
+                               IsHitTestVisible="False"
+                               Visibility="{Binding HasPreviewContent, Converter={StaticResource InvertBoolToVisibility}}" />
+                </Grid>
+            </Border>
         </Grid>
         
         <!-- Repart track editor: overview, toolbar, input sources, outputs -->
@@ -302,7 +336,7 @@
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="*" />
                 <ColumnDefinition Width="Auto"
-                                  MinWidth="400" />
+                                  MinWidth="340" />
             </Grid.ColumnDefinitions>
             
             <comps:HintPanel Grid.Column="0"

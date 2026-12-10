@@ -93,8 +93,9 @@
                            FontSize="11"
                            Foreground="{DynamicResource GlobalSecondary}"
                            VerticalAlignment="Center"
-                           Margin="2 0 2 0" />
+                           Margin="2 0 0 0" />
                 <local:IntegerSlider x:Name="ZoomSlider"
+                                     Margin="0 2 0 0"
                                      Width="180"
                                      Height="40"
                                      Minimum="1"

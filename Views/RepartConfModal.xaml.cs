@@ -1,4 +1,3 @@
-using OneColumnEncoder.Converters;
 using System.Windows.Threading;
 
 namespace OneColumnEncoder.Views;
@@ -14,8 +13,6 @@ public partial class RepartConfModal : AdaptiveWindow
 
     private void OnLoaded(object sender, RoutedEventArgs e)
     {
-        Dispatcher.BeginInvoke(InitializePreviewHeightFromLayout, DispatcherPriority.Loaded);
-
         if (DataContext is RepartConfVM vm)
             vm.PropertyChanged += OnViewModelPropertyChanged;
     }
@@ -36,16 +33,6 @@ public partial class RepartConfModal : AdaptiveWindow
         if (HistoryList.ItemContainerGenerator.ContainerFromItem(vm.CurrentEditHistoryEntry)
             is FrameworkElement container)
             container.BringIntoView();
-    }
-
-    private void InitializePreviewHeightFromLayout()
-    {
-        if (DataContext is not RepartConfVM vm || DividerPreviewHost.ActualWidth <= 0d)
-            return;
-
-        vm.PreviewHeight = PreviewAspectRatioHeightConverter.CalculateHeight(
-            DividerPreviewHost.ActualWidth,
-            vm.PreviewHeightMaximum);
     }
 
     private void OnClosing(object? sender, CancelEventArgs e)

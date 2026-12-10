@@ -54,7 +54,7 @@
     <SolidColorBrush Color="#D8BFD8"
                      x:Key="BorderThistle" />
     <SolidColorBrush Color="#D4A017"
-                      x:Key="BorderAmber" />
+                     x:Key="BorderAmber" />
     <SolidColorBrush Color="#9673A6"
                      x:Key="BorderPurple" />
     <SolidColorBrush Color="#98568D"
@@ -86,45 +86,45 @@
     <SolidColorBrush Color="#95000E"
                      x:Key="ErrorRed" />
     <SolidColorBrush Color="#ECECE7"
-                      x:Key="MuxTrackSourceBackground" />
+                     x:Key="MuxTrackSourceBackground" />
     <SolidColorBrush Color="#5E5E5C"
-                      x:Key="MuxTrackSourceBorder" />
+                     x:Key="MuxTrackSourceBorder" />
     <SolidColorBrush Color="#D8D7DD"
-                      x:Key="MuxTrackUserBackground" />
+                     x:Key="MuxTrackUserBackground" />
     <SolidColorBrush Color="#454546"
-                      x:Key="MuxTrackUserBorder" />
+                     x:Key="MuxTrackUserBorder" />
     <SolidColorBrush Color="#343A40"
-                      x:Key="ButtonPrimary" />
+                     x:Key="ButtonPrimary" />
     <SolidColorBrush Color="#878574"
-                      x:Key="ButtonTertiary" />
+                     x:Key="ButtonTertiary" />
     <SolidColorBrush Color="#2FA34F"
-                      x:Key="ProgressGreen" />
+                     x:Key="ProgressGreen" />
     <SolidColorBrush Color="#2F4FA3"
-                      x:Key="ProgressAzure" />
+                     x:Key="ProgressAzure" />
     <SolidColorBrush Color="#F1F5F9"
-                      x:Key="ScriptAccentAvsBackground" />
+                     x:Key="ScriptAccentAvsBackground" />
     <SolidColorBrush Color="#0F52BA"
-                      x:Key="ScriptAccentAvsForeground" />
+                     x:Key="ScriptAccentAvsForeground" />
     <SolidColorBrush Color="#F0FDF4"
-                      x:Key="ScriptAccentVpyBackground" />
+                     x:Key="ScriptAccentVpyBackground" />
     <SolidColorBrush Color="#166534"
-                      x:Key="ScriptAccentVpyForeground" />
+                     x:Key="ScriptAccentVpyForeground" />
     <SolidColorBrush Color="#FBF0FD"
-                      x:Key="ScriptAccentFFmpegBackground" />
+                     x:Key="ScriptAccentFFmpegBackground" />
     <SolidColorBrush Color="#5C1665"
-                      x:Key="ScriptAccentFFmpegForeground" />
-    <SolidColorBrush Color="#D9CAE4"
-                      x:Key="TimelineTrackBackground" />
+                     x:Key="ScriptAccentFFmpegForeground" />
+    <SolidColorBrush Color="#F1ECF5"
+                     x:Key="TimelineTrackBackground" />
     <SolidColorBrush Color="#9673A6"
-                      x:Key="TimelineTrackBorder" />
+                     x:Key="TimelineTrackBorder" />
     <SolidColorBrush Color="#664281"
                      x:Key="TimelineTrackBackgroundDark" />
     <SolidColorBrush Color="#4E3858"
                      x:Key="TimelineTrackBorderDark" />
     <SolidColorBrush Color="#F5E6A4"
-                      x:Key="TimelineThumbBackground" />
+                     x:Key="TimelineThumbBackground" />
     <SolidColorBrush Color="#D2B45A"
-                      x:Key="TimelineThumbBorder" />
+                     x:Key="TimelineThumbBorder" />
     <!-- Card palettes -->
     <!-- Default card palette (light gray blue background) -->
     <SolidColorBrush Color="#BAD3D2"
@@ -164,7 +164,7 @@
                      x:Key="RemixedForeground4" />
     <SolidColorBrush Color="#4e4e32"
                      x:Key="RemixedBorder4" />
-    
+
     <!-- Memory range palette: empty block and level colors -->
     <SolidColorBrush Color="#E9EEF2"
                      x:Key="MemoryRangeEmpty" />
@@ -301,14 +301,14 @@
                    IsDirectionReversed="True">
                 <Track.DecreaseRepeatButton>
                     <RepeatButton Command="ScrollBar.PageUpCommand"
-                                   Style="{StaticResource ScrollBarPageButtonStyle}" />
+                                  Style="{StaticResource ScrollBarPageButtonStyle}" />
                 </Track.DecreaseRepeatButton>
                 <Track.Thumb>
                     <Thumb Style="{StaticResource ScrollBarThumbStyle}" />
                 </Track.Thumb>
                 <Track.IncreaseRepeatButton>
                     <RepeatButton Command="ScrollBar.PageDownCommand"
-                                   Style="{StaticResource ScrollBarPageButtonStyle}" />
+                                  Style="{StaticResource ScrollBarPageButtonStyle}" />
                 </Track.IncreaseRepeatButton>
             </Track>
         </Grid>
@@ -321,14 +321,14 @@
             <Track x:Name="PART_Track">
                 <Track.DecreaseRepeatButton>
                     <RepeatButton Command="ScrollBar.PageLeftCommand"
-                                   Style="{StaticResource ScrollBarPageButtonStyle}" />
+                                  Style="{StaticResource ScrollBarPageButtonStyle}" />
                 </Track.DecreaseRepeatButton>
                 <Track.Thumb>
                     <Thumb Style="{StaticResource ScrollBarThumbStyle}" />
                 </Track.Thumb>
                 <Track.IncreaseRepeatButton>
                     <RepeatButton Command="ScrollBar.PageRightCommand"
-                                   Style="{StaticResource ScrollBarPageButtonStyle}" />
+                                  Style="{StaticResource ScrollBarPageButtonStyle}" />
                 </Track.IncreaseRepeatButton>
             </Track>
         </Grid>
@@ -547,7 +547,7 @@
     </Style>
 
     <!-- Settings item -->
-     <Style TargetType="{x:Type comps:AppConfItem}">
+    <Style TargetType="{x:Type comps:AppConfItem}">
         <Setter Property="Foreground"
                 Value="{DynamicResource GlobalPrimary}" />
         <Setter Property="Template">
@@ -635,37 +635,61 @@
                                 <RowDefinition Height="Auto" />
                             </Grid.RowDefinitions>
                             <!-- Upstream -->
-                            <Rectangle Grid.Row="0" Grid.Column="0"
-                                       Width="12" Height="12" Margin="0 2 6 2"
-                                       RadiusX="2" RadiusY="2"
+                            <Rectangle Grid.Row="0"
+                                       Grid.Column="0"
+                                       Width="12"
+                                       Height="12"
+                                       Margin="0 2 6 2"
+                                       RadiusX="2"
+                                       RadiusY="2"
                                        Fill="{DynamicResource MemoryRangeUpstream8}" />
-                            <TextBlock Grid.Row="0" Grid.Column="1"
+                            <TextBlock Grid.Row="0"
+                                       Grid.Column="1"
                                        Text="{TemplateBinding UpstreamLabel}"
-                                       FontSize="12" Foreground="{DynamicResource GlobalSecondary}" />
+                                       FontSize="12"
+                                       Foreground="{DynamicResource GlobalSecondary}" />
                             <!-- Downstream -->
-                            <Rectangle Grid.Row="1" Grid.Column="0"
-                                       Width="12" Height="12" Margin="0 2 6 2"
-                                       RadiusX="2" RadiusY="2"
+                            <Rectangle Grid.Row="1"
+                                       Grid.Column="0"
+                                       Width="12"
+                                       Height="12"
+                                       Margin="0 2 6 2"
+                                       RadiusX="2"
+                                       RadiusY="2"
                                        Fill="{DynamicResource MemoryRangeDownstream8}" />
-                            <TextBlock Grid.Row="1" Grid.Column="1"
+                            <TextBlock Grid.Row="1"
+                                       Grid.Column="1"
                                        Text="{TemplateBinding DownstreamLabel}"
-                                       FontSize="12" Foreground="{DynamicResource GlobalSecondary}" />
+                                       FontSize="12"
+                                       Foreground="{DynamicResource GlobalSecondary}" />
                             <!-- Cache -->
-                            <Rectangle Grid.Row="2" Grid.Column="0"
-                                       Width="12" Height="12" Margin="0 2 6 2"
-                                       RadiusX="2" RadiusY="2"
+                            <Rectangle Grid.Row="2"
+                                       Grid.Column="0"
+                                       Width="12"
+                                       Height="12"
+                                       Margin="0 2 6 2"
+                                       RadiusX="2"
+                                       RadiusY="2"
                                        Fill="{DynamicResource MemoryRangeCache8}" />
-                            <TextBlock Grid.Row="2" Grid.Column="1"
+                            <TextBlock Grid.Row="2"
+                                       Grid.Column="1"
                                        Text="{TemplateBinding CacheLabel}"
-                                       FontSize="12" Foreground="{DynamicResource GlobalSecondary}" />
+                                       FontSize="12"
+                                       Foreground="{DynamicResource GlobalSecondary}" />
                             <!-- Available -->
-                            <Rectangle Grid.Row="3" Grid.Column="0"
-                                       Width="12" Height="12" Margin="0 2 6 2"
-                                       RadiusX="2" RadiusY="2"
+                            <Rectangle Grid.Row="3"
+                                       Grid.Column="0"
+                                       Width="12"
+                                       Height="12"
+                                       Margin="0 2 6 2"
+                                       RadiusX="2"
+                                       RadiusY="2"
                                        Fill="{DynamicResource MemoryRangeEmpty}" />
-                            <TextBlock Grid.Row="3" Grid.Column="1"
+                            <TextBlock Grid.Row="3"
+                                       Grid.Column="1"
                                        Text="{TemplateBinding AvailableLabel}"
-                                       FontSize="12" Foreground="{DynamicResource GlobalSecondary}" />
+                                       FontSize="12"
+                                       Foreground="{DynamicResource GlobalSecondary}" />
                         </Grid>
                     </StackPanel>
                 </ControlTemplate>

@@ -36,15 +36,13 @@ public sealed class RepartConfVM : BaseVM, IClipRangeSelectorDragAware
     private string _newDividerTimestampText = "00:00:00.000";
     private string _newDividerFrameText = "0";
     private CancellationTokenSource? _dividerPreviewCts;
-    private readonly ObservableCollection<RepartDividerPreviewFrame> _dividerPreviewFrames = [];
+    private readonly ObservableCollection<RepartPreviewSlotVM> _dividerPreviewFrames = [];
     private bool _suppressDividerPreviewRefresh;
     private bool _isDraggingDivider;
     private long? _dividerPreviewRenderedFrame;
+    private IReadOnlyList<RepartDividerPreviewFrame> _renderedPreviewFrames = [];
     private long _dividerPreviewRequestVersion;
     private int _dividerPreviewRefreshPending;
-    private int _previewHeight = 480;
-    private int _previewHeightMaximum = 480;
-    private IReadOnlyList<string> _previewHeightTickLabels = ["22", "240", "480"];
 
     // Undo/Redo and the history list share one bounded stack of committed states.
     // Records are immutable, so each state is a cheap deep-by-reference list copy.
@@ -191,18 +189,10 @@ public sealed class RepartConfVM : BaseVM, IClipRangeSelectorDragAware
     public string TimelineEndText => _analysis == null
         ? "00:00:00.000"
         : EncodingPipeline.FormatTimestamp(TimeSpan.FromSeconds(_analysis.TotalSeconds));
-    public string PreviewHeightValueText => $"{PreviewHeight}px";
-    public int PreviewHeightMaximum => _previewHeightMaximum;
-    public int PreviewHeight
-    {
-        get => _previewHeight;
-        set
-        {
-            if (SetProperty(ref _previewHeight, Math.Max(1, Math.Min(_previewHeightMaximum, value))))
-                OnPropertyChanged(nameof(PreviewHeightValueText));
-        }
-    }
-    public IReadOnlyList<string> PreviewHeightTickLabels => _previewHeightTickLabels;
+    // The preview strip replaces the old thumbnail size slider: slot sizes follow the
+    // fixed weight ramp in RepartPreviewSlotVM and scale with the panel width.
+    public static string PreviewHintText => RepartLangProvider.Current["DividerPreviewSelectDivider"];
+    public bool HasPreviewContent => SelectedDivider != null && _dividerPreviewFrames.Count > 0;
 
     // History rows are bound straight to the undo/redo stack, so the list always
     // mirrors what the toolbar buttons walk through.
@@ -217,7 +207,7 @@ public sealed class RepartConfVM : BaseVM, IClipRangeSelectorDragAware
     public ObservableCollection<RepartOutputItemVM> Outputs { get; } = [];
     public ObservableCollection<RepartDividerItemVM> DividerItems { get; } = [];
     public ObservableCollection<string> AxisLabels { get; } = [];
-    public ObservableCollection<RepartDividerPreviewFrame> DividerPreviewFrames
+    public ObservableCollection<RepartPreviewSlotVM> DividerPreviewFrames
     {
         get => _dividerPreviewFrames;
     }
@@ -389,6 +379,7 @@ public sealed class RepartConfVM : BaseVM, IClipRangeSelectorDragAware
                 SetNewDividerTimestamp(value.Frame);
             }
             RefreshDividerAvailability();
+            OnPropertyChanged(nameof(HasPreviewContent));
             if (!_suppressDividerPreviewRefresh)
                 RefreshDividerPreview();
         }
@@ -556,7 +547,6 @@ public sealed class RepartConfVM : BaseVM, IClipRangeSelectorDragAware
         }
 
         _analysis = currentPlan.Clone();
-        InitializePreviewHeight();
         LoadSources();
         BuildAxisLabels();
         _dividers = GetPlanDividers(currentPlan);
@@ -582,23 +572,6 @@ public sealed class RepartConfVM : BaseVM, IClipRangeSelectorDragAware
         RefreshAnalysisProperties();
 
         return Task.CompletedTask;
-    }
-
-    private void InitializePreviewHeight()
-    {
-        const int previewRasterHeight = 480;
-        _previewHeightMaximum = previewRasterHeight;
-        _previewHeight = Math.Max(1, Math.Min(_previewHeightMaximum, _previewHeight));
-        _previewHeightTickLabels =
-        [
-            "22",
-            (_previewHeightMaximum / 2).ToString(CultureInfo.InvariantCulture),
-            _previewHeightMaximum.ToString(CultureInfo.InvariantCulture)
-        ];
-        OnPropertyChanged(nameof(PreviewHeightMaximum));
-        OnPropertyChanged(nameof(PreviewHeight));
-        OnPropertyChanged(nameof(PreviewHeightValueText));
-        OnPropertyChanged(nameof(PreviewHeightTickLabels));
     }
 
     public void SetSelectedOutputs(IEnumerable<RepartOutputItemVM> items)
@@ -1676,14 +1649,16 @@ public sealed class RepartConfVM : BaseVM, IClipRangeSelectorDragAware
 
     private void RefreshDividerPreview()
     {
-        // Skip when the already rendered window is the same frame the selection
-        // points at now: kind edits and timeline rebuilds re-select the same
-        // line, and re-running ffmpeg for an unchanged frame is wasted work.
+        // Skip the ffmpeg pass when the already rendered window is the same frame the
+        // selection points at now: kind edits and timeline rebuilds re-select the same
+        // line, and re-running ffmpeg for an unchanged frame is wasted work. The strip is
+        // still rebuilt from the cached frames, so its split color follows the new kind.
         if (_dividerPreviewCts == null
             && SelectedDivider != null
-            && DividerPreviewFrames.Count > 0
+            && _analysis != null
             && _dividerPreviewRenderedFrame == SelectedDivider.Frame)
         {
+            BuildPreviewSlots(_analysis, SelectedDivider, _renderedPreviewFrames);
             Interlocked.Exchange(ref _dividerPreviewRefreshPending, 0);
             return;
         }
@@ -1697,7 +1672,7 @@ public sealed class RepartConfVM : BaseVM, IClipRangeSelectorDragAware
             else
             {
                 Interlocked.Exchange(ref _dividerPreviewRefreshPending, 0);
-                DividerPreviewFrames.Clear();
+                ClearPreviewSlots();
                 StatusText = RepartLangProvider.Current["DividerPreviewSelectDivider"];
             }
             return;
@@ -1727,7 +1702,7 @@ public sealed class RepartConfVM : BaseVM, IClipRangeSelectorDragAware
 
             RunOnUi(() =>
                 {
-                    DividerPreviewFrames.Clear();
+                    ClearPreviewSlots();
                     StatusText = string.Format(
                         RepartLangProvider.Current["DividerPreviewReadingWindow"],
                         divider.Frame);
@@ -1744,10 +1719,7 @@ public sealed class RepartConfVM : BaseVM, IClipRangeSelectorDragAware
             {
                 if (requestVersion != Volatile.Read(ref _dividerPreviewRequestVersion))
                     return;
-                DividerPreviewFrames.Clear();
-                foreach (RepartDividerPreviewFrame frame in result.Frames)
-                    DividerPreviewFrames.Add(frame);
-                _dividerPreviewRenderedFrame = divider.Frame;
+                BuildPreviewSlots(analysis, divider, result.Frames);
                 StatusText = result.StatusText;
             });
         }
@@ -1762,7 +1734,7 @@ public sealed class RepartConfVM : BaseVM, IClipRangeSelectorDragAware
             {
                 RunOnUi(() =>
                 {
-                    DividerPreviewFrames.Clear();
+                    ClearPreviewSlots();
                     StatusText = ex.Message;
                 });
             }
@@ -1777,6 +1749,76 @@ public sealed class RepartConfVM : BaseVM, IClipRangeSelectorDragAware
                 RefreshDividerPreview();
         }
     }
+    private void ClearPreviewSlots()
+    {
+        _dividerPreviewFrames.Clear();
+        _renderedPreviewFrames = [];
+        OnPropertyChanged(nameof(HasPreviewContent));
+    }
+
+    // The strip always shows the same number of slots so the selected frame stays in the
+    // middle: positions outside the timeline stay empty, and frames ffmpeg could not
+    // deliver keep their labels only, instead of collapsing the layout.
+    private void BuildPreviewSlots(
+        RepartPlanM analysis,
+        RepartDividerItemVM divider,
+        IReadOnlyList<RepartDividerPreviewFrame> rendered)
+    {
+        DividerPreviewFrames.Clear();
+
+        long anchor = divider.Frame;
+        int half = RepartPreviewSlotVM.PreviewHalfWindow;
+        Dictionary<long, ImageSource> images = [];
+        foreach (RepartDividerPreviewFrame frame in rendered)
+            images[frame.Frame] = frame.FrameImage;
+
+        // The position drawn between the selected frame and the next one takes the
+        // selected line's own color.
+        Brush splitBrush = Components.RepartTrackTheme.ColorFor(divider.Kind, divider.IsValid);
+        double frameRate = analysis.FrameRate;
+
+        for (int offset = -half; offset <= half; offset++)
+        {
+            long frame = anchor + offset;
+            bool inside = frame >= 0 && frame < analysis.TotalFrames;
+            images.TryGetValue(frame, out ImageSource? image);
+
+            DividerPreviewFrames.Add(new RepartPreviewSlotVM(
+                frame,
+                isPlaceholder: !inside,
+                frameImage: inside ? image : null,
+                isSelected: offset == 0,
+                isSplitAnchor: offset == 0,
+                timestampText: inside && frameRate > 0d
+                    ? EncodingPipeline.FormatTimestamp(TimeSpan.FromSeconds(frame / frameRate))
+                    : string.Empty,
+                sourceNameText: inside
+                    ? PreviewSourceSwitchName(analysis, frame, offset == -half)
+                    : string.Empty,
+                previewWeight: RepartPreviewSlotVM.WeightForDistance(offset),
+                splitBrush: offset == 0 ? splitBrush : null));
+        }
+
+        _dividerPreviewRenderedFrame = anchor;
+        _renderedPreviewFrames = rendered;
+        OnPropertyChanged(nameof(HasPreviewContent));
+    }
+
+    // A source file name is only written where the strip crosses into another source:
+    // on that source's first frame, or on the leftmost slot when the strip starts inside
+    // a source the selected frame does not belong to.
+    private static string PreviewSourceSwitchName(RepartPlanM analysis, long frame, bool isFirstSlot)
+    {
+        RepartSourceM? source = FindPreviewSource(analysis, frame);
+        if (source == null) return string.Empty;
+        if (frame > source.FirstFrame && !isFirstSlot) return string.Empty;
+        if (isFirstSlot && FindPreviewSource(analysis, frame + 1) == source) return string.Empty;
+        return source.DisplayName;
+    }
+
+    private static RepartSourceM? FindPreviewSource(RepartPlanM analysis, long frame) =>
+        analysis.Sources.FirstOrDefault(source => frame >= source.FirstFrame && frame <= source.LastFrame);
+
     private static void RunOnUi(Action action)
     {
         System.Windows.Threading.Dispatcher? dispatcher = Application.Current?.Dispatcher;
@@ -1855,7 +1897,7 @@ public sealed class RepartConfVM : BaseVM, IClipRangeSelectorDragAware
             nameof(TimelineHintText),
             nameof(ToolSplitText), nameof(ToolRippleRightText),
             nameof(ToolRippleLeftText), nameof(ToolChapterText),
-            nameof(MaskedAreaText),
+            nameof(MaskedAreaText), nameof(PreviewHintText),
             nameof(SortFramesShortLabel), nameof(SortNameShortLabel), nameof(TimelineZoomLabel),
             nameof(ClearDividersShortLabel), nameof(DividerTypeLabelText)
         }) OnPropertyChanged(property);
