@@ -6,6 +6,7 @@
              xmlns:local="clr-namespace:OneColumnEncoder.Components"
              xmlns:lang="clr-namespace:OneColumnEncoder.Models.Lang"
               xmlns:vms="clr-namespace:OneColumnEncoder.ViewModels"
+              xmlns:ui="clr-namespace:OneColumnEncoder.UI"
              mc:Ignorable="d"
              d:DataContext="{d:DesignInstance Type=vms:RepartConfVM}"
              SnapsToDevicePixels="True"
@@ -113,7 +114,12 @@
                         Opacity="0.35"
                         Margin="5" />
 
-                <!-- TODO: Add a new label with language text resource saying ¡°Divider Type¡±|¡°·Ö¸îÏßÏßÐÔ¡± -->
+                <!-- Labels the four divider tools below. -->
+                <TextBlock Text="{Binding DividerTypeLabelText}"
+                           FontSize="11"
+                           Foreground="{DynamicResource GlobalSecondary}"
+                           VerticalAlignment="Center"
+                           Margin="0 0 5 0" />
                 <!-- Divider tools: the active tool only affects future lines. -->
                 <RadioButton x:Name="SplitToolButton"
                              Height="30"
@@ -206,38 +212,107 @@
                         Opacity="0.35"
                         Margin="5 0" />
 
-                <!-- Divider edits. TODO for these buttons: Add approriate icon from SvgIconProvider, remove button text so language width variant remain locked -->
-                <Button Content="{Binding DeleteSelectedDividerText}"
-                        Command="{Binding DeleteSelectedDividerCommand}"
+                <!-- Divider edits: icon-only buttons with fixed widths, so the toolbar
+                     stays the same size in every language. Text lives in the tooltips. -->
+                <Button Command="{Binding DeleteSelectedDividerCommand}"
                         IsEnabled="{Binding CanDeleteSelectedDivider}"
+                        ToolTip="{Binding DeleteSelectedDividerText}"
                         Style="{StaticResource NormalButton}"
                         Height="30"
-                        FontSize="13"
-                        Padding="5 0" />
-                <Button Content="{Binding DeleteLeftDividerText}"
-                        Command="{Binding DeleteLeftDividerCommand}"
+                        Width="34"
+                        Padding="0">
+                    <Rectangle Width="14"
+                               Height="14"
+                               VerticalAlignment="Center"
+                               Fill="{Binding RelativeSource={RelativeSource AncestorType=Button}, Path=Foreground}">
+                        <Rectangle.OpacityMask>
+                            <ImageBrush ImageSource="{x:Static ui:SvgIconProvider.GameDelete}"
+                                        Stretch="Uniform"
+                                        AlignmentX="Center"
+                                        AlignmentY="Center" />
+                        </Rectangle.OpacityMask>
+                    </Rectangle>
+                </Button>
+                <Button Command="{Binding DeleteLeftDividerCommand}"
                         IsEnabled="{Binding CanDeleteLeftDivider}"
+                        ToolTip="{Binding DeleteLeftDividerText}"
                         Style="{StaticResource NormalButton}"
                         Height="30"
-                        FontSize="13"
-                        Padding="10 0"
-                        Margin="2.5 0 0 0" />
-                <Button Content="{Binding DeleteRightDividerText}"
-                        Command="{Binding DeleteRightDividerCommand}"
+                        Width="46"
+                        Padding="0"
+                        Margin="2.5 0 0 0">
+                    <StackPanel Orientation="Horizontal"
+                                VerticalAlignment="Center"
+                                HorizontalAlignment="Center">
+                        <TextBlock Text="â†"
+                                   FontFamily="{DynamicResource CodeFont}"
+                                   FontSize="13"
+                                   Foreground="{Binding RelativeSource={RelativeSource AncestorType=Button}, Path=Foreground}"
+                                   VerticalAlignment="Center"
+                                   Margin="0 0 3 0" />
+                        <Rectangle Width="14"
+                                   Height="14"
+                                   VerticalAlignment="Center"
+                                   Fill="{Binding RelativeSource={RelativeSource AncestorType=Button}, Path=Foreground}">
+                            <Rectangle.OpacityMask>
+                                <ImageBrush ImageSource="{x:Static ui:SvgIconProvider.GameDelete}"
+                                            Stretch="Uniform"
+                                            AlignmentX="Center"
+                                            AlignmentY="Center" />
+                            </Rectangle.OpacityMask>
+                    </Rectangle>
+                    </StackPanel>
+                </Button>
+                <Button Command="{Binding DeleteRightDividerCommand}"
                         IsEnabled="{Binding CanDeleteRightDivider}"
+                        ToolTip="{Binding DeleteRightDividerText}"
                         Style="{StaticResource NormalButton}"
                         Height="30"
-                        FontSize="13"
-                        Padding="10 0"
-                        Margin="2 0 0 0" />
-                <Button Content="{Binding ClearDividersShortLabel}"
-                        Command="{Binding ClearOutputsCommand}"
+                        Width="46"
+                        Padding="0"
+                        Margin="2 0 0 0">
+                    <StackPanel Orientation="Horizontal"
+                                VerticalAlignment="Center"
+                                HorizontalAlignment="Center">
+                        <Rectangle Width="14"
+                                   Height="14"
+                                   VerticalAlignment="Center"
+                                   Fill="{Binding RelativeSource={RelativeSource AncestorType=Button}, Path=Foreground}">
+                            <Rectangle.OpacityMask>
+                                <ImageBrush ImageSource="{x:Static ui:SvgIconProvider.GameDelete}"
+                                            Stretch="Uniform"
+                                            AlignmentX="Center"
+                                            AlignmentY="Center" />
+                        </Rectangle.OpacityMask>
+                    </Rectangle>
+                        <TextBlock Text="â†’"
+                                   FontFamily="{DynamicResource CodeFont}"
+                                   FontSize="13"
+                                   Foreground="{Binding RelativeSource={RelativeSource AncestorType=Button}, Path=Foreground}"
+                                   VerticalAlignment="Center"
+                                   Margin="3 0 0 0" />
+                    </StackPanel>
+                </Button>
+                <Button Command="{Binding ClearOutputsCommand}"
                         IsEnabled="{Binding CanClearOutputs}"
+                        ToolTip="{Binding ClearDividersText}"
                         Style="{StaticResource NormalButton}"
                         Height="30"
-                        FontSize="13"
-                        Padding="10 0"
-                        Margin="2 0 0 0" />
+                        Width="34"
+                        Padding="0"
+                        Margin="2 0 0 0">
+                    <Rectangle Width="14"
+                               Height="14"
+                               VerticalAlignment="Center"
+                               Fill="{Binding RelativeSource={RelativeSource AncestorType=Button}, Path=Foreground}">
+                        <Rectangle.OpacityMask>
+                            <ImageBrush ImageSource="{x:Static ui:SvgIconProvider.GameXMark}"
+                                        Stretch="Uniform"
+                                        AlignmentX="Center"
+                                        AlignmentY="Center" />
+                        </Rectangle.OpacityMask>
+                    </Rectangle>
+                </Button>
             </StackPanel>
         </ScrollViewer>
 

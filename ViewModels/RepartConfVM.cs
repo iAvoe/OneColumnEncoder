@@ -184,6 +184,10 @@ public sealed class RepartConfVM : BaseVM, IClipRangeSelectorDragAware
     public static string SortNameShortLabel => RepartLangProvider.Current["SortNameShort"];
     public static string TimelineZoomLabel => RepartLangProvider.Current["TimelineZoom"];
     public static string ClearDividersShortLabel => RepartLangProvider.Current["ClearDividersShort"];
+
+    // Instance property: WPF bindings cannot read static members, and this label
+    // sits next to the divider tool buttons in the track editor toolbar.
+    public string DividerTypeLabelText => RepartLangProvider.Current["DividerTypeLabel"];
     public static string TimelineStartText => "00:00:00.000";
     public string TimelineEndText => _analysis == null
         ? "00:00:00.000"
@@ -1854,7 +1858,7 @@ public sealed class RepartConfVM : BaseVM, IClipRangeSelectorDragAware
             nameof(ToolRippleLeftText), nameof(ToolChapterText),
             nameof(AddDividerShortText), nameof(MaskedAreaText),
             nameof(SortFramesShortLabel), nameof(SortNameShortLabel), nameof(TimelineZoomLabel),
-            nameof(ClearDividersShortLabel)
+            nameof(ClearDividersShortLabel), nameof(DividerTypeLabelText)
         }) OnPropertyChanged(property);
         DividerDeleteButtons.B3_1Text = DeleteEpisodeText;
         DividerDeleteButtons.B3_2Text = DeleteLeftDividerText;
