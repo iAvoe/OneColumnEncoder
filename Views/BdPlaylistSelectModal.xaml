@@ -10,8 +10,10 @@
                    mc:Ignorable="d"
                    Title="{Binding WindowTitle}"
                    Width="1000"
+                   MaxWidth="1920"
                    MinHeight="500"
-                   MaxHeight="700"
+                   Height="750"
+                   MaxHeight="900"
                    SizeToContent="Height"
                    WindowStartupLocation="CenterOwner"
                    Background="{DynamicResource Background}">

@@ -16,8 +16,7 @@
                    Background="{DynamicResource Background}">
     <ui:AdaptiveWindow.Resources>
         <!-- Slot widths come from one shared scale so the strip keeps its size ramp. -->
-        <conv:RepartPreviewSlotWidthConverter
-            x:Key="PreviewSlotWidth" />
+        <conv:RepartPreviewSlotWidthConverter x:Key="PreviewSlotWidth" />
 
         <DataTemplate x:Key="IconTextButtonTemplate">
             <StackPanel Orientation="Horizontal"
@@ -103,8 +102,17 @@
                 </Setter.Value>
             </Setter>
         </Style>
+
+        <!-- Labels under a preview slot share the monospaced, centered look. -->
+        <Style x:Key="PreviewSlotLabelStyle"
+               TargetType="TextBlock">
+            <Setter Property="TextAlignment"
+                    Value="Center" />
+            <Setter Property="FontFamily"
+                    Value="{DynamicResource CodeFont}" />
+        </Style>
     </ui:AdaptiveWindow.Resources>
-    
+
     <Grid Margin="10 5 10 15">
         <Grid.RowDefinitions>
             <RowDefinition Height="*" />
@@ -134,7 +142,7 @@
                     <RowDefinition Height="*" />
                     <RowDefinition Height="Auto" />
                 </Grid.RowDefinitions>
-                
+
                 <comps:SectionHeader Grid.Row="0"
                                      HeaderText="{Binding EditHistoryTitle}" />
 
@@ -238,7 +246,7 @@
                         </ItemsControl.ItemContainerStyle>
                         <ItemsControl.ItemTemplate>
                             <DataTemplate>
-                                <Grid>
+                                <Grid Margin="0 5 0 0">
                                     <Grid.RowDefinitions>
                                         <RowDefinition Height="*" />
                                         <RowDefinition Height="Auto" />
@@ -249,8 +257,6 @@
                                     <Border x:Name="FrameCell"
                                             Grid.Row="0"
                                             CornerRadius="3"
-                                            BorderThickness="1"
-                                            BorderBrush="Transparent"
                                             Background="{DynamicResource TimelineTrackBackground}"
                                             ClipToBounds="True">
                                         <Grid>
@@ -260,32 +266,44 @@
                                                    RenderOptions.BitmapScalingMode="NearestNeighbor"
                                                    Visibility="{Binding HasImage, Converter={StaticResource BoolToVisibility}}" />
 
-                                            <!-- The line sits between this frame and the next one. -->
+                                            <!-- The line sits between this frame and the next one, kept
+                                                 shorter than the frame so it reads as a mark, not a border. -->
                                             <Border x:Name="SplitMark"
-                                                    Width="2"
+                                                    Width="1.5"
+                                                    MaxHeight="120"
+                                                    BorderThickness="0 0 0 1.5"
                                                     HorizontalAlignment="Right"
                                                     Background="{Binding SplitBrush}"
                                                     Visibility="{Binding IsSplitAnchor, Converter={StaticResource BoolToVisibility}}" />
+
                                         </Grid>
                                     </Border>
 
-                                    <TextBlock Grid.Row="1"
-                                               Text="{Binding FrameText}"
-                                               TextAlignment="Center"
-                                               Foreground="{DynamicResource GlobalPrimary}"
-                                               FontFamily="{DynamicResource CodeFont}"
-                                               FontSize="11" />
+                                    <!-- Underline hugging the frame cell, amber on the selected slot. -->
+                                    <Border x:Name="SelectedMark"
+                                            Grid.Row="1"
+                                            MaxWidth="120"
+                                            BorderThickness="0 1.5 0 0"
+                                            BorderBrush="Transparent"
+                                            Margin="0 -2 0 0">
+                                        <TextBlock Text="{Binding FrameText}"
+                                                   Style="{StaticResource PreviewSlotLabelStyle}"
+                                                   Foreground="{DynamicResource GlobalPrimary}"
+                                                   FontSize="10"
+                                                   Margin="0 1 0 0" />
+                                    </Border>
                                     <TextBlock Grid.Row="2"
                                                Text="{Binding TimestampText}"
-                                               TextAlignment="Center"
+                                               Style="{StaticResource PreviewSlotLabelStyle}"
                                                Foreground="{DynamicResource GlobalSecondary}"
-                                               FontFamily="{DynamicResource CodeFont}"
                                                FontSize="9"
-                                               TextTrimming="CharacterEllipsis" />
+                                               TextTrimming="CharacterEllipsis"
+                                               Margin="0 0 0 1.5" />
+
                                     <!-- Only the frame where the strip crosses into another source. -->
                                     <TextBlock Grid.Row="3"
                                                Text="{Binding SourceNameText}"
-                                               TextAlignment="Center"
+                                               Style="{StaticResource PreviewSlotLabelStyle}"
                                                Foreground="{DynamicResource GlobalTertiary}"
                                                FontSize="10"
                                                TextTrimming="CharacterEllipsis"
@@ -295,7 +313,7 @@
                                 <DataTemplate.Triggers>
                                     <DataTrigger Binding="{Binding IsSelected}"
                                                  Value="True">
-                                        <Setter TargetName="FrameCell"
+                                        <Setter TargetName="SelectedMark"
                                                 Property="BorderBrush"
                                                 Value="{DynamicResource BorderAmber}" />
                                     </DataTrigger>
@@ -324,12 +342,12 @@
                 </Grid>
             </Border>
         </Grid>
-        
+
         <!-- Repart track editor: toolbar, input sources, outputs, overview -->
         <comps:RepartTrackEditor Grid.Row="1"
                                  Height="262"
                                  IsEnabled="{Binding CanEdit}" />
-        
+
         <!-- Bottom row: hint text and confirm/cancel buttons -->
         <Grid Grid.Row="2"
               Margin="0 10 0 0">
@@ -338,11 +356,11 @@
                 <ColumnDefinition Width="Auto"
                                   MinWidth="340" />
             </Grid.ColumnDefinitions>
-            
+
             <comps:HintPanel Grid.Column="0"
                              Text="{Binding TimelineHintText}"
                              RefreshTextOnLanguageChanged="True" />
-            
+
             <comps:TwoButtonGroup Grid.Column="1"
                                   ButtonHeight="30"
                                   DataContext="{Binding FinishButtons}"
