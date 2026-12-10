@@ -89,12 +89,12 @@
                         VerticalAlignment="Center">
                 <!-- Zoom -->
                 <TextBlock Text="{Binding TimelineZoomLabel}"
-                           FontSize="10"
+                           FontSize="11"
                            Foreground="{DynamicResource GlobalSecondary}"
                            VerticalAlignment="Center"
                            Margin="2 0 2 0" />
                 <local:IntegerSlider x:Name="ZoomSlider"
-                                     Width="210"
+                                     Width="180"
                                      Height="40"
                                      Minimum="1"
                                      Maximum="20"
@@ -111,10 +111,12 @@
                 <Border Width="1"
                         Background="{DynamicResource GlobalSecondary}"
                         Opacity="0.35"
-                        Margin="7 8" />
+                        Margin="5" />
 
+                <!-- TODO: Add a new label with language text resource saying “Divider Type”|“分割线线性” -->
                 <!-- Divider tools: the active tool only affects future lines. -->
                 <RadioButton x:Name="SplitToolButton"
+                             Height="30"
                              GroupName="RepartDividerTool"
                              Content="{x:Static lang:RepartLangProvider.DividerToolSplitShort}"
                              Tag="Split"
@@ -122,6 +124,7 @@
                              Style="{StaticResource TrackToolButton}"
                              Click="ToolButton_Click" />
                 <RadioButton x:Name="RippleLeftToolButton"
+                             Height="30"
                              GroupName="RepartDividerTool"
                              Content="{x:Static lang:RepartLangProvider.DividerToolRippleLeftShort}"
                              Tag="RippleLeftDelete"
@@ -130,6 +133,7 @@
                              Margin="2 0 0 0"
                              Click="ToolButton_Click" />
                 <RadioButton x:Name="RippleRightToolButton"
+                             Height="30"
                              GroupName="RepartDividerTool"
                              Content="{x:Static lang:RepartLangProvider.DividerToolRippleRightShort}"
                              Tag="RippleRightDelete"
@@ -138,6 +142,7 @@
                              Margin="2 0 0 0"
                              Click="ToolButton_Click" />
                 <RadioButton x:Name="ChapterToolButton"
+                             Height="30"
                              GroupName="RepartDividerTool"
                              Content="{x:Static lang:RepartLangProvider.DividerToolChapterShort}"
                              Tag="Chapter"
@@ -149,21 +154,21 @@
                 <Border Width="1"
                         Background="{DynamicResource GlobalSecondary}"
                         Opacity="0.35"
-                        Margin="7 8" />
+                        Margin="5 0" />
 
                 <!-- Selected divider position and add action. -->
                 <StackPanel Orientation="Horizontal"
                             VerticalAlignment="Center">
                     <TextBlock Text="{Binding DividerFrameLabel}"
-                               FontSize="10"
+                               FontSize="11"
                                Foreground="{DynamicResource GlobalSecondary}"
                                VerticalAlignment="Center"
                                Margin="0 0 5 0" />
 
                     <TextBox x:Name="FrameInput"
-                             Width="58"
-                             Height="24"
-                             Padding="4 1"
+                             Width="60"
+                             Padding="0 1"
+                             TextAlignment="Center"
                              FontFamily="{DynamicResource CodeFont}"
                              FontSize="11"
                              Text="{Binding NewDividerFrameText, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
@@ -171,15 +176,15 @@
                              VerticalContentAlignment="Center" />
 
                     <TextBlock Text="{Binding DividerTimestampLabel}"
-                               FontSize="10"
+                               FontSize="11"
                                Foreground="{DynamicResource GlobalSecondary}"
                                VerticalAlignment="Center"
-                               Margin="10 0 5 0" />
+                               Margin="5 0 5 0" />
 
                     <TextBox x:Name="TimestampInput"
-                             Width="92"
-                             Height="24"
-                             Padding="4,1"
+                             Width="95"
+                             Padding="0 1"
+                             TextAlignment="Center"
                              FontFamily="{DynamicResource CodeFont}"
                              FontSize="11"
                              Text="{Binding NewDividerTimestampText, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
@@ -190,48 +195,48 @@
                             Command="{Binding AddEpisodeCommand}"
                             IsEnabled="{Binding CanAddEpisode}"
                             Style="{StaticResource NormalButton}"
-                            Height="24"
-                            FontSize="10.5"
-                            Padding="6,0"
-                            Margin="8,0,0,0" />
+                            Height="30"
+                            FontSize="13"
+                            Padding="10 0"
+                            Margin="5 0 0 0" />
                 </StackPanel>
 
                 <Border Width="1"
                         Background="{DynamicResource GlobalSecondary}"
                         Opacity="0.35"
-                        Margin="7 8" />
+                        Margin="5 0" />
 
-                <!-- Divider edits -->
+                <!-- Divider edits. TODO for these buttons: Add approriate icon from SvgIconProvider, remove button text so language width variant remain locked -->
                 <Button Content="{Binding DeleteSelectedDividerText}"
                         Command="{Binding DeleteSelectedDividerCommand}"
                         IsEnabled="{Binding CanDeleteSelectedDivider}"
                         Style="{StaticResource NormalButton}"
-                        Height="26"
-                        FontSize="10.5"
-                        Padding="6 0" />
+                        Height="30"
+                        FontSize="13"
+                        Padding="5 0" />
                 <Button Content="{Binding DeleteLeftDividerText}"
                         Command="{Binding DeleteLeftDividerCommand}"
                         IsEnabled="{Binding CanDeleteLeftDivider}"
                         Style="{StaticResource NormalButton}"
-                        Height="26"
-                        FontSize="10.5"
-                        Padding="6 0"
-                        Margin="2 0 0 0" />
+                        Height="30"
+                        FontSize="13"
+                        Padding="10 0"
+                        Margin="2.5 0 0 0" />
                 <Button Content="{Binding DeleteRightDividerText}"
                         Command="{Binding DeleteRightDividerCommand}"
                         IsEnabled="{Binding CanDeleteRightDivider}"
                         Style="{StaticResource NormalButton}"
-                        Height="26"
-                        FontSize="10.5"
-                        Padding="6 0"
+                        Height="30"
+                        FontSize="13"
+                        Padding="10 0"
                         Margin="2 0 0 0" />
                 <Button Content="{Binding ClearDividersShortLabel}"
                         Command="{Binding ClearOutputsCommand}"
                         IsEnabled="{Binding CanClearOutputs}"
                         Style="{StaticResource NormalButton}"
-                        Height="26"
-                        FontSize="10.5"
-                        Padding="6 0"
+                        Height="30"
+                        FontSize="13"
+                        Padding="10 0"
                         Margin="2 0 0 0" />
             </StackPanel>
         </ScrollViewer>

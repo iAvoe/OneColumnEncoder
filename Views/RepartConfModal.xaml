@@ -185,7 +185,7 @@
 
                 <!-- Undo/redo walk the same states as the history list above. -->
                 <comps:TwoButtonGroup Grid.Row="2"
-                                      ButtonHeight="26"
+                                      ButtonHeight="30"
                                       DataContext="{Binding UndoRedoButtons}"
                                       Button1Command="{Binding Cmd1}"
                                       Button2Command="{Binding Cmd2}"
@@ -204,7 +204,7 @@
                         x:Name="DividerPreviewHost"
                         Margin="0 -7.5 0 -40"
                         BorderBrush="{DynamicResource GlobalSecondary}"
-                        BorderThickness="1"
+                        BorderThickness="1.5"
                         CornerRadius="5"
                         Background="{DynamicResource Background}"
                         MinHeight="100">
