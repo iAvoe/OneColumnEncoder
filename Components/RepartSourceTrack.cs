@@ -66,9 +66,9 @@ public sealed class RepartSourceTrack : RepartTrackControlBase
 
             // The × is drawn from y=4 at size 13, so its ink is centred near y=14,
             // not at the centre of its text box. Match that centre and its ~7px height.
-            const double PlayGlyph = 7d; // Size
-            const double PlayCenterY = 12.75d; // Vertical Center
-            const double PlayGap = 5d;
+            const double PlayGlyph = 6.5d; // Size
+            const double PlayCenterY = 12.75d; // Vertical center
+            const double PlayGap = 6d;
             double playLeft = removeLeft - PlayGap - PlayGlyph;
 
             if (showRemove)
@@ -98,8 +98,9 @@ public sealed class RepartSourceTrack : RepartTrackControlBase
                     PlayGlyph,
                     source.CanOpenMedia ? RepartTrackTheme.Secondary : RepartTrackTheme.Disabled);
 
-                // Same top and height as the remove hit box, ending where it begins.
-                _playHits.Add((new Rect(removeLeft - 16d, 5d, 16d, 18d), source));
+                // Keep the hit box centred on the glyph, wherever the gap puts it.
+                double hitLeft = playLeft + PlayGlyph / 2d - 8d;
+                _playHits.Add((new Rect(hitLeft, 5d, 16d, 18d), source));
             }
 
             if (showName)
