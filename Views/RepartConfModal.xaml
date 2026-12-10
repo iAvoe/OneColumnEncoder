@@ -43,6 +43,61 @@
                            Foreground="{Binding RelativeSource={RelativeSource AncestorType=Button}, Path=Foreground}" />
             </StackPanel>
         </DataTemplate>
+        <!-- History rows: flat clickable rows, no button chrome in a narrow column.
+             The current state is outlined, undone states are dimmed. -->
+        <Style x:Key="HistoryEntryButton"
+               TargetType="Button">
+            <Setter Property="Background"
+                    Value="Transparent" />
+            <Setter Property="Foreground"
+                    Value="{DynamicResource GlobalPrimary}" />
+            <Setter Property="Padding"
+                    Value="5 3" />
+            <Setter Property="Margin"
+                    Value="0 0 0 2" />
+            <Setter Property="HorizontalContentAlignment"
+                    Value="Stretch" />
+            <Setter Property="Cursor"
+                    Value="Hand" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="EntryBorder"
+                                Background="{TemplateBinding Background}"
+                                BorderBrush="Transparent"
+                                BorderThickness="1"
+                                CornerRadius="4"
+                                Padding="{TemplateBinding Padding}"
+                                SnapsToDevicePixels="True">
+                            <ContentPresenter HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
+                                              VerticalAlignment="Center" />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver"
+                                     Value="True">
+                                <Setter TargetName="EntryBorder"
+                                        Property="Background"
+                                        Value="{DynamicResource TimelineTrackBackground}" />
+                            </Trigger>
+                            <DataTrigger Binding="{Binding IsCurrent}"
+                                         Value="True">
+                                <Setter TargetName="EntryBorder"
+                                        Property="Background"
+                                        Value="{DynamicResource BackgroundAmber}" />
+                                <Setter TargetName="EntryBorder"
+                                        Property="BorderBrush"
+                                        Value="{DynamicResource BorderAmber}" />
+                            </DataTrigger>
+                            <DataTrigger Binding="{Binding IsFuture}"
+                                         Value="True">
+                                <Setter Property="Opacity"
+                                        Value="0.45" />
+                            </DataTrigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
     </ui:AdaptiveWindow.Resources>
     
     <Grid Margin="10 5 10 15">
@@ -57,28 +112,85 @@
               IsEnabled="{Binding CanEdit}"
               Margin="0 10 0 0">
             <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="*" />
-                <ColumnDefinition Width="5*"
+                <!-- Narrow history column: rows are short labels, not content. -->
+                <ColumnDefinition Width="200"
+                                  MinWidth="150" />
+                <ColumnDefinition Width="*"
                                   MinWidth="300" />
             </Grid.ColumnDefinitions>
 
-            <!-- Edit history list (appearance shell only; entries arrive in step 2) -->
+            <!-- Edit history: one row per committed edit, click to jump to that state.
+                 Rows mirror the undo/redo stack, so the toolbar buttons and this list
+                 always walk the same states. -->
             <Grid Grid.Column="0"
                   Margin="0 0 15 0">
                 <Grid.RowDefinitions>
                     <RowDefinition Height="Auto" />
                     <RowDefinition Height="*" />
+                    <RowDefinition Height="Auto" />
                 </Grid.RowDefinitions>
-                <Grid Grid.Row="0"
-                      Margin="0 0 0 5">
-                    <comps:SectionHeader HeaderText="{Binding EditHistoryTitle}" />
-                </Grid>
-                <ScrollViewer Grid.Row="1"
-                              Margin="5 0 0 0"
+                
+                <comps:SectionHeader Grid.Row="0"
+                                     HeaderText="{Binding EditHistoryTitle}" />
+
+                <ScrollViewer x:Name="HistoryScroll"
+                              Margin="0 10 0 0"
+                              Grid.Row="1"
+                              Grid.IsSharedSizeScope="True"
                               VerticalScrollBarVisibility="Auto"
                               HorizontalScrollBarVisibility="Disabled">
-                    <ItemsControl />
+                    <ItemsControl x:Name="HistoryList"
+                                  ItemsSource="{Binding EditHistoryEntries}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <Button Command="{Binding DataContext.JumpEditHistoryCommand,
+                                                          RelativeSource={RelativeSource AncestorType=ItemsControl}}"
+                                        CommandParameter="{Binding}"
+                                        ToolTip="{Binding JumpTooltipText}"
+                                        Style="{StaticResource HistoryEntryButton}">
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="Auto"
+                                                              SharedSizeGroup="HistoryOperation" />
+                                            <ColumnDefinition Width="Auto" />
+                                            <ColumnDefinition Width="*" />
+                                        </Grid.ColumnDefinitions>
+
+                                        <TextBlock Grid.Column="0"
+                                                   Text="{Binding OperationText}"
+                                                   FontSize="10.5"
+                                                   Foreground="{DynamicResource GlobalPrimary}"
+                                                   TextTrimming="CharacterEllipsis"
+                                                   Margin="0 0 5 0" />
+                                        <TextBlock Grid.Column="1"
+                                                   Text="{Binding SymbolText}"
+                                                   FontFamily="{DynamicResource CodeFont}"
+                                                   FontSize="11"
+                                                   Foreground="{DynamicResource GlobalPrimary}"
+                                                   Visibility="{Binding HasSymbol, Converter={StaticResource BoolToVisibility}}"
+                                                   Margin="0 0 5 0" />
+                                        <TextBlock Grid.Column="2"
+                                                   Text="{Binding FrameText}"
+                                                   FontFamily="{DynamicResource CodeFont}"
+                                                   FontSize="10"
+                                                   Foreground="{DynamicResource GlobalSecondary}"
+                                                   TextAlignment="Right"
+                                                   TextWrapping="Wrap" />
+                                    </Grid>
+                                </Button>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
                 </ScrollViewer>
+
+                <!-- Undo/redo walk the same states as the history list above. -->
+                <comps:TwoButtonGroup Grid.Row="2"
+                                      ButtonHeight="26"
+                                      DataContext="{Binding UndoRedoButtons}"
+                                      Button1Command="{Binding Cmd1}"
+                                      Button2Command="{Binding Cmd2}"
+                                      Button1IsEnabled="{Binding B2_1IsEnabled}"
+                                      Button2IsEnabled="{Binding B2_2IsEnabled}" />
             </Grid>
 
             <!-- Divider frame preview (retained for step 2) -->
@@ -122,16 +234,10 @@
 
                                             <Grid Grid.Row="0"
                                                   Height="{Binding DataContext.PreviewHeight, RelativeSource={RelativeSource AncestorType=ui:AdaptiveWindow}}">
-                                                <Border x:Name="PreviewFrameMask"
-                                                        CornerRadius="5"
-                                                        Background="Black"
-                                                        Panel.ZIndex="0" />
-
-                                                <Grid ClipToBounds="True"
-                                                      Panel.ZIndex="1">
-                                                    <Grid.OpacityMask>
-                                                        <VisualBrush Visual="{Binding ElementName=PreviewFrameMask}" />
-                                                    </Grid.OpacityMask>
+                                                <Border CornerRadius="5"
+                                                        ClipToBounds="True"
+                                                        Background="Transparent">
+                                                    <Grid>
 
                                                     <Image Source="{Binding FrameImage}"
                                                            Stretch="UniformToFill"
@@ -155,7 +261,8 @@
                                                             </Style>
                                                         </Border.Style>
                                                     </Border>
-                                                </Grid>
+                                                    </Grid>
+                                                </Border>
                                             </Grid>
 
                                             <TextBlock Grid.Row="1"

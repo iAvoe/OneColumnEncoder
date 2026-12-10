@@ -6,7 +6,7 @@ namespace OneColumnEncoder.Models.Lang;
 /// To add a new language, follow the following table:
 /// | File | Keys Translated |
 /// |------|----------------|
-/// | `LangProviderBase.cs` (this file) | 25 common UI terms + shared encoding mode labels(Confirm, Cancel, Add, Delete, Clear, Enable, Disable, On, Off, Collapse, Expand, etc.) |
+/// | `LangProviderBase.cs` (this file) | 26 common UI terms + shared encoding mode labels(Confirm, Cancel, Add, Delete, Clear, Enable, Disable, On, Off, Collapse, Expand, etc.) |
 /// | `AnalyzeSrcVideoCmdLangProvider.cs` | 9 keys |
 /// | `AppUsageLangProvider.cs` | 38 keys |
 /// | `AppConfLangProvider.cs` | 31 keys |
@@ -19,7 +19,7 @@ namespace OneColumnEncoder.Models.Lang;
 /// | `StartEncCmdLangProvider.cs` | 21 keys |
 /// | `SrcReviserLangProvider.cs` | 11 keys |
 /// | `SrcFilePickerLangProvider.cs` | 6 keys |
-/// | `RepartLangProvider.cs` | 111 keys |
+/// | `RepartLangProvider.cs` | 110 keys |
 /// | `QueueSidebarLangProvider.cs` | 5 keys |
 /// | `QueueEditorLangProvider.cs` | 1 key |
 /// | `ParallelismConfLangProvider.cs` | 23 keys |
@@ -157,7 +157,8 @@ public abstract class LangProviderBase
             ["Width"] = "Width",
             ["Height"] = "Height",
             ["Resolution"] = "Resolution",
-            ["FrameRate"] = "Frame rate",
+            ["Frame"] = "Frame",
+             ["FrameRate"] = "Frame rate",
             ["BitDepth"] = "Bit depth",
             ["ChromaSubsampling"] = "Chroma subsampling",
             ["ColorMatrix"] = "Color matrix",
@@ -224,7 +225,8 @@ public abstract class LangProviderBase
             ["Width"] = "宽度",
             ["Height"] = "高度",
             ["Resolution"] = "分辨率",
-            ["FrameRate"] = "帧率",
+            ["Frame"] = "帧",
+             ["FrameRate"] = "帧率",
             ["BitDepth"] = "位深",
             ["ChromaSubsampling"] = "色度采样",
             ["ColorMatrix"] = "色彩矩阵",
@@ -291,7 +293,8 @@ public abstract class LangProviderBase
             ["Width"] = "寬度",
             ["Height"] = "高度",
             ["Resolution"] = "解析度",
-            ["FrameRate"] = "幀率",
+            ["Frame"] = "幀",
+             ["FrameRate"] = "幀率",
             ["BitDepth"] = "位深",
             ["ChromaSubsampling"] = "色度取樣",
             ["ColorMatrix"] = "色彩矩陣",
@@ -358,7 +361,8 @@ public abstract class LangProviderBase
             ["Width"] = "Largeur",
             ["Height"] = "Hauteur",
             ["Resolution"] = "Résolution",
-            ["FrameRate"] = "Fréquence d'images",
+            ["Frame"] = "Image",
+             ["FrameRate"] = "Fréquence d'images",
             ["BitDepth"] = "Profondeur de bits",
             ["ChromaSubsampling"] = "Sous-échantillonnage chroma",
             ["ColorMatrix"] = "Matrice couleur",
@@ -425,7 +429,8 @@ public abstract class LangProviderBase
             ["Width"] = "Ancho",
             ["Height"] = "Alto",
             ["Resolution"] = "Resolución",
-            ["FrameRate"] = "Velocidad de fotogramas",
+            ["Frame"] = "Fotograma",
+             ["FrameRate"] = "Velocidad de fotogramas",
             ["BitDepth"] = "Profundidad de bits",
             ["ChromaSubsampling"] = "Submuestreo de croma",
             ["ColorMatrix"] = "Matriz de color",
@@ -492,7 +497,8 @@ public abstract class LangProviderBase
             ["Width"] = "幅",
             ["Height"] = "高さ",
             ["Resolution"] = "解像度",
-            ["FrameRate"] = "フレームレート",
+            ["Frame"] = "フレーム",
+             ["FrameRate"] = "フレームレート",
             ["BitDepth"] = "ビット深度",
             ["ChromaSubsampling"] = "クロマサブサンプリング",
             ["ColorMatrix"] = "カラーマトリクス",
@@ -559,7 +565,8 @@ public abstract class LangProviderBase
             ["Width"] = "Ширина",
             ["Height"] = "Высота",
             ["Resolution"] = "Разрешение",
-            ["FrameRate"] = "Частота кадров",
+            ["Frame"] = "Кадр",
+             ["FrameRate"] = "Частота кадров",
             ["BitDepth"] = "Глубина цвета",
             ["ChromaSubsampling"] = "Субдискретизация хромы",
             ["ColorMatrix"] = "Цветовая матрица",
@@ -626,7 +633,8 @@ public abstract class LangProviderBase
             ["Width"] = "Breite",
             ["Height"] = "Höhe",
             ["Resolution"] = "Auflösung",
-            ["FrameRate"] = "Bildrate",
+            ["Frame"] = "Frame",
+             ["FrameRate"] = "Bildrate",
             ["BitDepth"] = "Bittiefe",
             ["ChromaSubsampling"] = "Farbunterabtastung",
             ["ColorMatrix"] = "Farbmatrix",
@@ -693,7 +701,8 @@ public abstract class LangProviderBase
             ["Width"] = "너비",
             ["Height"] = "높이",
             ["Resolution"] = "해상도",
-            ["FrameRate"] = "프레임률",
+            ["Frame"] = "프레임",
+             ["FrameRate"] = "프레임률",
             ["BitDepth"] = "비트 깊이",
             ["ChromaSubsampling"] = "크로마 서브샘플링",
             ["ColorMatrix"] = "색상 매트릭스",
@@ -760,7 +769,8 @@ public abstract class LangProviderBase
             ["Width"] = "Largura",
             ["Height"] = "Altura",
             ["Resolution"] = "Resolução",
-            ["FrameRate"] = "Taxa de quadros",
+            ["Frame"] = "Quadro",
+             ["FrameRate"] = "Taxa de quadros",
             ["BitDepth"] = "Profundidade de bits",
             ["ChromaSubsampling"] = "Subamostragem de croma",
             ["ColorMatrix"] = "Matriz de cor",

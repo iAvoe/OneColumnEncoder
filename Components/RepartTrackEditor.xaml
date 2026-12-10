@@ -94,7 +94,7 @@
                            VerticalAlignment="Center"
                            Margin="2 0 2 0" />
                 <local:IntegerSlider x:Name="ZoomSlider"
-                                     Width="260"
+                                     Width="210"
                                      Height="40"
                                      Minimum="1"
                                      Maximum="20"
@@ -155,15 +155,15 @@
                 <StackPanel Orientation="Horizontal"
                             VerticalAlignment="Center">
                     <TextBlock Text="{Binding DividerFrameLabel}"
-                               FontSize="9"
+                               FontSize="10"
                                Foreground="{DynamicResource GlobalSecondary}"
                                VerticalAlignment="Center"
-                               Margin="0,0,4,0" />
+                               Margin="0 0 5 0" />
 
                     <TextBox x:Name="FrameInput"
                              Width="58"
                              Height="24"
-                             Padding="4,1"
+                             Padding="4 1"
                              FontFamily="{DynamicResource CodeFont}"
                              FontSize="11"
                              Text="{Binding NewDividerFrameText, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
@@ -171,10 +171,10 @@
                              VerticalContentAlignment="Center" />
 
                     <TextBlock Text="{Binding DividerTimestampLabel}"
-                               FontSize="9"
+                               FontSize="10"
                                Foreground="{DynamicResource GlobalSecondary}"
                                VerticalAlignment="Center"
-                               Margin="8,0,4,0" />
+                               Margin="10 0 5 0" />
 
                     <TextBox x:Name="TimestampInput"
                              Width="92"
@@ -233,24 +233,6 @@
                         FontSize="10.5"
                         Padding="6 0"
                         Margin="2 0 0 0" />
-
-                <!-- 第二步实现新 RepartConfModal 外观中，历史记录栏的按钮
-                <Button Content="{Binding UndoEditText}"
-                        Command="{Binding UndoEditCommand}"
-                        IsEnabled="{Binding CanUndo}"
-                        Style="{StaticResource NormalButton}"
-                        Height="26"
-                        FontSize="10.5"
-                        Padding="7 0" />
-                <Button Content="{Binding RedoEditText}"
-                        Command="{Binding RedoEditCommand}"
-                        IsEnabled="{Binding CanRedo}"
-                        Style="{StaticResource NormalButton}"
-                        Height="26"
-                        FontSize="10.5"
-                        Padding="7 0"
-                        Margin="2 0 0 0" />
-                -->
             </StackPanel>
         </ScrollViewer>
 

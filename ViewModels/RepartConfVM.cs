@@ -46,13 +46,17 @@ public sealed class RepartConfVM : BaseVM, IClipRangeSelectorDragAware
     private int _previewHeightMaximum = 480;
     private IReadOnlyList<string> _previewHeightTickLabels = ["22", "240", "480"];
 
-    // Undo/Redo: bounded snapshot history of committed divider states (max depth 24).
-    // Records are immutable, so snapshots are cheap deep-by-reference list copies.
+    // Undo/Redo and the history list share one bounded stack of committed states.
+    // Records are immutable, so each state is a cheap deep-by-reference list copy.
     // A state is recorded AFTER each committed edit; _editCursor points at the current state.
-    private const int MaxUndoDepth = 24;
-    private readonly List<DividerEditSnapshot> _editHistory = [];
+    private const int MaxUndoDepth = 2048;
+    private readonly ObservableCollection<RepartEditHistoryEntryVM> _editHistory = [];
     private int _editCursor = -1;
+    private RepartEditHistoryEntryVM? _currentEditHistoryEntry;
     private bool _dragEditPending;
+    private RepartDividerKind? _dragDividerKind;
+    private long? _dragStartFrame;
+    private long? _dragEndFrame;
 
     // Reentrancy guards: prevent cascading property-change loops during time<->frame sync
     private bool _syncingNewDivider;
@@ -98,6 +102,7 @@ public sealed class RepartConfVM : BaseVM, IClipRangeSelectorDragAware
         ClearOutputsCommand = new ActionCmd(_ => ClearOutputs());
         UndoEditCommand = new ActionCmd(_ => UndoEdit());
         RedoEditCommand = new ActionCmd(_ => RedoEdit());
+        JumpEditHistoryCommand = new ActionCmd(item => JumpToEditHistory(item as RepartEditHistoryEntryVM));
 
         // Button groups: B3 = 3-button group, B2 = 2-button group
         DividerDeleteButtons = ButtonGroupVM.CreateThreeButton(
@@ -121,6 +126,9 @@ public sealed class RepartConfVM : BaseVM, IClipRangeSelectorDragAware
             SortOutputByFilenameCommand);
         OutputSortButtons.B2_1Icon = SvgIconProvider.GameSort;
         OutputSortButtons.B2_2Icon = SvgIconProvider.GameSort;
+        UndoRedoButtons = ButtonGroupVM.CreateTwoButton(UndoEditText, RedoEditText, UndoEditCommand, RedoEditCommand);
+        UndoRedoButtons.B2_1Icon = SvgIconProvider.GameUndo;
+        UndoRedoButtons.B2_2Icon = SvgIconProvider.GameRedo;
         FinishButtons = ButtonGroupVM.CreateTwoButton(CancelText, ApplyText, CancelCommand, ApplyCommand);
         RefreshDraftAvailability();
 
@@ -153,7 +161,7 @@ public sealed class RepartConfVM : BaseVM, IClipRangeSelectorDragAware
     public static string ApplyText => RepartLangProvider.Current["Confirm"];
     public static string CancelText => RepartLangProvider.Current["Cancel"];
     public static string DividerTimestampLabel => RepartLangProvider.Current["DividerTimestampLabel"];
-    public static string DividerFrameLabel => RepartLangProvider.Current["DividerFrameLabel"];
+    public static string DividerFrameLabel => RepartLangProvider.Current["Frame"];
     public static string DeleteSelectedDividerText => RepartLangProvider.Current["DeleteSelectedDivider"];
     public static string DeleteLeftDividerText => RepartLangProvider.Current["DeleteLeftDivider"];
     public static string DeleteRightDividerText => RepartLangProvider.Current["DeleteRightDivider"];
@@ -193,6 +201,15 @@ public sealed class RepartConfVM : BaseVM, IClipRangeSelectorDragAware
     }
     public IReadOnlyList<string> PreviewHeightTickLabels => _previewHeightTickLabels;
 
+    // History rows are bound straight to the undo/redo stack, so the list always
+    // mirrors what the toolbar buttons walk through.
+    public ObservableCollection<RepartEditHistoryEntryVM> EditHistoryEntries => _editHistory;
+    public RepartEditHistoryEntryVM? CurrentEditHistoryEntry
+    {
+        get => _currentEditHistoryEntry;
+        private set => SetProperty(ref _currentEditHistoryEntry, value);
+    }
+
     public ObservableCollection<RepartSrcItemVM> Sources { get; } = [];
     public ObservableCollection<RepartOutputItemVM> Outputs { get; } = [];
     public ObservableCollection<RepartDividerItemVM> DividerItems { get; } = [];
@@ -204,6 +221,7 @@ public sealed class RepartConfVM : BaseVM, IClipRangeSelectorDragAware
     public ButtonGroupVM DividerDeleteButtons { get; }
     public ButtonGroupVM SourceSortButtons { get; }
     public ButtonGroupVM OutputSortButtons { get; }
+    public ButtonGroupVM UndoRedoButtons { get; }
     public ButtonGroupVM FinishButtons { get; }
     public ICommand AddEpisodeCommand { get; }
     public ICommand ApplyCommand { get; }
@@ -224,6 +242,7 @@ public sealed class RepartConfVM : BaseVM, IClipRangeSelectorDragAware
     public ICommand ClearOutputsCommand { get; }
     public ICommand UndoEditCommand { get; }
     public ICommand RedoEditCommand { get; }
+    public ICommand JumpEditHistoryCommand { get; }
 
     public bool IsBusy
     {
@@ -590,7 +609,9 @@ public sealed class RepartConfVM : BaseVM, IClipRangeSelectorDragAware
     private void RemoveSource(RepartSrcItemVM? item)
     {
         if (!CanRemoveSource || item == null) return;
-        ApplySourceOrder(Sources.Where(source => !ReferenceEquals(source, item)));
+        ApplySourceOrder(
+            Sources.Where(source => !ReferenceEquals(source, item)),
+            RepartEditOperation.RemoveSource);
     }
 
     private void MoveSource(RepartSrcItemVM? item, int offset)
@@ -602,7 +623,7 @@ public sealed class RepartConfVM : BaseVM, IClipRangeSelectorDragAware
 
         List<RepartSrcItemVM> ordered = [.. Sources];
         (ordered[oldIndex], ordered[newIndex]) = (ordered[newIndex], ordered[oldIndex]);
-        ApplySourceOrder(ordered);
+        ApplySourceOrder(ordered, RepartEditOperation.MoveSource);
     }
 
     private void SortSourcesByTotalFrames()
@@ -611,7 +632,8 @@ public sealed class RepartConfVM : BaseVM, IClipRangeSelectorDragAware
         bool ascending = !IsAscending(Sources, source => source.FrameCount, Comparer<long>.Default);
         ApplySourceOrder(ascending
             ? Sources.OrderBy(source => source.FrameCount)
-            : Sources.OrderByDescending(source => source.FrameCount));
+            : Sources.OrderByDescending(source => source.FrameCount),
+            RepartEditOperation.SortSource);
     }
 
     private void SortSourcesByFilename()
@@ -620,7 +642,8 @@ public sealed class RepartConfVM : BaseVM, IClipRangeSelectorDragAware
         bool ascending = !IsAscending(Sources, source => source.Name, NaturalFileNameComparer.Instance);
         ApplySourceOrder(ascending
             ? Sources.OrderBy(source => source.Name, NaturalFileNameComparer.Instance)
-            : Sources.OrderByDescending(source => source.Name, NaturalFileNameComparer.Instance));
+            : Sources.OrderByDescending(source => source.Name, NaturalFileNameComparer.Instance),
+            RepartEditOperation.SortSource);
     }
 
     private void RemoveOutput(RepartOutputItemVM? item)
@@ -670,7 +693,9 @@ public sealed class RepartConfVM : BaseVM, IClipRangeSelectorDragAware
         RefreshQueueItemStates();
     }
 
-    private void ApplySourceOrder(IEnumerable<RepartSrcItemVM> orderedItems)
+    private void ApplySourceOrder(
+        IEnumerable<RepartSrcItemVM> orderedItems,
+        RepartEditOperation operation = RepartEditOperation.MoveSource)
     {
         if (_analysis == null) return;
         RepartSourceM[] sourceModels = [.. orderedItems
@@ -700,7 +725,7 @@ public sealed class RepartConfVM : BaseVM, IClipRangeSelectorDragAware
         OnPropertyChanged(nameof(SummaryText));
         OnPropertyChanged(nameof(TimelineEndText));
         RefreshAnalysisProperties();
-        PushEditState();
+        PushEditState(operation);
     }
 
     private void RefreshQueueItemStates()
@@ -770,11 +795,18 @@ public sealed class RepartConfVM : BaseVM, IClipRangeSelectorDragAware
         if (isDraggingSelection)
         {
             _dragEditPending = false;
+            _dragDividerKind = null;
+            _dragStartFrame = null;
+            _dragEndFrame = null;
         }
         else if (_dragEditPending)
         {
-            // Commit the coalesced drag as a single undo step at gesture end.
-            PushEditState();
+            // Commit the coalesced drag as a single history entry at gesture end.
+            PushEditState(
+                RepartEditOperation.Move,
+                _dragDividerKind,
+                frame: _dragEndFrame,
+                previousFrame: _dragStartFrame);
         }
     }
 
@@ -882,7 +914,7 @@ public sealed class RepartConfVM : BaseVM, IClipRangeSelectorDragAware
             _suppressDividerPreviewRefresh = false;
         }
 
-        PushEditState();
+        PushEditState(RepartEditOperation.Insert, CurrentDividerKind, frame: nextDivider);
         RefreshDividerPreview();
     }
 
@@ -917,6 +949,7 @@ public sealed class RepartConfVM : BaseVM, IClipRangeSelectorDragAware
             .Where(item => !item.IsLocked)
             .Select(item => item.Model.Id)];
         if (ids.Count == 0) return;
+        List<RepartDividerM> removed = [.. _dividers.Where(divider => ids.Contains(divider.Id))];
         _suppressDividerPreviewRefresh = true;
         try
         {
@@ -930,7 +963,11 @@ public sealed class RepartConfVM : BaseVM, IClipRangeSelectorDragAware
         {
             _suppressDividerPreviewRefresh = false;
         }
-        PushEditState();
+        PushEditState(
+            RepartEditOperation.Delete,
+            removed.Count == 1 ? removed[0].Kind : null,
+            frame: removed.Count == 1 ? removed[0].Frame : null,
+            affectedCount: removed.Count);
         RefreshDividerPreview();
     }
 
@@ -946,6 +983,7 @@ public sealed class RepartConfVM : BaseVM, IClipRangeSelectorDragAware
                 && (direction < 0 ? divider.Frame < anchorFrame : divider.Frame > anchorFrame))
             .Select(divider => divider.Id)];
         if (ids.Count == 0) return;
+        List<RepartDividerM> removed = [.. _dividers.Where(divider => ids.Contains(divider.Id))];
         _suppressDividerPreviewRefresh = true;
         try
         {
@@ -959,7 +997,11 @@ public sealed class RepartConfVM : BaseVM, IClipRangeSelectorDragAware
         {
             _suppressDividerPreviewRefresh = false;
         }
-        PushEditState();
+        PushEditState(
+            direction < 0 ? RepartEditOperation.DeleteLeft : RepartEditOperation.DeleteRight,
+            removed.Count == 1 ? removed[0].Kind : null,
+            frame: removed.Count == 1 ? removed[0].Frame : null,
+            affectedCount: removed.Count);
         EnsureDividerPreviewUpToDate();
     }
 
@@ -976,6 +1018,7 @@ public sealed class RepartConfVM : BaseVM, IClipRangeSelectorDragAware
         int index = _dividers.FindIndex(divider => divider.Id == selected.Model.Id);
         if (index < 0 || _dividers[index].IsLocked) return;
 
+        RepartDividerKind previousKind = _dividers[index].Kind;
         _suppressDividerPreviewRefresh = true;
         try
         {
@@ -990,7 +1033,7 @@ public sealed class RepartConfVM : BaseVM, IClipRangeSelectorDragAware
 
         // The line keeps its frame, so the rendered preview window is unchanged:
         // no preview refresh here, only the undo snapshot.
-        PushEditState();
+        PushEditState(RepartEditOperation.ChangeKind, kind, previousKind, frame: selected.Frame);
     }
 
     private void MoveSelectedDivider(long requestedFrame)
@@ -1015,6 +1058,7 @@ public sealed class RepartConfVM : BaseVM, IClipRangeSelectorDragAware
         long frame = Math.Max(minimum, Math.Min(maximum, requestedFrame));
         if (frame == selected.Frame) return;
 
+        long previousFrame = selected.Frame;
         RepartDividerM updated = selected with { Frame = frame };
         _dividers[index] = updated;
         _dividers = [.. _dividers.OrderBy(divider => divider.Frame)];
@@ -1025,11 +1069,16 @@ public sealed class RepartConfVM : BaseVM, IClipRangeSelectorDragAware
         SelectOnlyDivider(updated.Id);
 
         // Record the post-move state. A drag gesture is coalesced into a single
-        // snapshot committed when the drag ends; text-edit moves push per commit.
+        // entry committed when the drag ends; text-edit moves push per commit.
         if (_isDraggingDivider)
+        {
             _dragEditPending = true;
+            _dragDividerKind = updated.Kind;
+            _dragStartFrame ??= previousFrame;
+            _dragEndFrame = frame;
+        }
         else
-            PushEditState();
+            PushEditState(RepartEditOperation.Move, updated.Kind, frame: frame, previousFrame: previousFrame);
 
         RequestDividerPreviewRefresh();
     }
@@ -1137,6 +1186,7 @@ public sealed class RepartConfVM : BaseVM, IClipRangeSelectorDragAware
     private void ClearOutputs()
     {
         if (!CanEdit || _dividers.Count == 0) return;
+        int clearedCount = _dividers.Count;
         _suppressDividerPreviewRefresh = true;
         try
         {
@@ -1149,7 +1199,7 @@ public sealed class RepartConfVM : BaseVM, IClipRangeSelectorDragAware
         {
             _suppressDividerPreviewRefresh = false;
         }
-        PushEditState();
+        PushEditState(RepartEditOperation.Clear, affectedCount: clearedCount);
         RefreshDividerPreview();
     }
 
@@ -1157,66 +1207,112 @@ public sealed class RepartConfVM : BaseVM, IClipRangeSelectorDragAware
     private void ResetEditHistory()
     {
         _editHistory.Clear();
-        _editHistory.Add(CaptureEditSnapshot());
+        _editHistory.Add(new RepartEditHistoryEntryVM(
+            RepartEditOperation.Baseline,
+            _analysis == null ? [] : [.. _analysis.Sources],
+            [.. _dividers]));
         _editCursor = 0;
-        OnPropertyChanged(nameof(CanUndo));
-        OnPropertyChanged(nameof(CanRedo));
+        RefreshHistoryEntryStates();
     }
 
-    // Record the current state after a committed edit. Truncates any redo tail,
-    // then bounds history depth to MaxUndoDepth by dropping the oldest snapshot.
-    private void PushEditState()
+    // Record the current state after a committed edit, together with the short
+    // description the history list shows. Truncates any redo tail, then bounds
+    // history depth to MaxUndoDepth by dropping the oldest state.
+    private void PushEditState(
+        RepartEditOperation operation,
+        RepartDividerKind? kind = null,
+        RepartDividerKind? previousKind = null,
+        long? frame = null,
+        long? previousFrame = null,
+        int affectedCount = 1)
     {
-        if (_editCursor < _editHistory.Count - 1)
-            _editHistory.RemoveRange(_editCursor + 1, _editHistory.Count - _editCursor - 1);
+        for (int index = _editHistory.Count - 1; index > _editCursor; index--)
+            _editHistory.RemoveAt(index);
 
-        _editHistory.Add(CaptureEditSnapshot());
-        if (_editHistory.Count > MaxUndoDepth)
+        _editHistory.Add(new RepartEditHistoryEntryVM(
+            operation,
+            _analysis == null ? [] : [.. _analysis.Sources],
+            [.. _dividers],
+            kind,
+            previousKind,
+            frame,
+            previousFrame,
+            affectedCount));
+
+        while (_editHistory.Count > MaxUndoDepth)
             _editHistory.RemoveAt(0);
 
         _editCursor = _editHistory.Count - 1;
-        OnPropertyChanged(nameof(CanUndo));
-        OnPropertyChanged(nameof(CanRedo));
+        RefreshHistoryEntryStates();
     }
-
-    private DividerEditSnapshot CaptureEditSnapshot() =>
-        new(_analysis == null ? [] : [.. _analysis.Sources], [.. _dividers]);
 
     private void UndoEdit()
     {
         if (!CanUndo) return;
         _editCursor--;
-        ApplySnapshot(_editHistory[_editCursor]);
+        ApplyHistoryEntry(_editHistory[_editCursor]);
     }
 
     private void RedoEdit()
     {
         if (!CanRedo) return;
         _editCursor++;
-        ApplySnapshot(_editHistory[_editCursor]);
+        ApplyHistoryEntry(_editHistory[_editCursor]);
+    }
+
+    // Jump straight to a listed state. The list and the undo/redo stack are the
+    // same store, so the cursor simply moves to the clicked row's index.
+    private void JumpToEditHistory(RepartEditHistoryEntryVM? entry)
+    {
+        if (entry == null || !CanEdit) return;
+        int index = _editHistory.IndexOf(entry);
+        if (index < 0 || index == _editCursor) return;
+
+        _editCursor = index;
+        ApplyHistoryEntry(entry);
+    }
+
+    // Keep the list's current/future marks in step with the cursor.
+    private void RefreshHistoryEntryStates()
+    {
+        for (int index = 0; index < _editHistory.Count; index++)
+        {
+            RepartEditHistoryEntryVM entry = _editHistory[index];
+            entry.IsCurrent = index == _editCursor;
+            entry.IsFuture = index > _editCursor;
+        }
+
+        CurrentEditHistoryEntry = _editCursor >= 0 && _editCursor < _editHistory.Count
+            ? _editHistory[_editCursor]
+            : null;
+        OnPropertyChanged(nameof(CanUndo));
+        OnPropertyChanged(nameof(CanRedo));
+        // ButtonGroupVM does not auto-bind enable states, so push them here.
+        UndoRedoButtons.B2_1IsEnabled = CanUndo;
+        UndoRedoButtons.B2_2IsEnabled = CanRedo;
     }
 
     // Restore a saved source/divider state: rebuild outputs/timeline without
     // carrying selection. Undo/redo should not change the active selection.
-    private void ApplySnapshot(DividerEditSnapshot snapshot)
+    private void ApplyHistoryEntry(RepartEditHistoryEntryVM entry)
     {
         _suppressDividerPreviewRefresh = true;
         try
         {
             if (_analysis != null)
             {
-                long totalFrames = snapshot.Sources.Count == 0
+                long totalFrames = entry.Sources.Count == 0
                     ? 0
-                    : snapshot.Sources[^1].LastFrame + 1;
+                    : entry.Sources[^1].LastFrame + 1;
                 _analysis = ClonePlan(
                     _analysis,
-                    snapshot.Sources,
+                    entry.Sources,
                     _analysis.Outputs,
-                    snapshot.Dividers,
+                    entry.Dividers,
                     totalFrames);
             }
 
-            _dividers = [.. snapshot.Dividers];
+            _dividers = [.. entry.Dividers];
             LoadSources();
             BuildAxisLabels();
             ReplaceOutputs(BuildDividerOutputs());
@@ -1232,13 +1328,8 @@ public sealed class RepartConfVM : BaseVM, IClipRangeSelectorDragAware
             _suppressDividerPreviewRefresh = false;
         }
 
-        OnPropertyChanged(nameof(CanUndo));
-        OnPropertyChanged(nameof(CanRedo));
+        RefreshHistoryEntryStates();
     }
-
-    private readonly record struct DividerEditSnapshot(
-        List<RepartSourceM> Sources,
-        List<RepartDividerM> Dividers);
 
     private void ReplaceOutputs(
         IEnumerable<RepartOutputSegmentM> models,
@@ -1772,9 +1863,13 @@ public sealed class RepartConfVM : BaseVM, IClipRangeSelectorDragAware
         SourceSortButtons.B2_2Text = QueueEditorLangProvider.Current["QueueEditor.SortByFilename"];
         OutputSortButtons.B2_1Text = QueueEditorLangProvider.Current["QueueEditor.SortByTotalFrames"];
         OutputSortButtons.B2_2Text = QueueEditorLangProvider.Current["QueueEditor.SortByFilename"];
+        UndoRedoButtons.B2_1Text = UndoEditText;
+        UndoRedoButtons.B2_2Text = RedoEditText;
         FinishButtons.B2_1Text = CancelText;
         FinishButtons.B2_2Text = ApplyText;
         OnPropertyChanged(nameof(SummaryText));
+        foreach (RepartEditHistoryEntryVM entry in _editHistory)
+            entry.RefreshLanguage();
         RefreshTimeline();
     }
 
