@@ -1487,7 +1487,111 @@
                                 ToolTip="ASharp"
                                 Style="{StaticResource AppendLinkButton}" />
                     </Grid>
-                    <TextBox Text="{Binding SelectedBlurSharpenFilterDisplay, Mode=OneWay}"
+                    <!-- Blur filter, fixed parameters -->
+                    <TextBox Text="{Binding SelectedBlurFilterDisplay, Mode=OneWay}"
+                             Visibility="{Binding IsScriptTabSelected, Converter={StaticResource BoolToVisibility}}"
+                             Margin="0 5 0 0"
+                             Padding="0 2.5"
+                             IsReadOnly="True"
+                             BorderThickness="0"
+                             FontFamily="{DynamicResource CodeFont}"
+                             Background="{DynamicResource Background}"
+                             Foreground="{DynamicResource ButtonTertiary}"
+                             VerticalAlignment="Center" />
+                    <!-- ASharp strength slider -->
+                    <Grid Margin="0 5 0 0">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <comps:IntegerSlider Grid.Column="0"
+                                             Label="{Binding AsharpMaxStrengthLabel}"
+                                             Minimum="{Binding AsharpMaxStrengthMinimum}"
+                                             Maximum="{Binding AsharpMaxStrengthMaximum}"
+                                             Value="{Binding AsharpMaxStrength, Mode=TwoWay}"
+                                             ValueText="{Binding AsharpMaxStrengthText, Mode=OneWay}"
+                                             TickLabels="{Binding AsharpMaxStrengthTickLabels}"
+                                             TickCount="5"
+                                             Step="1" />
+                        <TextBlock Grid.Column="1"
+                                   Text="{Binding AsharpMaxStrengthText}"
+                                   Foreground="{DynamicResource GlobalSecondary}"
+                                   VerticalAlignment="Center" />
+                    </Grid>
+                    <!-- ASharp sensitivity & strength slider -->
+                    <Grid Margin="0 5 0 0">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <comps:IntegerSlider Grid.Column="0"
+                                             Label="{Binding AsharpSensitivityLabel}"
+                                             Minimum="{Binding AsharpSensitivityMinimum}"
+                                             Maximum="{Binding AsharpSensitivityMaximum}"
+                                             Value="{Binding AsharpSensitivity, Mode=TwoWay}"
+                                             ValueText="{Binding AsharpSensitivityText, Mode=OneWay}"
+                                             TickLabels="{Binding AsharpSensitivityTickLabels}"
+                                             TickCount="5"
+                                             Step="1" />
+                        <TextBlock Grid.Column="1"
+                                   Text="{Binding AsharpSensitivityText}"
+                                   Foreground="{DynamicResource GlobalSecondary}"
+                                   VerticalAlignment="Center" />
+                    </Grid>
+                    <CheckBox Content="{Binding AsharpBlockySourceLabel}"
+                              IsChecked="{Binding IsAsharpBlockySourceMitigation, Mode=TwoWay}"
+                              Margin="0 5 0 0"
+                              Foreground="{DynamicResource GlobalSecondary}" />
+                    <!-- ASharp block edge suppression slider, only valid with blocky source mitigation -->
+                    <Grid Margin="0 5 0 0">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <comps:IntegerSlider Grid.Column="0"
+                                             Label="{Binding AsharpBlockEdgeLabel}"
+                                             Minimum="{Binding AsharpBlockEdgeMinimum}"
+                                             Maximum="{Binding AsharpBlockEdgeMaximum}"
+                                             Value="{Binding AsharpBlockEdge, Mode=TwoWay}"
+                                             ValueText="{Binding AsharpBlockEdgeText, Mode=OneWay}"
+                                             TickLabels="{Binding AsharpBlockEdgeTickLabels}"
+                                             TickCount="4"
+                                             Step="1">
+                            <comps:IntegerSlider.Style>
+                                <Style TargetType="comps:IntegerSlider">
+                                    <Setter Property="Visibility"
+                                            Value="Collapsed" />
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding IsAsharpBlockySourceMitigation}"
+                                                     Value="True">
+                                            <Setter Property="Visibility"
+                                                    Value="Visible" />
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </comps:IntegerSlider.Style>
+                        </comps:IntegerSlider>
+                        <TextBlock Grid.Column="1"
+                                   Text="{Binding AsharpBlockEdgeText}"
+                                   Foreground="{DynamicResource GlobalSecondary}"
+                                   VerticalAlignment="Center">
+                            <TextBlock.Style>
+                                <Style TargetType="TextBlock">
+                                    <Setter Property="Visibility"
+                                            Value="Collapsed" />
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding IsAsharpBlockySourceMitigation}"
+                                                     Value="True">
+                                            <Setter Property="Visibility"
+                                                    Value="Visible" />
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </TextBlock.Style>
+                        </TextBlock>
+                    </Grid>
+                    <!-- ASharp filter, follows the sliders above -->
+                    <TextBox Text="{Binding SelectedAsharpFilterDisplay, Mode=OneWay}"
                              Visibility="{Binding IsScriptTabSelected, Converter={StaticResource BoolToVisibility}}"
                              Margin="0 2.5 0 0"
                              Padding="0 2.5"

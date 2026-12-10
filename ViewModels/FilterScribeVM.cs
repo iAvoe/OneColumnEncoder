@@ -44,6 +44,18 @@ public class FilterScribeVM : BaseVM
     private const int NlmResearchRadiusMinimum = 2;
     private const int NlmResearchRadiusMaximum = 99;
     private const int NlmResearchRadiusDefault = 15;
+    // ASharp slider ranges are integers whose emitted value always carries a ".0" fraction.
+    private const int AsharpMaxStrengthMinimumValue = 1;
+    private const int AsharpMaxStrengthMaximumValue = 32;
+    private const int AsharpMaxStrengthDefault = 2;
+    private const int AsharpSensitivityMinimumValue = 1;
+    private const int AsharpSensitivityMaximumValue = 16;
+    private const int AsharpSensitivityDefault = 4;
+    private const int AsharpBlockEdgeMinimumValue = 1;
+    private const int AsharpBlockEdgeMaximumValue = 4;
+    private const int AsharpBlockEdgeDefault = 2;
+    private const int AsharpBlockEdgeTickLabelCount = 4;
+    private const string AsharpBlockEdgeDisabledText = "-1.0";
     private ColorSpaceAnalysisM _colorSpaceAnalysis = ColorSpaceConverter.Analyze(null);
     private PixelFormatDescriptor _sourceFormat = PixelFormatDescriptor.Empty;
     private int _sourceBitDepth;
@@ -54,6 +66,12 @@ public class FilterScribeVM : BaseVM
     private string _nlmVramGb = "8";
     private string _nlmVkDeviceId = "0";
     private int _nlmResearchRadius = NlmResearchRadiusDefault;
+    private int _asharpMaxStrength = AsharpMaxStrengthDefault;
+    private int _asharpSensitivity = AsharpSensitivityDefault;
+    private int _asharpBlockEdge = AsharpBlockEdgeDefault;
+    private (int Min, int Max, List<string> Labels)? _asharpMaxStrengthTickLabelCache;
+    private (int Min, int Max, List<string> Labels)? _asharpSensitivityTickLabelCache;
+    private (int Min, int Max, List<string> Labels)? _asharpBlockEdgeTickLabelCache;
     private readonly System.Windows.Threading.DispatcherTimer _cropRefreshTimer;
     private bool _cropRefreshPending;
     public CloseModalCmd CloseCmd { get; }
@@ -100,8 +118,11 @@ public class FilterScribeVM : BaseVM
     public string SelectedChroma420FilterDisplay =>
         GetSelectedTabFilter(AviSynthChroma420Filter, VapourSynthChroma420Filter, FFmpegChroma420Filter);
 
-    public string SelectedBlurSharpenFilterDisplay =>
-        GetSelectedTabFilter(AviSynthBlurSharpenFilter, VapourSynthBlurSharpenFilter, LangProviderBase.NAText);
+    public string SelectedBlurFilterDisplay =>
+        GetSelectedTabFilter(AviSynthBlurFilter, VapourSynthBlurFilter, LangProviderBase.NAText);
+
+    public string SelectedAsharpFilterDisplay =>
+        GetSelectedTabFilter(AviSynthAsharpFilter, VapourSynthASharpFilter, LangProviderBase.NAText);
 
     public string SelectedDenoiseFilterDisplay =>
         GetSelectedTabFilter(AviSynthHqdn3dDenoiseFilter, LangProviderBase.NAText, FFmpegHqdn3dDenoiseFilterDisplay);
@@ -162,7 +183,8 @@ public class FilterScribeVM : BaseVM
             nameof(SelectedResizeFilterDisplay),
             nameof(SelectedChroma422FilterDisplay),
             nameof(SelectedChroma420FilterDisplay),
-            nameof(SelectedBlurSharpenFilterDisplay),
+            nameof(SelectedBlurFilterDisplay),
+            nameof(SelectedAsharpFilterDisplay),
             nameof(SelectedDenoiseFilterDisplay),
             nameof(SelectedSubtitleFilterDisplay),
             nameof(SelectedPlaceboLoadCommand),
@@ -1188,11 +1210,113 @@ public class FilterScribeVM : BaseVM
         OnPropertyChanged(nameof(CanInsertNlmVulkanFilter));
     }
 
-    public static string BlurSharpenTitle =>
+    public string BlurSharpenTitle =>
         FilterScribeModalLangProvider.Current["SrcScribe.BlurSharpenTitle"];
-    public static string AviSynthBlurFilter => "Blur(1.0, 1.0)";
-    public static string VapourSynthBlurFilter => "src = core.std.BoxBlur(src, hradius=1, vradius=1, hpasses=1, vpasses=1)";
-    public static string AviSynthAsharpFilter
+    public string AsharpMaxStrengthLabel =>
+        FilterScribeModalLangProvider.Current["SrcScribe.ASharpMaxStrengthLabel"];
+    public string AsharpSensitivityLabel =>
+        FilterScribeModalLangProvider.Current["SrcScribe.ASharpSensitivityLabel"];
+    public string AsharpBlockEdgeLabel =>
+        FilterScribeModalLangProvider.Current["SrcScribe.ASharpBlockEdgeLabel"];
+    public string AsharpBlockySourceLabel =>
+        FilterScribeModalLangProvider.Current["SrcScribe.ASharpBlockySourceLabel"];
+
+    public string AviSynthBlurFilter => "Blur(1.0, 1.0)";
+    public string VapourSynthBlurFilter => "src = core.std.BoxBlur(src, hradius=1, vradius=1, hpasses=1, vpasses=1)";
+
+    // ASharp only accepts float parameters, but the sliders are integer sliders, so every value is
+    // emitted with a fixed ".0" fraction and the control itself needs no decimal support.
+    public int AsharpMaxStrengthMinimum => AsharpMaxStrengthMinimumValue;
+    public int AsharpMaxStrengthMaximum => AsharpMaxStrengthMaximumValue;
+    public int AsharpSensitivityMinimum => AsharpSensitivityMinimumValue;
+    public int AsharpSensitivityMaximum => AsharpSensitivityMaximumValue;
+    public int AsharpBlockEdgeMinimum => AsharpBlockEdgeMinimumValue;
+    public int AsharpBlockEdgeMaximum => AsharpBlockEdgeMaximumValue;
+
+    public int AsharpMaxStrength
+    {
+        get => _asharpMaxStrength;
+        set
+        {
+            int clamped = Math.Clamp(value, AsharpMaxStrengthMinimum, AsharpMaxStrengthMaximum);
+            if (!SetProperty(ref _asharpMaxStrength, clamped)) return;
+            NotifyAsharpFilterProperties();
+        }
+    }
+
+    public int AsharpSensitivity
+    {
+        get => _asharpSensitivity;
+        set
+        {
+            int clamped = Math.Clamp(value, AsharpSensitivityMinimum, AsharpSensitivityMaximum);
+            if (!SetProperty(ref _asharpSensitivity, clamped)) return;
+            NotifyAsharpFilterProperties();
+        }
+    }
+
+    /// <summary>
+    /// Block edge suppression slider value. Only used while
+    /// <see cref="IsAsharpBlockySourceMitigation"/> is checked; otherwise B becomes
+    /// <see cref="AsharpBlockEdgeDisabledText"/>.
+    /// </summary>
+    public int AsharpBlockEdge
+    {
+        get => _asharpBlockEdge;
+        set
+        {
+            int clamped = Math.Clamp(value, AsharpBlockEdgeMinimum, AsharpBlockEdgeMaximum);
+            if (!SetProperty(ref _asharpBlockEdge, clamped)) return;
+            NotifyAsharpFilterProperties();
+        }
+    }
+
+    private bool _isAsharpBlockySourceMitigation;
+    public bool IsAsharpBlockySourceMitigation
+    {
+        get => _isAsharpBlockySourceMitigation;
+        set
+        {
+            if (!SetProperty(ref _isAsharpBlockySourceMitigation, value)) return;
+            NotifyAsharpFilterProperties();
+        }
+    }
+
+    public string AsharpMaxStrengthText => FormatAsharpParameter(AsharpMaxStrength);
+    public string AsharpSensitivityText => FormatAsharpParameter(AsharpSensitivity);
+    public string AsharpBlockEdgeText => IsAsharpBlockySourceMitigation
+        ? FormatAsharpParameter(AsharpBlockEdge)
+        : AsharpBlockEdgeDisabledText;
+
+    public List<string> AsharpMaxStrengthTickLabels =>
+        GetCachedTickLabels(ref _asharpMaxStrengthTickLabelCache, AsharpMaxStrengthMinimum, AsharpMaxStrengthMaximum,
+            static (min, max) => GenerateAsharpTickLabels(min, max, 5));
+    public List<string> AsharpSensitivityTickLabels =>
+        GetCachedTickLabels(ref _asharpSensitivityTickLabelCache, AsharpSensitivityMinimum, AsharpSensitivityMaximum,
+            static (min, max) => GenerateAsharpTickLabels(min, max, 5));
+    public List<string> AsharpBlockEdgeTickLabels =>
+        GetCachedTickLabels(ref _asharpBlockEdgeTickLabelCache, AsharpBlockEdgeMinimum, AsharpBlockEdgeMaximum,
+            static (min, max) => GenerateAsharpTickLabels(min, max, AsharpBlockEdgeTickLabelCount));
+
+    private static string FormatAsharpParameter(int value) =>
+        value.ToString("F1", CultureInfo.InvariantCulture);
+
+    private static List<string> GenerateAsharpTickLabels(int min, int max, int count)
+    {
+        List<string> labels = [];
+        if (count <= 1 || max <= min)
+        {
+            labels.Add(FormatAsharpParameter(min));
+            return labels;
+        }
+
+        for (int i = 0; i < count; i++)
+            labels.Add(FormatAsharpParameter(min + (max - min) * i / (count - 1)));
+
+        return labels;
+    }
+
+    public string AviSynthAsharpFilter
     {
         get
         {
@@ -1200,11 +1324,12 @@ public class FilterScribeVM : BaseVM
                 ? BundledToolPathResolver.ResolveFolder("x64-AVS-VS-plugins")
                 : BundledToolPathResolver.ResolveFolder("x86-AVS-VS-plugins");
             string asharpPath = Path.Combine(pluginsDir, "ASharp.dll");
-            return $"LoadPlugin(\"{asharpPath}\")\r\nASharp(T=2.0, D=4.0, B=2.0, hqbf=true)";
+            return $"LoadPlugin(\"{asharpPath}\")\r\n" +
+                   $"ASharp(T={AsharpMaxStrengthText}, D={AsharpSensitivityText}, B={AsharpBlockEdgeText}, hqbf=true)";
         }
     }
 
-    public static string VapourSynthASharpFilter
+    public string VapourSynthASharpFilter
     {
         get
         {
@@ -1213,14 +1338,25 @@ public class FilterScribeVM : BaseVM
                 : BundledToolPathResolver.ResolveFolder("x86-AVS-VS-plugins");
             string asharpPath = Path.Combine(pluginsDir, "libasharp.dll");
 
+            // VapourSynth parameter names are lowercase.
             return $"core.std.LoadPlugin(r\"{asharpPath}\")\r\n" +
-                   "src = core.asharp.ASharp(src, t=2.0, d=4.0, b=2.0, hqbf=true)"; // lowercase
+                   $"src = core.asharp.ASharp(src, t={AsharpMaxStrengthText}, d={AsharpSensitivityText}, b={AsharpBlockEdgeText}, hqbf=true)";
         }
     }
-    public static string AviSynthBlurSharpenFilter =>
-        $"{AviSynthBlurFilter}\r\n{AviSynthAsharpFilter}";
-    public static string VapourSynthBlurSharpenFilter =>
-        $"{VapourSynthBlurFilter}\r\n{VapourSynthASharpFilter}";
+    private void NotifyAsharpFilterProperties()
+    {
+        NotifyProperties(
+            nameof(AsharpMaxStrength),
+            nameof(AsharpSensitivity),
+            nameof(AsharpBlockEdge),
+            nameof(IsAsharpBlockySourceMitigation),
+            nameof(AsharpMaxStrengthText),
+            nameof(AsharpSensitivityText),
+            nameof(AsharpBlockEdgeText),
+            nameof(AviSynthAsharpFilter),
+            nameof(VapourSynthASharpFilter),
+            nameof(SelectedAsharpFilterDisplay));
+    }
 
     public static string FFmpegSubtitleFilter =>
         "-filter_complex \"ass='X\\:/path/to/subtitle.ass':fontsdir='Y\\:/dir/of/fonts'\"";
@@ -3219,8 +3355,12 @@ public class FilterScribeVM : BaseVM
         OnPropertyChanged(nameof(SubtitleBurnTitle));
         OnPropertyChanged(nameof(MultiFilterAssemblyTitle));
         OnPropertyChanged(nameof(BlurSharpenTitle));
-        OnPropertyChanged(nameof(AviSynthBlurSharpenFilter));
-        OnPropertyChanged(nameof(VapourSynthBlurSharpenFilter));
+        OnPropertyChanged(nameof(AsharpMaxStrengthLabel));
+        OnPropertyChanged(nameof(AsharpSensitivityLabel));
+        OnPropertyChanged(nameof(AsharpBlockEdgeLabel));
+        OnPropertyChanged(nameof(AsharpBlockySourceLabel));
+        OnPropertyChanged(nameof(SelectedBlurFilterDisplay));
+        OnPropertyChanged(nameof(SelectedAsharpFilterDisplay));
         OnPropertyChanged(nameof(ColorSpacePeakNitsHint));
         OnPropertyChanged(nameof(FFmpegLowToHighColorFilter));
         OnPropertyChanged(nameof(FFmpegHighToLowColorFilter));

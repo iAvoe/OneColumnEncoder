@@ -86,6 +86,10 @@ public class FilterScribeModalLangProvider(string languageCode) : LangProviderBa
             ["SrcScribe.NlmResearchRadiusLabel"] = "Research radius",
             ["SrcScribe.NlmVramLabel"] = "VRAM (GB)",
             ["SrcScribe.NlmVkDeviceIdLabel"] = "Vulkan Device ID",
+            ["SrcScribe.ASharpMaxStrengthLabel"] = "Max strength",
+            ["SrcScribe.ASharpSensitivityLabel"] = "Sensitivity & strength",
+            ["SrcScribe.ASharpBlockEdgeLabel"] = "Block edge suppression",
+            ["SrcScribe.ASharpBlockySourceLabel"] = "Blocky source mitigation",
         },
         ["zh-cn"] = new()
         {
@@ -164,6 +168,10 @@ public class FilterScribeModalLangProvider(string languageCode) : LangProviderBa
             ["SrcScribe.NlmResearchRadiusLabel"] = "分析半径",
             ["SrcScribe.NlmVramLabel"] = "显存（GB）",
             ["SrcScribe.NlmVkDeviceIdLabel"] = "Vulkan 设备 ID",
+            ["SrcScribe.ASharpMaxStrengthLabel"] = "强度上限",
+            ["SrcScribe.ASharpSensitivityLabel"] = "灵敏度和强度",
+            ["SrcScribe.ASharpBlockEdgeLabel"] = "块边缘抑制",
+            ["SrcScribe.ASharpBlockySourceLabel"] = "块失真缓解对策",
         },
         ["zh-tw"] = new()
         {
@@ -242,6 +250,10 @@ public class FilterScribeModalLangProvider(string languageCode) : LangProviderBa
             ["SrcScribe.NlmResearchRadiusLabel"] = "分析半徑",
             ["SrcScribe.NlmVramLabel"] = "顯示記憶體（GB）",
             ["SrcScribe.NlmVkDeviceIdLabel"] = "Vulkan 裝置 ID",
+            ["SrcScribe.ASharpMaxStrengthLabel"] = "強度上限",
+            ["SrcScribe.ASharpSensitivityLabel"] = "靈敏度和強度",
+            ["SrcScribe.ASharpBlockEdgeLabel"] = "塊邊緣抑制",
+            ["SrcScribe.ASharpBlockySourceLabel"] = "塊失真紓解對策",
         },
     };
 
@@ -312,6 +324,10 @@ public class FilterScribeModalLangProvider(string languageCode) : LangProviderBa
             ["SrcScribe.NlmResearchRadiusLabel"] = "Rayon de recherche",
             ["SrcScribe.NlmVramLabel"] = "VRAM (Go)",
             ["SrcScribe.NlmVkDeviceIdLabel"] = "ID de périphérique Vulkan",
+            ["SrcScribe.ASharpMaxStrengthLabel"] = "Intensité maximale",
+            ["SrcScribe.ASharpSensitivityLabel"] = "Sensibilité et intensité",
+            ["SrcScribe.ASharpBlockEdgeLabel"] = "Suppression des bords en blocs",
+            ["SrcScribe.ASharpBlockySourceLabel"] = "Atténuation des sources à blocs",
         };
         Data["es"] = new(Data["en"])
         {
@@ -378,6 +394,10 @@ public class FilterScribeModalLangProvider(string languageCode) : LangProviderBa
             ["SrcScribe.NlmResearchRadiusLabel"] = "Radio de búsqueda",
             ["SrcScribe.NlmVramLabel"] = "VRAM (GB)",
             ["SrcScribe.NlmVkDeviceIdLabel"] = "ID de dispositivo Vulkan",
+            ["SrcScribe.ASharpMaxStrengthLabel"] = "Intensidad máxima",
+            ["SrcScribe.ASharpSensitivityLabel"] = "Sensibilidad e intensidad",
+            ["SrcScribe.ASharpBlockEdgeLabel"] = "Supresión de bordes en bloques",
+            ["SrcScribe.ASharpBlockySourceLabel"] = "Mitigación de fuentes con bloques",
         };
         Data["ja"] = new(Data["en"])
         {
@@ -444,6 +464,10 @@ public class FilterScribeModalLangProvider(string languageCode) : LangProviderBa
             ["SrcScribe.NlmResearchRadiusLabel"] = "探索半径",
             ["SrcScribe.NlmVramLabel"] = "VRAM (GB)",
             ["SrcScribe.NlmVkDeviceIdLabel"] = "Vulkan デバイス ID",
+            ["SrcScribe.ASharpMaxStrengthLabel"] = "最大強度",
+            ["SrcScribe.ASharpSensitivityLabel"] = "感度と強度",
+            ["SrcScribe.ASharpBlockEdgeLabel"] = "ブロック縁の抑制",
+            ["SrcScribe.ASharpBlockySourceLabel"] = "ブロック歪みの軽減対策",
         };
         Data["ru"] = new(Data["en"])
         {
@@ -510,6 +534,10 @@ public class FilterScribeModalLangProvider(string languageCode) : LangProviderBa
             ["SrcScribe.NlmResearchRadiusLabel"] = "Радиус поиска",
             ["SrcScribe.NlmVramLabel"] = "VRAM (ГБ)",
             ["SrcScribe.NlmVkDeviceIdLabel"] = "ID устройства Vulkan",
+            ["SrcScribe.ASharpMaxStrengthLabel"] = "Максимальная сила",
+            ["SrcScribe.ASharpSensitivityLabel"] = "Чувствительность и сила",
+            ["SrcScribe.ASharpBlockEdgeLabel"] = "Подавление блочных границ",
+            ["SrcScribe.ASharpBlockySourceLabel"] = "Смягчение блочных искажений",
         };
         Data["de"] = new(Data["en"])
         {
@@ -576,6 +604,10 @@ public class FilterScribeModalLangProvider(string languageCode) : LangProviderBa
             ["SrcScribe.NlmResearchRadiusLabel"] = "Forschungsradius",
             ["SrcScribe.NlmVramLabel"] = "VRAM (GB)",
             ["SrcScribe.NlmVkDeviceIdLabel"] = "Vulkan-Geräte-ID",
+            ["SrcScribe.ASharpMaxStrengthLabel"] = "Maximale Stärke",
+            ["SrcScribe.ASharpSensitivityLabel"] = "Empfindlichkeit und Stärke",
+            ["SrcScribe.ASharpBlockEdgeLabel"] = "Unterdrückung von Blockkanten",
+            ["SrcScribe.ASharpBlockySourceLabel"] = "Minderung von Blockartefakten",
         };
         Data["ko"] = new(Data["en"])
         {
@@ -643,6 +675,10 @@ public class FilterScribeModalLangProvider(string languageCode) : LangProviderBa
             ["SrcScribe.NlmResearchRadiusLabel"] = "탐색 반경",
             ["SrcScribe.NlmVramLabel"] = "VRAM(GB)",
             ["SrcScribe.NlmVkDeviceIdLabel"] = "Vulkan 장치 ID",
+            ["SrcScribe.ASharpMaxStrengthLabel"] = "최대 강도",
+            ["SrcScribe.ASharpSensitivityLabel"] = "민감도 및 강도",
+            ["SrcScribe.ASharpBlockEdgeLabel"] = "블록 경계 억제",
+            ["SrcScribe.ASharpBlockySourceLabel"] = "블록 왜곡 완화 대책",
         };
         Data["pt-br"] = new(Data["en"])
         {
@@ -709,6 +745,10 @@ public class FilterScribeModalLangProvider(string languageCode) : LangProviderBa
             ["SrcScribe.NlmResearchRadiusLabel"] = "Raio de pesquisa",
             ["SrcScribe.NlmVramLabel"] = "VRAM (GB)",
             ["SrcScribe.NlmVkDeviceIdLabel"] = "ID do dispositivo Vulkan",
+            ["SrcScribe.ASharpMaxStrengthLabel"] = "Força máxima",
+            ["SrcScribe.ASharpSensitivityLabel"] = "Sensibilidade e força",
+            ["SrcScribe.ASharpBlockEdgeLabel"] = "Supressão de bordas em blocos",
+            ["SrcScribe.ASharpBlockySourceLabel"] = "Mitigação de blocos na fonte",
         };
     }
 

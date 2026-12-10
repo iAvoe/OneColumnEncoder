@@ -18,7 +18,7 @@ This document covers the reusable `IntegerSlider` control used across the app fo
 - `Components/EncodingMonitor.xaml` for sample interval control
 - `Views/SampleClipModal.xaml` for clip duration
 - `Views/ParallelismConfModal.xaml` for thread count
-- `Views/FilterScribeModal.xaml` for crop and scale values
+- `Views/FilterScribeModal.xaml` for crop, scale and ASharp sharpening values
 
 ## Basic binding pattern
 
@@ -45,6 +45,13 @@ positions stay correct and the popup can show a different text:
                      TickLabels="{Binding AutoLookaheadLabels}"
                      TickLabelValues="{Binding AutoLookaheadValues}" />
 ```
+
+## Float-valued filters without decimals
+
+Filters that only accept floats (for example ASharp `T`/`D`/`B`) keep the slider integer-based and
+format the value with a fixed `.0` fraction when the script text and tick labels are generated. The
+`ValueText` then shows the same `2.0`-style text as the inserted parameter, so the control itself
+needs no decimal support.
 
 ## Important properties
 
