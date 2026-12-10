@@ -175,6 +175,7 @@ public abstract class RepartTrackControlBase : FrameworkElement
             case nameof(RepartConfVM.TimelineRevision):
             case nameof(RepartConfVM.SelectedDivider):
             case nameof(RepartConfVM.ZoomLevel):
+            case nameof(RepartConfVM.ZoomPercent):
             case nameof(RepartConfVM.ViewStart):
             case nameof(RepartConfVM.ViewWidth):
             case nameof(RepartConfVM.ViewEnd):

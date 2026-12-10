@@ -51,7 +51,12 @@ public sealed class RepartConfVM : BaseVM, IClipRangeSelectorDragAware
     private RepartTimelineResolution _timelineResolution = RepartTimelineResolution.Empty;
     private long _timelineRevision;
     private RepartDividerKind _currentDividerKind = RepartDividerKind.Split;
-    private int _zoomLevel = 1;
+    // Zoom is stored in tenth-of-a-step units (10 = ×1.0, 200 = ×20.0) so the low end can move
+    // in fine 0.1× increments instead of doubling on the first notch. The slider walks this range
+    // logarithmically, which spreads the low magnifications over most of the track.
+    private const int MinZoomPercent = 10;
+    private const int MaxZoomPercent = 200;
+    private int _zoomPercent = MinZoomPercent;
     private double _viewStart;
 
     public RepartConfVM(
@@ -177,19 +182,20 @@ public sealed class RepartConfVM : BaseVM, IClipRangeSelectorDragAware
             if (!Enum.IsDefined(value) || !SetProperty(ref _currentDividerKind, value)) return;
         }
     }
-    public int ZoomLevel
+    // Slider-facing zoom value in tenth-of-a-step units; see _zoomPercent.
+    public int ZoomPercent
     {
-        get => _zoomLevel;
+        get => _zoomPercent;
         set
         {
-            int clamped = Math.Max(1, Math.Min(20, value));
-            int oldZoom = _zoomLevel;
-            if (!SetProperty(ref _zoomLevel, clamped)) return;
+            int clamped = Math.Max(MinZoomPercent, Math.Min(MaxZoomPercent, value));
+            double oldZoom = ZoomLevel;
+            if (!SetProperty(ref _zoomPercent, clamped)) return;
 
             if (_analysis != null && TotalFrames > 0)
             {
                 double oldWidth = 1d / oldZoom;
-                double newWidth = 1d / clamped;
+                double newWidth = 1d / ZoomLevel;
                 double anchorRatio = 0.5d;
                 if (SelectedDivider != null)
                 {
@@ -203,6 +209,7 @@ public sealed class RepartConfVM : BaseVM, IClipRangeSelectorDragAware
                 OnPropertyChanged(nameof(ViewStart));
             }
 
+            OnPropertyChanged(nameof(ZoomLevel));
             OnPropertyChanged(nameof(ViewWidth));
             OnPropertyChanged(nameof(ZoomLevelText));
         }
@@ -217,9 +224,11 @@ public sealed class RepartConfVM : BaseVM, IClipRangeSelectorDragAware
                 OnPropertyChanged(nameof(ViewEnd));
         }
     }
-    public double ViewWidth => 1d / Math.Max(1, _zoomLevel);
+    public double ZoomLevel => Math.Max(1d, _zoomPercent / 10d);
+    public double ViewWidth => 1d / ZoomLevel;
     public double ViewEnd => _viewStart + ViewWidth;
-    public string ZoomLevelText => $"×{_zoomLevel}";
+    // Always one decimal so the read-out keeps a stable width, and no × prefix to keep it compact.
+    public string ZoomLevelText => ZoomLevel.ToString("0.0", CultureInfo.InvariantCulture);
     public bool CanDeleteSelectedDivider => CanEdit && _selectedDividers.Any(item => !item.IsLocked);
     public bool CanDeleteLeftDivider => CanEdit && SelectedDivider != null
         && _dividers.Any(divider => divider.Frame < SelectedDivider.Frame && !divider.IsLocked);
@@ -315,7 +324,7 @@ public sealed class RepartConfVM : BaseVM, IClipRangeSelectorDragAware
         _dividers = GetPlanDividers(currentPlan);
         _initialSources = [.. _analysis.Sources];
         _initialDividers = [.. _dividers];
-        _zoomLevel = 1;
+        _zoomPercent = MinZoomPercent;
         _viewStart = 0d;
 
         // Plans with ripple/chapter lines must derive outputs from the new
