@@ -197,14 +197,27 @@
                              KeyDown="DividerInput_KeyDown"
                              VerticalContentAlignment="Center" />
 
-                    <Button Content="{Binding AddDividerShortText}"
-                            Command="{Binding AddEpisodeCommand}"
+                    <!-- Fixed-width plus button: the language text moved to the tooltip. -->
+                    <Button Command="{Binding AddEpisodeCommand}"
                             IsEnabled="{Binding CanAddEpisode}"
+                            ToolTip="{Binding AddDividerText}"
                             Style="{StaticResource NormalButton}"
                             Height="30"
-                            FontSize="13"
-                            Padding="10 0"
-                            Margin="5 0 0 0" />
+                            Width="34"
+                            Padding="0"
+                            Margin="5 0 0 0">
+                        <Rectangle Width="14"
+                                   Height="14"
+                                   VerticalAlignment="Center"
+                                   Fill="{Binding RelativeSource={RelativeSource AncestorType=Button}, Path=Foreground}">
+                            <Rectangle.OpacityMask>
+                                <ImageBrush ImageSource="{x:Static ui:SvgIconProvider.GamePlus}"
+                                            Stretch="Uniform"
+                                            AlignmentX="Center"
+                                            AlignmentY="Center" />
+                            </Rectangle.OpacityMask>
+                        </Rectangle>
+                    </Button>
                 </StackPanel>
 
                 <Border Width="1"

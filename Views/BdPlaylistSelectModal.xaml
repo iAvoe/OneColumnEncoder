@@ -114,7 +114,7 @@
              by the playlist. -->
         <DataTemplate x:Key="BdPlaylistItemTemplate">
             <Border Margin="0 0 0 2.5"
-                    Padding="7.5"
+                    Padding="7.5 6"
                     BorderThickness="1"
                     CornerRadius="5"
                     Background="{Binding RelativeSource={RelativeSource AncestorType=ListBoxItem}, Path=Background}"
@@ -242,7 +242,7 @@
                 <ListBox.ItemTemplate>
                     <DataTemplate>
                         <Border Margin="0 0 0 2.5"
-                                Padding="7.5"
+                                Padding="7.5 6"
                                 BorderThickness="1"
                                 CornerRadius="5"
                                 Background="{Binding RelativeSource={RelativeSource AncestorType=ListBoxItem}, Path=Background}"
@@ -266,7 +266,8 @@
 
         <!-- Playlist -->
         <Grid Grid.Column="1"
-              Margin="5 0 0 0">
+              VerticalAlignment="Center"
+              Margin="5 0 0 25">
             <Grid.RowDefinitions>
                 <RowDefinition Height="Auto" />
                 <RowDefinition Height="Auto" />
