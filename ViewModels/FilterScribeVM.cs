@@ -1222,22 +1222,23 @@ public class FilterScribeVM : BaseVM
         OnPropertyChanged(nameof(CanInsertNlmVulkanFilter));
     }
 
-    public string BlurSharpenTitle =>
+    public static string BlurSharpenTitle =>
         FilterScribeModalLangProvider.Current["SrcScribe.BlurSharpenTitle"];
-    public string AsharpMaxStrengthLabel =>
+    public static string AsharpMaxStrengthLabel =>
         FilterScribeModalLangProvider.Current["SrcScribe.ASharpMaxStrengthLabel"];
-    public string AsharpSensitivityLabel =>
+    public static string AsharpSensitivityLabel =>
         FilterScribeModalLangProvider.Current["SrcScribe.ASharpSensitivityLabel"];
-    public string AsharpBlockEdgeLabel =>
+    public static string AsharpBlockEdgeLabel =>
         FilterScribeModalLangProvider.Current["SrcScribe.ASharpBlockEdgeLabel"];
-    public string AsharpBlockySourceLabel =>
+    public static string AsharpBlockySourceLabel =>
         FilterScribeModalLangProvider.Current["SrcScribe.ASharpBlockySourceLabel"];
-    public string BlurRadiusLabel =>
+    public static string BlurRadiusLabel =>
         FilterScribeModalLangProvider.Current["SrcScribe.BlurRadiusLabel"];
-    public string BlurAsSharpenLabel =>
+    public static string BlurAsSharpenLabel =>
         FilterScribeModalLangProvider.Current["SrcScribe.BlurAsSharpenLabel"];
 
-    public string VapourSynthBlurFilter => "src = core.std.BoxBlur(src, hradius=1, vradius=1, hpasses=1, vpasses=1)";
+    public static string VapourSynthBlurFilter =>
+        "src = core.std.BoxBlur(src, hradius=1, vradius=1, hpasses=1, vpasses=1)";
 
     // AviSynth Blur() takes a float radius stepped by 0.316, so the integer slider carries the step
     // count and the text is formatted from it (5 * 0.316 = 1.58, 3 * -0.316 = -0.948).
@@ -1306,12 +1307,12 @@ public class FilterScribeVM : BaseVM
 
     // ASharp only accepts float parameters, but the sliders are integer sliders, so every value is
     // emitted with a fixed ".0" fraction and the control itself needs no decimal support.
-    public int AsharpMaxStrengthMinimum => AsharpMaxStrengthMinimumValue;
-    public int AsharpMaxStrengthMaximum => AsharpMaxStrengthMaximumValue;
-    public int AsharpSensitivityMinimum => AsharpSensitivityMinimumValue;
-    public int AsharpSensitivityMaximum => AsharpSensitivityMaximumValue;
-    public int AsharpBlockEdgeMinimum => AsharpBlockEdgeMinimumValue;
-    public int AsharpBlockEdgeMaximum => AsharpBlockEdgeMaximumValue;
+    public static int AsharpMaxStrengthMinimum => AsharpMaxStrengthMinimumValue;
+    public static int AsharpMaxStrengthMaximum => AsharpMaxStrengthMaximumValue;
+    public static int AsharpSensitivityMinimum => AsharpSensitivityMinimumValue;
+    public static int AsharpSensitivityMaximum => AsharpSensitivityMaximumValue;
+    public static int AsharpBlockEdgeMinimum => AsharpBlockEdgeMinimumValue;
+    public static int AsharpBlockEdgeMaximum => AsharpBlockEdgeMaximumValue;
 
     public int AsharpMaxStrength
     {
@@ -1418,9 +1419,9 @@ public class FilterScribeVM : BaseVM
                 : BundledToolPathResolver.ResolveFolder("x86-AVS-VS-plugins");
             string asharpPath = Path.Combine(pluginsDir, "libasharp.dll");
 
-            // VapourSynth parameter names are lowercase.
+            // VapourSynth parameter names are lowercase. Capitalize boolean
             return $"core.std.LoadPlugin(r\"{asharpPath}\")\r\n" +
-                   $"src = core.asharp.ASharp(src, t={AsharpMaxStrengthText}, d={AsharpSensitivityText}, b={AsharpBlockEdgeText}, hqbf=true)";
+                   $"src = core.asharp.ASharp(src, t={AsharpMaxStrengthText}, d={AsharpSensitivityText}, b={AsharpBlockEdgeText}, hqbf=True)";
         }
     }
     private void NotifyBlurFilterProperties()
