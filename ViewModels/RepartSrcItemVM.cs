@@ -9,4 +9,8 @@ public sealed class RepartSrcItemVM(string filePath, long firstFrame, long lastF
     public long LastFrame { get; } = lastFrame;
     public string Name => Path.GetFileName(FilePath);
     public long FrameCount => LastFrame >= FirstFrame ? LastFrame - FirstFrame + 1 : 0;
+
+    // Play affordance on the source block. Reading the source is not an edit, so
+    // this never touches the undo stack.
+    public bool CanOpenMedia => MediaPlaybackM.CanOpenMedia(FilePath);
 }

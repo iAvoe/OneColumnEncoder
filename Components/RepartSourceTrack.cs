@@ -8,16 +8,14 @@ namespace OneColumnEncoder.Components;
 
 /// <summary>
 /// Row 2: input sources drawn proportionally to their frame counts. Each block
-/// exposes an × remove affordance. No drag reordering.
+/// exposes a play affordance and an × remove affordance. No drag reordering.
 /// </summary>
 public sealed class RepartSourceTrack : RepartTrackControlBase
 {
     private readonly List<(Rect Hit, RepartSrcItemVM Source)> _removeHits = [];
+    private readonly List<(Rect Hit, RepartSrcItemVM Source)> _playHits = [];
 
-    public RepartSourceTrack()
-    {
-        ClipToBounds = true;
-    }
+    public RepartSourceTrack() => ClipToBounds = true;
 
     protected override void OnRender(DrawingContext dc)
     {
@@ -26,6 +24,7 @@ public sealed class RepartSourceTrack : RepartTrackControlBase
         if (width <= 0d || height <= 0d) return;
 
         _removeHits.Clear();
+        _playHits.Clear();
         dc.DrawRectangle(RepartTrackTheme.TrackBackground, null, new Rect(0d, 0d, width, height));
 
         RepartConfVM? vm = Vm;
@@ -58,10 +57,19 @@ public sealed class RepartSourceTrack : RepartTrackControlBase
             bool showTimestamp = visible >= 98d;
             bool showCount = visible >= 150d;
             bool showRemove = visible >= 26d;
+            // Two affordances need about a block of their own.
+            bool showPlay = visible >= 46d;
 
             double textLeft = Math.Max(left + 5d, 5d);
             double textRight = Math.Min(right, width) - 5d;
             double removeLeft = textRight - 16d;
+
+            // The × is drawn from y=4 at size 13, so its ink is centred near y=14,
+            // not at the centre of its text box. Match that centre and its ~7px height.
+            const double PlayGlyph = 7d; // Size
+            const double PlayCenterY = 12.75d; // Vertical Center
+            const double PlayGap = 5d;
+            double playLeft = removeLeft - PlayGap - PlayGlyph;
 
             if (showRemove)
             {
@@ -77,9 +85,27 @@ public sealed class RepartSourceTrack : RepartTrackControlBase
                     monospace: true);
             }
 
+            if (showPlay)
+            {
+                // Play sits left of the remove glyph and opens the source in the
+                // default player. Reading a source is not an edit, so unlike the
+                // remove hit this never reaches the undo stack.
+                DrawIcon(
+                    dc,
+                    SvgIconProvider.TePlay,
+                    playLeft,
+                    PlayCenterY - PlayGlyph / 2d,
+                    PlayGlyph,
+                    source.CanOpenMedia ? RepartTrackTheme.Secondary : RepartTrackTheme.Disabled);
+
+                // Same top and height as the remove hit box, ending where it begins.
+                _playHits.Add((new Rect(removeLeft - 16d, 5d, 16d, 18d), source));
+            }
+
             if (showName)
             {
-                double nameMax = Math.Max(0d, (showRemove ? removeLeft - 2d : textRight) - textLeft);
+                double affordanceLeft = showPlay ? playLeft - 2d : showRemove ? removeLeft - 2d : textRight;
+                double nameMax = Math.Max(0d, affordanceLeft - textLeft);
                 if (nameMax >= 12d)
                 {
                     DrawText(
@@ -143,6 +169,15 @@ public sealed class RepartSourceTrack : RepartTrackControlBase
         if (Vm is not { } vm) return;
 
         Point point = e.GetPosition(this);
+        foreach ((Rect hit, RepartSrcItemVM source) in _playHits)
+        {
+            if (!hit.Contains(point)) continue;
+            if (source.CanOpenMedia)
+                vm.OpenSourceVideoCommand.Execute(source);
+            e.Handled = true;
+            return;
+        }
+
         foreach ((Rect hit, RepartSrcItemVM source) in _removeHits)
         {
             if (!hit.Contains(point)) continue;
@@ -156,8 +191,9 @@ public sealed class RepartSourceTrack : RepartTrackControlBase
     protected override void OnMouseMove(MouseEventArgs e)
     {
         Point point = e.GetPosition(this);
+        bool overPlay = _playHits.Any(hit => hit.Hit.Contains(point) && hit.Source.CanOpenMedia);
         bool overRemove = Vm is { CanRemoveSource: true }
             && _removeHits.Any(hit => hit.Hit.Contains(point));
-        Cursor = overRemove ? Cursors.Hand : Cursors.Arrow;
+        Cursor = overPlay || overRemove ? Cursors.Hand : Cursors.Arrow;
     }
 }

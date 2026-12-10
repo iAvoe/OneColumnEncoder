@@ -70,6 +70,9 @@ public sealed class RepartConfVM : BaseVM, IClipRangeSelectorDragAware
         ApplyCommand = new ActionCmd(_ => ApplyAndClose());
         CancelCommand = new ActionCmd(_ => CancelAndClose());
         RemoveSourceCommand = new ActionCmd(item => RemoveSource(item as RepartSrcItemVM));
+        OpenSourceVideoCommand = new ActionCmd(
+            item => MediaPlaybackM.OpenMedia((item as RepartSrcItemVM)?.FilePath),
+            item => (item as RepartSrcItemVM)?.CanOpenMedia ?? false);
         DeleteSelectedDividerCommand = new ActionCmd(_ => DeleteSelectedDividers());
         DeleteLeftDividerCommand = new ActionCmd(_ => DeleteAdjacentDivider(-1));
         DeleteRightDividerCommand = new ActionCmd(_ => DeleteAdjacentDivider(1));
@@ -149,6 +152,7 @@ public sealed class RepartConfVM : BaseVM, IClipRangeSelectorDragAware
     public ICommand ApplyCommand { get; }
     public ICommand CancelCommand { get; }
     public ICommand RemoveSourceCommand { get; }
+    public ICommand OpenSourceVideoCommand { get; }
     public ICommand DeleteSelectedDividerCommand { get; }
     public ICommand DeleteLeftDividerCommand { get; }
     public ICommand DeleteRightDividerCommand { get; }

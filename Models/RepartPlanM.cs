@@ -44,11 +44,16 @@ public sealed record RepartSourceM(
     long FirstFrame,
     long LastFrame,
     long FileLength,
-    long LastWriteUtcTicks)
+    long LastWriteUtcTicks) : IPlayableMediaM
 {
     public double DurationSeconds { get; init; }
     public string DisplayName => Path.GetFileName(FilePath);
     public long FrameCount => LastFrame >= FirstFrame ? LastFrame - FirstFrame + 1 : 0;
+
+    // Repart sources are media files themselves, so the play affordance opens them directly.
+    public string? PlayableMediaPath => FilePath;
+
+    public bool CanOpenMedia => MediaPlaybackM.CanOpenMedia(FilePath);
 
     public bool MatchesCurrentFile()
     {

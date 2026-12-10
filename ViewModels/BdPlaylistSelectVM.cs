@@ -279,21 +279,10 @@ public sealed class BdPlaylistSelectVM : BaseVM
 
     // Opens the first media file referenced by the playlist (usually the
     // matching STREAM/*.m2ts) with its default player, e.g. to preview a
-    // candidate before adding it to the final playlist.
-    private static void OpenVideo(BdPlaylistM? playlist)
-    {
-        if (playlist is not { CanOpenVideo: true, FirstVideoPath: { } videoPath })
-            return;
-
-        try
-        {
-            Process.Start(new ProcessStartInfo(videoPath) { UseShellExecute = true });
-        }
-        catch (Exception exception) when (exception is Win32Exception or InvalidOperationException)
-        {
-            // No default player may be associated; ignore launch failures.
-        }
-    }
+    // candidate before adding it to the final playlist. The launch itself is
+    // shared with the other play affordances through MediaPlaybackM.
+    private static void OpenVideo(BdPlaylistM? playlist) =>
+        MediaPlaybackM.OpenMedia(playlist?.FirstVideoPath);
 
     // Copies the playlist (.mpls) file path to the clipboard.
     private static void CopyPath(BdPlaylistM? playlist)

@@ -39,6 +39,7 @@ internal static class SvgIconProvider
     public static ImageSource GameFolder { get; }
     public static ImageSource GameClip { get; }
     public static ImageSource GameSelect { get; }
+    public static ImageSource TePlay { get; }
 
     private static SolidColorBrush Brush(string hex) =>
         new((Color)ColorConverter.ConvertFromString(hex)!);
@@ -456,6 +457,29 @@ internal static class SvgIconProvider
         Add(gameSelect, "M6.3 1.95a.55.55 0 1 1 0 1.1c-.329 0-.493 0-.604.09a.4.4 0 0 0-.055.056c-.091.11-.091.275-.091.604v2.4c0 .329 0 .493.09.604a.4.4 0 0 0 .056.055c.11.091.275.091.604.091a.55.55 0 1 1 0 1.1H3.7a.55.55 0 1 1 0-1.1c.329 0 .493 0 .604-.09a.4.4 0 0 0 .055-.056c.091-.11.091-.275.091-.604V3.8c0-.329 0-.493-.09-.604a.4.4 0 0 0-.056-.055c-.11-.091-.275-.091-.604-.091a.55.55 0 1 1 0-1.1z", white);
         SetBounds(gameSelect);
         GameSelect = new DrawingImage(gameSelect);
+
+        // TEPlay.svg: 30x30 viewBox, outlined play wedge. Scale to the shared 10x10
+        // bounds and centre it, so the glyph lines up with the GamePlay icon.
+        // Geometry.Parse already uses the EvenOdd fill rule the SVG declares.
+        Geometry tePlayGeometry = Geometry.Parse(
+            "M8 5.431 L9.221 4.746 L25.017 14.399 L25.017 15.601 L9.221 25.254 L8 24.569 Z " +
+            "M10.6 9.464 L11.307 9.068 L20.441 14.653 L20.441 15.347 L11.307 20.932 L10.6 20.536 Z").Clone();
+        tePlayGeometry.Transform = new TransformGroup
+        {
+            Children =
+            [
+                new ScaleTransform(10.0 / 30.0, 10.0 / 30.0),
+                // Content spans x 8..25.017 and y 4.746..25.254 in the source viewBox.
+                // The ScaleTransform's implicit center (0,0) means the second
+                // TranslateTransform is applied in scaled space.
+                new TranslateTransform(5.0 - 16.5085 * (10.0 / 30.0), 5.0 - 15.0 * (10.0 / 30.0))
+            ]
+        };
+        tePlayGeometry.Freeze();
+        DrawingGroup tePlayGroup = new();
+        Add(tePlayGroup, tePlayGeometry, white);
+        SetBounds(tePlayGroup);
+        TePlay = new DrawingImage(tePlayGroup);
 
     }
 

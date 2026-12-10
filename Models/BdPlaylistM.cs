@@ -11,7 +11,7 @@ public sealed record BdPlaylistM(
     TimeSpan Duration,
     IReadOnlyList<string> Clips,
     IReadOnlyList<TimeSpan> Chapters,
-    IReadOnlyList<string>? ReferencedFilePaths = null)
+    IReadOnlyList<string>? ReferencedFilePaths = null) : IPlayableMediaM
 {
     public string FileName => Path.GetFileName(FilePath);
     public string TitleText => $"{Id}.mpls";
@@ -39,7 +39,13 @@ public sealed record BdPlaylistM(
     public bool CanOpenContainingDirectory =>
         !string.IsNullOrWhiteSpace(ContainingDirectoryPath) && Directory.Exists(ContainingDirectoryPath);
 
-    public bool CanOpenVideo => FirstVideoPath is { } videoPath && File.Exists(videoPath);
+    public bool CanOpenVideo => MediaPlaybackM.CanOpenMedia(FirstVideoPath);
+
+    // Play affordance shared with the repart timeline: the playlist itself is not
+    // playable, its first referenced media file is.
+    string? IPlayableMediaM.PlayableMediaPath => FirstVideoPath;
+
+    bool IPlayableMediaM.CanOpenMedia => CanOpenVideo;
 
     public bool CanCopyPath => !string.IsNullOrWhiteSpace(FilePath);
 

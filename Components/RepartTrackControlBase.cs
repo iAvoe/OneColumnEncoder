@@ -12,6 +12,10 @@ namespace OneColumnEncoder.Components;
 /// </summary>
 public abstract class RepartTrackControlBase : FrameworkElement
 {
+    // One frozen mask brush per glyph, so owner-drawn icons can be tinted like
+    // their XAML counterparts without allocating on every render.
+    private static readonly Dictionary<ImageSource, ImageBrush> _iconMasks = [];
+
     private RepartConfVM? _subscribedVm;
 
     protected RepartTrackControlBase()
@@ -124,6 +128,26 @@ public abstract class RepartTrackControlBase : FrameworkElement
     {
         if (width <= 0d || height <= 0d) return;
         dc.DrawRectangle(brush, null, new Rect(x, y, width, height));
+    }
+
+    /// <summary>
+    /// Draws an SvgIconProvider glyph as a tinted square, mirroring the
+    /// Rectangle + OpacityMask idiom the XAML buttons use.
+    /// </summary>
+    protected void DrawIcon(DrawingContext dc, ImageSource icon, double x, double y, double size, Brush brush)
+    {
+        if (size <= 0d) return;
+
+        if (!_iconMasks.TryGetValue(icon, out ImageBrush? mask))
+        {
+            mask = new ImageBrush(icon) { Stretch = Stretch.Uniform };
+            mask.Freeze();
+            _iconMasks[icon] = mask;
+        }
+
+        dc.PushOpacityMask(mask);
+        dc.DrawRectangle(brush, null, new Rect(x, y, size, size));
+        dc.Pop();
     }
 
     private void UpdateSubscription()
