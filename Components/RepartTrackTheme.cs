@@ -12,7 +12,6 @@ namespace OneColumnEncoder.Components;
 /// </summary>
 internal static class RepartTrackTheme
 {
-    public static readonly Brush WindowBackground = Frozen("#121212");
     public static readonly Brush TrackBackground = Frozen("#241A2E");
     public static readonly Brush TrackBackgroundAlt = Frozen("#2C2137");
     public static readonly Brush LabelBackground = Frozen("#1B1424");
@@ -20,7 +19,6 @@ internal static class RepartTrackTheme
     public static readonly Brush SeparatorSoft = Frozen("#3D2D4D");
     public static readonly Brush Primary = Frozen("#E9ECEF");
     public static readonly Brush Secondary = Frozen("#AEB7BE");
-    public static readonly Brush Tertiary = Frozen("#8A949B");
     public static readonly Brush Disabled = Frozen("#6E787F");
     public static readonly Brush Yellow = Frozen("#FFC400");
     public static readonly Brush SplitColor = Frozen("#E9ECEF");

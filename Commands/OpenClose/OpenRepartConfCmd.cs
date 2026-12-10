@@ -197,53 +197,6 @@ public sealed class OpenRepartConfCmd(
     }
 
     /// <summary>
-    /// Replaces the plan's segments and dividers with chapter-derived segments,
-    /// converting chapter start times to frames using the plan's frame rate.
-    /// </summary>
-    //private static void ApplyChapterDividers(RepartPlanM plan, DiscChapterReadResult chapters)
-    //{
-    //    if (plan.FrameRate <= 0d || plan.TotalFrames <= 0) return;
-
-    //    List<(long Frame, string Name)> chapterMarkers = [.. chapters.Chapters
-    //        .Where(chapter => !chapter.IsSeparator)
-    //        .Select(chapter => (
-    //            Frame: (long)Math.Round(chapter.StartTime.TotalSeconds * plan.FrameRate),
-    //            chapter.Name))
-    //        .Where(marker => marker.Frame >= 0 && marker.Frame < plan.TotalFrames)
-    //        .DistinctBy(marker => marker.Frame)
-    //        .OrderBy(marker => marker.Frame)];
-
-    //    if (chapterMarkers.Count == 0) return;
-
-    //    List<RepartOutputSegmentM> outputs = [];
-    //    long first = 0;
-    //    for (int i = 0; i < chapterMarkers.Count; i++)
-    //    {
-    //        long nextFirst = i + 1 < chapterMarkers.Count
-    //            ? chapterMarkers[i + 1].Frame
-    //            : plan.TotalFrames;
-    //        long last = nextFirst - 1;
-    //        if (last < first)
-    //        {
-    //            first = nextFirst;
-    //            continue;
-    //        }
-
-    //        outputs.Add(new RepartOutputSegmentM(
-    //            Guid.NewGuid(),
-    //            RepartConfVM.BuildEpisodeName(i + 1, chapterMarkers[i].Name),
-    //            first,
-    //            last));
-    //        first = nextFirst;
-    //    }
-
-    //    plan.Outputs.Clear();
-    //    plan.Outputs.AddRange(outputs);
-    //    plan.Dividers.Clear();
-    //    plan.Dividers.AddRange(outputs.Take(outputs.Count - 1)
-    //        .Select(output => new RepartDividerM(Guid.NewGuid(), output.LastFrame, false)));
-    //}
-    /// <summary>
     /// Converts imported chapter starts into chapter markers. Chapter lines only
     /// annotate the timeline; they do not split or mask outputs by default.
     /// </summary>

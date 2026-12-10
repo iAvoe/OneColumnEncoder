@@ -44,7 +44,6 @@ public sealed class RepartPreviewSlotVM(
     /// </summary>
     public bool IsSplitAnchor { get; } = isSplitAnchor;
     public bool HasImage => !IsPlaceholder && FrameImage != null;
-    public bool HasTimestamp => !IsPlaceholder && TimestampText.Length > 0;
     public bool HasSourceName => _sourceNameText.Length > 0;
     public string FrameText => IsPlaceholder ? string.Empty : Frame.ToString("N0", CultureInfo.InvariantCulture);
     public string TimestampText { get; } = timestampText;

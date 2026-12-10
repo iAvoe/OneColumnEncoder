@@ -7,7 +7,7 @@ using System.Windows.Media;
 namespace OneColumnEncoder.Components;
 
 /// <summary>
-/// Row 1: the complete timeline thumbnail with source boundaries, masks,
+/// Row 4: the complete timeline thumbnail with source boundaries, masks,
 /// divider ticks, and the yellow viewport. Click or drag to pan the viewport.
 /// </summary>
 public sealed class RepartOverviewBar : RepartTrackControlBase

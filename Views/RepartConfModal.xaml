@@ -325,7 +325,7 @@
             </Border>
         </Grid>
         
-        <!-- Repart track editor: overview, toolbar, input sources, outputs -->
+        <!-- Repart track editor: toolbar, input sources, outputs, overview -->
         <comps:RepartTrackEditor Grid.Row="1"
                                  Height="262"
                                  IsEnabled="{Binding CanEdit}" />

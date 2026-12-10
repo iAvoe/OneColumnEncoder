@@ -11,7 +11,7 @@ using System.Windows.Media;
 namespace OneColumnEncoder.Components;
 
 /// <summary>
-/// Row 4: output segments plus the divider handle band. Double-click inserts
+/// Row 3: output segments plus the divider handle band. Double-click inserts
 /// the active tool, single-click selects, drag moves, right-click opens the
 /// line's kind and delete menu.
 /// </summary>
@@ -378,7 +378,11 @@ public sealed class RepartOutputTrack : RepartTrackControlBase
             _dragDivider = null;
             _mouseDown = false;
             _dragging = false;
-            Vm?.SetDraggingSelection(false);
+            if (Vm is { } vm)
+            {
+                vm.SetDraggingSelection(false);
+                vm.EnsureDividerPreviewUpToDate();
+            }
         }
         base.OnLostMouseCapture(e);
     }

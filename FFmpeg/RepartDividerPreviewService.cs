@@ -7,9 +7,8 @@ namespace OneColumnEncoder.FFmpeg;
 /// Builds repart divider preview frames through ffprobe and ffmpeg.
 /// </summary>
 /// <remarks>
-/// 1. Creates a new repart divider preview service.
-/// 2. Rejects new requests before this previous is done.
-/// 3. Caches keyframe index data for the lifetime of the service
+/// Requests are serialized by a render gate, and the keyframe index cache lives
+/// for the lifetime of the service.
 /// </remarks>
 /// <param name="ffmpegPath">Path to ffmpeg.</param>
 /// <param name="ffprobePath">Path to ffprobe.</param>
@@ -19,13 +18,8 @@ public sealed class RepartDividerPreviewService(string? ffmpegPath, string? ffpr
     private const double KeyframeIndexWindowLeadSeconds = 0.25d;
     private const double KeyframeIndexCacheReuseToleranceSeconds = 1d;
 
-    // Reserved toggle. The pipe-to-memory route is now the only active route; the
-    // disk answer route is commented out as a backup below. Flip to false if restored.
-    internal static bool UsePipeFramesInMemory = true;
-
     private readonly string? _ffmpegPath = ffmpegPath;
     private readonly string? _ffprobePath = ffprobePath;
-    private readonly string _workDirectory = CreateWorkDirectory("1cenc-repart-preview-");
     private readonly SemaphoreSlim _renderGate = new(1, 1);
     private readonly Lock _keyframeIndexCacheSync = new();
     private readonly Dictionary<string, KeyframeIndex> _keyframeIndexCache = new(StringComparer.OrdinalIgnoreCase);
@@ -75,7 +69,6 @@ public sealed class RepartDividerPreviewService(string? ffmpegPath, string? ffpr
         long windowLast = Math.Min(analysis.TotalFrames - 1, selectedFrame + 3);
         double frameRate = (double)analysis.FrameRateNumerator / analysis.FrameRateDenominator;
         double frameDuration = (double)analysis.FrameRateDenominator / analysis.FrameRateNumerator;
-        CleanupPreviewFiles();
 
         // The 7 preview frames: L3, L2, L1, selected, R1, R2, R3
         List<RepartDividerPreviewFrame> frames = [];
@@ -99,7 +92,6 @@ public sealed class RepartDividerPreviewService(string? ffmpegPath, string? ffpr
                 normalizedSource,
                 windowFirst,
                 windowLast,
-                selectedFrame,
                 frameRate,
                 frameDuration,
                 frames,
@@ -127,7 +119,6 @@ public sealed class RepartDividerPreviewService(string? ffmpegPath, string? ffpr
         RepartSourceM src,
         long windowFirst,
         long windowLast,
-        long selectedFrame,
         double frameRate,
         double frameDuration,
         List<RepartDividerPreviewFrame> frames,
@@ -155,7 +146,6 @@ public sealed class RepartDividerPreviewService(string? ffmpegPath, string? ffpr
             src,
             relFirst,
             relLast,
-            selectedFrame,
             windowFirst,
             windowLast,
             canSeek,
@@ -163,66 +153,12 @@ public sealed class RepartDividerPreviewService(string? ffmpegPath, string? ffpr
             keyframeFrame,
             frames,
             token).ConfigureAwait(false);
-
-        // Backup route (write PNGs to disk then reload). Reserved; uncomment to restore.
-        // if (UsePipeFramesInMemory)
-        //     await AddSourceFramesFromPipeAsync(...);
-        // else
-        //     await AddSourceFramesFromFilesAsync(...);
     }
-
-    // Backup route: write PNGs to disk then reload. Reserved; uncomment to restore.
-    /*
-    private async Task AddSourceFramesFromFilesAsync(
-        RepartSourceM src,
-        long relFirst,
-        long relLast,
-        long selectedFrame,
-        long windowFirst,
-        long windowLast,
-        bool canSeek,
-        double keyframeTime,
-        long keyframeFrame,
-        List<RepartDividerPreviewFrame> frames,
-        CancellationToken token)
-    {
-        string patternPrefix = $"divider-preview-{Guid.NewGuid():N}-{src.FirstFrame}";
-        string pattern = Path.Combine(_workDirectory, patternPrefix + "-%02d.png");
-        string[] args = !canSeek
-            ? BuildSourceFrameArgs(src.FilePath, relFirst, relLast, pattern)
-            : BuildSourceFrameSeekArgs(
-                src.FilePath,
-                keyframeTime,
-                relFirst - keyframeFrame,
-                relLast - keyframeFrame,
-                pattern);
-
-        await FFmpegProcessRunner.RunAsync(_ffmpegPath!, args, TimeSpan.FromMinutes(1), token).ConfigureAwait(false);
-        token.ThrowIfCancellationRequested();
-
-        string[] files = [.. Directory
-            .GetFiles(_workDirectory, patternPrefix + "-*.png")
-            .OrderBy(path => path, StringComparer.OrdinalIgnoreCase)];
-
-        for (int i = 0; i < files.Length; i++)
-        {
-            long frameNumber = src.FirstFrame + relFirst + i;
-            if (frameNumber < windowFirst || frameNumber > windowLast) continue;
-            bool isDivider = frameNumber == selectedFrame;
-            frames.Add(new RepartDividerPreviewFrame(
-                frameNumber,
-                LoadBitmap(files[i]),
-                isDivider,
-                !isDivider));
-        }
-    }
-    */
 
     private async Task AddSourceFramesFromPipeAsync(
         RepartSourceM src,
         long relFirst,
         long relLast,
-        long selectedFrame,
         long windowFirst,
         long windowLast,
         bool canSeek,
@@ -265,12 +201,9 @@ public sealed class RepartDividerPreviewService(string? ffmpegPath, string? ffpr
         {
             long frameNumber = src.FirstFrame + relFirst + i;
             if (frameNumber < windowFirst || frameNumber > windowLast) continue;
-            bool isDivider = frameNumber == selectedFrame;
             frames.Add(new RepartDividerPreviewFrame(
                 frameNumber,
-                DecodeBmpFrame(bmpFrames[i]),
-                isDivider,
-                !isDivider));
+                DecodeBmpFrame(bmpFrames[i])));
         }
     }
 
@@ -286,7 +219,6 @@ public sealed class RepartDividerPreviewService(string? ffmpegPath, string? ffpr
         DisposeKeyframeIndexCache();
         _keyframeIndexLifetimeCts.Dispose();
         _renderGate.Dispose();
-        DeleteDirectoryQuietly(_workDirectory);
         // No GC.SuppressFinalize(this) here since there is no unmanaged resources
     }
 
@@ -411,21 +343,6 @@ public sealed class RepartDividerPreviewService(string? ffmpegPath, string? ffpr
         }
     }
 
-    private void CleanupPreviewFiles()
-    {
-        foreach (string file in Directory.GetFiles(_workDirectory, "divider-preview-*.png"))
-        {
-            try { File.Delete(file); }
-            catch { }
-        }
-
-        foreach (string file in Directory.GetFiles(_workDirectory, "divider-preview-*.jpg"))
-        {
-            try { File.Delete(file); }
-            catch { }
-        }
-    }
-
     private void DisposeKeyframeIndexCache()
     {
         foreach (KeyframeIndex index in ClearKeyframeIndexCache())
@@ -538,80 +455,6 @@ public sealed class RepartDividerPreviewService(string? ffmpegPath, string? ffpr
         return null;
     }
 
-    // Backup route arg builders (write to disk). Reserved; uncomment to restore.
-    /*
-    private static string[] BuildSourceFrameArgs(
-        string sourceVideoPath,
-        long firstFrame,
-        long lastFrame,
-        string outputPattern,
-        int targetHeight = 480,
-        string scaleFlags = "lanczos")
-    {
-        long safeFirstFrame = Math.Max(0, firstFrame);
-        long safeLastFrame = Math.Max(safeFirstFrame, lastFrame);
-        return
-        [
-            "-hide_banner",
-            "-y",
-            "-strict",
-            "unofficial",
-            "-i",
-            sourceVideoPath,
-            "-vf",
-            $"select=between(n\\,{safeFirstFrame}\\,{safeLastFrame}),scale=-2:{Math.Max(1, targetHeight)}:flags={scaleFlags}",
-            "-fps_mode",
-            "passthrough",
-            "-start_number",
-            "0",
-            "-frames:v",
-            (safeLastFrame - safeFirstFrame + 1).ToString(CultureInfo.InvariantCulture),
-            "-c:v",
-            "png",
-            outputPattern
-        ];
-    }
-
-    private static string[] BuildSourceFrameSeekArgs(
-        string sourceVideoPath,
-        double keyframeTime,
-        long firstOffsetFrame,
-        long lastOffsetFrame,
-        string outputPattern,
-        int targetHeight = 480,
-        string scaleFlags = "lanczos")
-    {
-        long safeFirstOffset = Math.Max(0, firstOffsetFrame);
-        long safeLastOffset = Math.Max(safeFirstOffset, lastOffsetFrame);
-        long frameCount = safeLastOffset - safeFirstOffset + 1;
-        string keyframeTimestamp = FormatSeekSeconds(keyframeTime);
-        return
-        [
-            "-hide_banner",
-            "-y",
-            "-strict",
-            "unofficial",
-            "-ss",
-            keyframeTimestamp,
-            "-seek_timestamp",
-            "1",
-            "-i",
-            sourceVideoPath,
-            "-vf",
-            $"select=between(n\\,{safeFirstOffset}\\,{safeLastOffset}),scale=-2:{Math.Max(1, targetHeight)}:flags={scaleFlags}",
-            "-fps_mode",
-            "passthrough",
-            "-start_number",
-            "0",
-            "-frames:v",
-            frameCount.ToString(CultureInfo.InvariantCulture),
-            "-c:v",
-            "png",
-            outputPattern
-        ];
-    }
-    */
-
     private static string[] BuildSourceFramePipeArgs(
         string sourceVideoPath,
         long firstFrame,
@@ -684,21 +527,6 @@ public sealed class RepartDividerPreviewService(string? ffmpegPath, string? ffpr
     private static string FormatSeekSeconds(double seconds) =>
         Math.Max(0d, seconds).ToString("0.######", CultureInfo.InvariantCulture);
 
-    // Backup route bitmap loader. Reserved; uncomment to restore.
-    /*
-    private static BitmapImage LoadBitmap(string path)
-    {
-        BitmapImage bitmap = new();
-        bitmap.BeginInit();
-        bitmap.CacheOption = BitmapCacheOption.OnLoad;
-        bitmap.CreateOptions = BitmapCreateOptions.IgnoreImageCache;
-        bitmap.UriSource = new Uri(path, UriKind.Absolute);
-        bitmap.EndInit();
-        bitmap.Freeze();
-        return bitmap;
-    }
-    */
-
     private static List<byte[]> SplitBmpFrames(MemoryStream stream)
     {
         byte[] buffer = stream.ToArray();
@@ -742,24 +570,6 @@ public sealed class RepartDividerPreviewService(string? ffmpegPath, string? ffpr
         return bitmap;
     }
 
-    private static string CreateWorkDirectory(string namePrefix)
-    {
-        string directory = Path.Combine(Path.GetTempPath(), namePrefix + Guid.NewGuid().ToString("N"));
-        Directory.CreateDirectory(directory);
-        return directory;
-    }
-
-    private static void DeleteDirectoryQuietly(string directory)
-    {
-        try
-        {
-            if (Directory.Exists(directory))
-                Directory.Delete(directory, recursive: true);
-        }
-        catch { }
-    }
-
-    // if (_disposed) throw new ObjectDisposedException(nameof(RepartDividerPreviewService));
     private void ThrowIfDisposed()
     {
         ObjectDisposedException.ThrowIf(_disposed, this);
@@ -772,15 +582,7 @@ public sealed class RepartDividerPreviewService(string? ffmpegPath, string? ffpr
 /// </summary>
 public sealed record RepartDividerPreviewFrame(
     long Frame,
-    ImageSource FrameImage,
-    bool IsSelected,
-    bool IsNeighbor)
-{
-    /// <summary>
-    /// Gets the display text for the frame number.
-    /// </summary>
-    public string FrameText => $"{Frame:N0}";
-}
+    ImageSource FrameImage);
 
 /// <summary>
 /// Result produced by repart divider preview rendering.

@@ -7,9 +7,8 @@ using System.Windows.Media;
 namespace OneColumnEncoder.Components;
 
 /// <summary>
-/// Row 3: input sources drawn proportionally to their frame counts. Sources
-/// are reordered with the sort buttons in the left label bar; each block exposes
-/// an × remove affordance. No drag reordering.
+/// Row 2: input sources drawn proportionally to their frame counts. Each block
+/// exposes an × remove affordance. No drag reordering.
 /// </summary>
 public sealed class RepartSourceTrack : RepartTrackControlBase
 {

@@ -57,23 +57,6 @@ public abstract class RepartTrackControlBase : FrameworkElement
     protected double FullBoundaryX(long boundary) =>
         FullBoundaryRatio(boundary) * ActualWidth;
 
-    protected double ViewportX(double ratio)
-    {
-        RepartConfVM? vm = Vm;
-        if (vm == null) return 0d;
-        double width = Math.Max(1e-6, vm.ViewWidth);
-        return (ratio - vm.ViewStart) / width * ActualWidth;
-    }
-
-    protected double FrameAtX(double x)
-    {
-        RepartConfVM? vm = Vm;
-        if (vm == null || TotalFrames <= 0 || ActualWidth <= 0d) return 0d;
-        double ratio = vm.ViewStart + Math.Clamp(x / ActualWidth, 0d, 1d) * vm.ViewWidth;
-        long frame = (long)Math.Ceiling(ratio * TotalFrames) - 1;
-        return Math.Clamp(frame, 0d, TotalFrames - 2d);
-    }
-
     protected string TimestampForFrame(long frame)
     {
         double frameRate = Vm?.FrameRate ?? 0d;

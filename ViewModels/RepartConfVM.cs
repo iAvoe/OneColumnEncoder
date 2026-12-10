@@ -1,6 +1,5 @@
 using OneColumnEncoder.RepartManagement;
 using OneColumnEncoder.Validation;
-using System.IO;
 
 namespace OneColumnEncoder.ViewModels;
 
@@ -14,25 +13,12 @@ public sealed class RepartConfVM : BaseVM, IClipRangeSelectorDragAware
     private readonly RepartDividerPreviewService _dividerPreviewService;
 
     private RepartPlanM? _analysis;
-    private RepartOutputItemVM? _selectedOutput;
-    private List<RepartOutputItemVM> _selectedOutputs = [];
-    private string _outputNameText = string.Empty;
-    private string _startTimeText = "00:00:00.000";
-    private string _endTimeText = "00:00:00.000";
-    private string _firstFrameText = "0";
-    private string _lastFrameText = "0";
-    private string _segmentDurationText = "00:00:00.000";
-    private string _frameCountText = "0";
     private string _statusText = string.Empty;
-    private double _selectionStart;
-    private double _selectionEnd = 1d;
     private List<RepartDividerM> _dividers = [];
     private List<RepartSourceM> _initialSources = [];
     private List<RepartDividerM> _initialDividers = [];
     private List<RepartDividerItemVM> _selectedDividers = [];
     private RepartDividerItemVM? _selectedDivider;
-    private string _dividerTimestampText = string.Empty;
-    private string _dividerFrameText = string.Empty;
     private string _newDividerTimestampText = "00:00:00.000";
     private string _newDividerFrameText = "0";
     private CancellationTokenSource? _dividerPreviewCts;
@@ -56,11 +42,9 @@ public sealed class RepartConfVM : BaseVM, IClipRangeSelectorDragAware
     private long? _dragStartFrame;
     private long? _dragEndFrame;
 
-    // Reentrancy guards: prevent cascading property-change loops during time<->frame sync
+    // Reentrancy guard: prevent cascading updates while the new-divider frame and
+    // timestamp text boxes write to each other.
     private bool _syncingNewDivider;
-    private bool _isBusy;
-    private bool _syncingRange;
-    private bool _syncingDivider;
 
     // Timeline editor state (view and active divider tool).
     private RepartTimelineResolution _timelineResolution = RepartTimelineResolution.Empty;
@@ -85,15 +69,6 @@ public sealed class RepartConfVM : BaseVM, IClipRangeSelectorDragAware
         ApplyCommand = new ActionCmd(_ => ApplyAndClose());
         CancelCommand = new ActionCmd(_ => CancelAndClose());
         RemoveSourceCommand = new ActionCmd(item => RemoveSource(item as RepartSrcItemVM));
-        MoveSourceUpCommand = new ActionCmd(item => MoveSource(item as RepartSrcItemVM, -1));
-        MoveSourceDownCommand = new ActionCmd(item => MoveSource(item as RepartSrcItemVM, 1));
-        SortSourceByTotalFramesCommand = new ActionCmd(_ => SortSourcesByTotalFrames());
-        SortSourceByFilenameCommand = new ActionCmd(_ => SortSourcesByFilename());
-        RemoveOutputCommand = new ActionCmd(item => RemoveOutput(item as RepartOutputItemVM));
-        MoveOutputUpCommand = new ActionCmd(item => MoveOutput(item as RepartOutputItemVM, -1));
-        MoveOutputDownCommand = new ActionCmd(item => MoveOutput(item as RepartOutputItemVM, 1));
-        SortOutputByTotalFramesCommand = new ActionCmd(_ => SortOutputsByTotalFrames());
-        SortOutputByFilenameCommand = new ActionCmd(_ => SortOutputsByFilename());
         DeleteSelectedDividerCommand = new ActionCmd(_ => DeleteSelectedDividers());
         DeleteLeftDividerCommand = new ActionCmd(_ => DeleteAdjacentDivider(-1));
         DeleteRightDividerCommand = new ActionCmd(_ => DeleteAdjacentDivider(1));
@@ -103,32 +78,10 @@ public sealed class RepartConfVM : BaseVM, IClipRangeSelectorDragAware
         JumpEditHistoryCommand = new ActionCmd(item => JumpToEditHistory(item as RepartEditHistoryEntryVM));
 
         // Button groups: B3 = 3-button group, B2 = 2-button group
-        DividerDeleteButtons = ButtonGroupVM.CreateThreeButton(
-            DeleteEpisodeText,
-            DeleteLeftDividerText,
-            DeleteRightDividerText,
-            DeleteSelectedDividerCommand,
-            DeleteLeftDividerCommand,
-            DeleteRightDividerCommand);
-        SourceSortButtons = ButtonGroupVM.CreateTwoButton(
-            QueueEditorLangProvider.Current["QueueEditor.SortByTotalFrames"],
-            QueueEditorLangProvider.Current["QueueEditor.SortByFilename"],
-            SortSourceByTotalFramesCommand,
-            SortSourceByFilenameCommand);
-        SourceSortButtons.B2_1Icon = SvgIconProvider.GameSort;
-        SourceSortButtons.B2_2Icon = SvgIconProvider.GameSort;
-        OutputSortButtons = ButtonGroupVM.CreateTwoButton(
-            QueueEditorLangProvider.Current["QueueEditor.SortByTotalFrames"],
-            QueueEditorLangProvider.Current["QueueEditor.SortByFilename"],
-            SortOutputByTotalFramesCommand,
-            SortOutputByFilenameCommand);
-        OutputSortButtons.B2_1Icon = SvgIconProvider.GameSort;
-        OutputSortButtons.B2_2Icon = SvgIconProvider.GameSort;
         UndoRedoButtons = ButtonGroupVM.CreateTwoButton(UndoEditText, RedoEditText, UndoEditCommand, RedoEditCommand);
         UndoRedoButtons.B2_1Icon = SvgIconProvider.GameUndo;
         UndoRedoButtons.B2_2Icon = SvgIconProvider.GameRedo;
         FinishButtons = ButtonGroupVM.CreateTwoButton(CancelText, ApplyText, CancelCommand, ApplyCommand);
-        RefreshDraftAvailability();
 
         UILangProvider.CurrentChanged += OnLanguageChanged;
     }
@@ -140,22 +93,7 @@ public sealed class RepartConfVM : BaseVM, IClipRangeSelectorDragAware
     public static string OutputEpisodesText => RepartLangProvider.Current["OutputEpisodes"];
     public static string EditHistoryTitle => RepartLangProvider.Current["EditHistory"];
     public static string ViewZoomTitle => RepartLangProvider.Current["ViewZoom"];
-    public static string TimelineControlTitle => RepartLangProvider.Current["TimelineControl"];
-    public static string DividerControlTitle => RepartLangProvider.Current["DividerControl"];
-    public static string AddNewDividerTitle => RepartLangProvider.Current["AddNewDivider"];
-    public static string DividerOpsTitle => RepartLangProvider.Current["ManageDividers"];
-    public static string OutputNameLabel => RepartLangProvider.Current["OutputName"];
-    public static string StartTimeLabel => RepartLangProvider.Current["StartTime"];
-    public static string SegmentDurationLabel => RepartLangProvider.Current["SegmentDuration"];
-    public static string EndTimeLabel => RepartLangProvider.Current["EndTime"];
-    public static string FirstFrameLabel => RepartLangProvider.Current["FirstFrame"];
-    public static string FrameCountLabel => RepartLangProvider.Current["FrameCount"];
-    public static string LastFrameLabel => RepartLangProvider.Current["LastFrame"];
-    public static string TimeFormatText => RepartLangProvider.TimeFormat;
-    public static string FrameFormatText => RepartLangProvider.Current["FrameFormat"];
     public static string AddDividerText => RepartLangProvider.Current["AddDivider"];
-    public static string DeleteEpisodeText => RepartLangProvider.Current["DeleteDivider"];
-    public static string FrameChangingFiltersWarning => RepartLangProvider.Current["FrameChangingFiltersWarning"];
     public static string ApplyText => RepartLangProvider.Current["Confirm"];
     public static string CancelText => RepartLangProvider.Current["Cancel"];
     public static string DividerTimestampLabel => RepartLangProvider.Current["DividerTimestampLabel"];
@@ -167,9 +105,6 @@ public sealed class RepartConfVM : BaseVM, IClipRangeSelectorDragAware
     public static string UndoEditText => RepartLangProvider.Current["Undo"];
     public static string RedoEditText => RepartLangProvider.Current["Redo"];
     public static string TimelineHintText => RepartLangProvider.Current["TimelineHintDetailed"];
-    public static string RemoveSourceText => LangProviderBase.RemoveText;
-    public static string MoveUpText => LangProviderBase.MoveUpText;
-    public static string MoveDownText => LangProviderBase.MoveDownText;
     public static string ToolSplitText => RepartLangProvider.Current["DividerToolSplit"];
     public static string ToolRippleRightText => RepartLangProvider.Current["DividerToolRippleRight"];
     public static string ToolRippleLeftText => RepartLangProvider.Current["DividerToolRippleLeft"];
@@ -177,18 +112,11 @@ public sealed class RepartConfVM : BaseVM, IClipRangeSelectorDragAware
     public static string MaskedAreaText => RepartLangProvider.Current["MaskedArea"];
 
     // Labels backed by their own language keys (no duplicates).
-    public static string SortFramesShortLabel => RepartLangProvider.Current["SortFramesShort"];
-    public static string SortNameShortLabel => RepartLangProvider.Current["SortNameShort"];
     public static string TimelineZoomLabel => RepartLangProvider.Current["TimelineZoom"];
-    public static string ClearDividersShortLabel => RepartLangProvider.Current["ClearDividersShort"];
 
-    // Instance property: WPF bindings cannot read static members, and this label
-    // sits next to the divider tool buttons in the track editor toolbar.
+    // Static properties are readable from WPF bindings through reflection, which is
+    // how every label above is bound.
     public static string DividerTypeLabelText => RepartLangProvider.Current["DividerTypeLabel"];
-    public static string TimelineStartText => "00:00:00.000";
-    public string TimelineEndText => _analysis == null
-        ? "00:00:00.000"
-        : EncodingPipeline.FormatTimestamp(TimeSpan.FromSeconds(_analysis.TotalSeconds));
     // The preview strip replaces the old thumbnail size slider: slot sizes follow the
     // fixed weight ramp in RepartPreviewSlotVM and scale with the panel width.
     public static string PreviewHintText => RepartLangProvider.Current["DividerPreviewSelectDivider"];
@@ -206,29 +134,16 @@ public sealed class RepartConfVM : BaseVM, IClipRangeSelectorDragAware
     public ObservableCollection<RepartSrcItemVM> Sources { get; } = [];
     public ObservableCollection<RepartOutputItemVM> Outputs { get; } = [];
     public ObservableCollection<RepartDividerItemVM> DividerItems { get; } = [];
-    public ObservableCollection<string> AxisLabels { get; } = [];
     public ObservableCollection<RepartPreviewSlotVM> DividerPreviewFrames
     {
         get => _dividerPreviewFrames;
     }
-    public ButtonGroupVM DividerDeleteButtons { get; }
-    public ButtonGroupVM SourceSortButtons { get; }
-    public ButtonGroupVM OutputSortButtons { get; }
     public ButtonGroupVM UndoRedoButtons { get; }
     public ButtonGroupVM FinishButtons { get; }
     public ICommand AddEpisodeCommand { get; }
     public ICommand ApplyCommand { get; }
     public ICommand CancelCommand { get; }
     public ICommand RemoveSourceCommand { get; }
-    public ICommand MoveSourceUpCommand { get; }
-    public ICommand MoveSourceDownCommand { get; }
-    public ICommand SortSourceByTotalFramesCommand { get; }
-    public ICommand SortSourceByFilenameCommand { get; }
-    public ICommand RemoveOutputCommand { get; }
-    public ICommand MoveOutputUpCommand { get; }
-    public ICommand MoveOutputDownCommand { get; }
-    public ICommand SortOutputByTotalFramesCommand { get; }
-    public ICommand SortOutputByFilenameCommand { get; }
     public ICommand DeleteSelectedDividerCommand { get; }
     public ICommand DeleteLeftDividerCommand { get; }
     public ICommand DeleteRightDividerCommand { get; }
@@ -237,46 +152,22 @@ public sealed class RepartConfVM : BaseVM, IClipRangeSelectorDragAware
     public ICommand RedoEditCommand { get; }
     public ICommand JumpEditHistoryCommand { get; }
 
-    public bool IsBusy
-    {
-        get => _isBusy;
-        private set
-        {
-            if (SetProperty(ref _isBusy, value))
-            {
-                OnPropertyChanged(nameof(CanEdit));
-                OnPropertyChanged(nameof(CanApply));
-            }
-        }
-    }
-
-    public bool CanEdit => !IsBusy && _analysis != null;
+    public bool CanEdit => _analysis != null;
     public bool CanApply => CanEdit && Outputs.Count > 0;
     public bool CanRemoveSource => CanEdit && Sources.Count > 1;
-    public bool CanRemoveOutput => CanEdit && Outputs.Count > 1;
     public bool CanAddEpisode => CanEdit && _analysis is { TotalFrames: > 1 };
     public long TotalFrames => _analysis?.TotalFrames ?? 0;
     public double FrameRate => _analysis?.FrameRate ?? 0d;
     public long TimelineRevision => _timelineRevision;
-    public IReadOnlyList<RepartResolvedDividerM> ResolvedDividers => _timelineResolution.Dividers;
     public IReadOnlyList<RepartMaskRangeM> MaskRanges => _timelineResolution.MaskRanges;
-    public IReadOnlyList<RepartFrameRangeM> OutputRanges => _timelineResolution.OutputRanges;
     public RepartDividerKind CurrentDividerKind
     {
         get => _currentDividerKind;
         set
         {
             if (!Enum.IsDefined(value) || !SetProperty(ref _currentDividerKind, value)) return;
-            OnPropertyChanged(nameof(CurrentDividerKindSymbol));
         }
     }
-    public string CurrentDividerKindSymbol => CurrentDividerKind switch
-    {
-        RepartDividerKind.RippleRightDelete => RepartLangProvider.DividerToolRippleRightShort,
-        RepartDividerKind.RippleLeftDelete => RepartLangProvider.DividerToolRippleLeftShort,
-        RepartDividerKind.Chapter => RepartLangProvider.DividerToolChapterShort,
-        _ => RepartLangProvider.DividerToolSplitShort
-    };
     public int ZoomLevel
     {
         get => _zoomLevel;
@@ -325,7 +216,6 @@ public sealed class RepartConfVM : BaseVM, IClipRangeSelectorDragAware
         && _dividers.Any(divider => divider.Frame < SelectedDivider.Frame && !divider.IsLocked);
     public bool CanDeleteRightDivider => CanEdit && SelectedDivider != null
         && _dividers.Any(divider => divider.Frame > SelectedDivider.Frame && !divider.IsLocked);
-    public bool CanNudgeDivider => CanEdit && SelectedDivider is { IsLocked: false };
     public bool CanClearOutputs => CanEdit && _dividers.Count > 0;
     public bool CanUndo => _editCursor > 0;
     public bool CanRedo => _editCursor < _editHistory.Count - 1;
@@ -345,34 +235,13 @@ public sealed class RepartConfVM : BaseVM, IClipRangeSelectorDragAware
         private set => SetProperty(ref _statusText, value);
     }
 
-    // Output/Divider selection are mutually exclusive: selecting an output deselects all dividers,
-    // and selecting a divider deselects all outputs (via SelectDividerForInteraction).
-    public RepartOutputItemVM? SelectedOutput
-    {
-        get => _selectedOutput;
-        set
-        {
-            if (!SetProperty(ref _selectedOutput, value)) return;
-            if (value != null)
-            {
-                SelectOnlyDivider(null);
-                LoadDraft(value.Model);
-            }
-            else if (SelectedDivider == null)
-            {
-                SetDraft(NewEpisodeName(), 0, 0);
-            }
-            RefreshDraftAvailability();
-        }
-    }
-
+    // Divider selection is the only selection the tracks share.
     public RepartDividerItemVM? SelectedDivider
     {
         get => _selectedDivider;
         private set
         {
             if (!SetProperty(ref _selectedDivider, value)) return;
-            SetDividerTexts(value?.Model.Frame);
             if (value != null)
             {
                 SetNewDividerFrame(value.Frame);
@@ -382,32 +251,6 @@ public sealed class RepartConfVM : BaseVM, IClipRangeSelectorDragAware
             OnPropertyChanged(nameof(HasPreviewContent));
             if (!_suppressDividerPreviewRefresh)
                 RefreshDividerPreview();
-        }
-    }
-
-    public string DividerTimestampText
-    {
-        get => _dividerTimestampText;
-        set
-        {
-            if (!SetProperty(ref _dividerTimestampText, value) || _syncingDivider) return;
-            if (_analysis == null || SelectedDivider == null) return;
-            try
-            {
-                MoveSelectedDivider(EncodingPipeline.TimestampToLastFrame(value, _analysis.FrameRate));
-            }
-            catch { }
-        }
-    }
-
-    public string DividerFrameText
-    {
-        get => _dividerFrameText;
-        set
-        {
-            if (!SetProperty(ref _dividerFrameText, value) || _syncingDivider) return;
-            if (long.TryParse(value, NumberStyles.Integer, CultureInfo.InvariantCulture, out long frame))
-                MoveSelectedDivider(frame);
         }
     }
 
@@ -436,94 +279,6 @@ public sealed class RepartConfVM : BaseVM, IClipRangeSelectorDragAware
         }
     }
 
-    public string OutputNameText
-    {
-        get => _outputNameText;
-        set
-        {
-            if (SetProperty(ref _outputNameText, value))
-                RefreshDraftAvailability();
-        }
-    }
-
-    // Bidirectional sync group: time <-> frame <-> selection.
-    // _syncingRange prevents infinite loops.
-    public string StartTimeText
-    {
-        get => _startTimeText;
-        set
-        {
-            if (!SetProperty(ref _startTimeText, value) || _syncingRange) return;
-            SyncFramesFromTimes();
-            RefreshDraftAvailability();
-        }
-    }
-
-    public string SegmentDurationText
-    {
-        get => _segmentDurationText;
-        private set => SetProperty(ref _segmentDurationText, value);
-    }
-
-    public string EndTimeText
-    {
-        get => _endTimeText;
-        set
-        {
-            if (!SetProperty(ref _endTimeText, value) || _syncingRange) return;
-            SyncFramesFromTimes();
-            RefreshDraftAvailability();
-        }
-    }
-
-    public string FirstFrameText
-    {
-        get => _firstFrameText;
-        set
-        {
-            if (!SetProperty(ref _firstFrameText, value) || _syncingRange) return;
-            SyncTimesFromFrames();
-            RefreshDraftAvailability();
-        }
-    }
-
-    public string FrameCountText
-    {
-        get => _frameCountText;
-        private set => SetProperty(ref _frameCountText, value);
-    }
-
-    public string LastFrameText
-    {
-        get => _lastFrameText;
-        set
-        {
-            if (!SetProperty(ref _lastFrameText, value) || _syncingRange) return;
-            SyncTimesFromFrames();
-            RefreshDraftAvailability();
-        }
-    }
-
-    public double SelectionStart
-    {
-        get => _selectionStart;
-        set
-        {
-            if (!SetProperty(ref _selectionStart, value) || _syncingRange) return;
-            SyncDraftFromSelection();
-        }
-    }
-
-    public double SelectionEnd
-    {
-        get => _selectionEnd;
-        set
-        {
-            if (!SetProperty(ref _selectionEnd, value) || _syncingRange) return;
-            SyncDraftFromSelection();
-        }
-    }
-
     // Entry point: bootstrap VM from a RepartPlanM. Stale sources are fatal (plan references changed files).
     public Task InitializeAsync(RepartPlanM? currentPlan)
     {
@@ -548,7 +303,6 @@ public sealed class RepartConfVM : BaseVM, IClipRangeSelectorDragAware
 
         _analysis = currentPlan.Clone();
         LoadSources();
-        BuildAxisLabels();
         _dividers = GetPlanDividers(currentPlan);
         _initialSources = [.. _analysis.Sources];
         _initialDividers = [.. _dividers];
@@ -567,111 +321,19 @@ public sealed class RepartConfVM : BaseVM, IClipRangeSelectorDragAware
         ReplaceOutputs(initialOutputs);
         ResetEditHistory();
         StatusText = RepartLangProvider.Current["Ready"];
-        PrepareNextDraft();
         SetSuggestedNewDividerTexts();
         RefreshAnalysisProperties();
 
         return Task.CompletedTask;
     }
 
-    public void SetSelectedOutputs(IEnumerable<RepartOutputItemVM> items)
-    {
-        _selectedOutputs = [.. items.OrderBy(item => item.Model.FirstFrame)];
-        foreach (RepartOutputItemVM output in Outputs)
-            output.IsSelected = _selectedOutputs.Contains(output);
-        SelectedOutput = _selectedOutputs.LastOrDefault();
-    }
-
     private void RemoveSource(RepartSrcItemVM? item)
     {
         if (!CanRemoveSource || item == null) return;
-        ApplySourceOrder(
-            Sources.Where(source => !ReferenceEquals(source, item)),
-            RepartEditOperation.RemoveSource);
+        ApplySourceOrder(Sources.Where(source => !ReferenceEquals(source, item)));
     }
 
-    private void MoveSource(RepartSrcItemVM? item, int offset)
-    {
-        if (item == null) return;
-        int oldIndex = Sources.IndexOf(item);
-        int newIndex = oldIndex + offset;
-        if (oldIndex < 0 || newIndex < 0 || newIndex >= Sources.Count) return;
-
-        List<RepartSrcItemVM> ordered = [.. Sources];
-        (ordered[oldIndex], ordered[newIndex]) = (ordered[newIndex], ordered[oldIndex]);
-        ApplySourceOrder(ordered, RepartEditOperation.MoveSource);
-    }
-
-    private void SortSourcesByTotalFrames()
-    {
-        if (Sources.Count < 2) return;
-        bool ascending = !IsAscending(Sources, source => source.FrameCount, Comparer<long>.Default);
-        ApplySourceOrder(ascending
-            ? Sources.OrderBy(source => source.FrameCount)
-            : Sources.OrderByDescending(source => source.FrameCount),
-            RepartEditOperation.SortSource);
-    }
-
-    private void SortSourcesByFilename()
-    {
-        if (Sources.Count < 2) return;
-        bool ascending = !IsAscending(Sources, source => source.Name, NaturalFileNameComparer.Instance);
-        ApplySourceOrder(ascending
-            ? Sources.OrderBy(source => source.Name, NaturalFileNameComparer.Instance)
-            : Sources.OrderByDescending(source => source.Name, NaturalFileNameComparer.Instance),
-            RepartEditOperation.SortSource);
-    }
-
-    private void RemoveOutput(RepartOutputItemVM? item)
-    {
-        if (!CanRemoveOutput || item == null || !Outputs.Remove(item)) return;
-        item.Dispose();
-        SelectedOutput = null;
-        RefreshQueueItemStates();
-    }
-
-    private void MoveOutput(RepartOutputItemVM? item, int offset)
-    {
-        if (item == null) return;
-        int oldIndex = Outputs.IndexOf(item);
-        int newIndex = oldIndex + offset;
-        if (oldIndex < 0 || newIndex < 0 || newIndex >= Outputs.Count) return;
-        Outputs.Move(oldIndex, newIndex);
-        RefreshQueueItemStates();
-    }
-
-    private void SortOutputsByTotalFrames()
-    {
-        if (Outputs.Count < 2) return;
-        bool ascending = !IsAscending(Outputs, output => output.Model.FrameCount, Comparer<long>.Default);
-        ApplyOutputOrder(ascending
-            ? Outputs.OrderBy(output => output.Model.FrameCount)
-            : Outputs.OrderByDescending(output => output.Model.FrameCount));
-    }
-
-    private void SortOutputsByFilename()
-    {
-        if (Outputs.Count < 2) return;
-        bool ascending = !IsAscending(Outputs, output => output.Name, NaturalFileNameComparer.Instance);
-        ApplyOutputOrder(ascending
-            ? Outputs.OrderBy(output => output.Name, NaturalFileNameComparer.Instance)
-            : Outputs.OrderByDescending(output => output.Name, NaturalFileNameComparer.Instance));
-    }
-
-    private void ApplyOutputOrder(IEnumerable<RepartOutputItemVM> orderedItems)
-    {
-        RepartOutputItemVM[] ordered = [.. orderedItems];
-        for (int i = 0; i < ordered.Length; i++)
-        {
-            int currentIndex = Outputs.IndexOf(ordered[i]);
-            if (currentIndex != i) Outputs.Move(currentIndex, i);
-        }
-        RefreshQueueItemStates();
-    }
-
-    private void ApplySourceOrder(
-        IEnumerable<RepartSrcItemVM> orderedItems,
-        RepartEditOperation operation = RepartEditOperation.MoveSource)
+    private void ApplySourceOrder(IEnumerable<RepartSrcItemVM> orderedItems)
     {
         if (_analysis == null) return;
         RepartSourceM[] sourceModels = [.. orderedItems
@@ -695,40 +357,9 @@ public sealed class RepartConfVM : BaseVM, IClipRangeSelectorDragAware
         _analysis = ClonePlan(_analysis, updatedSources, _analysis.Outputs, updatedDividers, totalFrames);
         _dividers = updatedDividers;
         LoadSources();
-        BuildAxisLabels();
         ReplaceOutputs(BuildDividerOutputs());
-        OnPropertyChanged(nameof(CanRemoveSource));
-        OnPropertyChanged(nameof(SummaryText));
-        OnPropertyChanged(nameof(TimelineEndText));
         RefreshAnalysisProperties();
-        PushEditState(operation);
-    }
-
-    private void RefreshQueueItemStates()
-    {
-        for (int i = 0; i < Sources.Count; i++)
-        {
-            Sources[i].CanMoveUp = CanEdit && i > 0;
-            Sources[i].CanMoveDown = CanEdit && i < Sources.Count - 1;
-            Sources[i].CanRemove = CanRemoveSource;
-        }
-
-        for (int i = 0; i < Outputs.Count; i++)
-        {
-            Outputs[i].CanMoveUp = CanEdit && i > 0;
-            Outputs[i].CanMoveDown = CanEdit && i < Outputs.Count - 1;
-            Outputs[i].CanRemove = CanRemoveOutput;
-        }
-
-        bool canSort = CanEdit && Sources.Count > 1;
-        SourceSortButtons.B2_1IsEnabled = canSort;
-        SourceSortButtons.B2_2IsEnabled = canSort;
-        canSort = CanEdit && Outputs.Count > 1;
-        OutputSortButtons.B2_1IsEnabled = canSort;
-        OutputSortButtons.B2_2IsEnabled = canSort;
-        OnPropertyChanged(nameof(CanRemoveSource));
-        OnPropertyChanged(nameof(CanRemoveOutput));
-        OnPropertyChanged(nameof(CanApply));
+        PushEditState(RepartEditOperation.RemoveSource);
     }
 
     private static RepartPlanM ClonePlan(
@@ -750,19 +381,6 @@ public sealed class RepartConfVM : BaseVM, IClipRangeSelectorDragAware
             Outputs = [.. outputs],
             Dividers = [.. dividers]
         };
-
-    private static bool IsAscending<TItem, TKey>(
-        IReadOnlyList<TItem> items,
-        Func<TItem, TKey> keySelector,
-        IComparer<TKey> comparer)
-    {
-        for (int i = 1; i < items.Count; i++)
-        {
-            if (comparer.Compare(keySelector(items[i - 1]), keySelector(items[i])) > 0)
-                return false;
-        }
-        return true;
-    }
 
     public void SetDraggingSelection(bool isDraggingSelection)
     {
@@ -790,7 +408,6 @@ public sealed class RepartConfVM : BaseVM, IClipRangeSelectorDragAware
     {
         if (item == null) return;
         SelectOnlyDivider(item.Model.Id);
-        SelectedOutput = null;
         EnsureDividerPreviewUpToDate();
     }
 
@@ -1040,7 +657,6 @@ public sealed class RepartConfVM : BaseVM, IClipRangeSelectorDragAware
         _dividers = [.. _dividers.OrderBy(divider => divider.Frame)];
         ReplaceOutputs(BuildDividerOutputs(), refreshTimeline: false);
         RefreshDividerItem(updated);
-        SetDividerTexts(updated.Frame);
         SetSuggestedNewDividerTexts();
         SelectOnlyDivider(updated.Id);
 
@@ -1138,25 +754,6 @@ public sealed class RepartConfVM : BaseVM, IClipRangeSelectorDragAware
             TimeSpan.FromSeconds((double)(frame + 1) / _analysis.FrameRate));
         OnPropertyChanged(nameof(NewDividerTimestampText));
         _syncingNewDivider = false;
-    }
-
-    private void SetDividerTexts(long? frame)
-    {
-        _syncingDivider = true;
-        if (frame is null || _analysis == null)
-        {
-            _dividerFrameText = string.Empty;
-            _dividerTimestampText = string.Empty;
-        }
-        else
-        {
-            _dividerFrameText = frame.Value.ToString(CultureInfo.InvariantCulture);
-            _dividerTimestampText = EncodingPipeline.FormatTimestamp(
-                TimeSpan.FromSeconds((double)(frame.Value + 1) / _analysis.FrameRate));
-        }
-        OnPropertyChanged(nameof(DividerFrameText));
-        OnPropertyChanged(nameof(DividerTimestampText));
-        _syncingDivider = false;
     }
 
     private void ClearOutputs()
@@ -1290,14 +887,10 @@ public sealed class RepartConfVM : BaseVM, IClipRangeSelectorDragAware
 
             _dividers = [.. entry.Dividers];
             LoadSources();
-            BuildAxisLabels();
             ReplaceOutputs(BuildDividerOutputs());
             SetSuggestedNewDividerTexts();
             SelectOnlyDivider(null);
-            RefreshDividerAvailability();
-            OnPropertyChanged(nameof(CanRemoveSource));
-            OnPropertyChanged(nameof(SummaryText));
-            OnPropertyChanged(nameof(TimelineEndText));
+            RefreshAnalysisProperties();
         }
         finally
         {
@@ -1309,26 +902,18 @@ public sealed class RepartConfVM : BaseVM, IClipRangeSelectorDragAware
 
     private void ReplaceOutputs(
         IEnumerable<RepartOutputSegmentM> models,
-        bool refreshTimeline = true,
-        bool sortByTimeline = true)
+        bool refreshTimeline = true)
     {
         RecalculateTimeline();
         Outputs.Clear();
-        List<RepartOutputSegmentM> orderedModels = sortByTimeline
-            ? [.. models.OrderBy(model => model.FirstFrame)]
-            : [.. models];
         if (_analysis != null)
         {
-            foreach (RepartOutputSegmentM model in orderedModels)
-                Outputs.Add(new RepartOutputItemVM(model, _analysis.FrameRateNumerator, _analysis.FrameRateDenominator));
+            foreach (RepartOutputSegmentM model in models.OrderBy(model => model.FirstFrame))
+                Outputs.Add(new RepartOutputItemVM(model));
         }
-        _selectedOutputs = [];
-        SelectedOutput = null;
         if (refreshTimeline) RefreshTimeline();
         OnPropertyChanged(nameof(CanApply));
-        RefreshDraftAvailability();
         RefreshDividerAvailability();
-        RefreshQueueItemStates();
     }
 
     /// <summary>
@@ -1346,9 +931,7 @@ public sealed class RepartConfVM : BaseVM, IClipRangeSelectorDragAware
 
         _timelineRevision++;
         OnPropertyChanged(nameof(TimelineRevision));
-        OnPropertyChanged(nameof(ResolvedDividers));
         OnPropertyChanged(nameof(MaskRanges));
-        OnPropertyChanged(nameof(OutputRanges));
     }
 
     // Build output segments from dividers in timeline order. Split lines divide
@@ -1420,7 +1003,7 @@ public sealed class RepartConfVM : BaseVM, IClipRangeSelectorDragAware
             .OrderBy(divider => divider.Frame)
             .ThenBy(divider => divider.Id))
         {
-            RepartDividerItemVM item = new(divider, _analysis.TotalFrames)
+            RepartDividerItemVM item = new(divider)
             {
                 IsSelected = selectedId == divider.Id
             };
@@ -1430,7 +1013,6 @@ public sealed class RepartConfVM : BaseVM, IClipRangeSelectorDragAware
         _selectedDividers = [.. DividerItems.Where(item => item.IsSelected)];
         _selectedDivider = DividerItems.FirstOrDefault(item => item.IsSelected);
         OnPropertyChanged(nameof(SelectedDivider));
-        SetDividerTexts(_selectedDivider?.Frame);
         if (_selectedDivider != null)
         {
             SetNewDividerFrame(_selectedDivider.Frame);
@@ -1444,39 +1026,7 @@ public sealed class RepartConfVM : BaseVM, IClipRangeSelectorDragAware
     {
         if (_analysis == null) return;
         RepartDividerItemVM? item = DividerItems.FirstOrDefault(item => item.Model.Id == divider.Id);
-        item?.Update(divider, _analysis.TotalFrames);
-    }
-
-    private void BuildAxisLabels()
-    {
-        AxisLabels.Clear();
-        if (_analysis == null || _analysis.TotalSeconds <= 0d) return;
-        for (int i = 0; i <= 4; i++)
-        {
-            double seconds = _analysis.TotalSeconds * i / 4d;
-            AxisLabels.Add(SampleClip.FormatAxisTimestamp(seconds));
-        }
-    }
-
-    // Pre-fill draft editor with first unallocated gap, or select everything if no gap exists.
-    private void PrepareNextDraft()
-    {
-        if (_analysis == null) return;
-        RepartTimelineRangeM? gap = _analysis.BuildTimelineRanges(
-            Outputs.Select(output => output.Model),
-            _analysis.TotalFrames)
-            .FirstOrDefault(slice => slice.IsUnallocated);
-        if (gap != null) SetDraft(NewEpisodeName(), gap.FirstFrame, gap.LastFrame);
-        else SetDraft(NewEpisodeName(), 0, Math.Max(0, _analysis.TotalFrames - 1));
-    }
-
-    private string NewEpisodeName()
-    {
-        int index = 1;
-        string name;
-        do { name = BuildEpisodeName(index++); }
-        while (Outputs.Any(output => output.Model.BaseName.Equals(name, StringComparison.OrdinalIgnoreCase)));
-        return name;
+        item?.Update(divider);
     }
 
     public static string BuildEpisodeName(int index, string? chapterName = null)
@@ -1487,115 +1037,6 @@ public sealed class RepartConfVM : BaseVM, IClipRangeSelectorDragAware
 
         string chapterSuffix = FilenameValidation.ToCompatibleFileName(chapterName);
         return string.IsNullOrWhiteSpace(chapterSuffix) ? name : $"{name}_{chapterSuffix}";
-    }
-
-    private void LoadDraft(RepartOutputSegmentM model) => SetDraft(model.BaseName, model.FirstFrame, model.LastFrame);
-
-    private void SetDraft(string name, long first, long last)
-    {
-        _syncingRange = true;
-        OutputNameText = name;
-        _firstFrameText = first.ToString(CultureInfo.InvariantCulture);
-        _lastFrameText = last.ToString(CultureInfo.InvariantCulture);
-        OnPropertyChanged(nameof(FirstFrameText));
-        OnPropertyChanged(nameof(LastFrameText));
-        SetTimeTexts(first, last);
-        UpdateSelectionFromFrames(first, last);
-        UpdateRangeDerivedTexts(first, last);
-        _syncingRange = false;
-        RefreshDraftAvailability();
-    }
-
-    private void SyncFramesFromTimes()
-    {
-        if (_analysis == null) return;
-        try
-        {
-            long first = EncodingPipeline.TimestampToFirstFrame(StartTimeText, _analysis.FrameRate);
-            long last = EncodingPipeline.TimestampToLastFrame(EndTimeText, _analysis.FrameRate);
-            _syncingRange = true;
-            _firstFrameText = first.ToString(CultureInfo.InvariantCulture);
-            _lastFrameText = last.ToString(CultureInfo.InvariantCulture);
-            OnPropertyChanged(nameof(FirstFrameText));
-            OnPropertyChanged(nameof(LastFrameText));
-            UpdateSelectionFromFrames(first, last);
-            UpdateRangeDerivedTexts(first, last);
-        }
-        catch { }
-        finally { _syncingRange = false; }
-        RefreshDraftAvailability();
-    }
-
-    private void SyncTimesFromFrames()
-    {
-        if (_analysis == null
-            || !long.TryParse(FirstFrameText, NumberStyles.Integer, CultureInfo.InvariantCulture, out long first)
-            || !long.TryParse(LastFrameText, NumberStyles.Integer, CultureInfo.InvariantCulture, out long last)
-            || first < 0
-            || last < first) return;
-        _syncingRange = true;
-        SetTimeTexts(first, last);
-        UpdateSelectionFromFrames(first, last);
-        UpdateRangeDerivedTexts(first, last);
-        _syncingRange = false;
-        RefreshDraftAvailability();
-    }
-
-    private void SetTimeTexts(long first, long last)
-    {
-        if (_analysis == null) return;
-        _startTimeText = EncodingPipeline.FormatTimestamp(TimeSpan.FromSeconds((double)first / _analysis.FrameRate));
-        _endTimeText = EncodingPipeline.FormatTimestamp(TimeSpan.FromSeconds((double)(last + 1) / _analysis.FrameRate));
-        OnPropertyChanged(nameof(StartTimeText));
-        OnPropertyChanged(nameof(EndTimeText));
-    }
-
-    // Sync draft from timeline selection. Handles right-to-left drag (swap on line 1128)
-    // and ensures minimum segment size of 1 frame (line 1129).
-    private void SyncDraftFromSelection()
-    {
-        if (_analysis == null || _analysis.TotalFrames <= 0 || _syncingRange) return;
-
-        double start = Clamp(SelectionStart, 0d, 1d);
-        double end = Clamp(SelectionEnd, 0d, 1d);
-        if (end < start) (start, end) = (end, start);
-        if (end <= start) end = Math.Min(1d, start + (1d / _analysis.TotalFrames));
-
-        long first = Math.Min(_analysis.TotalFrames - 1, Math.Max(0, (long)Math.Floor(start * _analysis.TotalFrames)));
-        long last = Math.Min(_analysis.TotalFrames - 1, Math.Max(first, (long)Math.Ceiling(end * _analysis.TotalFrames) - 1));
-
-        _syncingRange = true;
-        _firstFrameText = first.ToString(CultureInfo.InvariantCulture);
-        _lastFrameText = last.ToString(CultureInfo.InvariantCulture);
-        OnPropertyChanged(nameof(FirstFrameText));
-        OnPropertyChanged(nameof(LastFrameText));
-        SetTimeTexts(first, last);
-        UpdateRangeDerivedTexts(first, last);
-        _syncingRange = false;
-        RefreshDraftAvailability();
-    }
-
-    private void UpdateSelectionFromFrames(long first, long last)
-    {
-        if (_analysis == null || _analysis.TotalFrames <= 0) return;
-        long clampedFirst = Math.Min(_analysis.TotalFrames - 1, Math.Max(0, first));
-        long clampedLast = Math.Min(_analysis.TotalFrames - 1, Math.Max(clampedFirst, last));
-        SelectionStart = (double)clampedFirst / _analysis.TotalFrames;
-        SelectionEnd = (double)(clampedLast + 1) / _analysis.TotalFrames;
-    }
-
-    private void UpdateRangeDerivedTexts(long first, long last)
-    {
-        if (_analysis == null || first < 0 || last < first)
-        {
-            SegmentDurationText = "00:00:00.000";
-            FrameCountText = "0";
-            return;
-        }
-
-        long frameCount = last - first + 1;
-        SegmentDurationText = EncodingPipeline.FormatTimestamp(TimeSpan.FromSeconds(frameCount / _analysis.FrameRate));
-        FrameCountText = frameCount.ToString(CultureInfo.InvariantCulture);
     }
 
     private static double Clamp(double value, double min, double max) =>
@@ -1641,10 +1082,9 @@ public sealed class RepartConfVM : BaseVM, IClipRangeSelectorDragAware
         OnPropertyChanged(nameof(SummaryText));
         OnPropertyChanged(nameof(CanEdit));
         OnPropertyChanged(nameof(CanApply));
-        OnPropertyChanged(nameof(TimelineEndText));
-        RefreshDraftAvailability();
+        OnPropertyChanged(nameof(CanRemoveSource));
+        OnPropertyChanged(nameof(CanAddEpisode));
         RefreshDividerAvailability();
-        RefreshQueueItemStates();
     }
 
     private void RefreshDividerPreview()
@@ -1741,14 +1181,22 @@ public sealed class RepartConfVM : BaseVM, IClipRangeSelectorDragAware
         }
         finally
         {
-            if (ReferenceEquals(_dividerPreviewCts, cts))
-                _dividerPreviewCts = null;
             cts.Dispose();
 
-            if (Interlocked.Exchange(ref _dividerPreviewRefreshPending, 0) == 1)
-                RefreshDividerPreview();
+            // This method runs on a worker thread (all awaits use ConfigureAwait(false)),
+            // but RefreshDividerPreview mutates the observable preview collection and
+            // raises PropertyChanged, so the resume step must be marshalled back to the UI.
+            RunOnUi(() =>
+            {
+                if (ReferenceEquals(_dividerPreviewCts, cts))
+                    _dividerPreviewCts = null;
+
+                if (Interlocked.Exchange(ref _dividerPreviewRefreshPending, 0) == 1)
+                    RefreshDividerPreview();
+            });
         }
     }
+
     private void ClearPreviewSlots()
     {
         _dividerPreviewFrames.Clear();
@@ -1835,11 +1283,6 @@ public sealed class RepartConfVM : BaseVM, IClipRangeSelectorDragAware
 
     // Manually refresh button enable states. ButtonGroupVM does not auto-bind to
     // ICommand.CanExecute (by design) to avoid tight coupling.
-    private void RefreshDraftAvailability()
-    {
-        OnPropertyChanged(nameof(CanAddEpisode));
-    }
-
     private void RefreshDividerAvailability()
     {
         foreach (string property in new[]
@@ -1847,50 +1290,24 @@ public sealed class RepartConfVM : BaseVM, IClipRangeSelectorDragAware
             nameof(CanDeleteSelectedDivider),
             nameof(CanDeleteLeftDivider),
             nameof(CanDeleteRightDivider),
-            nameof(CanNudgeDivider),
             nameof(CanClearOutputs),
             nameof(CanUndo),
             nameof(CanRedo)
         }) OnPropertyChanged(property);
 
-        DividerDeleteButtons.B3_1IsEnabled = CanDeleteSelectedDivider;
-        DividerDeleteButtons.B3_2IsEnabled = CanDeleteLeftDivider;
-        DividerDeleteButtons.B3_3IsEnabled = CanDeleteRightDivider;
         FinishButtons.B2_2IsEnabled = CanApply;
     }
 
     private void ShowError(string message) =>
         new OpenErrModalCmd(_modalNavS, WindowTitleText, message).Execute(null);
 
-    private sealed class NaturalFileNameComparer : IComparer<string>
-    {
-        public static NaturalFileNameComparer Instance { get; } = new();
-
-        public int Compare(string? x, string? y)
-        {
-            string xName = Path.GetFileName(x ?? string.Empty);
-            string yName = Path.GetFileName(y ?? string.Empty);
-            int result = LibImportProviderM.CompareLogical(xName, yName);
-            return result != 0
-                ? result
-                : StringComparer.OrdinalIgnoreCase.Compare(x, y);
-        }
-    }
-
     private void OnLanguageChanged()
     {
         foreach (string property in new[]
         {
             nameof(InputSourcesTitle), nameof(OutputEpisodesText), nameof(EditHistoryTitle), nameof(ViewZoomTitle),
-            nameof(TimelineControlTitle), nameof(DividerControlTitle), nameof(AddNewDividerTitle), nameof(DividerOpsTitle),
-            nameof(OutputNameLabel), nameof(StartTimeLabel), nameof(SegmentDurationLabel),
-            nameof(EndTimeLabel), nameof(TimeFormatText), nameof(FirstFrameLabel), nameof(FrameCountLabel),
-            nameof(LastFrameLabel), nameof(FrameFormatText), nameof(AddDividerText),
-            nameof(DeleteEpisodeText),
-            nameof(FrameChangingFiltersWarning),
-            nameof(ApplyText), nameof(CancelText),
-            nameof(DividerTimestampLabel),
-            nameof(DividerFrameLabel),
+            nameof(AddDividerText), nameof(ApplyText), nameof(CancelText),
+            nameof(DividerTimestampLabel), nameof(DividerFrameLabel),
             nameof(DeleteSelectedDividerText),
             nameof(DeleteLeftDividerText), nameof(DeleteRightDividerText),
             nameof(ClearDividersText), nameof(UndoEditText), nameof(RedoEditText),
@@ -1898,16 +1315,8 @@ public sealed class RepartConfVM : BaseVM, IClipRangeSelectorDragAware
             nameof(ToolSplitText), nameof(ToolRippleRightText),
             nameof(ToolRippleLeftText), nameof(ToolChapterText),
             nameof(MaskedAreaText), nameof(PreviewHintText),
-            nameof(SortFramesShortLabel), nameof(SortNameShortLabel), nameof(TimelineZoomLabel),
-            nameof(ClearDividersShortLabel), nameof(DividerTypeLabelText)
+            nameof(TimelineZoomLabel), nameof(DividerTypeLabelText)
         }) OnPropertyChanged(property);
-        DividerDeleteButtons.B3_1Text = DeleteEpisodeText;
-        DividerDeleteButtons.B3_2Text = DeleteLeftDividerText;
-        DividerDeleteButtons.B3_3Text = DeleteRightDividerText;
-        SourceSortButtons.B2_1Text = QueueEditorLangProvider.Current["QueueEditor.SortByTotalFrames"];
-        SourceSortButtons.B2_2Text = QueueEditorLangProvider.Current["QueueEditor.SortByFilename"];
-        OutputSortButtons.B2_1Text = QueueEditorLangProvider.Current["QueueEditor.SortByTotalFrames"];
-        OutputSortButtons.B2_2Text = QueueEditorLangProvider.Current["QueueEditor.SortByFilename"];
         UndoRedoButtons.B2_1Text = UndoEditText;
         UndoRedoButtons.B2_2Text = RedoEditText;
         FinishButtons.B2_1Text = CancelText;

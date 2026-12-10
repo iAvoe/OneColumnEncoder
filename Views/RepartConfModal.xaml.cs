@@ -13,8 +13,9 @@ public partial class RepartConfModal : AdaptiveWindow
 
     private void OnLoaded(object sender, RoutedEventArgs e)
     {
-        if (DataContext is RepartConfVM vm)
-            vm.PropertyChanged += OnViewModelPropertyChanged;
+        if (DataContext is not RepartConfVM vm) return;
+        vm.PropertyChanged -= OnViewModelPropertyChanged;
+        vm.PropertyChanged += OnViewModelPropertyChanged;
     }
 
     // Keep the highlighted history row visible while the toolbar buttons move the
@@ -37,7 +38,8 @@ public partial class RepartConfModal : AdaptiveWindow
 
     private void OnClosing(object? sender, CancelEventArgs e)
     {
-        if (DataContext is RepartConfVM vm)
-            vm.InterruptWindowWork();
+        if (DataContext is not RepartConfVM vm) return;
+        vm.PropertyChanged -= OnViewModelPropertyChanged;
+        vm.InterruptWindowWork();
     }
 }

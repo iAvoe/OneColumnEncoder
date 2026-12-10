@@ -16,9 +16,7 @@ public enum RepartEditOperation
     DeleteLeft,
     DeleteRight,
     Clear,
-    RemoveSource,
-    MoveSource,
-    SortSource
+    RemoveSource
 }
 
 /// <summary>
@@ -141,8 +139,6 @@ public sealed class RepartEditHistoryEntryVM : BaseVM
         RepartEditOperation.DeleteRight => "HistoryOpDeleteRight",
         RepartEditOperation.Clear => "HistoryOpClear",
         RepartEditOperation.RemoveSource => "HistoryOpRemoveSource",
-        RepartEditOperation.MoveSource => "HistoryOpMoveSource",
-        RepartEditOperation.SortSource => "HistoryOpSortSource",
         _ => "HistoryOpBaseline"
     };
 }
