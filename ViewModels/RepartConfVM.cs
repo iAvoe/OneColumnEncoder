@@ -121,7 +121,11 @@ public sealed class RepartConfVM : BaseVM, IClipRangeSelectorDragAware
     // The preview strip replaces the old thumbnail size slider: slot sizes follow the
     // fixed weight ramp in RepartPreviewSlotVM and scale with the panel width.
     public static string PreviewHintText => RepartLangProvider.Current["DividerPreviewSelectDivider"];
-    public bool HasPreviewContent => SelectedDivider != null && _dividerPreviewFrames.Count > 0;
+    // The hint text sits in the same cell as the strip, so it must track what the panel
+    // actually shows rather than the selection: undo/redo drops the selection while the
+    // previously rendered frames are still on screen, and an overlap would draw the hint
+    // straight over those frames.
+    public bool HasPreviewContent => _dividerPreviewFrames.Any(slot => !slot.IsPlaceholder);
 
     // History rows are bound straight to the undo/redo stack, so the list always
     // mirrors what the toolbar buttons walk through.
@@ -971,6 +975,9 @@ public sealed class RepartConfVM : BaseVM, IClipRangeSelectorDragAware
             _suppressDividerPreviewRefresh = false;
         }
 
+        // Restored state has no selection, so the strip has nothing to show: rebuild it
+        // (empty here) instead of leaving the previous state's frames rendered in the panel.
+        RefreshDividerPreview();
         RefreshHistoryEntryStates();
     }
 
@@ -1275,6 +1282,9 @@ public sealed class RepartConfVM : BaseVM, IClipRangeSelectorDragAware
     {
         _dividerPreviewFrames.Clear();
         _renderedPreviewFrames = [];
+        // Drop the cached anchor too, otherwise a later selection of the same frame would
+        // take the cache shortcut and rebuild the strip from frames that are gone.
+        _dividerPreviewRenderedFrame = null;
         OnPropertyChanged(nameof(HasPreviewContent));
     }
 

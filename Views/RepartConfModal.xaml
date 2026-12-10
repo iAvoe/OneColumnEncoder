@@ -218,6 +218,7 @@
                     Background="{DynamicResource Background}">
                 <Grid>
                     <ItemsControl x:Name="PreviewStrip"
+                                  Panel.ZIndex="1"
                                   ItemsSource="{Binding DividerPreviewFrames}"
                                   VerticalAlignment="Stretch">
                         <ItemsControl.ItemsPanel>
