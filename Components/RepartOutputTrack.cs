@@ -234,49 +234,64 @@ public sealed class RepartOutputTrack : RepartTrackControlBase
 
     private void DrawDividers(DrawingContext dc, RepartConfVM vm, double height, double width)
     {
+        // Lines that overlap another one during a drag are drawn last so the red
+        // marker stays visible above the line it sits on.
         foreach (RepartDividerItemVM divider in vm.DividerItems)
         {
-            double x = BoundaryX(divider.Frame + 1);
-            if (x < -HandleHeight || x > width + HandleHeight) continue;
-
-            Brush color = RepartTrackTheme.ColorFor(divider.Kind, divider.IsValid);
-
-            double handleLeft = Math.Round(x - HandleHeight / 2d);
-            Rect handle = new(handleLeft, 0d, HandleHeight, HandleHeight - 1d);
-            dc.DrawRectangle(RepartTrackTheme.LabelBackground, null, handle);
-
-            Pen handleBorder = divider.IsSelected
-                ? new Pen(RepartTrackTheme.Yellow, 2d)
-                : new Pen(color, 1d);
-            handleBorder.Freeze();
-            Rect borderRect = divider.IsSelected
-                ? new Rect(handleLeft + 1d, 1d, HandleHeight - 2d, HandleHeight - 3d)
-                : new Rect(handleLeft + 0.5d, 0.5d, HandleHeight - 1d, HandleHeight - 2d);
-            dc.DrawRectangle(null, handleBorder, borderRect);
-
-            FormattedText symbol = RepartTrackTheme.Text(
-                RepartTrackTheme.SymbolFor(divider.Kind),
-                10.5d,
-                color,
-                pixelsPerDip: PixelsPerDip);
-            dc.DrawText(symbol, new Point(
-                handleLeft + (HandleHeight - symbol.WidthIncludingTrailingWhitespace) / 2d,
-                2d));
-
-            double thickness = divider.IsSelected ? 4d : 2d;
-            Pen linePen = new(color, thickness);
-            if (divider.Kind == RepartDividerKind.Chapter)
-                linePen.DashStyle = new DashStyle([3d, 2d], 0d);
-            linePen.Freeze();
-            double lineX = Math.Round(x - thickness / 2d);
-            dc.DrawLine(
-                linePen,
-                new Point(lineX + thickness / 2d, HandleHeight),
-                new Point(lineX + thickness / 2d, height - 2d));
-
-            if (divider.IsSelected)
-                FillRect(dc, RepartTrackTheme.Yellow, Math.Round(x - 1d), height - 2d, 2d, 2d);
+            if (!divider.IsDragConflict)
+                DrawDivider(dc, divider, height, width);
         }
+        foreach (RepartDividerItemVM divider in vm.DividerItems)
+        {
+            if (divider.IsDragConflict)
+                DrawDivider(dc, divider, height, width);
+        }
+    }
+
+    private void DrawDivider(DrawingContext dc, RepartDividerItemVM divider, double height, double width)
+    {
+        double x = BoundaryX(divider.Frame + 1);
+        if (x < -HandleHeight || x > width + HandleHeight) return;
+
+        Brush color = divider.IsDragConflict
+            ? RepartTrackTheme.ConflictColor
+            : RepartTrackTheme.ColorFor(divider.Kind, divider.IsValid);
+
+        double handleLeft = Math.Round(x - HandleHeight / 2d);
+        Rect handle = new(handleLeft, 0d, HandleHeight, HandleHeight - 1d);
+        dc.DrawRectangle(RepartTrackTheme.LabelBackground, null, handle);
+
+        Pen handleBorder = divider.IsSelected
+            ? new Pen(RepartTrackTheme.Yellow, 2d)
+            : new Pen(color, 1d);
+        handleBorder.Freeze();
+        Rect borderRect = divider.IsSelected
+            ? new Rect(handleLeft + 1d, 1d, HandleHeight - 2d, HandleHeight - 3d)
+            : new Rect(handleLeft + 0.5d, 0.5d, HandleHeight - 1d, HandleHeight - 2d);
+        dc.DrawRectangle(null, handleBorder, borderRect);
+
+        FormattedText symbol = RepartTrackTheme.Text(
+            RepartTrackTheme.SymbolFor(divider.Kind),
+            10.5d,
+            color,
+            pixelsPerDip: PixelsPerDip);
+        dc.DrawText(symbol, new Point(
+            handleLeft + (HandleHeight - symbol.WidthIncludingTrailingWhitespace) / 2d,
+            2d));
+
+        double thickness = divider.IsSelected ? 4d : 2d;
+        Pen linePen = new(color, thickness);
+        if (divider.Kind == RepartDividerKind.Chapter)
+            linePen.DashStyle = new DashStyle([3d, 2d], 0d);
+        linePen.Freeze();
+        double lineX = Math.Round(x - thickness / 2d);
+        dc.DrawLine(
+            linePen,
+            new Point(lineX + thickness / 2d, HandleHeight),
+            new Point(lineX + thickness / 2d, height - 2d));
+
+        if (divider.IsSelected)
+            FillRect(dc, RepartTrackTheme.Yellow, Math.Round(x - 1d), height - 2d, 2d, 2d);
     }
 
     private RepartDividerItemVM? HitDivider(double x)

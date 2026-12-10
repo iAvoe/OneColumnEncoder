@@ -39,6 +39,7 @@ public sealed class RepartConfVM : BaseVM, IClipRangeSelectorDragAware
     private RepartEditHistoryEntryVM? _currentEditHistoryEntry;
     private bool _dragEditPending;
     private RepartDividerKind? _dragDividerKind;
+    private Guid? _dragDividerId;
     private long? _dragStartFrame;
     private long? _dragEndFrame;
 
@@ -390,17 +391,27 @@ public sealed class RepartConfVM : BaseVM, IClipRangeSelectorDragAware
         {
             _dragEditPending = false;
             _dragDividerKind = null;
+            _dragDividerId = null;
             _dragStartFrame = null;
             _dragEndFrame = null;
+            ClearDragConflicts();
         }
         else if (_dragEditPending)
         {
+            // A drag may cross other lines, so the final frame is settled here:
+            // an overlapping line steps one frame right, then left, and falls
+            // back to the frame the gesture started on.
+            ResolveDraggedDividerOverlap();
+            ClearDragConflicts();
+
             // Commit the coalesced drag as a single history entry at gesture end.
-            PushEditState(
-                RepartEditOperation.Move,
-                _dragDividerKind,
-                frame: _dragEndFrame,
-                previousFrame: _dragStartFrame);
+            // A drag that ended back where it started is not an edit at all.
+            if (_dragStartFrame != _dragEndFrame)
+                PushEditState(
+                    RepartEditOperation.Move,
+                    _dragDividerKind,
+                    frame: _dragEndFrame,
+                    previousFrame: _dragStartFrame);
         }
     }
 
@@ -635,7 +646,10 @@ public sealed class RepartConfVM : BaseVM, IClipRangeSelectorDragAware
         MoveDivider(selected.Model.Id, requestedFrame);
     }
 
-    // Move a divider to requested frame, clamped to [prev+1, next-1] to prevent overlap.
+    // Move a divider to requested frame. Outside a drag the frame is clamped to
+    // [prev+1, next-1] so text and keyboard edits never stack lines. A drag is
+    // only clamped to the timeline edges: crossing another line is allowed and
+    // the overlap is resolved when the gesture ends.
     // Domain invariant: dividers cannot touch the timeline edges (TotalFrames-2 is max).
     private void MoveDivider(Guid id, long requestedFrame)
     {
@@ -644,10 +658,15 @@ public sealed class RepartConfVM : BaseVM, IClipRangeSelectorDragAware
         if (index < 0 || _dividers[index].IsLocked) return;
 
         RepartDividerM selected = _dividers[index];
-        long minimum = index == 0 ? 0 : _dividers[index - 1].Frame + 1;
-        long maximum = index == _dividers.Count - 1
-            ? _analysis.TotalFrames - 2  // Last valid divider is one frame before end
-            : _dividers[index + 1].Frame - 1;
+        long minimum = 0;
+        long maximum = _analysis.TotalFrames - 2;
+        if (!_isDraggingDivider)
+        {
+            if (index > 0)
+                minimum = _dividers[index - 1].Frame + 1;
+            if (index < _dividers.Count - 1)
+                maximum = _dividers[index + 1].Frame - 1;
+        }
         long frame = Math.Max(minimum, Math.Min(maximum, requestedFrame));
         if (frame == selected.Frame) return;
 
@@ -666,13 +685,68 @@ public sealed class RepartConfVM : BaseVM, IClipRangeSelectorDragAware
         {
             _dragEditPending = true;
             _dragDividerKind = updated.Kind;
+            _dragDividerId = updated.Id;
             _dragStartFrame ??= previousFrame;
             _dragEndFrame = frame;
+            SetDragConflict(updated.Id, IsFrameTakenByOther(frame, updated.Id));
         }
         else
             PushEditState(RepartEditOperation.Move, updated.Kind, frame: frame, previousFrame: previousFrame);
 
         RequestDividerPreviewRefresh();
+    }
+
+    private bool IsFrameTakenByOther(long frame, Guid id) =>
+        _dividers.Any(divider => divider.Id != id && divider.Frame == frame);
+
+    private void SetDragConflict(Guid id, bool isConflict)
+    {
+        foreach (RepartDividerItemVM item in DividerItems)
+        {
+            if (item.Model.Id == id)
+                item.SetDragConflict(isConflict);
+        }
+    }
+
+    private void ClearDragConflicts()
+    {
+        foreach (RepartDividerItemVM item in DividerItems)
+            item.SetDragConflict(false);
+    }
+
+    /// <summary>
+    /// Settles a drag that ended on top of another line: one frame right, one
+    /// frame left, and reset to the frame the drag started on when neither fits.
+    /// </summary>
+    private void ResolveDraggedDividerOverlap()
+    {
+        if (_analysis == null || _dragDividerId is not Guid id) return;
+
+        int index = _dividers.FindIndex(divider => divider.Id == id);
+        if (index < 0) return;
+
+        RepartDividerM dragged = _dividers[index];
+        long lastFrame = _analysis.TotalFrames - 2;
+        if (dragged.Frame <= lastFrame && !IsFrameTakenByOther(dragged.Frame, id)) return;
+
+        long target;
+        if (dragged.Frame + 1 <= lastFrame && !IsFrameTakenByOther(dragged.Frame + 1, id))
+            target = dragged.Frame + 1;
+        else if (dragged.Frame - 1 >= 0 && !IsFrameTakenByOther(dragged.Frame - 1, id))
+            target = dragged.Frame - 1;
+        else
+            target = Math.Clamp(_dragStartFrame ?? dragged.Frame, 0, lastFrame);
+
+        if (target == dragged.Frame) return;
+
+        RepartDividerM updated = dragged with { Frame = target };
+        _dividers[index] = updated;
+        _dividers = [.. _dividers.OrderBy(divider => divider.Frame)];
+        ReplaceOutputs(BuildDividerOutputs(), refreshTimeline: false);
+        RefreshDividerItem(updated);
+        SetSuggestedNewDividerTexts();
+        SelectOnlyDivider(updated.Id);
+        _dragEndFrame = target;
     }
 
     private void RequestDividerPreviewRefresh()

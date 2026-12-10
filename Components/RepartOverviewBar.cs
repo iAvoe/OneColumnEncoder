@@ -56,7 +56,9 @@ public sealed class RepartOverviewBar : RepartTrackControlBase
         foreach (RepartDividerItemVM divider in vm.DividerItems)
         {
             double x = FullBoundaryX(divider.Frame + 1);
-            Brush color = RepartTrackTheme.ColorFor(divider.Kind, divider.IsValid);
+            Brush color = divider.IsDragConflict
+                ? RepartTrackTheme.ConflictColor
+                : RepartTrackTheme.ColorFor(divider.Kind, divider.IsValid);
             double tickWidth = divider.IsSelected ? 3d : 2d;
             FillRect(dc, color, Math.Round(x - tickWidth / 2d), 5d, tickWidth, height - 13d);
 

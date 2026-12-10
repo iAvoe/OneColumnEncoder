@@ -26,6 +26,7 @@ internal static class RepartTrackTheme
     public static readonly Brush RippleLeftColor = Frozen("#5B82E8");
     public static readonly Brush ChapterColor = Frozen("#74BFB1");
     public static readonly Brush InvalidColor = Frozen("#77776F");
+    public static readonly Brush ConflictColor = Frozen("#FF4040");
     public static readonly Brush Dim = Frozen("#B3000000");
 
     public static readonly DrawingBrush MaskStripes = CreateMaskStripes();
