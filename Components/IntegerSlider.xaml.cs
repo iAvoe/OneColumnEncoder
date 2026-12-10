@@ -131,6 +131,7 @@ public partial class IntegerSlider : UserControl
     private double GetCurrentRatio()
     {
         if (Maximum <= Minimum) return 0d;
+        if (IsLogarithmic) return ToLogRatio(Value);
         return Math.Max(0d, Math.Min(1d, (Value - Minimum) / (double)(Maximum - Minimum)));
     }
 
@@ -155,6 +156,15 @@ public partial class IntegerSlider : UserControl
         int min = Math.Max(1, Minimum);
         int max = Math.Max(min + 1, Maximum);
         return min * Math.Pow(max / (double)min, ratio);
+    }
+
+    // Inverse of FromLogRatio, matching the log normalisation the position converters apply.
+    private double ToLogRatio(int value)
+    {
+        int min = Math.Max(1, Minimum);
+        int max = Math.Max(min + 1, Maximum);
+        double clamped = Math.Max(min, Math.Min(max, value));
+        return Math.Max(0d, Math.Min(1d, Math.Log(clamped / (double)min) / Math.Log(max / (double)min)));
     }
 
     private static void OnRangeChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
