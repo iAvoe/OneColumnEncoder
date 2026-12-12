@@ -105,6 +105,7 @@ public class FilterScribeVM : BaseVM
     private bool _blurUseAsSharpen;
     private int _blurRadius = BlurNormalRadiusDefault;
     private (int Min, int Max, List<string> Labels)? _blurRadiusTickLabelCache;
+    private (int Min, int Max, List<int> Values)? _blurRadiusTickValueCache;
     private (int Min, int Max, List<string> Labels)? _asharpMaxStrengthTickLabelCache;
     private (int Min, int Max, List<string> Labels)? _asharpSensitivityTickLabelCache;
     private (int Min, int Max, List<string> Labels)? _asharpBlockEdgeTickLabelCache;
@@ -635,14 +636,21 @@ public class FilterScribeVM : BaseVM
         ref (int Min, int Max, List<string> Labels)? cache,
         int min,
         int max,
-        Func<int, int, List<string>> factory)
+        Func<int, int, List<string>> factory) =>
+        GetCachedTickValues(ref cache, min, max, factory);
+
+    private static List<T> GetCachedTickValues<T>(
+        ref (int Min, int Max, List<T> Values)? cache,
+        int min,
+        int max,
+        Func<int, int, List<T>> factory)
     {
         if (cache is { } cached && cached.Min == min && cached.Max == max)
-            return cached.Labels;
+            return cached.Values;
 
-        List<string> labels = factory(min, max);
-        cache = (min, max, labels);
-        return labels;
+        List<T> values = factory(min, max);
+        cache = (min, max, values);
+        return values;
     }
 
     private int ResolutionMinimum(int sourceDimension) => IsResolutionUpscale
@@ -1303,6 +1311,12 @@ public class FilterScribeVM : BaseVM
         GetCachedTickLabels(ref _blurRadiusTickLabelCache, BlurRadiusMinimum, BlurRadiusMaximum,
             static (min, max) => GenerateBlurRadiusTickLabels(min, max));
 
+    // Same pattern as the FFmpeg cas sliders: labels show the real radius while TickLabelValues
+    // keeps every one of them positioned on the slider's own integer step scale.
+    public List<int> BlurRadiusTickValues =>
+        GetCachedTickValues(ref _blurRadiusTickValueCache, BlurRadiusMinimum, BlurRadiusMaximum,
+            static (min, max) => [.. Enumerable.Range(min, max - min + 1)]);
+
     private static string FormatBlurRadius(int steps)
     {
         if (steps == BlurSharpenRadiusMinimum)
@@ -1317,13 +1331,13 @@ public class FilterScribeVM : BaseVM
         return text.EndsWith('.') ? text + '0' : text;
     }
 
-    // Tick labels carry the plain step numbers, not the 0.316-based radius: the position converter
-    // parses the leading number of each label, so labels must sit on the slider's own integer scale.
+    // Tick labels carry the real 0.316-based radius, paired with the step counts through
+    // TickLabelValues so each label still sits on the slider's own integer scale.
     private static List<string> GenerateBlurRadiusTickLabels(int min, int max)
     {
         List<string> labels = [];
         for (int step = min; step <= max; step++)
-            labels.Add(step.ToString(CultureInfo.InvariantCulture));
+            labels.Add(FormatBlurRadius(step));
         return labels;
     }
 
@@ -1458,6 +1472,7 @@ public class FilterScribeVM : BaseVM
             nameof(BlurRadiusTickCount),
             nameof(BlurRadiusText),
             nameof(BlurRadiusTickLabels),
+            nameof(BlurRadiusTickValues),
             nameof(AviSynthBlurFilter),
             nameof(SelectedBlurFilterDisplay));
     }

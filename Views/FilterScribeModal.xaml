@@ -1427,6 +1427,7 @@
                                          Value="{Binding BlurRadius, Mode=TwoWay}"
                                          ValueText="{Binding BlurRadiusText, Mode=OneWay}"
                                          TickLabels="{Binding BlurRadiusTickLabels}"
+                                         TickLabelValues="{Binding BlurRadiusTickValues}"
                                          TickCount="{Binding BlurRadiusTickCount}"
                                          Step="1"
                                          Visibility="{Binding IsAvsTabSelected, Converter={StaticResource BoolToVisibility}}" />
