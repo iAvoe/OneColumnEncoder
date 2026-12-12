@@ -635,25 +635,15 @@
                                 IsEnabled="{Binding CanInsertFFmpegRotateFilter}"
                                 Style="{StaticResource AppendLinkButton}" />
                     </Grid>
-                    <Grid Margin="0 5 0 0">
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="*" />
-                            <ColumnDefinition Width="Auto" />
-                        </Grid.ColumnDefinitions>
-                        <comps:IntegerSlider Grid.Column="0"
-                                             Label=""
-                                             Minimum="0"
-                                             Maximum="3"
-                                             Value="{Binding RotateMode}"
-                                             TickLabels="{Binding RotateTickLabels}"
-                                             TickCount="4"
-                                             Step="1"
-                                             ValueText="{Binding RotateDisplay}" />
-                        <TextBlock Grid.Column="1"
-                                   Text="{Binding RotateDisplay}"
-                                   Foreground="{DynamicResource GlobalSecondary}"
-                                   VerticalAlignment="Center" />
-                    </Grid>
+                    <comps:IntegerSlider Margin="0 5 0 0"
+                                         Label=""
+                                         Minimum="0"
+                                         Maximum="3"
+                                         Value="{Binding RotateMode}"
+                                         TickLabels="{Binding RotateTickLabels}"
+                                         TickCount="4"
+                                         Step="1"
+                                         ValueText="{Binding RotateDisplay}" />
                     <TextBox Text="{Binding SelectedRotateFilterDisplay, Mode=OneWay}"
                              Margin="0 2.5 0 0"
                              Padding="0 2.5"
@@ -1208,22 +1198,12 @@
                                 Style="{StaticResource AppendLinkButton}" />
                     </Grid>
                     <ItemsControl ItemsSource="{Binding NlmSettingsListing}" />
-                    <Grid Margin="0 5 0 0">
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="*" />
-                            <ColumnDefinition Width="Auto" />
-                        </Grid.ColumnDefinitions>
-                        <comps:IntegerSlider Grid.Column="0"
-                                             Label="{Binding NlmResearchRadiusLabel}"
-                                             Minimum="3"
-                                             Maximum="99"
-                                             Value="{Binding NlmResearchRadius, Mode=TwoWay}"
-                                             Step="2" />
-                        <TextBlock Grid.Column="1"
-                                   Text="{Binding NlmResearchRadius}"
-                                   Foreground="{DynamicResource GlobalSecondary}"
-                                   VerticalAlignment="Center" />
-                    </Grid>
+                    <comps:IntegerSlider Margin="0 5 0 0"
+                                         Label="{Binding NlmResearchRadiusLabel}"
+                                         Minimum="3"
+                                         Maximum="99"
+                                         Value="{Binding NlmResearchRadius, Mode=TwoWay}"
+                                         Step="2" />
                     <TextBox Text="{Binding NlmVulkanFilterDisplay, Mode=OneWay}"
                              Padding="0 2.5"
                              IsReadOnly="True"
@@ -1269,49 +1249,21 @@
                                 Style="{StaticResource AppendLinkButton}" />
                     </Grid>
                     <!-- Crop width slider -->
-                    <Grid Margin="0 5 0 0">
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="*" />
-                            <ColumnDefinition Width="Auto" />
-                        </Grid.ColumnDefinitions>
-                        <comps:IntegerSlider Grid.Column="0"
-                                             Minimum="{Binding CropWidthMinimum}"
-                                             Maximum="{Binding CropWidthMaximum}"
-                                             Value="{Binding CropWidth}"
-                                             TickLabels="{Binding CropWidthTickLabels}"
-                                             TickCount="5"
-                                             Step="{Binding CropWidthStep}" />
-                        <Border Grid.Column="1"
-                                VerticalAlignment="Center"
-                                BorderThickness="0"
-                                HorizontalAlignment="Right">
-                            <TextBlock Text="{Binding CropWidth}"
-                                       Foreground="{DynamicResource GlobalSecondary}"
-                                       HorizontalAlignment="Center" />
-                        </Border>
-                    </Grid>
+                    <comps:IntegerSlider Margin="0 5 0 0"
+                                         Minimum="{Binding CropWidthMinimum}"
+                                         Maximum="{Binding CropWidthMaximum}"
+                                         Value="{Binding CropWidth}"
+                                         TickLabels="{Binding CropWidthTickLabels}"
+                                         TickCount="5"
+                                         Step="{Binding CropWidthStep}" />
                     <!-- Crop height slider -->
-                    <Grid Margin="0 5 0 0">
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="*" />
-                            <ColumnDefinition Width="Auto" />
-                        </Grid.ColumnDefinitions>
-                        <comps:IntegerSlider Grid.Column="0"
-                                             Minimum="{Binding CropHeightMinimum}"
-                                             Maximum="{Binding CropHeightMaximum}"
-                                             Value="{Binding CropHeight}"
-                                             TickLabels="{Binding CropHeightTickLabels}"
-                                             TickCount="5"
-                                             Step="{Binding CropHeightStep}" />
-                        <Border Grid.Column="1"
-                                VerticalAlignment="Center"
-                                BorderThickness="0"
-                                HorizontalAlignment="Right">
-                            <TextBlock Text="{Binding CropHeight}"
-                                       Foreground="{DynamicResource GlobalSecondary}"
-                                       HorizontalAlignment="Center" />
-                        </Border>
-                    </Grid>
+                    <comps:IntegerSlider Margin="0 5 0 0"
+                                         Minimum="{Binding CropHeightMinimum}"
+                                         Maximum="{Binding CropHeightMaximum}"
+                                         Value="{Binding CropHeight}"
+                                         TickLabels="{Binding CropHeightTickLabels}"
+                                         TickCount="5"
+                                         Step="{Binding CropHeightStep}" />
 
                     <TextBox Margin="0 2.5 0 0"
                              Padding="0 2.5"
@@ -1357,38 +1309,28 @@
                                 IsEnabled="{Binding CanInsertFFmpegResizeFilter}"
                                 Style="{StaticResource AppendLinkButton}" />
                     </Grid>
-                    <Grid Margin="0 2.5 0 0">
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="*" />
-                            <ColumnDefinition Width="Auto" />
-                        </Grid.ColumnDefinitions>
-                        <comps:IntegerSlider Grid.Column="0"
-                                             Label="W"
-                                             Minimum="{Binding ResolutionWidthMinimum}"
-                                             Maximum="{Binding ResolutionWidthMaximum}"
-                                             Value="{Binding ResolutionWidth, Mode=TwoWay}"
-                                             TickLabels="{Binding ResolutionWidthTickLabels}"
-                                             TickCount="5"
-                                             Step="{Binding ResolutionStep}">
-                            <comps:IntegerSlider.Style>
-                                <Style TargetType="comps:IntegerSlider">
-                                    <Setter Property="Visibility"
-                                            Value="Collapsed" />
-                                    <Style.Triggers>
-                                        <DataTrigger Binding="{Binding IsResolutionAspectLocked}"
-                                                     Value="False">
-                                            <Setter Property="Visibility"
-                                                    Value="Visible" />
-                                        </DataTrigger>
-                                    </Style.Triggers>
-                                </Style>
-                            </comps:IntegerSlider.Style>
-                        </comps:IntegerSlider>
-                        <TextBlock Grid.Column="1"
-                                   Text="{Binding ResolutionWidth}"
-                                   Foreground="{DynamicResource GlobalSecondary}"
-                                   VerticalAlignment="Center" />
-                    </Grid>
+                    <comps:IntegerSlider Margin="0 2.5 0 0"
+                                         Label="W"
+                                         Minimum="{Binding ResolutionWidthMinimum}"
+                                         Maximum="{Binding ResolutionWidthMaximum}"
+                                         Value="{Binding ResolutionWidth, Mode=TwoWay}"
+                                         TickLabels="{Binding ResolutionWidthTickLabels}"
+                                         TickCount="5"
+                                         Step="{Binding ResolutionStep}">
+                        <comps:IntegerSlider.Style>
+                            <Style TargetType="comps:IntegerSlider">
+                                <Setter Property="Visibility"
+                                        Value="Collapsed" />
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding IsResolutionAspectLocked}"
+                                                 Value="False">
+                                        <Setter Property="Visibility"
+                                                Value="Visible" />
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </comps:IntegerSlider.Style>
+                    </comps:IntegerSlider>
 
                     <StackPanel Orientation="Horizontal"
                                 Margin="1 5 0 0">
@@ -1400,38 +1342,28 @@
                                   IsChecked="{Binding IsResolutionAspectLocked, Mode=TwoWay}"
                                   Foreground="{DynamicResource GlobalSecondary}" />
                     </StackPanel>
-                    <Grid Margin="0 2.5 0 0">
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="*" />
-                            <ColumnDefinition Width="Auto" />
-                        </Grid.ColumnDefinitions>
-                        <comps:IntegerSlider Grid.Column="0"
-                                             Label="H"
-                                             Minimum="{Binding ResolutionHeightMinimum}"
-                                             Maximum="{Binding ResolutionHeightMaximum}"
-                                             Value="{Binding ResolutionHeight, Mode=TwoWay}"
-                                             TickLabels="{Binding ResolutionHeightTickLabels}"
-                                             TickCount="5"
-                                             Step="{Binding ResolutionStep}">
-                            <comps:IntegerSlider.Style>
-                                <Style TargetType="comps:IntegerSlider">
-                                    <Setter Property="Visibility"
-                                            Value="Visible" />
-                                    <Style.Triggers>
-                                        <DataTrigger Binding="{Binding HasSource}"
-                                                     Value="False">
-                                            <Setter Property="Visibility"
-                                                    Value="Collapsed" />
-                                        </DataTrigger>
-                                    </Style.Triggers>
-                                </Style>
-                            </comps:IntegerSlider.Style>
-                        </comps:IntegerSlider>
-                        <TextBlock Grid.Column="1"
-                                   Text="{Binding ResolutionHeight}"
-                                   Foreground="{DynamicResource GlobalSecondary}"
-                                   VerticalAlignment="Center" />
-                    </Grid>
+                    <comps:IntegerSlider Margin="0 2.5 0 0"
+                                         Label="H"
+                                         Minimum="{Binding ResolutionHeightMinimum}"
+                                         Maximum="{Binding ResolutionHeightMaximum}"
+                                         Value="{Binding ResolutionHeight, Mode=TwoWay}"
+                                         TickLabels="{Binding ResolutionHeightTickLabels}"
+                                         TickCount="5"
+                                         Step="{Binding ResolutionStep}">
+                        <comps:IntegerSlider.Style>
+                            <Style TargetType="comps:IntegerSlider">
+                                <Setter Property="Visibility"
+                                        Value="Visible" />
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding HasSource}"
+                                                 Value="False">
+                                        <Setter Property="Visibility"
+                                                Value="Collapsed" />
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </comps:IntegerSlider.Style>
+                    </comps:IntegerSlider>
                      <TextBox Margin="0 2.5 0 0"
                               Text="{Binding SelectedResolutionPlaceboLoadCommand, Mode=OneWay}"
                               IsReadOnly="True"
@@ -1488,26 +1420,16 @@
                                 Style="{StaticResource AppendLinkButton}" />
                     </Grid>
                     <!-- AviSynth Blur radius, negative steps sharpen instead of blurring -->
-                    <Grid Margin="0 5 0 0"
-                          Visibility="{Binding IsAvsTabSelected, Converter={StaticResource BoolToVisibility}}">
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="*" />
-                            <ColumnDefinition Width="Auto" />
-                        </Grid.ColumnDefinitions>
-                        <comps:IntegerSlider Grid.Column="0"
-                                             Label="{Binding BlurRadiusLabel}"
-                                             Minimum="{Binding BlurRadiusMinimum}"
-                                             Maximum="{Binding BlurRadiusMaximum}"
-                                             Value="{Binding BlurRadius, Mode=TwoWay}"
-                                             ValueText="{Binding BlurRadiusText, Mode=OneWay}"
-                                             TickLabels="{Binding BlurRadiusTickLabels}"
-                                             TickCount="{Binding BlurRadiusTickCount}"
-                                             Step="1" />
-                        <TextBlock Grid.Column="1"
-                                   Text="{Binding BlurRadiusText}"
-                                   Foreground="{DynamicResource GlobalSecondary}"
-                                   VerticalAlignment="Center" />
-                    </Grid>
+                    <comps:IntegerSlider Margin="0 5 0 0"
+                                         Label="{Binding BlurRadiusLabel}"
+                                         Minimum="{Binding BlurRadiusMinimum}"
+                                         Maximum="{Binding BlurRadiusMaximum}"
+                                         Value="{Binding BlurRadius, Mode=TwoWay}"
+                                         ValueText="{Binding BlurRadiusText, Mode=OneWay}"
+                                         TickLabels="{Binding BlurRadiusTickLabels}"
+                                         TickCount="{Binding BlurRadiusTickCount}"
+                                         Step="1"
+                                         Visibility="{Binding IsAvsTabSelected, Converter={StaticResource BoolToVisibility}}" />
                     <CheckBox Content="{Binding BlurAsSharpenLabel}"
                               IsChecked="{Binding BlurUseAsSharpen, Mode=TwoWay}"
                               Margin="0 5 0 0"
@@ -1526,97 +1448,53 @@
                              VerticalAlignment="Center" />
 
                     <!-- ASharp strength slider -->
-                    <Grid Margin="0 5 0 0">
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="*" />
-                            <ColumnDefinition Width="Auto" />
-                        </Grid.ColumnDefinitions>
-                        <comps:IntegerSlider Grid.Column="0"
-                                             Label="{Binding AsharpMaxStrengthLabel}"
-                                             Minimum="{Binding AsharpMaxStrengthMinimum}"
-                                             Maximum="{Binding AsharpMaxStrengthMaximum}"
-                                             Value="{Binding AsharpMaxStrength, Mode=TwoWay}"
-                                             ValueText="{Binding AsharpMaxStrengthText, Mode=OneWay}"
-                                             TickLabels="{Binding AsharpMaxStrengthTickLabels}"
-                                             TickCount="5"
-                                             Step="1" />
-                        <TextBlock Grid.Column="1"
-                                   Text="{Binding AsharpMaxStrengthText}"
-                                   Foreground="{DynamicResource GlobalSecondary}"
-                                   VerticalAlignment="Center" />
-                    </Grid>
+                    <comps:IntegerSlider Margin="0 5 0 0"
+                                         Label="{Binding AsharpMaxStrengthLabel}"
+                                         Minimum="{Binding AsharpMaxStrengthMinimum}"
+                                         Maximum="{Binding AsharpMaxStrengthMaximum}"
+                                         Value="{Binding AsharpMaxStrength, Mode=TwoWay}"
+                                         ValueText="{Binding AsharpMaxStrengthText, Mode=OneWay}"
+                                         TickLabels="{Binding AsharpMaxStrengthTickLabels}"
+                                         TickCount="5"
+                                         Step="1" />
                     <!-- ASharp sensitivity & strength slider -->
-                    <Grid Margin="0 5 0 0">
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="*" />
-                            <ColumnDefinition Width="Auto" />
-                        </Grid.ColumnDefinitions>
-                        <comps:IntegerSlider Grid.Column="0"
-                                             Label="{Binding AsharpSensitivityLabel}"
-                                             Minimum="{Binding AsharpSensitivityMinimum}"
-                                             Maximum="{Binding AsharpSensitivityMaximum}"
-                                             Value="{Binding AsharpSensitivity, Mode=TwoWay}"
-                                             ValueText="{Binding AsharpSensitivityText, Mode=OneWay}"
-                                             TickLabels="{Binding AsharpSensitivityTickLabels}"
-                                             TickCount="5"
-                                             Step="1" />
-                        <TextBlock Grid.Column="1"
-                                   Text="{Binding AsharpSensitivityText}"
-                                   Foreground="{DynamicResource GlobalSecondary}"
-                                   VerticalAlignment="Center" />
-                    </Grid>
+                    <comps:IntegerSlider Margin="0 5 0 0"
+                                         Label="{Binding AsharpSensitivityLabel}"
+                                         Minimum="{Binding AsharpSensitivityMinimum}"
+                                         Maximum="{Binding AsharpSensitivityMaximum}"
+                                         Value="{Binding AsharpSensitivity, Mode=TwoWay}"
+                                         ValueText="{Binding AsharpSensitivityText, Mode=OneWay}"
+                                         TickLabels="{Binding AsharpSensitivityTickLabels}"
+                                         TickCount="5"
+                                         Step="1" />
                     <CheckBox Content="{Binding AsharpBlockySourceLabel}"
                               IsChecked="{Binding IsAsharpBlockySourceMitigation, Mode=TwoWay}"
                               Margin="0 5 0 0"
                               Foreground="{DynamicResource GlobalSecondary}" />
                     <!-- ASharp block edge suppression slider, only valid with blocky source mitigation -->
-                    <Grid Margin="0 5 0 0">
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="*" />
-                            <ColumnDefinition Width="Auto" />
-                        </Grid.ColumnDefinitions>
-                        <comps:IntegerSlider Grid.Column="0"
-                                             Label="{Binding AsharpBlockEdgeLabel}"
-                                             Minimum="{Binding AsharpBlockEdgeMinimum}"
-                                             Maximum="{Binding AsharpBlockEdgeMaximum}"
-                                             Value="{Binding AsharpBlockEdge, Mode=TwoWay}"
-                                             ValueText="{Binding AsharpBlockEdgeText, Mode=OneWay}"
-                                             TickLabels="{Binding AsharpBlockEdgeTickLabels}"
-                                             TickCount="4"
-                                             Step="1">
-                            <comps:IntegerSlider.Style>
-                                <Style TargetType="comps:IntegerSlider">
-                                    <Setter Property="Visibility"
-                                            Value="Collapsed" />
-                                    <Style.Triggers>
-                                        <DataTrigger Binding="{Binding IsAsharpBlockySourceMitigation}"
-                                                     Value="True">
-                                            <Setter Property="Visibility"
-                                                    Value="Visible" />
-                                        </DataTrigger>
-                                    </Style.Triggers>
-                                </Style>
-                            </comps:IntegerSlider.Style>
-                        </comps:IntegerSlider>
-                        <TextBlock Grid.Column="1"
-                                   Text="{Binding AsharpBlockEdgeText}"
-                                   Foreground="{DynamicResource GlobalSecondary}"
-                                   VerticalAlignment="Center">
-                            <TextBlock.Style>
-                                <Style TargetType="TextBlock">
-                                    <Setter Property="Visibility"
-                                            Value="Collapsed" />
-                                    <Style.Triggers>
-                                        <DataTrigger Binding="{Binding IsAsharpBlockySourceMitigation}"
-                                                     Value="True">
-                                            <Setter Property="Visibility"
-                                                    Value="Visible" />
-                                        </DataTrigger>
-                                    </Style.Triggers>
-                                </Style>
-                            </TextBlock.Style>
-                        </TextBlock>
-                    </Grid>
+                    <comps:IntegerSlider Margin="0 5 0 0"
+                                         Label="{Binding AsharpBlockEdgeLabel}"
+                                         Minimum="{Binding AsharpBlockEdgeMinimum}"
+                                         Maximum="{Binding AsharpBlockEdgeMaximum}"
+                                         Value="{Binding AsharpBlockEdge, Mode=TwoWay}"
+                                         ValueText="{Binding AsharpBlockEdgeText, Mode=OneWay}"
+                                         TickLabels="{Binding AsharpBlockEdgeTickLabels}"
+                                         TickCount="4"
+                                         Step="1">
+                        <comps:IntegerSlider.Style>
+                            <Style TargetType="comps:IntegerSlider">
+                                <Setter Property="Visibility"
+                                        Value="Collapsed" />
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding IsAsharpBlockySourceMitigation}"
+                                                 Value="True">
+                                        <Setter Property="Visibility"
+                                                Value="Visible" />
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </comps:IntegerSlider.Style>
+                    </comps:IntegerSlider>
                     <!-- ASharp filter, follows the sliders above -->
                     <TextBox Text="{Binding SelectedAsharpFilterDisplay, Mode=OneWay}"
                              Visibility="{Binding IsScriptTabSelected, Converter={StaticResource BoolToVisibility}}"
@@ -1647,47 +1525,27 @@
                                 Style="{StaticResource AppendLinkButton}" />
                     </Grid>
                     <!-- histeq strength: integer ticks scaled by 0.1 -->
-                    <Grid Margin="0 5 0 0">
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="*" />
-                            <ColumnDefinition Width="Auto" />
-                        </Grid.ColumnDefinitions>
-                        <comps:IntegerSlider Grid.Column="0"
-                                             Label="{Binding HisteqStrengthLabel}"
-                                             Minimum="{Binding HisteqStrengthMinimum}"
-                                             Maximum="{Binding HisteqStrengthMaximum}"
-                                             Value="{Binding HisteqStrength, Mode=TwoWay}"
-                                             ValueText="{Binding HisteqStrengthText, Mode=OneWay}"
-                                             TickLabels="{Binding HisteqStrengthTickLabels}"
-                                             TickLabelValues="{Binding HisteqStrengthTickValuesList}"
-                                             TickCount="5"
-                                             Step="1" />
-                        <TextBlock Grid.Column="1"
-                                   Text="{Binding HisteqStrengthText}"
-                                   Foreground="{DynamicResource GlobalSecondary}"
-                                   VerticalAlignment="Center" />
-                    </Grid>
+                    <comps:IntegerSlider Margin="0 5 0 0"
+                                         Label="{Binding HisteqStrengthLabel}"
+                                         Minimum="{Binding HisteqStrengthMinimum}"
+                                         Maximum="{Binding HisteqStrengthMaximum}"
+                                         Value="{Binding HisteqStrength, Mode=TwoWay}"
+                                         ValueText="{Binding HisteqStrengthText, Mode=OneWay}"
+                                         TickLabels="{Binding HisteqStrengthTickLabels}"
+                                         TickLabelValues="{Binding HisteqStrengthTickValuesList}"
+                                         TickCount="5"
+                                         Step="1" />
                     <!-- histeq intensity: integer ticks scaled by 0.01 -->
-                    <Grid Margin="0 5 0 0">
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="*" />
-                            <ColumnDefinition Width="Auto" />
-                        </Grid.ColumnDefinitions>
-                        <comps:IntegerSlider Grid.Column="0"
-                                             Label="{Binding HisteqIntensityLabel}"
-                                             Minimum="{Binding HisteqIntensityMinimum}"
-                                             Maximum="{Binding HisteqIntensityMaximum}"
-                                             Value="{Binding HisteqIntensity, Mode=TwoWay}"
-                                             ValueText="{Binding HisteqIntensityText, Mode=OneWay}"
-                                             TickLabels="{Binding HisteqIntensityTickLabels}"
-                                             TickLabelValues="{Binding HisteqIntensityTickValuesList}"
-                                             TickCount="5"
-                                             Step="1" />
-                        <TextBlock Grid.Column="1"
-                                   Text="{Binding HisteqIntensityText}"
-                                   Foreground="{DynamicResource GlobalSecondary}"
-                                   VerticalAlignment="Center" />
-                    </Grid>
+                    <comps:IntegerSlider Margin="0 5 0 0"
+                                         Label="{Binding HisteqIntensityLabel}"
+                                         Minimum="{Binding HisteqIntensityMinimum}"
+                                         Maximum="{Binding HisteqIntensityMaximum}"
+                                         Value="{Binding HisteqIntensity, Mode=TwoWay}"
+                                         ValueText="{Binding HisteqIntensityText, Mode=OneWay}"
+                                         TickLabels="{Binding HisteqIntensityTickLabels}"
+                                         TickLabelValues="{Binding HisteqIntensityTickValuesList}"
+                                         TickCount="5"
+                                         Step="1" />
                     <StackPanel Orientation="Horizontal" Margin="0 5 0 0">
                         <TextBlock Text="{Binding HisteqAntibandingLabel}"
                                    Foreground="{DynamicResource GlobalSecondary}"
@@ -1733,47 +1591,27 @@
                                 Style="{StaticResource AppendLinkButton}" />
                     </Grid>
                     <!-- cas strength: integer ticks scaled by 0.1 -->
-                    <Grid Margin="0 5 0 0">
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="*" />
-                            <ColumnDefinition Width="Auto" />
-                        </Grid.ColumnDefinitions>
-                        <comps:IntegerSlider Grid.Column="0"
-                                             Label="{Binding CasStrengthLabel}"
-                                             Minimum="{Binding CasStrengthMinimum}"
-                                             Maximum="{Binding CasStrengthMaximum}"
-                                             Value="{Binding CasStrength, Mode=TwoWay}"
-                                             ValueText="{Binding CasStrengthText, Mode=OneWay}"
-                                             TickLabels="{Binding CasStrengthTickLabels}"
-                                             TickLabelValues="{Binding CasStrengthTickValuesList}"
-                                             TickCount="5"
-                                             Step="1" />
-                        <TextBlock Grid.Column="1"
-                                   Text="{Binding CasStrengthText}"
-                                   Foreground="{DynamicResource GlobalSecondary}"
-                                   VerticalAlignment="Center" />
-                    </Grid>
+                    <comps:IntegerSlider Margin="0 5 0 0"
+                                         Label="{Binding CasStrengthLabel}"
+                                         Minimum="{Binding CasStrengthMinimum}"
+                                         Maximum="{Binding CasStrengthMaximum}"
+                                         Value="{Binding CasStrength, Mode=TwoWay}"
+                                         ValueText="{Binding CasStrengthText, Mode=OneWay}"
+                                         TickLabels="{Binding CasStrengthTickLabels}"
+                                         TickLabelValues="{Binding CasStrengthTickValuesList}"
+                                         TickCount="5"
+                                         Step="1" />
                     <!-- cas planes: integer tick value is emitted as-is -->
-                    <Grid Margin="0 5 0 0">
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="*" />
-                            <ColumnDefinition Width="Auto" />
-                        </Grid.ColumnDefinitions>
-                        <comps:IntegerSlider Grid.Column="0"
-                                             Label="{Binding CasPlanesLabel}"
-                                             Minimum="{Binding CasPlanesMinimum}"
-                                             Maximum="{Binding CasPlanesMaximum}"
-                                             Value="{Binding CasPlanes, Mode=TwoWay}"
-                                             ValueText="{Binding CasPlanesText, Mode=OneWay}"
-                                             TickLabels="{Binding CasPlanesTickLabels}"
-                                             TickLabelValues="{Binding CasPlanesTickValuesList}"
-                                             TickCount="15"
-                                             Step="1" />
-                        <TextBlock Grid.Column="1"
-                                   Text="{Binding CasPlanesText}"
-                                   Foreground="{DynamicResource GlobalSecondary}"
-                                   VerticalAlignment="Center" />
-                    </Grid>
+                    <comps:IntegerSlider Margin="0 5 0 0"
+                                         Label="{Binding CasPlanesLabel}"
+                                         Minimum="{Binding CasPlanesMinimum}"
+                                         Maximum="{Binding CasPlanesMaximum}"
+                                         Value="{Binding CasPlanes, Mode=TwoWay}"
+                                         ValueText="{Binding CasPlanesText, Mode=OneWay}"
+                                         TickLabels="{Binding CasPlanesTickLabels}"
+                                         TickLabelValues="{Binding CasPlanesTickValuesList}"
+                                         TickCount="15"
+                                         Step="1" />
                     <TextBox Text="{Binding CasFilterDisplay, Mode=OneWay}"
                              MinWidth="64.5"
                              Margin="0 2.5 0 0"

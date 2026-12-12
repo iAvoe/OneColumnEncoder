@@ -72,5 +72,6 @@ In `ImgPreviewerVM`, the preview slider is initialized from source ffprobe data.
 
 - The thumb position is calculated from `Minimum`, `Maximum`, and `Value`.
 - The popup and tick labels use the same range math, so they stay aligned with the thumb.
+- Do not place a value `TextBlock` beside the slider (for example in a trailing `Auto` column). The popup already shows the current or mapped value, and a variable-width text column resizes the track, which makes the thumb travel change while dragging.
 - `Maximum` and `TickCount` changes re-clamp the current value.
 - Tick label containers read the slider through `SliderBindingProxy` (`Components/SliderBindingProxy.cs`) instead of `RelativeSource FindAncestor`. Container styles are applied while the container is still being generated, so ancestor lookups there fail and log "Cannot find source" binding warnings whenever `TickLabels` is replaced.
