@@ -84,6 +84,20 @@ public class FilterScribeVM : BaseVM
     private const int CasPlanesMinimumValue = 1;
     private const int CasPlanesMaximumValue = 15;
     private const int CasPlanesDefault = 7;
+    // ffmpeg unsharp matrix sizes are odd integers stepped by two.
+    private const int UnsharpMatrixSizeMinimumValue = 3;
+    private const int UnsharpMatrixSizeMaximumValue = 23;
+    private const int UnsharpMatrixSizeDefault = 5;
+    private const int UnsharpMatrixSizeStepValue = 2;
+    private const int UnsharpMatrixSizeTickCountValue = 11;
+    // unsharp strengths use 3..15 ticks scaled by 0.1 (0.3..1.5); blur mode negates the range.
+    private const int UnsharpStrengthMinimumTick = 3;
+    private const int UnsharpStrengthMaximumTick = 15;
+    private const int UnsharpStrengthDefaultTick = 10;
+    private const int UnsharpBlurStrengthMinimumTick = -15;
+    private const int UnsharpBlurStrengthMaximumTick = -3;
+    private const int UnsharpBlurStrengthDefaultTick = -10;
+    private const double UnsharpStrengthScale = 0.1;
     private ColorSpaceAnalysisM _colorSpaceAnalysis = ColorSpaceConverter.Analyze(null);
     private PixelFormatDescriptor _sourceFormat = PixelFormatDescriptor.Empty;
     private int _sourceBitDepth;
@@ -102,6 +116,23 @@ public class FilterScribeVM : BaseVM
     private string _histeqAntibanding = HisteqAntibandingNoneValue;
     private int _casStrength = CasStrengthDefault;
     private int _casPlanes = CasPlanesDefault;
+    private int _unsharpLx = UnsharpMatrixSizeDefault;
+    private int _unsharpLy = UnsharpMatrixSizeDefault;
+    private bool _unsharpReuseLumaWidth = true;
+    private int _unsharpLumaStrength = UnsharpStrengthDefaultTick;
+    private bool _unsharpLumaUseAsBlur;
+    private bool _unsharpChromaEnabled;
+    private bool _unsharpChromaProportional = true;
+    private int _unsharpCx = UnsharpMatrixSizeDefault;
+    private int _unsharpCy = UnsharpMatrixSizeDefault;
+    private int _unsharpChromaStrength = UnsharpStrengthDefaultTick;
+    private bool _unsharpChromaUseAsBlur;
+    private bool _unsharpAlphaEnabled;
+    private int _unsharpAx = UnsharpMatrixSizeDefault;
+    private int _unsharpAy = UnsharpMatrixSizeDefault;
+    private bool _unsharpReuseAlphaWidth = true;
+    private int _unsharpAlphaStrength = UnsharpStrengthDefaultTick;
+    private bool _unsharpAlphaUseAsBlur;
     private bool _blurUseAsSharpen;
     private int _blurRadius = BlurNormalRadiusDefault;
     private (int Min, int Max, List<string> Labels)? _blurRadiusTickLabelCache;
@@ -1691,6 +1722,402 @@ public class FilterScribeVM : BaseVM
             nameof(CasFilterDisplay));
     }
 
+    public static string UnsharpTitle =>
+        FilterScribeModalLangProvider.Current["SrcScribe.UnsharpTitle"];
+    public static string UnsharpLumaMatrixWidthLabel =>
+        FilterScribeModalLangProvider.Current["SrcScribe.UnsharpLumaMatrixWidthLabel"];
+    public static string UnsharpLumaMatrixHeightLabel =>
+        FilterScribeModalLangProvider.Current["SrcScribe.UnsharpLumaMatrixHeightLabel"];
+    public static string UnsharpReuseLumaWidthLabel =>
+        FilterScribeModalLangProvider.Current["SrcScribe.UnsharpReuseLumaWidthLabel"];
+    public static string UnsharpLumaStrengthLabel =>
+        FilterScribeModalLangProvider.Current["SrcScribe.UnsharpLumaStrengthLabel"];
+    public static string UnsharpChromaPlanesLabel =>
+        FilterScribeModalLangProvider.Current["SrcScribe.UnsharpChromaPlanesLabel"];
+    public static string UnsharpChromaProportionalLabel =>
+        FilterScribeModalLangProvider.Current["SrcScribe.UnsharpChromaProportionalLabel"];
+    public static string UnsharpChromaMatrixWidthLabel =>
+        FilterScribeModalLangProvider.Current["SrcScribe.UnsharpChromaMatrixWidthLabel"];
+    public static string UnsharpChromaMatrixHeightLabel =>
+        FilterScribeModalLangProvider.Current["SrcScribe.UnsharpChromaMatrixHeightLabel"];
+    public static string UnsharpChromaStrengthLabel =>
+        FilterScribeModalLangProvider.Current["SrcScribe.UnsharpChromaStrengthLabel"];
+    public static string UnsharpAlphaPlanesLabel =>
+        FilterScribeModalLangProvider.Current["SrcScribe.UnsharpAlphaPlanesLabel"];
+    public static string UnsharpAlphaMatrixWidthLabel =>
+        FilterScribeModalLangProvider.Current["SrcScribe.UnsharpAlphaMatrixWidthLabel"];
+    public static string UnsharpAlphaMatrixHeightLabel =>
+        FilterScribeModalLangProvider.Current["SrcScribe.UnsharpAlphaMatrixHeightLabel"];
+    public static string UnsharpReuseAlphaWidthLabel =>
+        FilterScribeModalLangProvider.Current["SrcScribe.UnsharpReuseAlphaWidthLabel"];
+    public static string UnsharpAlphaStrengthLabel =>
+        FilterScribeModalLangProvider.Current["SrcScribe.UnsharpAlphaStrengthLabel"];
+    public static string UnsharpUseAsBlurLabel =>
+        FilterScribeModalLangProvider.Current["SrcScribe.UnsharpUseAsBlurLabel"];
+
+    public int UnsharpMatrixSizeMinimum => UnsharpMatrixSizeMinimumValue;
+    public int UnsharpMatrixSizeMaximum => UnsharpMatrixSizeMaximumValue;
+    public int UnsharpMatrixSizeTickCount => UnsharpMatrixSizeTickCountValue;
+
+    private static readonly List<int> UnsharpMatrixSizeTickValuesList =
+        [.. Enumerable.Range(0, UnsharpMatrixSizeTickCountValue)
+            .Select(i => UnsharpMatrixSizeMinimumValue + i * UnsharpMatrixSizeStepValue)];
+    private static readonly List<string> UnsharpMatrixSizeTickLabelsList =
+        [.. UnsharpMatrixSizeTickValuesList.Select(value => value.ToString())];
+    private static readonly List<int> UnsharpPositiveStrengthTickValuesList =
+        GenerateTickValues(UnsharpStrengthMinimumTick, UnsharpStrengthMaximumTick, 5);
+    private static readonly List<int> UnsharpNegativeStrengthTickValuesList =
+        GenerateTickValues(UnsharpBlurStrengthMinimumTick, UnsharpBlurStrengthMaximumTick, 5);
+    private static readonly List<string> UnsharpPositiveStrengthTickLabelsList =
+        [.. UnsharpPositiveStrengthTickValuesList.Select(FormatUnsharpStrength)];
+    private static readonly List<string> UnsharpNegativeStrengthTickLabelsList =
+        [.. UnsharpNegativeStrengthTickValuesList.Select(FormatUnsharpStrength)];
+
+    public List<int> UnsharpMatrixSizeTickValues => UnsharpMatrixSizeTickValuesList;
+    public List<string> UnsharpMatrixSizeTickLabels => UnsharpMatrixSizeTickLabelsList;
+
+    public int UnsharpLx
+    {
+        get => _unsharpLx;
+        set
+        {
+            if (!SetProperty(ref _unsharpLx, NormalizeUnsharpMatrixSize(value))) return;
+            NotifyUnsharpFilterProperties();
+        }
+    }
+
+    public int UnsharpLy
+    {
+        get => _unsharpLy;
+        set
+        {
+            if (!SetProperty(ref _unsharpLy, NormalizeUnsharpMatrixSize(value))) return;
+            NotifyUnsharpFilterProperties();
+        }
+    }
+
+    /// <summary>
+    /// When checked, unsharp reuses the luma matrix width as its height, so the ly slider
+    /// is hidden and ly follows lx.
+    /// </summary>
+    public bool UnsharpReuseLumaWidth
+    {
+        get => _unsharpReuseLumaWidth;
+        set
+        {
+            if (!SetProperty(ref _unsharpReuseLumaWidth, value)) return;
+            NotifyUnsharpFilterProperties();
+        }
+    }
+
+    public int UnsharpLumaStrengthMinimum =>
+        UnsharpLumaUseAsBlur ? UnsharpBlurStrengthMinimumTick : UnsharpStrengthMinimumTick;
+    public int UnsharpLumaStrengthMaximum =>
+        UnsharpLumaUseAsBlur ? UnsharpBlurStrengthMaximumTick : UnsharpStrengthMaximumTick;
+
+    public int UnsharpLumaStrength
+    {
+        get => _unsharpLumaStrength;
+        set
+        {
+            int clamped = ClampUnsharpStrength(value, UnsharpLumaUseAsBlur);
+            if (!SetProperty(ref _unsharpLumaStrength, clamped)) return;
+            NotifyUnsharpFilterProperties();
+        }
+    }
+
+    public bool UnsharpLumaUseAsBlur
+    {
+        get => _unsharpLumaUseAsBlur;
+        set
+        {
+            if (!SetProperty(ref _unsharpLumaUseAsBlur, value)) return;
+            // Match the AviSynth Blur checkbox: switching modes resets to the 1.0 / -1.0 step.
+            SetProperty(ref _unsharpLumaStrength,
+                value ? UnsharpBlurStrengthDefaultTick : UnsharpStrengthDefaultTick,
+                nameof(UnsharpLumaStrength));
+            NotifyUnsharpFilterProperties();
+        }
+    }
+
+    public string UnsharpLumaStrengthText => FormatUnsharpStrength(UnsharpLumaStrength);
+
+    public List<string> UnsharpLumaStrengthTickLabels => UnsharpLumaUseAsBlur
+        ? UnsharpNegativeStrengthTickLabelsList
+        : UnsharpPositiveStrengthTickLabelsList;
+    public List<int> UnsharpLumaStrengthTickValues => UnsharpLumaUseAsBlur
+        ? UnsharpNegativeStrengthTickValuesList
+        : UnsharpPositiveStrengthTickValuesList;
+
+    public bool IsUnsharpChromaAvailable =>
+        _hasSourceAnalysis && FFProbePixelFormatRules.SupportsUnsharpChroma(_sourceFormat);
+
+    public bool UnsharpChromaEnabled
+    {
+        get => _unsharpChromaEnabled;
+        set
+        {
+            bool next = value && IsUnsharpChromaAvailable;
+            if (!SetProperty(ref _unsharpChromaEnabled, next)) return;
+            if (next)
+            {
+                _unsharpChromaUseAsBlur = false;
+                _unsharpChromaStrength = UnsharpStrengthDefaultTick;
+            }
+            NotifyUnsharpFilterProperties();
+        }
+    }
+
+    /// <summary>
+    /// When checked, cx/cy are derived from lx/ly with the source chroma subsampling and
+    /// the manual cx/cy sliders are hidden.
+    /// </summary>
+    public bool UnsharpChromaProportional
+    {
+        get => _unsharpChromaProportional;
+        set
+        {
+            if (!SetProperty(ref _unsharpChromaProportional, value)) return;
+            NotifyUnsharpFilterProperties();
+        }
+    }
+
+    public int UnsharpCx
+    {
+        get => _unsharpCx;
+        set
+        {
+            if (!SetProperty(ref _unsharpCx, NormalizeUnsharpMatrixSize(value))) return;
+            NotifyUnsharpFilterProperties();
+        }
+    }
+
+    public int UnsharpCy
+    {
+        get => _unsharpCy;
+        set
+        {
+            if (!SetProperty(ref _unsharpCy, NormalizeUnsharpMatrixSize(value))) return;
+            NotifyUnsharpFilterProperties();
+        }
+    }
+
+    public int UnsharpChromaStrengthMinimum =>
+        UnsharpChromaUseAsBlur ? UnsharpBlurStrengthMinimumTick : UnsharpStrengthMinimumTick;
+    public int UnsharpChromaStrengthMaximum =>
+        UnsharpChromaUseAsBlur ? UnsharpBlurStrengthMaximumTick : UnsharpStrengthMaximumTick;
+
+    public int UnsharpChromaStrength
+    {
+        get => _unsharpChromaStrength;
+        set
+        {
+            int clamped = ClampUnsharpStrength(value, UnsharpChromaUseAsBlur);
+            if (!SetProperty(ref _unsharpChromaStrength, clamped)) return;
+            NotifyUnsharpFilterProperties();
+        }
+    }
+
+    public bool UnsharpChromaUseAsBlur
+    {
+        get => _unsharpChromaUseAsBlur;
+        set
+        {
+            if (!SetProperty(ref _unsharpChromaUseAsBlur, value)) return;
+            SetProperty(ref _unsharpChromaStrength,
+                value ? UnsharpBlurStrengthDefaultTick : UnsharpStrengthDefaultTick,
+                nameof(UnsharpChromaStrength));
+            NotifyUnsharpFilterProperties();
+        }
+    }
+
+    public string UnsharpChromaStrengthText => FormatUnsharpStrength(UnsharpChromaStrength);
+
+    public List<string> UnsharpChromaStrengthTickLabels => UnsharpChromaUseAsBlur
+        ? UnsharpNegativeStrengthTickLabelsList
+        : UnsharpPositiveStrengthTickLabelsList;
+    public List<int> UnsharpChromaStrengthTickValues => UnsharpChromaUseAsBlur
+        ? UnsharpNegativeStrengthTickValuesList
+        : UnsharpPositiveStrengthTickValuesList;
+
+    public bool IsUnsharpAlphaAvailable =>
+        _hasSourceAnalysis && FFProbePixelFormatRules.HasAlphaPlane(_sourceFormat);
+
+    public bool UnsharpAlphaEnabled
+    {
+        get => _unsharpAlphaEnabled;
+        set
+        {
+            bool next = value && IsUnsharpAlphaAvailable;
+            if (!SetProperty(ref _unsharpAlphaEnabled, next)) return;
+            if (next)
+            {
+                _unsharpAlphaUseAsBlur = false;
+                _unsharpAlphaStrength = UnsharpStrengthDefaultTick;
+            }
+            NotifyUnsharpFilterProperties();
+        }
+    }
+
+    public int UnsharpAx
+    {
+        get => _unsharpAx;
+        set
+        {
+            if (!SetProperty(ref _unsharpAx, NormalizeUnsharpMatrixSize(value))) return;
+            NotifyUnsharpFilterProperties();
+        }
+    }
+
+    public int UnsharpAy
+    {
+        get => _unsharpAy;
+        set
+        {
+            if (!SetProperty(ref _unsharpAy, NormalizeUnsharpMatrixSize(value))) return;
+            NotifyUnsharpFilterProperties();
+        }
+    }
+
+    /// <summary>
+    /// When checked, the alpha matrix height follows its width, so the ay slider is hidden.
+    /// </summary>
+    public bool UnsharpReuseAlphaWidth
+    {
+        get => _unsharpReuseAlphaWidth;
+        set
+        {
+            if (!SetProperty(ref _unsharpReuseAlphaWidth, value)) return;
+            NotifyUnsharpFilterProperties();
+        }
+    }
+
+    public int UnsharpAlphaStrengthMinimum =>
+        UnsharpAlphaUseAsBlur ? UnsharpBlurStrengthMinimumTick : UnsharpStrengthMinimumTick;
+    public int UnsharpAlphaStrengthMaximum =>
+        UnsharpAlphaUseAsBlur ? UnsharpBlurStrengthMaximumTick : UnsharpStrengthMaximumTick;
+
+    public int UnsharpAlphaStrength
+    {
+        get => _unsharpAlphaStrength;
+        set
+        {
+            int clamped = ClampUnsharpStrength(value, UnsharpAlphaUseAsBlur);
+            if (!SetProperty(ref _unsharpAlphaStrength, clamped)) return;
+            NotifyUnsharpFilterProperties();
+        }
+    }
+
+    public bool UnsharpAlphaUseAsBlur
+    {
+        get => _unsharpAlphaUseAsBlur;
+        set
+        {
+            if (!SetProperty(ref _unsharpAlphaUseAsBlur, value)) return;
+            SetProperty(ref _unsharpAlphaStrength,
+                value ? UnsharpBlurStrengthDefaultTick : UnsharpStrengthDefaultTick,
+                nameof(UnsharpAlphaStrength));
+            NotifyUnsharpFilterProperties();
+        }
+    }
+
+    public string UnsharpAlphaStrengthText => FormatUnsharpStrength(UnsharpAlphaStrength);
+
+    public List<string> UnsharpAlphaStrengthTickLabels => UnsharpAlphaUseAsBlur
+        ? UnsharpNegativeStrengthTickLabelsList
+        : UnsharpPositiveStrengthTickLabelsList;
+    public List<int> UnsharpAlphaStrengthTickValues => UnsharpAlphaUseAsBlur
+        ? UnsharpNegativeStrengthTickValuesList
+        : UnsharpPositiveStrengthTickValuesList;
+
+    private int UnsharpEffectiveLy => UnsharpReuseLumaWidth ? UnsharpLx : UnsharpLy;
+    private int UnsharpEffectiveAy => UnsharpReuseAlphaWidth ? UnsharpAx : UnsharpAy;
+
+    private (int Cx, int Cy) GetEffectiveUnsharpChromaSize()
+    {
+        if (UnsharpChromaProportional
+            && FFProbePixelFormatRules.GetUnsharpChromaMatrixSize(
+                UnsharpLx, UnsharpEffectiveLy, _sourceFormat) is { } scaled)
+        {
+            return scaled;
+        }
+
+        return (UnsharpCx, UnsharpCy);
+    }
+
+    private static int NormalizeUnsharpMatrixSize(int value)
+    {
+        int clamped = Math.Clamp(value, UnsharpMatrixSizeMinimumValue, UnsharpMatrixSizeMaximumValue);
+        return (clamped & 1) == 0 ? Math.Min(UnsharpMatrixSizeMaximumValue, clamped + 1) : clamped;
+    }
+
+    private static int ClampUnsharpStrength(int value, bool useAsBlur) => useAsBlur
+        ? Math.Clamp(value, UnsharpBlurStrengthMinimumTick, UnsharpBlurStrengthMaximumTick)
+        : Math.Clamp(value, UnsharpStrengthMinimumTick, UnsharpStrengthMaximumTick);
+
+    private static string FormatUnsharpStrength(int tick) =>
+        FormatTrimmedDecimal(tick * UnsharpStrengthScale);
+
+    private string UnsharpFilterChain
+    {
+        get
+        {
+            var (cx, cy) = GetEffectiveUnsharpChromaSize();
+            string chroma = UnsharpChromaEnabled
+                ? $":cx={cx}:cy={cy}:ca={UnsharpChromaStrengthText}"
+                : string.Empty;
+            string alpha = UnsharpAlphaEnabled
+                ? $":ax={UnsharpAx}:ay={UnsharpEffectiveAy}:aa={UnsharpAlphaStrengthText}"
+                : string.Empty;
+            return $"unsharp=lx={UnsharpLx}:ly={UnsharpEffectiveLy}:la={UnsharpLumaStrengthText}"
+                + chroma + alpha;
+        }
+    }
+
+    public string UnsharpFilter => $"-filter:v \"{UnsharpFilterChain}\"";
+    public string UnsharpFilterDisplay => UnsharpFilterChain;
+
+    private void NotifyUnsharpFilterProperties()
+    {
+        NotifyProperties(
+            nameof(UnsharpLx),
+            nameof(UnsharpLy),
+            nameof(UnsharpReuseLumaWidth),
+            nameof(UnsharpLumaStrength),
+            nameof(UnsharpLumaUseAsBlur),
+            nameof(UnsharpLumaStrengthMinimum),
+            nameof(UnsharpLumaStrengthMaximum),
+            nameof(UnsharpLumaStrengthText),
+            nameof(UnsharpLumaStrengthTickLabels),
+            nameof(UnsharpLumaStrengthTickValues),
+            nameof(IsUnsharpChromaAvailable),
+            nameof(UnsharpChromaEnabled),
+            nameof(UnsharpChromaProportional),
+            nameof(UnsharpCx),
+            nameof(UnsharpCy),
+            nameof(UnsharpChromaStrength),
+            nameof(UnsharpChromaUseAsBlur),
+            nameof(UnsharpChromaStrengthMinimum),
+            nameof(UnsharpChromaStrengthMaximum),
+            nameof(UnsharpChromaStrengthText),
+            nameof(UnsharpChromaStrengthTickLabels),
+            nameof(UnsharpChromaStrengthTickValues),
+            nameof(IsUnsharpAlphaAvailable),
+            nameof(UnsharpAlphaEnabled),
+            nameof(UnsharpAx),
+            nameof(UnsharpAy),
+            nameof(UnsharpReuseAlphaWidth),
+            nameof(UnsharpAlphaStrength),
+            nameof(UnsharpAlphaUseAsBlur),
+            nameof(UnsharpAlphaStrengthMinimum),
+            nameof(UnsharpAlphaStrengthMaximum),
+            nameof(UnsharpAlphaStrengthText),
+            nameof(UnsharpAlphaStrengthTickLabels),
+            nameof(UnsharpAlphaStrengthTickValues),
+            nameof(UnsharpFilter),
+            nameof(UnsharpFilterDisplay));
+    }
+
     public static string FFmpegSubtitleFilter =>
         "-filter_complex \"ass='X\\:/path/to/subtitle.ass':fontsdir='Y\\:/dir/of/fonts'\"";
 
@@ -2779,6 +3206,10 @@ public class FilterScribeVM : BaseVM
         _colorSpaceAnalysis = ColorSpaceConverter.Analyze(sourceFfprobeJson);
         _sourceFormat = PixelFormatDescriptor.Create(_colorSpaceAnalysis.PixelFormat);
         _sourceIsProgressive = string.IsNullOrWhiteSpace(sourceFfprobeJson) || FFProbeSrcVal.Analyze(sourceFfprobeJson).IsProgressive;
+        if (!FFProbePixelFormatRules.SupportsUnsharpChroma(_sourceFormat))
+            _unsharpChromaEnabled = false;
+        if (!FFProbePixelFormatRules.HasAlphaPlane(_sourceFormat))
+            _unsharpAlphaEnabled = false;
         OnPropertyChanged(nameof(IsColorSpacePeakNitsVisible));
         OnPropertyChanged(nameof(FFmpegLowToHighColorFilter));
         OnPropertyChanged(nameof(FFmpegLowToHighColorFilterDisplay));
@@ -2812,6 +3243,7 @@ public class FilterScribeVM : BaseVM
         OnPropertyChanged(nameof(VSZipCLHasPackedRgb));
         OnPropertyChanged(nameof(VSZipCLPackedRgbHint));
         OnPropertyChanged(nameof(VpyPrefix));
+        NotifyUnsharpFilterProperties();
         RecomputeCrop();
     }
 
@@ -3052,8 +3484,15 @@ public class FilterScribeVM : BaseVM
 
     public void SetSourceAnalysisState(bool hasSourceAnalysis)
     {
-        if (SetProperty(ref _hasSourceAnalysis, hasSourceAnalysis))
-            UpdateFinishButtonState();
+        if (!SetProperty(ref _hasSourceAnalysis, hasSourceAnalysis)) return;
+
+        if (!hasSourceAnalysis)
+        {
+            _unsharpChromaEnabled = false;
+            _unsharpAlphaEnabled = false;
+        }
+        NotifyUnsharpFilterProperties();
+        UpdateFinishButtonState();
     }
 
     private void UpdateFinishButtonState()
@@ -3704,6 +4143,22 @@ public class FilterScribeVM : BaseVM
         OnPropertyChanged(nameof(CasTitle));
         OnPropertyChanged(nameof(CasStrengthLabel));
         OnPropertyChanged(nameof(CasPlanesLabel));
+        OnPropertyChanged(nameof(UnsharpTitle));
+        OnPropertyChanged(nameof(UnsharpLumaMatrixWidthLabel));
+        OnPropertyChanged(nameof(UnsharpLumaMatrixHeightLabel));
+        OnPropertyChanged(nameof(UnsharpReuseLumaWidthLabel));
+        OnPropertyChanged(nameof(UnsharpLumaStrengthLabel));
+        OnPropertyChanged(nameof(UnsharpChromaPlanesLabel));
+        OnPropertyChanged(nameof(UnsharpChromaProportionalLabel));
+        OnPropertyChanged(nameof(UnsharpChromaMatrixWidthLabel));
+        OnPropertyChanged(nameof(UnsharpChromaMatrixHeightLabel));
+        OnPropertyChanged(nameof(UnsharpChromaStrengthLabel));
+        OnPropertyChanged(nameof(UnsharpAlphaPlanesLabel));
+        OnPropertyChanged(nameof(UnsharpAlphaMatrixWidthLabel));
+        OnPropertyChanged(nameof(UnsharpAlphaMatrixHeightLabel));
+        OnPropertyChanged(nameof(UnsharpReuseAlphaWidthLabel));
+        OnPropertyChanged(nameof(UnsharpAlphaStrengthLabel));
+        OnPropertyChanged(nameof(UnsharpUseAsBlurLabel));
         OnPropertyChanged(nameof(ColorSpacePeakNitsHint));
         OnPropertyChanged(nameof(FFmpegLowToHighColorFilter));
         OnPropertyChanged(nameof(FFmpegHighToLowColorFilter));

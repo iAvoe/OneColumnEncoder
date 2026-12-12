@@ -1562,6 +1562,241 @@
                                  Foreground="{DynamicResource ButtonTertiary}"
                                  VerticalAlignment="Center" />
                     </StackPanel>
+
+                    <!-- ffmpeg unsharp, placed with the other blur/sharpen filters -->
+                    <StackPanel Visibility="{Binding IsFFmpegTabSelected, Converter={StaticResource BoolToVisibility}}">
+                        <Grid Margin="0 15 0 0">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Text="{Binding UnsharpTitle}"
+                                       Style="{StaticResource H3}" />
+                            <Button Grid.Column="1"
+                                    Command="{Binding InsertFFmpegFilterCommand}"
+                                    CommandParameter="{Binding UnsharpFilter}"
+                                    Style="{StaticResource AppendLinkButton}" />
+                        </Grid>
+
+                        <!-- lx: luma matrix width, 3..23 stepped by 2 -->
+                        <comps:IntegerSlider Margin="0 5 0 0"
+                                             Label="{Binding UnsharpLumaMatrixWidthLabel}"
+                                             Minimum="{Binding UnsharpMatrixSizeMinimum}"
+                                             Maximum="{Binding UnsharpMatrixSizeMaximum}"
+                                             Value="{Binding UnsharpLx, Mode=TwoWay}"
+                                             TickLabels="{Binding UnsharpMatrixSizeTickLabels}"
+                                             TickLabelValues="{Binding UnsharpMatrixSizeTickValues}"
+                                             TickCount="{Binding UnsharpMatrixSizeTickCount}"
+                                             Step="2" />
+
+                        <!-- ly: reuse lx by default, otherwise an independent slider -->
+                        <CheckBox Content="{Binding UnsharpReuseLumaWidthLabel}"
+                                  IsChecked="{Binding UnsharpReuseLumaWidth, Mode=TwoWay}"
+                                  Margin="0 5 0 0"
+                                  Foreground="{DynamicResource GlobalSecondary}" />
+                        <comps:IntegerSlider Margin="0 5 0 0"
+                                             Label="{Binding UnsharpLumaMatrixHeightLabel}"
+                                             Minimum="{Binding UnsharpMatrixSizeMinimum}"
+                                             Maximum="{Binding UnsharpMatrixSizeMaximum}"
+                                             Value="{Binding UnsharpLy, Mode=TwoWay}"
+                                             TickLabels="{Binding UnsharpMatrixSizeTickLabels}"
+                                             TickLabelValues="{Binding UnsharpMatrixSizeTickValues}"
+                                             TickCount="{Binding UnsharpMatrixSizeTickCount}"
+                                             Step="2">
+                            <comps:IntegerSlider.Style>
+                                <Style TargetType="comps:IntegerSlider">
+                                    <Setter Property="Visibility"
+                                            Value="Collapsed" />
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding UnsharpReuseLumaWidth}"
+                                                     Value="False">
+                                            <Setter Property="Visibility"
+                                                    Value="Visible" />
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </comps:IntegerSlider.Style>
+                        </comps:IntegerSlider>
+
+                        <!-- la: luma strength, 3..15 ticks scaled by 0.1 -->
+                        <comps:IntegerSlider Margin="0 5 0 0"
+                                             Label="{Binding UnsharpLumaStrengthLabel}"
+                                             Minimum="{Binding UnsharpLumaStrengthMinimum}"
+                                             Maximum="{Binding UnsharpLumaStrengthMaximum}"
+                                             Value="{Binding UnsharpLumaStrength, Mode=TwoWay}"
+                                             ValueText="{Binding UnsharpLumaStrengthText, Mode=OneWay}"
+                                             TickLabels="{Binding UnsharpLumaStrengthTickLabels}"
+                                             TickLabelValues="{Binding UnsharpLumaStrengthTickValues}"
+                                             TickCount="5"
+                                             Step="1" />
+                        <CheckBox Content="{Binding UnsharpUseAsBlurLabel}"
+                                  IsChecked="{Binding UnsharpLumaUseAsBlur, Mode=TwoWay}"
+                                  Margin="0 5 0 0"
+                                  Foreground="{DynamicResource GlobalSecondary}" />
+
+                        <!-- chroma planes: two checkboxes control the visibility of cx/cy/ca -->
+                        <CheckBox Content="{Binding UnsharpChromaPlanesLabel}"
+                                  IsChecked="{Binding UnsharpChromaEnabled, Mode=TwoWay}"
+                                  IsEnabled="{Binding IsUnsharpChromaAvailable}"
+                                  Margin="0 5 0 0"
+                                  Foreground="{DynamicResource GlobalSecondary}" />
+                        <StackPanel>
+                            <StackPanel.Style>
+                                <Style TargetType="StackPanel">
+                                    <Setter Property="Visibility"
+                                            Value="Collapsed" />
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding UnsharpChromaEnabled}"
+                                                     Value="True">
+                                            <Setter Property="Visibility"
+                                                    Value="Visible" />
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </StackPanel.Style>
+                            <CheckBox Content="{Binding UnsharpChromaProportionalLabel}"
+                                      IsChecked="{Binding UnsharpChromaProportional, Mode=TwoWay}"
+                                      Margin="0 5 0 0"
+                                      Foreground="{DynamicResource GlobalSecondary}" />
+                            <!-- cx/cy are auto-derived while proportional resize is on -->
+                            <StackPanel>
+                                <StackPanel.Style>
+                                    <Style TargetType="StackPanel">
+                                        <Setter Property="Visibility"
+                                                Value="Collapsed" />
+                                        <Style.Triggers>
+                                            <MultiDataTrigger>
+                                                <MultiDataTrigger.Conditions>
+                                                    <Condition Binding="{Binding UnsharpChromaEnabled}"
+                                                               Value="True" />
+                                                    <Condition Binding="{Binding UnsharpChromaProportional}"
+                                                               Value="False" />
+                                                </MultiDataTrigger.Conditions>
+                                                <Setter Property="Visibility"
+                                                        Value="Visible" />
+                                            </MultiDataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </StackPanel.Style>
+                                <comps:IntegerSlider Margin="0 5 0 0"
+                                                     Label="{Binding UnsharpChromaMatrixWidthLabel}"
+                                                     Minimum="{Binding UnsharpMatrixSizeMinimum}"
+                                                     Maximum="{Binding UnsharpMatrixSizeMaximum}"
+                                                     Value="{Binding UnsharpCx, Mode=TwoWay}"
+                                                     TickLabels="{Binding UnsharpMatrixSizeTickLabels}"
+                                                     TickLabelValues="{Binding UnsharpMatrixSizeTickValues}"
+                                                     TickCount="{Binding UnsharpMatrixSizeTickCount}"
+                                                     Step="2" />
+                                <comps:IntegerSlider Margin="0 5 0 0"
+                                                     Label="{Binding UnsharpChromaMatrixHeightLabel}"
+                                                     Minimum="{Binding UnsharpMatrixSizeMinimum}"
+                                                     Maximum="{Binding UnsharpMatrixSizeMaximum}"
+                                                     Value="{Binding UnsharpCy, Mode=TwoWay}"
+                                                     TickLabels="{Binding UnsharpMatrixSizeTickLabels}"
+                                                     TickLabelValues="{Binding UnsharpMatrixSizeTickValues}"
+                                                     TickCount="{Binding UnsharpMatrixSizeTickCount}"
+                                                     Step="2" />
+                            </StackPanel>
+                            <!-- ca: chroma strength -->
+                            <comps:IntegerSlider Margin="0 5 0 0"
+                                                 Label="{Binding UnsharpChromaStrengthLabel}"
+                                                 Minimum="{Binding UnsharpChromaStrengthMinimum}"
+                                                 Maximum="{Binding UnsharpChromaStrengthMaximum}"
+                                                 Value="{Binding UnsharpChromaStrength, Mode=TwoWay}"
+                                                 ValueText="{Binding UnsharpChromaStrengthText, Mode=OneWay}"
+                                                 TickLabels="{Binding UnsharpChromaStrengthTickLabels}"
+                                                 TickLabelValues="{Binding UnsharpChromaStrengthTickValues}"
+                                                 TickCount="5"
+                                                 Step="1" />
+                            <CheckBox Content="{Binding UnsharpUseAsBlurLabel}"
+                                      IsChecked="{Binding UnsharpChromaUseAsBlur, Mode=TwoWay}"
+                                      Margin="0 5 0 0"
+                                      Foreground="{DynamicResource GlobalSecondary}" />
+                        </StackPanel>
+
+                        <!-- alpha planes: same controls as chroma, without proportional resize -->
+                        <CheckBox Content="{Binding UnsharpAlphaPlanesLabel}"
+                                  IsChecked="{Binding UnsharpAlphaEnabled, Mode=TwoWay}"
+                                  IsEnabled="{Binding IsUnsharpAlphaAvailable}"
+                                  Margin="0 5 0 0"
+                                  Foreground="{DynamicResource GlobalSecondary}" />
+                        <StackPanel>
+                            <StackPanel.Style>
+                                <Style TargetType="StackPanel">
+                                    <Setter Property="Visibility"
+                                            Value="Collapsed" />
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding UnsharpAlphaEnabled}"
+                                                     Value="True">
+                                            <Setter Property="Visibility"
+                                                    Value="Visible" />
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </StackPanel.Style>
+                            <comps:IntegerSlider Margin="0 5 0 0"
+                                                 Label="{Binding UnsharpAlphaMatrixWidthLabel}"
+                                                 Minimum="{Binding UnsharpMatrixSizeMinimum}"
+                                                 Maximum="{Binding UnsharpMatrixSizeMaximum}"
+                                                 Value="{Binding UnsharpAx, Mode=TwoWay}"
+                                                 TickLabels="{Binding UnsharpMatrixSizeTickLabels}"
+                                                 TickLabelValues="{Binding UnsharpMatrixSizeTickValues}"
+                                                 TickCount="{Binding UnsharpMatrixSizeTickCount}"
+                                                 Step="2" />
+                            <CheckBox Content="{Binding UnsharpReuseAlphaWidthLabel}"
+                                      IsChecked="{Binding UnsharpReuseAlphaWidth, Mode=TwoWay}"
+                                      Margin="0 5 0 0"
+                                      Foreground="{DynamicResource GlobalSecondary}" />
+                            <comps:IntegerSlider Margin="0 5 0 0"
+                                                 Label="{Binding UnsharpAlphaMatrixHeightLabel}"
+                                                 Minimum="{Binding UnsharpMatrixSizeMinimum}"
+                                                 Maximum="{Binding UnsharpMatrixSizeMaximum}"
+                                                 Value="{Binding UnsharpAy, Mode=TwoWay}"
+                                                 TickLabels="{Binding UnsharpMatrixSizeTickLabels}"
+                                                 TickLabelValues="{Binding UnsharpMatrixSizeTickValues}"
+                                                 TickCount="{Binding UnsharpMatrixSizeTickCount}"
+                                                 Step="2">
+                                <comps:IntegerSlider.Style>
+                                    <Style TargetType="comps:IntegerSlider">
+                                        <Setter Property="Visibility"
+                                                Value="Collapsed" />
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding UnsharpReuseAlphaWidth}"
+                                                         Value="False">
+                                                <Setter Property="Visibility"
+                                                        Value="Visible" />
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </comps:IntegerSlider.Style>
+                            </comps:IntegerSlider>
+                            <!-- aa: alpha strength -->
+                            <comps:IntegerSlider Margin="0 5 0 0"
+                                                 Label="{Binding UnsharpAlphaStrengthLabel}"
+                                                 Minimum="{Binding UnsharpAlphaStrengthMinimum}"
+                                                 Maximum="{Binding UnsharpAlphaStrengthMaximum}"
+                                                 Value="{Binding UnsharpAlphaStrength, Mode=TwoWay}"
+                                                 ValueText="{Binding UnsharpAlphaStrengthText, Mode=OneWay}"
+                                                 TickLabels="{Binding UnsharpAlphaStrengthTickLabels}"
+                                                 TickLabelValues="{Binding UnsharpAlphaStrengthTickValues}"
+                                                 TickCount="5"
+                                                 Step="1" />
+                            <CheckBox Content="{Binding UnsharpUseAsBlurLabel}"
+                                      IsChecked="{Binding UnsharpAlphaUseAsBlur, Mode=TwoWay}"
+                                      Margin="0 5 0 0"
+                                      Foreground="{DynamicResource GlobalSecondary}" />
+                        </StackPanel>
+
+                        <TextBox Text="{Binding UnsharpFilterDisplay, Mode=OneWay}"
+                                 Margin="0 2.5 0 0"
+                                 Padding="0 2.5"
+                                 IsReadOnly="True"
+                                 BorderThickness="0"
+                                 FontFamily="{DynamicResource CodeFont}"
+                                 Background="{DynamicResource Background}"
+                                 Foreground="{DynamicResource ButtonTertiary}"
+                                 VerticalAlignment="Center" />
+                    </StackPanel>
                 </StackPanel>
 
                 <!-- ffmpeg histogram equalization -->

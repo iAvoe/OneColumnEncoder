@@ -106,6 +106,56 @@ public static class FFProbePixelFormatRules
     public static bool IsYuvRgbOrGray(PixelFormatDescriptor format) =>
         format.LooksLikeYuv || format.LooksLikeRgb || format.LooksLikeGray;
 
+    /// <summary>
+    /// True when the source reports an alpha plane (YUVA, GBRAP, RGBA/BGRA, ...).
+    /// </summary>
+    public static bool HasAlphaPlane(string? pixelFormat) =>
+        HasAlphaPlane(PixelFormatDescriptor.Create(pixelFormat));
+
+    public static bool HasAlphaPlane(PixelFormatDescriptor format) => format.HasAlpha;
+
+    /// <summary>
+    /// ffmpeg unsharp only exposes useful chroma matrix parameters on YUV sources with a
+    /// chroma plane. Gray, YUV400, RGB and GBR sources have no such plane and the chroma
+    /// controls are disabled for them.
+    /// </summary>
+    public static bool SupportsUnsharpChroma(string? pixelFormat) =>
+        SupportsUnsharpChroma(PixelFormatDescriptor.Create(pixelFormat));
+
+    public static bool SupportsUnsharpChroma(PixelFormatDescriptor format) =>
+        format.Raw.Length > 0
+        && format.IsYuvName
+        && !format.Has("400")
+        && !format.LooksLikeGray
+        && !format.LooksLikeRgb;
+
+    /// <summary>
+    /// Derives the chroma matrix size for unsharp by proportionally shrinking the luma
+    /// matrix with the source chroma subsampling. Returns null when the source has no
+    /// usable chroma plane.
+    /// </summary>
+    public static (int Cx, int Cy)? GetUnsharpChromaMatrixSize(
+        int lx, int ly, PixelFormatDescriptor format)
+    {
+        if (!SupportsUnsharpChroma(format)) return null;
+
+        (int hSub, int vSub) shift = format.Subsampling switch
+        {
+            PixelFormatSubsampling.Yuv420 => (1, 1),
+            PixelFormatSubsampling.Yuv422 => (1, 0),
+            PixelFormatSubsampling.Yuv444 => (0, 0),
+            PixelFormatSubsampling.Yuv440 => (0, 1),
+            PixelFormatSubsampling.Yuv411 => (2, 0),
+            PixelFormatSubsampling.Yuv410 => (2, 2),
+            PixelFormatSubsampling.Mono => (0, 0),
+            _ => (0, 0)
+        };
+
+        int cx = Math.Max(3, (lx >> shift.hSub) | 1);
+        int cy = Math.Max(3, (ly >> shift.vSub) | 1);
+        return (cx, cy);
+    }
+
     public static bool HasSupportedChroma(JsonElement stream)
     {
         string? pixelFormat = TryGetString(stream, "pix_fmt");
