@@ -1630,6 +1630,161 @@
                              VerticalAlignment="Center" />
 
                 </StackPanel>
+
+                <!-- ffmpeg histogram equalization / contrast adaptive sharpen, next to blur/sharpen -->
+                <StackPanel Visibility="{Binding IsFFmpegTabSelected, Converter={StaticResource BoolToVisibility}}">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Text="{Binding HisteqTitle}"
+                                   Style="{StaticResource H3}"
+                                   Margin="0 15 0 0" />
+                        <Button Grid.Column="1"
+                                Command="{Binding InsertFFmpegFilterCommand}"
+                                CommandParameter="{Binding HisteqFilter}"
+                                Style="{StaticResource AppendLinkButton}" />
+                    </Grid>
+                    <!-- histeq strength: integer ticks scaled by 0.1 -->
+                    <Grid Margin="0 5 0 0">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <comps:IntegerSlider Grid.Column="0"
+                                             Label="{Binding HisteqStrengthLabel}"
+                                             Minimum="{Binding HisteqStrengthMinimum}"
+                                             Maximum="{Binding HisteqStrengthMaximum}"
+                                             Value="{Binding HisteqStrength, Mode=TwoWay}"
+                                             ValueText="{Binding HisteqStrengthText, Mode=OneWay}"
+                                             TickLabels="{Binding HisteqStrengthTickLabels}"
+                                             TickLabelValues="{Binding HisteqStrengthTickValuesList}"
+                                             TickCount="5"
+                                             Step="1" />
+                        <TextBlock Grid.Column="1"
+                                   Text="{Binding HisteqStrengthText}"
+                                   Foreground="{DynamicResource GlobalSecondary}"
+                                   VerticalAlignment="Center" />
+                    </Grid>
+                    <!-- histeq intensity: integer ticks scaled by 0.01 -->
+                    <Grid Margin="0 5 0 0">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <comps:IntegerSlider Grid.Column="0"
+                                             Label="{Binding HisteqIntensityLabel}"
+                                             Minimum="{Binding HisteqIntensityMinimum}"
+                                             Maximum="{Binding HisteqIntensityMaximum}"
+                                             Value="{Binding HisteqIntensity, Mode=TwoWay}"
+                                             ValueText="{Binding HisteqIntensityText, Mode=OneWay}"
+                                             TickLabels="{Binding HisteqIntensityTickLabels}"
+                                             TickLabelValues="{Binding HisteqIntensityTickValuesList}"
+                                             TickCount="5"
+                                             Step="1" />
+                        <TextBlock Grid.Column="1"
+                                   Text="{Binding HisteqIntensityText}"
+                                   Foreground="{DynamicResource GlobalSecondary}"
+                                   VerticalAlignment="Center" />
+                    </Grid>
+                    <StackPanel Orientation="Horizontal" Margin="0 5 0 0">
+                        <TextBlock Text="{Binding HisteqAntibandingLabel}"
+                                   Foreground="{DynamicResource GlobalSecondary}"
+                                   VerticalAlignment="Center"
+                                   Margin="0 0 10 0" />
+                        <CheckBox Content="none"
+                                  IsChecked="{Binding IsHisteqAntibandingNone, Mode=TwoWay}"
+                                  Foreground="{DynamicResource GlobalSecondary}"
+                                  VerticalAlignment="Center"
+                                  Margin="0 0 10 0" />
+                        <CheckBox Content="weak"
+                                  IsChecked="{Binding IsHisteqAntibandingWeak, Mode=TwoWay}"
+                                  Foreground="{DynamicResource GlobalSecondary}"
+                                  VerticalAlignment="Center"
+                                  Margin="0 0 10 0" />
+                        <CheckBox Content="strong"
+                                  IsChecked="{Binding IsHisteqAntibandingStrong, Mode=TwoWay}"
+                                  Foreground="{DynamicResource GlobalSecondary}"
+                                  VerticalAlignment="Center" />
+                    </StackPanel>
+                    <TextBox Text="{Binding HisteqFilterDisplay, Mode=OneWay}"
+                             Margin="0 2.5 0 0"
+                             Padding="0 2.5"
+                             IsReadOnly="True"
+                             BorderThickness="0"
+                             FontFamily="{DynamicResource CodeFont}"
+                             Background="{DynamicResource Background}"
+                             Foreground="{DynamicResource ButtonTertiary}"
+                             VerticalAlignment="Center" />
+                    <comps:HintPanel Margin="0 2.5 0 0"
+                                     Text="{Binding HisteqHint}" />
+
+                    <Grid Margin="0 15 0 0">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Text="{Binding CasTitle}"
+                                   Style="{StaticResource H3}" />
+                        <Button Grid.Column="1"
+                                Command="{Binding InsertFFmpegFilterCommand}"
+                                CommandParameter="{Binding CasFilter}"
+                                Style="{StaticResource AppendLinkButton}" />
+                    </Grid>
+                    <!-- cas strength: integer ticks scaled by 0.1 -->
+                    <Grid Margin="0 5 0 0">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <comps:IntegerSlider Grid.Column="0"
+                                             Label="{Binding CasStrengthLabel}"
+                                             Minimum="{Binding CasStrengthMinimum}"
+                                             Maximum="{Binding CasStrengthMaximum}"
+                                             Value="{Binding CasStrength, Mode=TwoWay}"
+                                             ValueText="{Binding CasStrengthText, Mode=OneWay}"
+                                             TickLabels="{Binding CasStrengthTickLabels}"
+                                             TickLabelValues="{Binding CasStrengthTickValuesList}"
+                                             TickCount="5"
+                                             Step="1" />
+                        <TextBlock Grid.Column="1"
+                                   Text="{Binding CasStrengthText}"
+                                   Foreground="{DynamicResource GlobalSecondary}"
+                                   VerticalAlignment="Center" />
+                    </Grid>
+                    <!-- cas planes: integer tick value is emitted as-is -->
+                    <Grid Margin="0 5 0 0">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <comps:IntegerSlider Grid.Column="0"
+                                             Label="{Binding CasPlanesLabel}"
+                                             Minimum="{Binding CasPlanesMinimum}"
+                                             Maximum="{Binding CasPlanesMaximum}"
+                                             Value="{Binding CasPlanes, Mode=TwoWay}"
+                                             ValueText="{Binding CasPlanesText, Mode=OneWay}"
+                                             TickLabels="{Binding CasPlanesTickLabels}"
+                                             TickLabelValues="{Binding CasPlanesTickValuesList}"
+                                             TickCount="15"
+                                             Step="1" />
+                        <TextBlock Grid.Column="1"
+                                   Text="{Binding CasPlanesText}"
+                                   Foreground="{DynamicResource GlobalSecondary}"
+                                   VerticalAlignment="Center" />
+                    </Grid>
+                    <TextBox Text="{Binding CasFilterDisplay, Mode=OneWay}"
+                             MinWidth="64.5"
+                             Margin="0 2.5 0 0"
+                             Padding="0 2.5"
+                             IsReadOnly="True"
+                             BorderThickness="0"
+                             FontFamily="{DynamicResource CodeFont}"
+                             Background="{DynamicResource Background}"
+                             Foreground="{DynamicResource ButtonTertiary}"
+                             VerticalAlignment="Center" />
+                </StackPanel>
                 <StackPanel>
                     <Grid>
                         <Grid.ColumnDefinitions>

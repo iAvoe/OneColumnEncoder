@@ -65,6 +65,25 @@ public class FilterScribeVM : BaseVM
     private const int BlurSharpenRadiusMaximum = -1;
     private const int BlurSharpenRadiusDefault = -1;
     private const string BlurSharpenClampedRadiusText = "-1.0";
+    // ffmpeg histeq/cas sliders keep integer ticks and scale the emitted value to a decimal.
+    private const int HisteqStrengthMinimumValue = 1;
+    private const int HisteqStrengthMaximumValue = 10;
+    private const int HisteqStrengthDefault = 2;
+    private const double HisteqStrengthScale = 0.1;
+    private const int HisteqIntensityMinimumValue = 1;
+    private const int HisteqIntensityMaximumValue = 100;
+    private const int HisteqIntensityDefault = 21;
+    private const double HisteqIntensityScale = 0.01;
+    private const string HisteqAntibandingNoneValue = "none";
+    private const string HisteqAntibandingWeakValue = "weak";
+    private const string HisteqAntibandingStrongValue = "strong";
+    private const int CasStrengthMinimumValue = 1;
+    private const int CasStrengthMaximumValue = 10;
+    private const int CasStrengthDefault = 2;
+    private const double CasStrengthScale = 0.1;
+    private const int CasPlanesMinimumValue = 1;
+    private const int CasPlanesMaximumValue = 15;
+    private const int CasPlanesDefault = 7;
     private ColorSpaceAnalysisM _colorSpaceAnalysis = ColorSpaceConverter.Analyze(null);
     private PixelFormatDescriptor _sourceFormat = PixelFormatDescriptor.Empty;
     private int _sourceBitDepth;
@@ -78,6 +97,11 @@ public class FilterScribeVM : BaseVM
     private int _asharpMaxStrength = AsharpMaxStrengthDefault;
     private int _asharpSensitivity = AsharpSensitivityDefault;
     private int _asharpBlockEdge = AsharpBlockEdgeDefault;
+    private int _histeqStrength = HisteqStrengthDefault;
+    private int _histeqIntensity = HisteqIntensityDefault;
+    private string _histeqAntibanding = HisteqAntibandingNoneValue;
+    private int _casStrength = CasStrengthDefault;
+    private int _casPlanes = CasPlanesDefault;
     private bool _blurUseAsSharpen;
     private int _blurRadius = BlurNormalRadiusDefault;
     private (int Min, int Max, List<string> Labels)? _blurRadiusTickLabelCache;
@@ -1451,6 +1475,207 @@ public class FilterScribeVM : BaseVM
             nameof(AviSynthAsharpFilter),
             nameof(VapourSynthASharpFilter),
             nameof(SelectedAsharpFilterDisplay));
+    }
+
+    public static string HisteqTitle => FilterScribeModalLangProvider.Current["SrcScribe.HisteqTitle"];
+    public static string HisteqStrengthLabel => FilterScribeModalLangProvider.Current["SrcScribe.HisteqStrengthLabel"];
+    public static string HisteqIntensityLabel => FilterScribeModalLangProvider.Current["SrcScribe.HisteqIntensityLabel"];
+    public static string HisteqAntibandingLabel => FilterScribeModalLangProvider.Current["SrcScribe.HisteqAntibandingLabel"];
+    public static string HisteqHint => FilterScribeModalLangProvider.Current["SrcScribe.HisteqHint"];
+    public static string CasTitle => FilterScribeModalLangProvider.Current["SrcScribe.CasTitle"];
+    public static string CasStrengthLabel => FilterScribeModalLangProvider.Current["SrcScribe.CasStrengthLabel"];
+    public static string CasPlanesLabel => FilterScribeModalLangProvider.Current["SrcScribe.CasPlanesLabel"];
+
+    // Five evenly spaced ticks, mirroring the ASharp sliders: the slider itself stays integer,
+    // while the label and the emitted filter value carry the scaled decimal.
+    private static readonly List<int> HisteqStrengthTickValues = GenerateTickValues(
+        HisteqStrengthMinimumValue, HisteqStrengthMaximumValue, 5);
+    private static readonly List<int> HisteqIntensityTickValues = GenerateTickValues(
+        HisteqIntensityMinimumValue, HisteqIntensityMaximumValue, 5);
+    private static readonly List<int> CasStrengthTickValues = GenerateTickValues(
+        CasStrengthMinimumValue, CasStrengthMaximumValue, 5);
+    private static readonly List<int> CasPlanesTickValues =
+        [.. Enumerable.Range(CasPlanesMinimumValue, CasPlanesMaximumValue - CasPlanesMinimumValue + 1)];
+
+    private static readonly List<string> HisteqStrengthTickLabelsList =
+        GenerateScaledTickLabels(HisteqStrengthTickValues, HisteqStrengthScale);
+    private static readonly List<string> HisteqIntensityTickLabelsList =
+        GenerateScaledTickLabels(HisteqIntensityTickValues, HisteqIntensityScale);
+    private static readonly List<string> CasStrengthTickLabelsList =
+        GenerateScaledTickLabels(CasStrengthTickValues, CasStrengthScale);
+
+    private static readonly string[] CasPlaneMappings =
+        ["Y/G", "U/B", "YU/GB", "V/R", "YV/GR", "UV/BR", "YUV/GBR", "A/A", "YA/GA",
+         "UA/BA", "YUA/GBA", "VA/RA", "YVA/GRA", "UVA/BRA", "YUVA/GBRA"];
+
+    // Ticks stay plain integers: the full plane names would crowd the axis, and the value popup
+    // above the thumb already spells out the plane mapping for the current value.
+    private static readonly List<string> CasPlanesTickLabelsList =
+        [.. CasPlanesTickValues.Select(value => value.ToString())];
+
+    public static int HisteqStrengthMinimum => HisteqStrengthMinimumValue;
+    public static int HisteqStrengthMaximum => HisteqStrengthMaximumValue;
+    public static int HisteqIntensityMinimum => HisteqIntensityMinimumValue;
+    public static int HisteqIntensityMaximum => HisteqIntensityMaximumValue;
+    public static int CasStrengthMinimum => CasStrengthMinimumValue;
+    public static int CasStrengthMaximum => CasStrengthMaximumValue;
+    public static int CasPlanesMinimum => CasPlanesMinimumValue;
+    public static int CasPlanesMaximum => CasPlanesMaximumValue;
+
+    public static List<int> HisteqStrengthTickValuesList => HisteqStrengthTickValues;
+    public static List<int> HisteqIntensityTickValuesList => HisteqIntensityTickValues;
+    public static List<int> CasStrengthTickValuesList => CasStrengthTickValues;
+    public static List<int> CasPlanesTickValuesList => CasPlanesTickValues;
+    public static List<string> HisteqStrengthTickLabels => HisteqStrengthTickLabelsList;
+    public static List<string> HisteqIntensityTickLabels => HisteqIntensityTickLabelsList;
+    public static List<string> CasStrengthTickLabels => CasStrengthTickLabelsList;
+    public static List<string> CasPlanesTickLabels => CasPlanesTickLabelsList;
+
+    public int HisteqStrength
+    {
+        get => _histeqStrength;
+        set
+        {
+            int clamped = Math.Clamp(value, HisteqStrengthMinimum, HisteqStrengthMaximum);
+            if (!SetProperty(ref _histeqStrength, clamped)) return;
+            NotifyHisteqFilterProperties();
+        }
+    }
+
+    public int HisteqIntensity
+    {
+        get => _histeqIntensity;
+        set
+        {
+            int clamped = Math.Clamp(value, HisteqIntensityMinimum, HisteqIntensityMaximum);
+            if (!SetProperty(ref _histeqIntensity, clamped)) return;
+            NotifyHisteqFilterProperties();
+        }
+    }
+
+    public bool IsHisteqAntibandingNone
+    {
+        get => _histeqAntibanding == HisteqAntibandingNoneValue;
+        set
+        {
+            if (value) SetHisteqAntibanding(HisteqAntibandingNoneValue);
+            else RefreshHisteqAntibandingSelection();
+        }
+    }
+
+    public bool IsHisteqAntibandingWeak
+    {
+        get => _histeqAntibanding == HisteqAntibandingWeakValue;
+        set
+        {
+            if (value) SetHisteqAntibanding(HisteqAntibandingWeakValue);
+            else RefreshHisteqAntibandingSelection();
+        }
+    }
+
+    public bool IsHisteqAntibandingStrong
+    {
+        get => _histeqAntibanding == HisteqAntibandingStrongValue;
+        set
+        {
+            if (value) SetHisteqAntibanding(HisteqAntibandingStrongValue);
+            else RefreshHisteqAntibandingSelection();
+        }
+    }
+
+    private void SetHisteqAntibanding(string value)
+    {
+        _histeqAntibanding = value;
+        // Always refresh the group so clicking the already-selected checkbox snaps back on.
+        NotifyHisteqFilterProperties();
+    }
+
+    private void RefreshHisteqAntibandingSelection()
+    {
+        NotifyProperties(
+            nameof(IsHisteqAntibandingNone),
+            nameof(IsHisteqAntibandingWeak),
+            nameof(IsHisteqAntibandingStrong));
+    }
+
+    public int CasStrength
+    {
+        get => _casStrength;
+        set
+        {
+            int clamped = Math.Clamp(value, CasStrengthMinimum, CasStrengthMaximum);
+            if (!SetProperty(ref _casStrength, clamped)) return;
+            NotifyCasFilterProperties();
+        }
+    }
+
+    public int CasPlanes
+    {
+        get => _casPlanes;
+        set
+        {
+            int clamped = Math.Clamp(value, CasPlanesMinimum, CasPlanesMaximum);
+            if (!SetProperty(ref _casPlanes, clamped)) return;
+            NotifyCasFilterProperties();
+        }
+    }
+
+    public string HisteqStrengthText => FormatTrimmedDecimal(HisteqStrength * HisteqStrengthScale);
+    public string HisteqIntensityText => FormatTrimmedDecimal(HisteqIntensity * HisteqIntensityScale);
+    public string CasStrengthText => FormatTrimmedDecimal(CasStrength * CasStrengthScale);
+    public string CasPlanesText => CasPlaneMappings[CasPlanes - 1];
+
+    private string HisteqFilterChain =>
+        $"histeq=strength={HisteqStrengthText}:intensity={HisteqIntensityText}:antibanding={_histeqAntibanding}";
+    private string CasFilterChain =>
+        $"cas=strength={CasStrengthText}:planes={CasPlanes}";
+
+    public string HisteqFilter => $"-filter:v \"{HisteqFilterChain}\"";
+    public string HisteqFilterDisplay => HisteqFilterChain;
+    public string CasFilter => $"-filter:v \"{CasFilterChain}\"";
+    public string CasFilterDisplay => CasFilterChain;
+
+    private static List<int> GenerateTickValues(int min, int max, int count)
+    {
+        List<int> values = [];
+        if (count <= 1 || max <= min)
+        {
+            values.Add(min);
+            return values;
+        }
+
+        for (int i = 0; i < count; i++)
+            values.Add(min + (max - min) * i / (count - 1));
+
+        return values;
+    }
+
+    private static List<string> GenerateScaledTickLabels(IEnumerable<int> values, double scale) =>
+        [.. values.Select(value => FormatTrimmedDecimal(value * scale))];
+
+    private void NotifyHisteqFilterProperties()
+    {
+        NotifyProperties(
+            nameof(HisteqStrength),
+            nameof(HisteqIntensity),
+            nameof(IsHisteqAntibandingNone),
+            nameof(IsHisteqAntibandingWeak),
+            nameof(IsHisteqAntibandingStrong),
+            nameof(HisteqStrengthText),
+            nameof(HisteqIntensityText),
+            nameof(HisteqFilter),
+            nameof(HisteqFilterDisplay));
+    }
+
+    private void NotifyCasFilterProperties()
+    {
+        NotifyProperties(
+            nameof(CasStrength),
+            nameof(CasPlanes),
+            nameof(CasStrengthText),
+            nameof(CasPlanesText),
+            nameof(CasFilter),
+            nameof(CasFilterDisplay));
     }
 
     public static string FFmpegSubtitleFilter =>
@@ -3458,6 +3683,14 @@ public class FilterScribeVM : BaseVM
         OnPropertyChanged(nameof(SelectedAsharpFilterDisplay));
         OnPropertyChanged(nameof(BlurRadiusLabel));
         OnPropertyChanged(nameof(BlurAsSharpenLabel));
+        OnPropertyChanged(nameof(HisteqTitle));
+        OnPropertyChanged(nameof(HisteqStrengthLabel));
+        OnPropertyChanged(nameof(HisteqIntensityLabel));
+        OnPropertyChanged(nameof(HisteqAntibandingLabel));
+        OnPropertyChanged(nameof(HisteqHint));
+        OnPropertyChanged(nameof(CasTitle));
+        OnPropertyChanged(nameof(CasStrengthLabel));
+        OnPropertyChanged(nameof(CasPlanesLabel));
         OnPropertyChanged(nameof(ColorSpacePeakNitsHint));
         OnPropertyChanged(nameof(FFmpegLowToHighColorFilter));
         OnPropertyChanged(nameof(FFmpegHighToLowColorFilter));

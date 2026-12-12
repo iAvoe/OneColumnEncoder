@@ -92,6 +92,14 @@ public class FilterScribeModalLangProvider(string languageCode) : LangProviderBa
             ["SrcScribe.ASharpBlockySourceLabel"] = "Blocky source mitigation",
             ["SrcScribe.BlurRadiusLabel"] = "Blur radius",
             ["SrcScribe.BlurAsSharpenLabel"] = "Use blur as sharpen",
+            ["SrcScribe.HisteqTitle"] = "Color histogram equalization",
+            ["SrcScribe.HisteqStrengthLabel"] = "Strength",
+            ["SrcScribe.HisteqIntensityLabel"] = "Intensity",
+            ["SrcScribe.HisteqAntibandingLabel"] = "Antibanding",
+            ["SrcScribe.HisteqHint"] = "Adjusts brightness & contrast; corrects the tonal range of images that are too dark or lack contrast.",
+            ["SrcScribe.CasTitle"] = "Contrast adaptive sharpen",
+            ["SrcScribe.CasStrengthLabel"] = "Strength",
+            ["SrcScribe.CasPlanesLabel"] = "Planes",
         },
         ["zh-cn"] = new()
         {
@@ -176,6 +184,14 @@ public class FilterScribeModalLangProvider(string languageCode) : LangProviderBa
             ["SrcScribe.ASharpBlockySourceLabel"] = "块失真缓解对策",
             ["SrcScribe.BlurRadiusLabel"] = "模糊半径",
             ["SrcScribe.BlurAsSharpenLabel"] = "模糊用作锐化",
+            ["SrcScribe.HisteqTitle"] = "彩色直方图均衡化",
+            ["SrcScribe.HisteqStrengthLabel"] = "强度",
+            ["SrcScribe.HisteqIntensityLabel"] = "强度系数",
+            ["SrcScribe.HisteqAntibandingLabel"] = "抗色带",
+            ["SrcScribe.HisteqHint"] = "调整亮度与对比度；校正过暗或对比度不足图像的明暗层次。",
+            ["SrcScribe.CasTitle"] = "对比度自适应锐化",
+            ["SrcScribe.CasStrengthLabel"] = "强度",
+            ["SrcScribe.CasPlanesLabel"] = "平面",
         },
         ["zh-tw"] = new()
         {
@@ -260,6 +276,14 @@ public class FilterScribeModalLangProvider(string languageCode) : LangProviderBa
             ["SrcScribe.ASharpBlockySourceLabel"] = "塊失真紓解對策",
             ["SrcScribe.BlurRadiusLabel"] = "模糊半徑",
             ["SrcScribe.BlurAsSharpenLabel"] = "模糊用作銳化",
+            ["SrcScribe.HisteqTitle"] = "彩色直方圖均衡化",
+            ["SrcScribe.HisteqStrengthLabel"] = "強度",
+            ["SrcScribe.HisteqIntensityLabel"] = "強度係數",
+            ["SrcScribe.HisteqAntibandingLabel"] = "抗色帶",
+            ["SrcScribe.HisteqHint"] = "調整亮度與對比度；校正過暗或對比度不足圖像的明暗層次。",
+            ["SrcScribe.CasTitle"] = "對比度自適應銳化",
+            ["SrcScribe.CasStrengthLabel"] = "強度",
+            ["SrcScribe.CasPlanesLabel"] = "平面",
         },
     };
 
@@ -336,6 +360,14 @@ public class FilterScribeModalLangProvider(string languageCode) : LangProviderBa
             ["SrcScribe.ASharpBlockySourceLabel"] = "Atténuation des sources à blocs",
             ["SrcScribe.BlurRadiusLabel"] = "Rayon de flou",
             ["SrcScribe.BlurAsSharpenLabel"] = "Utiliser le flou comme netteté",
+            ["SrcScribe.HisteqTitle"] = "Égalisation d’histogramme couleur",
+            ["SrcScribe.HisteqStrengthLabel"] = "Force",
+            ["SrcScribe.HisteqIntensityLabel"] = "Intensité",
+            ["SrcScribe.HisteqAntibandingLabel"] = "Anti-banding",
+            ["SrcScribe.HisteqHint"] = "Ajuste lum. & contr. ; corrige gamme tonale des images trop sombres ou sans contraste",
+            ["SrcScribe.CasTitle"] = "Affûtage adaptatif au contraste",
+            ["SrcScribe.CasStrengthLabel"] = "Force",
+            ["SrcScribe.CasPlanesLabel"] = "Plans",
         };
         Data["es"] = new(Data["en"])
         {
@@ -408,6 +440,14 @@ public class FilterScribeModalLangProvider(string languageCode) : LangProviderBa
             ["SrcScribe.ASharpBlockySourceLabel"] = "Mitigación de fuentes con bloques",
             ["SrcScribe.BlurRadiusLabel"] = "Radio de desenfoque",
             ["SrcScribe.BlurAsSharpenLabel"] = "Usar desenfoque como enfoque",
+            ["SrcScribe.HisteqTitle"] = "Ecualización de histograma de color",
+            ["SrcScribe.HisteqStrengthLabel"] = "Fuerza",
+            ["SrcScribe.HisteqIntensityLabel"] = "Intensidad",
+            ["SrcScribe.HisteqAntibandingLabel"] = "Anti bandas",
+            ["SrcScribe.HisteqHint"] = "Ajusta brillo & contr.; corrige gama tonal de imágenes muy oscuras o sin contr.",
+            ["SrcScribe.CasTitle"] = "Enfoque adaptativo al contraste",
+            ["SrcScribe.CasStrengthLabel"] = "Fuerza",
+            ["SrcScribe.CasPlanesLabel"] = "Planos",
         };
         Data["ja"] = new(Data["en"])
         {
@@ -480,6 +520,14 @@ public class FilterScribeModalLangProvider(string languageCode) : LangProviderBa
             ["SrcScribe.ASharpBlockySourceLabel"] = "ブロック歪みの軽減対策",
             ["SrcScribe.BlurRadiusLabel"] = "ぼかし半径",
             ["SrcScribe.BlurAsSharpenLabel"] = "ぼかしをシャープ化に使用",
+            ["SrcScribe.HisteqTitle"] = "カラーヒストグラム均等化",
+            ["SrcScribe.HisteqStrengthLabel"] = "強度",
+            ["SrcScribe.HisteqIntensityLabel"] = "強度係数",
+            ["SrcScribe.HisteqAntibandingLabel"] = "バンディング抑制",
+            ["SrcScribe.HisteqHint"] = "明るさ・コントラスト調整；暗すぎる/コントラスト不足画像の階調補正",
+            ["SrcScribe.CasTitle"] = "コントラスト適応型シャープ",
+            ["SrcScribe.CasStrengthLabel"] = "強度",
+            ["SrcScribe.CasPlanesLabel"] = "プレーン",
         };
         Data["ru"] = new(Data["en"])
         {
@@ -552,6 +600,14 @@ public class FilterScribeModalLangProvider(string languageCode) : LangProviderBa
             ["SrcScribe.ASharpBlockySourceLabel"] = "Смягчение блочных искажений",
             ["SrcScribe.BlurRadiusLabel"] = "Радиус размытия",
             ["SrcScribe.BlurAsSharpenLabel"] = "Использовать размытие как резкость",
+            ["SrcScribe.HisteqTitle"] = "Выравнивание цветовой гистограммы",
+            ["SrcScribe.HisteqStrengthLabel"] = "Сила",
+            ["SrcScribe.HisteqIntensityLabel"] = "Интенсивность",
+            ["SrcScribe.HisteqAntibandingLabel"] = "Подавление бандинга",
+            ["SrcScribe.HisteqHint"] = "Регул. яркость и контраст; исправл. тональный диапазон слишком тёмных/малоконтрастных изобр.",
+            ["SrcScribe.CasTitle"] = "Адапт. резкость по контрасту",
+            ["SrcScribe.CasStrengthLabel"] = "Сила",
+            ["SrcScribe.CasPlanesLabel"] = "Плоскости",
         };
         Data["de"] = new(Data["en"])
         {
@@ -624,6 +680,14 @@ public class FilterScribeModalLangProvider(string languageCode) : LangProviderBa
             ["SrcScribe.ASharpBlockySourceLabel"] = "Minderung von Blockartefakten",
             ["SrcScribe.BlurRadiusLabel"] = "Unschärfe-Radius",
             ["SrcScribe.BlurAsSharpenLabel"] = "Unschärfe zum Schärfen verwenden",
+            ["SrcScribe.HisteqTitle"] = "Farbhistogrammangleichung",
+            ["SrcScribe.HisteqStrengthLabel"] = "Stärke",
+            ["SrcScribe.HisteqIntensityLabel"] = "Intensität",
+            ["SrcScribe.HisteqAntibandingLabel"] = "Banding-Unterdrückung",
+            ["SrcScribe.HisteqHint"] = "Passt Helligkeit & Kontrast an; korrigiert Tonwertumfang bei zu dunklen/kontrastarmen Bildern",
+            ["SrcScribe.CasTitle"] = "Kontrastadaptive Schärfung",
+            ["SrcScribe.CasStrengthLabel"] = "Stärke",
+            ["SrcScribe.CasPlanesLabel"] = "Ebenen",
         };
         Data["ko"] = new(Data["en"])
         {
@@ -697,6 +761,14 @@ public class FilterScribeModalLangProvider(string languageCode) : LangProviderBa
             ["SrcScribe.ASharpBlockySourceLabel"] = "블록 왜곡 완화 대책",
             ["SrcScribe.BlurRadiusLabel"] = "블러 반경",
             ["SrcScribe.BlurAsSharpenLabel"] = "블러를 샤프닝으로 사용",
+            ["SrcScribe.HisteqTitle"] = "색상 히스토그램 평활화",
+            ["SrcScribe.HisteqStrengthLabel"] = "강도",
+            ["SrcScribe.HisteqIntensityLabel"] = "강도 계수",
+            ["SrcScribe.HisteqAntibandingLabel"] = "밴딩 억제",
+            ["SrcScribe.HisteqHint"] = "밝기·대비 조정; 너무 어둡거나/대비 부족한 이미지 계조 보정",
+            ["SrcScribe.CasTitle"] = "대비 적응형 선명도",
+            ["SrcScribe.CasStrengthLabel"] = "강도",
+            ["SrcScribe.CasPlanesLabel"] = "평면",
         };
         Data["pt-br"] = new(Data["en"])
         {
@@ -769,6 +841,14 @@ public class FilterScribeModalLangProvider(string languageCode) : LangProviderBa
             ["SrcScribe.ASharpBlockySourceLabel"] = "Mitigação de blocos na fonte",
             ["SrcScribe.BlurRadiusLabel"] = "Raio do desfoque",
             ["SrcScribe.BlurAsSharpenLabel"] = "Usar desfoque como nitidez",
+            ["SrcScribe.HisteqTitle"] = "Equalização de histograma de cor",
+            ["SrcScribe.HisteqStrengthLabel"] = "Força",
+            ["SrcScribe.HisteqIntensityLabel"] = "Intensidade",
+            ["SrcScribe.HisteqAntibandingLabel"] = "Supressão de banding",
+            ["SrcScribe.HisteqHint"] = "Ajusta brilho & contr.; corrige gama tonal de imagens muito escuras ou sem contr.",
+            ["SrcScribe.CasTitle"] = "Nitidez adaptativa ao contraste",
+            ["SrcScribe.CasStrengthLabel"] = "Força",
+            ["SrcScribe.CasPlanesLabel"] = "Planos",
         };
     }
 
