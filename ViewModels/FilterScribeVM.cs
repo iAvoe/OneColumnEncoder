@@ -133,7 +133,6 @@ public class FilterScribeVM : BaseVM
     public bool IsScriptTabSelected => IsAvsTabSelected || IsVpyTabSelected;
     public bool IsAvsOrFFmpegTabSelected => IsAvsTabSelected || IsFFmpegTabSelected;
     public bool IsDenoiseSectionVisible => IsFFmpegTabSelected || IsAvsTabSelected;
-    public bool IsBlurSharpenSectionVisible => IsAvsTabSelected || IsVpyTabSelected;
 
     public string SelectedRotateFilterDisplay =>
         GetSelectedTabFilter(AvsRotateFilterDisplay, VpyRotateFilterDisplay, FFmpegRotateFilterDisplay);
@@ -213,7 +212,6 @@ public class FilterScribeVM : BaseVM
             nameof(IsScriptTabSelected),
             nameof(IsAvsOrFFmpegTabSelected),
             nameof(IsDenoiseSectionVisible),
-            nameof(IsBlurSharpenSectionVisible),
             nameof(SelectedRotateFilterDisplay),
             nameof(SelectedScriptFlipFilterDisplay),
             nameof(SelectedCropFilterDisplay),

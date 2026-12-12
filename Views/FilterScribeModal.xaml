@@ -1384,7 +1384,12 @@
                              FontWeight="Normal" />
                 </StackPanel>
 
-                <StackPanel Visibility="{Binding IsBlurSharpenSectionVisible, Converter={StaticResource BoolToVisibility}}">
+                <!--
+                Blur / sharpen: one section shared by all three tabs. The section itself is always
+                visible and every filter block inside carries its own Tab trigger, so switching tabs
+                only swaps the filter blocks (script Blur & ASharp, ffmpeg cas).
+                -->
+                <StackPanel>
                     <Grid>
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="*" />
@@ -1420,22 +1425,22 @@
                                 Style="{StaticResource AppendLinkButton}" />
                     </Grid>
                     <!-- AviSynth Blur radius, negative steps sharpen instead of blurring -->
-                    <comps:IntegerSlider Margin="0 5 0 0"
-                                         Label="{Binding BlurRadiusLabel}"
-                                         Minimum="{Binding BlurRadiusMinimum}"
-                                         Maximum="{Binding BlurRadiusMaximum}"
-                                         Value="{Binding BlurRadius, Mode=TwoWay}"
-                                         ValueText="{Binding BlurRadiusText, Mode=OneWay}"
-                                         TickLabels="{Binding BlurRadiusTickLabels}"
-                                         TickLabelValues="{Binding BlurRadiusTickValues}"
-                                         TickCount="{Binding BlurRadiusTickCount}"
-                                         Step="1"
-                                         Visibility="{Binding IsAvsTabSelected, Converter={StaticResource BoolToVisibility}}" />
-                    <CheckBox Content="{Binding BlurAsSharpenLabel}"
-                              IsChecked="{Binding BlurUseAsSharpen, Mode=TwoWay}"
-                              Margin="0 5 0 0"
-                              Foreground="{DynamicResource GlobalSecondary}"
-                              Visibility="{Binding IsAvsTabSelected, Converter={StaticResource BoolToVisibility}}" />
+                    <StackPanel Visibility="{Binding IsAvsTabSelected, Converter={StaticResource BoolToVisibility}}">
+                        <comps:IntegerSlider Margin="0 5 0 0"
+                                             Label="{Binding BlurRadiusLabel}"
+                                             Minimum="{Binding BlurRadiusMinimum}"
+                                             Maximum="{Binding BlurRadiusMaximum}"
+                                             Value="{Binding BlurRadius, Mode=TwoWay}"
+                                             ValueText="{Binding BlurRadiusText, Mode=OneWay}"
+                                             TickLabels="{Binding BlurRadiusTickLabels}"
+                                             TickLabelValues="{Binding BlurRadiusTickValues}"
+                                             TickCount="{Binding BlurRadiusTickCount}"
+                                             Step="1" />
+                        <CheckBox Content="{Binding BlurAsSharpenLabel}"
+                                  IsChecked="{Binding BlurUseAsSharpen, Mode=TwoWay}"
+                                  Margin="0 5 0 0"
+                                  Foreground="{DynamicResource GlobalSecondary}" />
+                    </StackPanel>
                     <!-- Blur filter, fixed parameters -->
                     <TextBox Text="{Binding SelectedBlurFilterDisplay, Mode=OneWay}"
                              Visibility="{Binding IsScriptTabSelected, Converter={StaticResource BoolToVisibility}}"
@@ -1448,69 +1453,118 @@
                              Foreground="{DynamicResource ButtonTertiary}"
                              VerticalAlignment="Center" />
 
-                    <!-- ASharp strength slider -->
-                    <comps:IntegerSlider Margin="0 5 0 0"
-                                         Label="{Binding AsharpMaxStrengthLabel}"
-                                         Minimum="{Binding AsharpMaxStrengthMinimum}"
-                                         Maximum="{Binding AsharpMaxStrengthMaximum}"
-                                         Value="{Binding AsharpMaxStrength, Mode=TwoWay}"
-                                         ValueText="{Binding AsharpMaxStrengthText, Mode=OneWay}"
-                                         TickLabels="{Binding AsharpMaxStrengthTickLabels}"
-                                         TickCount="5"
-                                         Step="1" />
-                    <!-- ASharp sensitivity & strength slider -->
-                    <comps:IntegerSlider Margin="0 5 0 0"
-                                         Label="{Binding AsharpSensitivityLabel}"
-                                         Minimum="{Binding AsharpSensitivityMinimum}"
-                                         Maximum="{Binding AsharpSensitivityMaximum}"
-                                         Value="{Binding AsharpSensitivity, Mode=TwoWay}"
-                                         ValueText="{Binding AsharpSensitivityText, Mode=OneWay}"
-                                         TickLabels="{Binding AsharpSensitivityTickLabels}"
-                                         TickCount="5"
-                                         Step="1" />
-                    <CheckBox Content="{Binding AsharpBlockySourceLabel}"
-                              IsChecked="{Binding IsAsharpBlockySourceMitigation, Mode=TwoWay}"
-                              Margin="0 5 0 0"
-                              Foreground="{DynamicResource GlobalSecondary}" />
-                    <!-- ASharp block edge suppression slider, only valid with blocky source mitigation -->
-                    <comps:IntegerSlider Margin="0 5 0 0"
-                                         Label="{Binding AsharpBlockEdgeLabel}"
-                                         Minimum="{Binding AsharpBlockEdgeMinimum}"
-                                         Maximum="{Binding AsharpBlockEdgeMaximum}"
-                                         Value="{Binding AsharpBlockEdge, Mode=TwoWay}"
-                                         ValueText="{Binding AsharpBlockEdgeText, Mode=OneWay}"
-                                         TickLabels="{Binding AsharpBlockEdgeTickLabels}"
-                                         TickCount="4"
-                                         Step="1">
-                        <comps:IntegerSlider.Style>
-                            <Style TargetType="comps:IntegerSlider">
-                                <Setter Property="Visibility"
-                                        Value="Collapsed" />
-                                <Style.Triggers>
-                                    <DataTrigger Binding="{Binding IsAsharpBlockySourceMitigation}"
-                                                 Value="True">
-                                        <Setter Property="Visibility"
-                                                Value="Visible" />
-                                    </DataTrigger>
-                                </Style.Triggers>
-                            </Style>
-                        </comps:IntegerSlider.Style>
-                    </comps:IntegerSlider>
-                    <!-- ASharp filter, follows the sliders above -->
-                    <TextBox Text="{Binding SelectedAsharpFilterDisplay, Mode=OneWay}"
-                             Visibility="{Binding IsScriptTabSelected, Converter={StaticResource BoolToVisibility}}"
-                             Margin="0 2.5 0 0"
-                             Padding="0 2.5"
-                             IsReadOnly="True"
-                             BorderThickness="0"
-                             FontFamily="{DynamicResource CodeFont}"
-                             Background="{DynamicResource Background}"
-                             Foreground="{DynamicResource ButtonTertiary}"
-                             VerticalAlignment="Center" />
+                    <!-- ASharp sliders, checkbox and filter: script tabs only, ffmpeg sharpens with cas -->
+                    <StackPanel Visibility="{Binding IsScriptTabSelected, Converter={StaticResource BoolToVisibility}}">
+                        <!-- ASharp strength slider -->
+                        <comps:IntegerSlider Margin="0 5 0 0"
+                                             Label="{Binding AsharpMaxStrengthLabel}"
+                                             Minimum="{Binding AsharpMaxStrengthMinimum}"
+                                             Maximum="{Binding AsharpMaxStrengthMaximum}"
+                                             Value="{Binding AsharpMaxStrength, Mode=TwoWay}"
+                                             ValueText="{Binding AsharpMaxStrengthText, Mode=OneWay}"
+                                             TickLabels="{Binding AsharpMaxStrengthTickLabels}"
+                                             TickCount="5"
+                                             Step="1" />
+                        <!-- ASharp sensitivity & strength slider -->
+                        <comps:IntegerSlider Margin="0 5 0 0"
+                                             Label="{Binding AsharpSensitivityLabel}"
+                                             Minimum="{Binding AsharpSensitivityMinimum}"
+                                             Maximum="{Binding AsharpSensitivityMaximum}"
+                                             Value="{Binding AsharpSensitivity, Mode=TwoWay}"
+                                             ValueText="{Binding AsharpSensitivityText, Mode=OneWay}"
+                                             TickLabels="{Binding AsharpSensitivityTickLabels}"
+                                             TickCount="5"
+                                             Step="1" />
+                        <CheckBox Content="{Binding AsharpBlockySourceLabel}"
+                                  IsChecked="{Binding IsAsharpBlockySourceMitigation, Mode=TwoWay}"
+                                  Margin="0 5 0 0"
+                                  Foreground="{DynamicResource GlobalSecondary}" />
+                        <!-- ASharp block edge suppression slider, only valid with blocky source mitigation -->
+                        <comps:IntegerSlider Margin="0 5 0 0"
+                                             Label="{Binding AsharpBlockEdgeLabel}"
+                                             Minimum="{Binding AsharpBlockEdgeMinimum}"
+                                             Maximum="{Binding AsharpBlockEdgeMaximum}"
+                                             Value="{Binding AsharpBlockEdge, Mode=TwoWay}"
+                                             ValueText="{Binding AsharpBlockEdgeText, Mode=OneWay}"
+                                             TickLabels="{Binding AsharpBlockEdgeTickLabels}"
+                                             TickCount="4"
+                                             Step="1">
+                            <comps:IntegerSlider.Style>
+                                <Style TargetType="comps:IntegerSlider">
+                                    <Setter Property="Visibility"
+                                            Value="Collapsed" />
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding IsAsharpBlockySourceMitigation}"
+                                                     Value="True">
+                                            <Setter Property="Visibility"
+                                                    Value="Visible" />
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </comps:IntegerSlider.Style>
+                        </comps:IntegerSlider>
+                        <!-- ASharp filter, follows the sliders above -->
+                        <TextBox Text="{Binding SelectedAsharpFilterDisplay, Mode=OneWay}"
+                                 Margin="0 2.5 0 0"
+                                 Padding="0 2.5"
+                                 IsReadOnly="True"
+                                 BorderThickness="0"
+                                 FontFamily="{DynamicResource CodeFont}"
+                                 Background="{DynamicResource Background}"
+                                 Foreground="{DynamicResource ButtonTertiary}"
+                                 VerticalAlignment="Center" />
+                    </StackPanel>
 
+                    <!-- ffmpeg cas, the ffmpeg counterpart of ASharp -->
+                    <StackPanel Visibility="{Binding IsFFmpegTabSelected, Converter={StaticResource BoolToVisibility}}">
+                        <Grid Margin="0 15 0 0">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Text="{Binding CasTitle}"
+                                       Style="{StaticResource H3}" />
+                            <Button Grid.Column="1"
+                                    Command="{Binding InsertFFmpegFilterCommand}"
+                                    CommandParameter="{Binding CasFilter}"
+                                    Style="{StaticResource AppendLinkButton}" />
+                        </Grid>
+                        <!-- cas strength: integer ticks scaled by 0.1 -->
+                        <comps:IntegerSlider Margin="0 5 0 0"
+                                             Label="{Binding CasStrengthLabel}"
+                                             Minimum="{Binding CasStrengthMinimum}"
+                                             Maximum="{Binding CasStrengthMaximum}"
+                                             Value="{Binding CasStrength, Mode=TwoWay}"
+                                             ValueText="{Binding CasStrengthText, Mode=OneWay}"
+                                             TickLabels="{Binding CasStrengthTickLabels}"
+                                             TickLabelValues="{Binding CasStrengthTickValuesList}"
+                                             TickCount="5"
+                                             Step="1" />
+                        <!-- cas planes: integer tick value is emitted as-is -->
+                        <comps:IntegerSlider Margin="0 5 0 0"
+                                             Label="{Binding CasPlanesLabel}"
+                                             Minimum="{Binding CasPlanesMinimum}"
+                                             Maximum="{Binding CasPlanesMaximum}"
+                                             Value="{Binding CasPlanes, Mode=TwoWay}"
+                                             ValueText="{Binding CasPlanesText, Mode=OneWay}"
+                                             TickLabels="{Binding CasPlanesTickLabels}"
+                                             TickLabelValues="{Binding CasPlanesTickValuesList}"
+                                             TickCount="15"
+                                             Step="1" />
+                        <TextBox Text="{Binding CasFilterDisplay, Mode=OneWay}"
+                                 MinWidth="64.5"
+                                 Margin="0 2.5 0 0"
+                                 Padding="0 2.5"
+                                 IsReadOnly="True"
+                                 BorderThickness="0"
+                                 FontFamily="{DynamicResource CodeFont}"
+                                 Background="{DynamicResource Background}"
+                                 Foreground="{DynamicResource ButtonTertiary}"
+                                 VerticalAlignment="Center" />
+                    </StackPanel>
                 </StackPanel>
 
-                <!-- ffmpeg histogram equalization / contrast adaptive sharpen, next to blur/sharpen -->
+                <!-- ffmpeg histogram equalization -->
                 <StackPanel Visibility="{Binding IsFFmpegTabSelected, Converter={StaticResource BoolToVisibility}}">
                     <Grid>
                         <Grid.ColumnDefinitions>
@@ -1578,51 +1632,6 @@
                              VerticalAlignment="Center" />
                     <comps:HintPanel Margin="0 2.5 0 0"
                                      Text="{Binding HisteqHint}" />
-
-                    <Grid Margin="0 15 0 0">
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="*" />
-                            <ColumnDefinition Width="Auto" />
-                        </Grid.ColumnDefinitions>
-                        <TextBlock Text="{Binding CasTitle}"
-                                   Style="{StaticResource H3}" />
-                        <Button Grid.Column="1"
-                                Command="{Binding InsertFFmpegFilterCommand}"
-                                CommandParameter="{Binding CasFilter}"
-                                Style="{StaticResource AppendLinkButton}" />
-                    </Grid>
-                    <!-- cas strength: integer ticks scaled by 0.1 -->
-                    <comps:IntegerSlider Margin="0 5 0 0"
-                                         Label="{Binding CasStrengthLabel}"
-                                         Minimum="{Binding CasStrengthMinimum}"
-                                         Maximum="{Binding CasStrengthMaximum}"
-                                         Value="{Binding CasStrength, Mode=TwoWay}"
-                                         ValueText="{Binding CasStrengthText, Mode=OneWay}"
-                                         TickLabels="{Binding CasStrengthTickLabels}"
-                                         TickLabelValues="{Binding CasStrengthTickValuesList}"
-                                         TickCount="5"
-                                         Step="1" />
-                    <!-- cas planes: integer tick value is emitted as-is -->
-                    <comps:IntegerSlider Margin="0 5 0 0"
-                                         Label="{Binding CasPlanesLabel}"
-                                         Minimum="{Binding CasPlanesMinimum}"
-                                         Maximum="{Binding CasPlanesMaximum}"
-                                         Value="{Binding CasPlanes, Mode=TwoWay}"
-                                         ValueText="{Binding CasPlanesText, Mode=OneWay}"
-                                         TickLabels="{Binding CasPlanesTickLabels}"
-                                         TickLabelValues="{Binding CasPlanesTickValuesList}"
-                                         TickCount="15"
-                                         Step="1" />
-                    <TextBox Text="{Binding CasFilterDisplay, Mode=OneWay}"
-                             MinWidth="64.5"
-                             Margin="0 2.5 0 0"
-                             Padding="0 2.5"
-                             IsReadOnly="True"
-                             BorderThickness="0"
-                             FontFamily="{DynamicResource CodeFont}"
-                             Background="{DynamicResource Background}"
-                             Foreground="{DynamicResource ButtonTertiary}"
-                             VerticalAlignment="Center" />
                 </StackPanel>
                 <StackPanel>
                     <Grid>
