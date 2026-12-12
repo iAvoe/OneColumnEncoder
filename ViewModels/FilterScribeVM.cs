@@ -1755,9 +1755,9 @@ public class FilterScribeVM : BaseVM
     public static string UnsharpUseAsBlurLabel =>
         FilterScribeModalLangProvider.Current["SrcScribe.UnsharpUseAsBlurLabel"];
 
-    public int UnsharpMatrixSizeMinimum => UnsharpMatrixSizeMinimumValue;
-    public int UnsharpMatrixSizeMaximum => UnsharpMatrixSizeMaximumValue;
-    public int UnsharpMatrixSizeTickCount => UnsharpMatrixSizeTickCountValue;
+    public static int UnsharpMatrixSizeMinimum => UnsharpMatrixSizeMinimumValue;
+    public static int UnsharpMatrixSizeMaximum => UnsharpMatrixSizeMaximumValue;
+    public static int UnsharpMatrixSizeTickCount => UnsharpMatrixSizeTickCountValue;
 
     private static readonly List<int> UnsharpMatrixSizeTickValuesList =
         [.. Enumerable.Range(0, UnsharpMatrixSizeTickCountValue)
@@ -1773,8 +1773,8 @@ public class FilterScribeVM : BaseVM
     private static readonly List<string> UnsharpNegativeStrengthTickLabelsList =
         [.. UnsharpNegativeStrengthTickValuesList.Select(FormatUnsharpStrength)];
 
-    public List<int> UnsharpMatrixSizeTickValues => UnsharpMatrixSizeTickValuesList;
-    public List<string> UnsharpMatrixSizeTickLabels => UnsharpMatrixSizeTickLabelsList;
+    public static List<int> UnsharpMatrixSizeTickValues => UnsharpMatrixSizeTickValuesList;
+    public static List<string> UnsharpMatrixSizeTickLabels => UnsharpMatrixSizeTickLabelsList;
 
     public int UnsharpLx
     {

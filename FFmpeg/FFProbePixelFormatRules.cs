@@ -139,7 +139,7 @@ public static class FFProbePixelFormatRules
     {
         if (!SupportsUnsharpChroma(format)) return null;
 
-        (int hSub, int vSub) shift = format.Subsampling switch
+        (int hSub, int vSub) = format.Subsampling switch
         {
             PixelFormatSubsampling.Yuv420 => (1, 1),
             PixelFormatSubsampling.Yuv422 => (1, 0),
@@ -151,8 +151,8 @@ public static class FFProbePixelFormatRules
             _ => (0, 0)
         };
 
-        int cx = Math.Max(3, (lx >> shift.hSub) | 1);
-        int cy = Math.Max(3, (ly >> shift.vSub) | 1);
+        int cx = Math.Max(3, (lx >> hSub) | 1);
+        int cy = Math.Max(3, (ly >> vSub) | 1);
         return (cx, cy);
     }
 
