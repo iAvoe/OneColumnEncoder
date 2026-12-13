@@ -286,18 +286,40 @@ public class FrameServerPreviewerVM : BaseVM, IPreviewViewModel
             cts.Dispose();
 
             if (!_isDisposed)
+            {
                 IsBusy = false;
+                // Let the empty log placeholder appear once no more output can arrive.
+                RunOnUi(() => FrameServerLogText = BuildLogText());
+            }
         }
     }
 
+    /// <summary>Frame server output as-is, the runner buffers its own log; the displayed text is built from it.</summary>
+    private string _logSnapshot = string.Empty;
+
     /// <summary>Receives the frame server log snapshot, the runner buffers its own output.</summary>
-    private void SetLogText(string snapshot) => RunOnUi(() => FrameServerLogText = snapshot);
+    private void SetLogText(string snapshot) => RunOnUi(() =>
+    {
+        _logSnapshot = snapshot;
+        FrameServerLogText = BuildLogText();
+    });
 
     /// <summary>Appends a view model generated line below the frame server output.</summary>
     private void AppendLogLine(string line) => RunOnUi(() =>
-        FrameServerLogText = FrameServerLogText.Length == 0
+    {
+        _logSnapshot = _logSnapshot.Length == 0
             ? line
-            : $"{FrameServerLogText}{Environment.NewLine}{line}");
+            : $"{_logSnapshot}{Environment.NewLine}{line}";
+        FrameServerLogText = BuildLogText();
+    });
+
+    /// <summary>
+    /// A frame server that works fine can stay completely silent (ffmpeg does),
+    /// an empty panel would then read as a failure, so say what happened instead.
+    /// Silent while extracting, progress lines may still arrive.
+    /// </summary>
+    private string BuildLogText() =>
+        _logSnapshot.Length > 0 || IsBusy ? _logSnapshot : Lang.LogEmpty;
 
     private void SwitchSource(string newPath)
     {
@@ -351,7 +373,8 @@ public class FrameServerPreviewerVM : BaseVM, IPreviewViewModel
     private void SetReadyState(bool isReady)
     {
         _isReadyState = isReady;
-        RunOnUi(() => FrameServerLogText = isReady ? Lang.StatusReady : string.Empty);
+        _logSnapshot = string.Empty;
+        RunOnUi(() => FrameServerLogText = isReady ? Lang.StatusReady : BuildLogText());
     }
 
     private void SetStatus(PreviewTextState state, string? detail = null)
@@ -393,8 +416,7 @@ public class FrameServerPreviewerVM : BaseVM, IPreviewViewModel
         RunOnUi(() =>
         {
             StatusText = BuildStatusText();
-            if (_isReadyState)
-                FrameServerLogText = Lang.StatusReady;
+            FrameServerLogText = _isReadyState ? Lang.StatusReady : BuildLogText();
         });
     }
 

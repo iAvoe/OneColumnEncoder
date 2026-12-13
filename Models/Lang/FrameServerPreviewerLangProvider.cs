@@ -19,6 +19,7 @@ public class FrameServerPreviewerLangProvider(string languageCode) : LangProvide
             ["FrameServer.PreviewFrameFileMissing"] = "Preview frame file missing",
             ["FrameServer.LogExitCode"] = "{0} exit code {1}",
             ["FrameServer.LogErrorPrefix"] = "Error: ",
+            ["FrameServer.LogEmpty"] = "No log content",
             ["FrameServer.NoneText"] = "<none>",
             ["FrameServer.DebugSourceVideo"] = "Source video: {0}",
             ["FrameServer.DebugTotalFrames"] = "TotalFrames: {0}",
@@ -35,6 +36,7 @@ public class FrameServerPreviewerLangProvider(string languageCode) : LangProvide
             ["FrameServer.PreviewFrameFileMissing"] = "预览帧文件缺失",
             ["FrameServer.LogExitCode"] = "{0} 退出码 {1}",
             ["FrameServer.LogErrorPrefix"] = "错误：",
+            ["FrameServer.LogEmpty"] = "Log 输出为空",
             ["FrameServer.NoneText"] = "<无>",
             ["FrameServer.DebugSourceVideo"] = "源视频：{0}",
             ["FrameServer.DebugTotalFrames"] = "总帧数：{0}",
@@ -51,6 +53,7 @@ public class FrameServerPreviewerLangProvider(string languageCode) : LangProvide
             ["FrameServer.PreviewFrameFileMissing"] = "預覽幀檔案缺失",
             ["FrameServer.LogExitCode"] = "{0} 結束代碼 {1}",
             ["FrameServer.LogErrorPrefix"] = "錯誤：",
+            ["FrameServer.LogEmpty"] = "Log 輸出為空",
             ["FrameServer.NoneText"] = "<無>",
             ["FrameServer.DebugSourceVideo"] = "來源影片：{0}",
             ["FrameServer.DebugTotalFrames"] = "總幀數：{0}",
@@ -71,6 +74,7 @@ public class FrameServerPreviewerLangProvider(string languageCode) : LangProvide
             ["FrameServer.PreviewFrameFileMissing"] = "Fichier d'image d'aperçu manquant",
             ["FrameServer.LogExitCode"] = "code de sortie {0} : {1}",
             ["FrameServer.LogErrorPrefix"] = "Erreur : ",
+            ["FrameServer.LogEmpty"] = "Aucune sortie de journal",
             ["FrameServer.NoneText"] = "<aucun>",
             ["FrameServer.DebugSourceVideo"] = "Vidéo source : {0}",
             ["FrameServer.DebugTotalFrames"] = "TotalFrames : {0}",
@@ -87,6 +91,7 @@ public class FrameServerPreviewerLangProvider(string languageCode) : LangProvide
             ["FrameServer.PreviewFrameFileMissing"] = "Falta el archivo de fotograma de vista previa",
             ["FrameServer.LogExitCode"] = "código de salida de {0}: {1}",
             ["FrameServer.LogErrorPrefix"] = "Error: ",
+            ["FrameServer.LogEmpty"] = "Sin contenido de registro",
             ["FrameServer.NoneText"] = "<ninguno>",
             ["FrameServer.DebugSourceVideo"] = "Vídeo fuente: {0}",
             ["FrameServer.DebugTotalFrames"] = "TotalFrames: {0}",
@@ -103,6 +108,7 @@ public class FrameServerPreviewerLangProvider(string languageCode) : LangProvide
             ["FrameServer.PreviewFrameFileMissing"] = "プレビュー用フレームファイルがありません",
             ["FrameServer.LogExitCode"] = "{0} 終了コード {1}",
             ["FrameServer.LogErrorPrefix"] = "エラー: ",
+            ["FrameServer.LogEmpty"] = "ログ出力なし",
             ["FrameServer.NoneText"] = "<なし>",
             ["FrameServer.DebugSourceVideo"] = "ソース動画：{0}",
             ["FrameServer.DebugTotalFrames"] = "TotalFrames: {0}",
@@ -119,6 +125,7 @@ public class FrameServerPreviewerLangProvider(string languageCode) : LangProvide
             ["FrameServer.PreviewFrameFileMissing"] = "Файл кадра предпросмотра не найден",
             ["FrameServer.LogExitCode"] = "код выхода {0}: {1}",
             ["FrameServer.LogErrorPrefix"] = "Ошибка: ",
+            ["FrameServer.LogEmpty"] = "Нет содержимого журнала",
             ["FrameServer.NoneText"] = "<нет>",
             ["FrameServer.DebugSourceVideo"] = "Исходное видео: {0}",
             ["FrameServer.DebugTotalFrames"] = "TotalFrames: {0}",
@@ -135,6 +142,7 @@ public class FrameServerPreviewerLangProvider(string languageCode) : LangProvide
             ["FrameServer.PreviewFrameFileMissing"] = "Vorschau-Frame-Datei fehlt",
             ["FrameServer.LogExitCode"] = "{0}-Exitcode {1}",
             ["FrameServer.LogErrorPrefix"] = "Fehler: ",
+            ["FrameServer.LogEmpty"] = "Kein Protokollinhalt",
             ["FrameServer.NoneText"] = "<keine>",
             ["FrameServer.DebugSourceVideo"] = "Quelldatei: {0}",
             ["FrameServer.DebugTotalFrames"] = "TotalFrames: {0}",
@@ -151,6 +159,7 @@ public class FrameServerPreviewerLangProvider(string languageCode) : LangProvide
             ["FrameServer.PreviewFrameFileMissing"] = "미리보기 프레임 파일이 없습니다",
             ["FrameServer.LogExitCode"] = "{0} 종료 코드 {1}",
             ["FrameServer.LogErrorPrefix"] = "오류: ",
+            ["FrameServer.LogEmpty"] = "로그 출력 없음",
             ["FrameServer.NoneText"] = "<없음>",
             ["FrameServer.DebugSourceVideo"] = "원본 비디오: {0}",
             ["FrameServer.DebugTotalFrames"] = "TotalFrames: {0}",
@@ -167,6 +176,7 @@ public class FrameServerPreviewerLangProvider(string languageCode) : LangProvide
             ["FrameServer.PreviewFrameFileMissing"] = "Arquivo de quadro da prévia ausente",
             ["FrameServer.LogExitCode"] = "código de saída do {0}: {1}",
             ["FrameServer.LogErrorPrefix"] = "Erro: ",
+            ["FrameServer.LogEmpty"] = "Sem conteúdo de log",
             ["FrameServer.NoneText"] = "<nenhum>",
             ["FrameServer.DebugSourceVideo"] = "Vídeo de origem: {0}",
             ["FrameServer.DebugTotalFrames"] = "TotalFrames: {0}",
@@ -185,6 +195,7 @@ public class FrameServerPreviewerLangProvider(string languageCode) : LangProvide
     public string PreviewFrameFileMissing => this["FrameServer.PreviewFrameFileMissing"];
     public string LogExitCode => this["FrameServer.LogExitCode"];
     public string LogErrorPrefix => this["FrameServer.LogErrorPrefix"];
+    public string LogEmpty => this["FrameServer.LogEmpty"];
     public string NoneText => this["FrameServer.NoneText"];
     public string DebugSourceVideo => this["FrameServer.DebugSourceVideo"];
     public string DebugTotalFrames => this["FrameServer.DebugTotalFrames"];

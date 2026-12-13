@@ -28,18 +28,43 @@
     <!-- Unlike EncoderPreviewerPanel(ImgPreviewer) wrapping, VpyPreviewerPanel contains its own layout -->
     <Grid>
         <Grid.RowDefinitions>
-            <RowDefinition Height="Auto" />
             <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
             <RowDefinition Height="Auto" />
         </Grid.RowDefinitions>
 
-        <Grid Grid.Row="0"
-              Margin="0.5 0">
+        <comps:ImgPreviewer Grid.Row="0"
+                            x:Name="PreviewViewer" />
+
+        <Grid Grid.Row="1"
+              Margin="0 -5 0 0">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
+            <TextBlock Grid.Column="0"
+                       Text="Frame:"
+                       FontSize="13"
+                       VerticalAlignment="Center"
+                       Foreground="{DynamicResource GlobalPrimary}" />
+            <comps:IntegerSlider Grid.Column="1"
+                                 Minimum="0"
+                                 Maximum="{Binding MaxPositionSeconds}"
+                                 Value="{Binding PreviewPositionSeconds, Mode=TwoWay}"
+                                 TickLabels="{Binding PositionTickLabels}"
+                                 TickCount="5"
+                                 LabelWidth="0"
+                                 HorizontalAlignment="Stretch"
+                                 IsEnabled="{Binding IsIdle}" />
+        </Grid>
+
+        <Grid Grid.Row="2"
+              Margin="0.5 5 0 0">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="Auto" />
                 <ColumnDefinition Width="Auto" />
-                <ColumnDefinition Width="*" />
                 <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="*" />
             </Grid.ColumnDefinitions>
 
             <Button Grid.Column="0"
@@ -70,15 +95,8 @@
                 </StackPanel>
             </Button>
 
-            <StackPanel Grid.Column="1"
-                        Orientation="Horizontal">
-                <!-- Frame server (vspipe / avs2yuv / avs2pipemod / ffmpeg) message -->
-                <comps:HintPanel Text="{Binding FrameServerLogText}"
-                                 HintBrush="{DynamicResource GlobalSecondary}" />
-            </StackPanel>
-            
             <!-- Zoom toggles -->
-            <StackPanel Grid.Column="2"
+            <StackPanel Grid.Column="1"
                         Orientation="Horizontal"
                         HorizontalAlignment="Right"
                         VerticalAlignment="Center"
@@ -88,14 +106,16 @@
                            VerticalAlignment="Center"
                            Foreground="{DynamicResource GlobalPrimary}" />
                 <Button Content="--"
-                        Width="30"
+                        Width="32.5"
                         Height="30"
+                        Margin="2.5 0 0 0"
                         Style="{StaticResource NormalButton}"
                         Click="ZoomFineOut_Click" />
-                <Rectangle Width="3" />
+                
                 <Button Content="-"
-                        Width="30"
+                        Width="32.5"
                         Height="30"
+                        Margin="2.5 0 0 0"
                         Style="{StaticResource NormalButton}"
                         Click="ZoomOut_Click" />
                 <TextBlock Text="{Binding ZoomPercent, StringFormat={}{0}%}"
@@ -109,73 +129,59 @@
                         Height="30"
                         Style="{StaticResource NormalButton}"
                         Click="ZoomIn_Click" />
-                <Rectangle Width="3" />
+                
                 <Button Content="++"
-                        Width="30"
+                        Width="32.5"
                         Height="30"
+                        Margin="2.5 0 0 0"
                         Style="{StaticResource NormalButton}"
                         Click="ZoomFineIn_Click" />
-                <Rectangle Width="5" />
+
                 <Button Content="Fit"
-                        Width="40"
+                        Width="45"
                         Height="30"
+                        Margin="5 0 0 0"
                         Style="{StaticResource NormalButton}"
                         Click="ZoomFit_Click" />
-                <Rectangle Width="3" />
+                
                 <Button Content="100%"
-                        Width="50"
+                        Width="52.5"
                         Height="30"
+                        Margin="2.5 0 0 0"
                         Style="{StaticResource NormalButton}"
                         Click="Zoom100_Click" />
-                <Rectangle Width="3" />
+                
                 <Button Content="200%"
-                        Width="50"
+                        Width="52.5"
                         Height="30"
+                        Margin="2.5 0 0 0"
                         Style="{StaticResource NormalButton}"
                         Click="Zoom200_Click" />
+
+                <Button Width="32.5"
+                        Height="30"
+                        Margin="2.5 0 0 0"
+                        Style="{StaticResource NormalButton}"
+                        Command="{Binding InspectFrameDataCommand}">
+                    <Rectangle Width="14"
+                               Height="14"
+                               Fill="{Binding RelativeSource={RelativeSource AncestorType=Button}, Path=Foreground}">
+                        <Rectangle.OpacityMask>
+                            <ImageBrush ImageSource="{x:Static ui:SvgIconProvider.GameInfo}"
+                                        Stretch="Uniform"
+                                        AlignmentX="Center"
+                                        AlignmentY="Center" />
+                        </Rectangle.OpacityMask>
+                    </Rectangle>
+                </Button>
             </StackPanel>
 
-            <Button Grid.Column="3"
-                    Width="30"
-                    Height="30"
-                    Style="{StaticResource NormalButton}"
-                    Command="{Binding InspectFrameDataCommand}">
-                <Rectangle Width="14"
-                           Height="14"
-                           Fill="{Binding RelativeSource={RelativeSource AncestorType=Button}, Path=Foreground}">
-                    <Rectangle.OpacityMask>
-                        <ImageBrush ImageSource="{x:Static ui:SvgIconProvider.GameInfo}"
-                                    Stretch="Uniform"
-                                    AlignmentX="Center"
-                                    AlignmentY="Center" />
-                    </Rectangle.OpacityMask>
-                </Rectangle>
-            </Button>
-        </Grid>
-
-        <comps:ImgPreviewer Grid.Row="1"
-                            x:Name="PreviewViewer"
-                            Margin="0 7.5 0 10" />
-
-        <Grid Grid.Row="2">
-            <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="Auto" />
-                <ColumnDefinition Width="*" />
-            </Grid.ColumnDefinitions>
-            <TextBlock Grid.Column="0"
-                       Text="Frame:"
-                       FontSize="13"
-                       VerticalAlignment="Center"
-                       Foreground="{DynamicResource GlobalPrimary}" />
-            <comps:IntegerSlider Grid.Column="1"
-                                 Minimum="0"
-                                 Maximum="{Binding MaxPositionSeconds}"
-                                 Value="{Binding PreviewPositionSeconds, Mode=TwoWay}"
-                                 TickLabels="{Binding PositionTickLabels}"
-                                 TickCount="5"
-                                 LabelWidth="0"
-                                 HorizontalAlignment="Stretch"
-                                 IsEnabled="{Binding IsIdle}" />
+            <StackPanel Grid.Column="2"
+                        Orientation="Horizontal">
+                <!-- Frame server (vspipe / avs2yuv / avs2pipemod / ffmpeg) message -->
+                <comps:HintPanel Text="{Binding FrameServerLogText}"
+                                 HintBrush="{DynamicResource GlobalSecondary}" />
+            </StackPanel>
         </Grid>
     </Grid>
 </UserControl>
