@@ -24,7 +24,7 @@ namespace OneColumnEncoder.Models.Lang;
 /// | `QueueEditorLangProvider.cs` | 1 key |
 /// | `ParallelismConfLangProvider.cs` | 23 keys |
 /// | `ImgPreviewerLangProvider.cs` | 38 keys |
-/// | `VpyPreviewerLangProvider.cs` | 18 keys |
+/// | `FrameServerPreviewerLangProvider.cs` | 13 keys |
 /// | `FilterScribeModalLangProvider.cs` | 74 keys |
 /// | `FilenameScribeModalLangProvider.cs` | 22 keys |
 /// | `FFProbeVideoAnalysisLangProvider.cs` | 5 keys |

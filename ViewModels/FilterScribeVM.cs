@@ -3896,14 +3896,8 @@ public class FilterScribeVM : BaseVM
         string? toolPath = GetAvsPreviewToolPath();
         if (!CanOpenAvsPreview || toolPath == null) return;
 
-        var existingWindow = Application.Current.Windows
-            .OfType<AvsPreviewerDialog>()
-            .FirstOrDefault();
-        if (existingWindow != null)
-        {
-            existingWindow.Activate();
+        if (ActivatePreviewWindow(FrameServerKind.AviSynth))
             return;
-        }
 
         string srcPath = GetVpyPreviewsrcPath();
         int fpsnum = _isFrameRateVariable && _avsEnableFpsParams ? _frameRateNum : 0;
@@ -3912,28 +3906,14 @@ public class FilterScribeVM : BaseVM
         long total = _getTotalFrames?.Invoke() ?? 0;
         int frameCount = (int)Math.Min(total > 0 ? total : 1, int.MaxValue);
         string[] previewSourcePaths = GetVpyPreviewsrcPaths();
-        string[] previewToolPaths = GetAvsPreviewToolPaths(toolPath);
         string buildScript(string path) => ScriptTemplate.BuildAvsPreviewScript(path, AvsUserInput, fpsnum, fpsden);
         string buildSourceScript(string path) => ScriptTemplate.BuildAvsSourceLine(path, fpsnum, fpsden);
 
-        AvsPreviewerVM previewVm = new(
-            _modalNavS,
-            toolPath,
-            script,
+        ShowPreviewWindow(
+            new AvsFrameServerRunner(toolPath, script, buildScript, buildSourceScript),
             srcPath,
             frameCount,
-            buildScript,
-            previewSourcePaths,
-            buildSourceScript,
-            previewToolPaths);
-
-        Window? ownerWindow = Application.Current.Windows
-            .OfType<FilterScribeModal>()
-            .FirstOrDefault(w => ReferenceEquals(w.DataContext, this));
-        AvsPreviewerDialog window = new(previewVm, _modalNavS, ownerWindow);
-        if (ownerWindow != null)
-            PositionVpyPreviewWindow(ownerWindow, window);
-        window.Show();
+            previewSourcePaths);
     }
 
     private string? GetAvsPreviewToolPath()
@@ -3954,22 +3934,6 @@ public class FilterScribeVM : BaseVM
             : null;
     }
 
-    private string[] GetAvsPreviewToolPaths(string? preferredPath = null)
-    {
-        List<string> paths = [];
-        AddToolPath(preferredPath);
-        AddToolPath(_getAvs2yuvPath?.Invoke());
-        AddToolPath(_getAvs2pipemodPath?.Invoke());
-        return [.. paths];
-
-        void AddToolPath(string? path)
-        {
-            if (string.IsNullOrWhiteSpace(path) || !File.Exists(path)) return;
-            if (paths.Any(existing => existing.Equals(path, StringComparison.OrdinalIgnoreCase))) return;
-            paths.Add(path);
-        }
-    }
-
     #endregion
 
     #region FFmpeg Preview
@@ -3978,14 +3942,8 @@ public class FilterScribeVM : BaseVM
         string? ffmpegPath = GetFfmpegPreviewToolPath();
         if (!CanOpenFfmpegPreview || ffmpegPath == null) return;
 
-        FFmpegPreviewerDialog? existingWindow = Application.Current.Windows
-            .OfType<FFmpegPreviewerDialog>()
-            .FirstOrDefault();
-        if (existingWindow != null)
-        {
-            existingWindow.Activate();
+        if (ActivatePreviewWindow(FrameServerKind.FFmpeg))
             return;
-        }
 
         string srcPath = GetVpyPreviewsrcPath();
         if (string.IsNullOrWhiteSpace(srcPath)) return;
@@ -3994,22 +3952,11 @@ public class FilterScribeVM : BaseVM
         int frameCount = (int)Math.Min(total > 0 ? total : 1, int.MaxValue);
         string[] previewSourcePaths = GetVpyPreviewsrcPaths();
 
-        FFmpegPreviewerVM previewVm = new(
-            _modalNavS,
-            ffmpegPath,
-            () => FFmpegFreeText,
+        ShowPreviewWindow(
+            new FFmpegFrameServerRunner(ffmpegPath, () => FFmpegFreeText, _sourceFfprobeJson),
             srcPath,
             frameCount,
-            _sourceFfprobeJson,
             previewSourcePaths);
-
-        Window? ownerWindow = Application.Current.Windows
-            .OfType<FilterScribeModal>()
-            .FirstOrDefault(w => ReferenceEquals(w.DataContext, this));
-        FFmpegPreviewerDialog window = new(previewVm, _modalNavS, ownerWindow);
-        if (ownerWindow != null)
-            PositionVpyPreviewWindow(ownerWindow, window);
-        window.Show();
     }
 
     private string? GetFfmpegPreviewToolPath()
@@ -4027,21 +3974,14 @@ public class FilterScribeVM : BaseVM
     {
         if (!CanOpenVpyPreview) return;
 
-        var existingWindow = Application.Current.Windows
-            .OfType<VpyPreviewerDialog>()
-            .FirstOrDefault();
-
-        if (existingWindow != null)
-        {
-            existingWindow.Activate();
+        if (ActivatePreviewWindow(FrameServerKind.VapourSynth))
             return;
-        }
 
         if (string.IsNullOrWhiteSpace(_vspipePath) || !File.Exists(_vspipePath))
         {
             new OpenErrModalCmd(
                 _modalNavS,
-                VpyPreviewerLangProvider.WindowTitle,
+                FrameServerTitles.VapourSynth,
                 "!vspipe.exe").Execute(null);
             return;
         }
@@ -4050,7 +3990,7 @@ public class FilterScribeVM : BaseVM
         {
             new OpenErrModalCmd(
                 _modalNavS,
-                VpyPreviewerLangProvider.WindowTitle,
+                FrameServerTitles.VapourSynth,
                 "!vspipe Y4M args").Execute(null);
             return;
         }
@@ -4060,7 +4000,7 @@ public class FilterScribeVM : BaseVM
         {
             new OpenErrModalCmd(
                 _modalNavS,
-                VpyPreviewerLangProvider.WindowTitle,
+                FrameServerTitles.VapourSynth,
                 "!source").Execute(null);
             return;
         }
@@ -4073,7 +4013,7 @@ public class FilterScribeVM : BaseVM
         int frameCount = (int)Math.Min(total > 0 ? total : 1, int.MaxValue);
 
         string[] previewsrcPaths = GetVpyPreviewsrcPaths();
-        string buildScript(string path) => ScriptTemplate.BuildVpyPreviewScript(
+        string buildPreviewScript(string path) => ScriptTemplate.BuildVpyPreviewScript(
             path,
             VpyUserInput,
             fpsnum,
@@ -4081,30 +4021,55 @@ public class FilterScribeVM : BaseVM
             string.Equals(path, srcPath, StringComparison.OrdinalIgnoreCase) ? VpySourceFormat : null);
 
         (int previewFrameWidth, int previewFrameHeight) = GetPreviewOutputResolution();
-        var previewVm = new VpyPreviewerVM(
-            _modalNavS,
-            _vspipePath,
-            _vspipeY4mArg,
-            script,
+
+        ShowPreviewWindow(
+            new VspipeFrameServerRunner(
+                _vspipePath,
+                _vspipeY4mArg,
+                script,
+                buildPreviewScript,
+                previewFrameWidth,
+                previewFrameHeight),
             srcPath,
             frameCount,
-            buildPreviewScript: buildScript,
-            queueFilePaths: previewsrcPaths,
-            frameWidth: previewFrameWidth,
-            frameHeight: previewFrameHeight);
+            previewsrcPaths);
+    }
 
-        var ownerWindow = Application.Current.Windows
+    #endregion
+
+    #region Shared preview window
+    /// <summary>Brings the already open preview window of this frame server kind to the front.</summary>
+    private static bool ActivatePreviewWindow(FrameServerKind kind)
+    {
+        FrameServerPreviewerDialog? existingWindow = Application.Current.Windows
+            .OfType<FrameServerPreviewerDialog>()
+            .FirstOrDefault(window => window.Kind == kind);
+        if (existingWindow == null) return false;
+
+        existingWindow.Activate();
+        return true;
+    }
+
+    private void ShowPreviewWindow(
+        IFrameServerPreviewRunner runner,
+        string srcPath,
+        int frameCount,
+        IEnumerable<string> queueFilePaths)
+    {
+        FrameServerPreviewerVM previewVm = new(_modalNavS, runner, srcPath, frameCount, queueFilePaths);
+
+        Window? ownerWindow = Application.Current.Windows
             .OfType<FilterScribeModal>()
             .FirstOrDefault(w => ReferenceEquals(w.DataContext, this));
-        VpyPreviewerDialog window = new(previewVm, _modalNavS, ownerWindow);
+        FrameServerPreviewerDialog window = new(previewVm, _modalNavS, ownerWindow);
 
         if (ownerWindow != null)
-            PositionVpyPreviewWindow(ownerWindow, window);
+            PositionPreviewWindow(ownerWindow, window);
 
         window.Show();
     }
 
-    private static void PositionVpyPreviewWindow(Window ownerWindow, Window previewWindow)
+    private static void PositionPreviewWindow(Window ownerWindow, Window previewWindow)
     {
         Rect workArea = SystemParameters.WorkArea;
         double ownerWidth = GetWindowWidth(ownerWindow);

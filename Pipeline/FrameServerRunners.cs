@@ -1,0 +1,295 @@
+using System.IO;
+using System.Windows.Media;
+
+namespace OneColumnEncoder.Pipeline;
+
+/// <summary>
+/// VapourSynth preview: vspipe writes two y4m files (output 0 = source, output 1 = filtered),
+/// the first frame of each is returned for the A/B view.
+/// </summary>
+public sealed class VspipeFrameServerRunner(
+    string vspipePath,
+    string vspipeY4mArg,
+    string scriptContent,
+    Func<string, string>? buildPreviewScript = null,
+    int frameWidth = 0,
+    int frameHeight = 0) : FrameServerProcessRunnerBase
+{
+    private readonly string _workDirectory = PreviewPipeline.CreateWorkDirectory("1cenc-fs-preview-vpy-");
+    private string ScriptPath => Path.Combine(_workDirectory, "preview.vpy");
+
+    private string _scriptContent = scriptContent;
+
+    public override FrameServerKind Kind => FrameServerKind.VapourSynth;
+    public override int FrameWidth { get; } = frameWidth;
+    public override int FrameHeight { get; } = frameHeight;
+    public override string WindowTitle => FrameServerTitles.VapourSynth;
+
+    public override string? Validate() =>
+        string.IsNullOrWhiteSpace(vspipePath) || !File.Exists(vspipePath) ? "!vspipe.exe" : null;
+
+    public override void RefreshScripts(string sourcePath)
+    {
+        if (buildPreviewScript != null)
+            _scriptContent = buildPreviewScript(sourcePath);
+
+        File.WriteAllText(ScriptPath, _scriptContent);
+    }
+
+    protected override async Task<FrameServerPreviewResult> RenderFrameAsync(int frame, CancellationToken token)
+    {
+        string sourcePath = Path.Combine(_workDirectory, "output-0.y4m");
+        string filteredPath = Path.Combine(_workDirectory, "output-1.y4m");
+
+        await RunVspipeAsync(0, sourcePath, frame, token);
+        await RunVspipeAsync(1, filteredPath, frame, token);
+
+        return new FrameServerPreviewResult(LoadFrame(sourcePath), LoadFrame(filteredPath));
+    }
+
+    private async Task RunVspipeAsync(int outputIndex, string outputY4mPath, int frame, CancellationToken token)
+    {
+        ProcessStartInfo psi = new()
+        {
+            FileName = vspipePath,
+            WorkingDirectory = _workDirectory,
+            UseShellExecute = false,
+            RedirectStandardOutput = true,
+            RedirectStandardError = true,
+            StandardOutputEncoding = Encoding.UTF8,
+            StandardErrorEncoding = Encoding.UTF8,
+            CreateNoWindow = true
+        };
+
+        foreach (string arg in PreviewPipeline.BuildVspipeY4mArgs(ScriptPath, outputIndex, frame, vspipeY4mArg, outputY4mPath))
+            psi.ArgumentList.Add(arg);
+
+        await RunProcessAsync(psi, "vspipe", pipeStdoutToFile: false, outputPath: null, token);
+    }
+
+    public override void AppendDebugInfo(StringBuilder builder)
+    {
+        builder.AppendLine($"vspipe path: {vspipePath}");
+        builder.AppendLine($"vspipe y4m arg: {vspipeY4mArg}");
+        builder.AppendLine();
+        builder.AppendLine("Preview script:");
+        builder.AppendLine(_scriptContent);
+    }
+
+    public override void Dispose()
+    {
+        base.Dispose();
+        // Work directory may survive if the window closes while vspipe is still writing the y4m file.
+        try
+        {
+            PreviewPipeline.DeleteDirectoryQuietly(_workDirectory);
+        }
+        catch (IOException)
+        {
+            Task.Delay(500).ContinueWith(_ => PreviewPipeline.DeleteDirectoryQuietly(_workDirectory));
+        }
+        catch (UnauthorizedAccessException) { }
+    }
+
+    private static ImageSource? LoadFrame(string path) =>
+        File.Exists(path) ? Y4mFrameReader.LoadFirstFrame(path) : null;
+}
+
+/// <summary>
+/// AviSynth preview: avs2yuv or avs2pipemod streams one y4m frame to stdout, twice,
+/// once from source.avs (A) and once from preview.avs (B).
+/// </summary>
+public sealed class AvsFrameServerRunner(
+    string toolPath,
+    string scriptContent,
+    Func<string, string>? buildPreviewScript = null,
+    Func<string, string>? buildSourceScript = null,
+    int frameWidth = 0,
+    int frameHeight = 0) : FrameServerProcessRunnerBase
+{
+    private readonly string _workDirectory = PreviewPipeline.CreateWorkDirectory("1cenc-fs-preview-avs-");
+    private readonly string _toolName = Path.GetFileNameWithoutExtension(toolPath);
+
+    private string _scriptContent = scriptContent;
+
+    public override FrameServerKind Kind => FrameServerKind.AviSynth;
+    public override int FrameWidth { get; } = frameWidth;
+    public override int FrameHeight { get; } = frameHeight;
+    public override string WindowTitle => FrameServerTitles.AviSynth;
+
+    public override string? Validate() =>
+        string.IsNullOrWhiteSpace(toolPath) || !File.Exists(toolPath) ? "!avs2yuv.exe / !avs2pipemod.exe" : null;
+
+    public override void RefreshScripts(string sourcePath)
+    {
+        File.WriteAllText(
+            Path.Combine(_workDirectory, "source.avs"),
+            buildSourceScript?.Invoke(sourcePath) ?? _scriptContent);
+        File.WriteAllText(
+            Path.Combine(_workDirectory, "preview.avs"),
+            buildPreviewScript?.Invoke(sourcePath) ?? _scriptContent);
+    }
+
+    protected override async Task<FrameServerPreviewResult> RenderFrameAsync(int frame, CancellationToken token)
+    {
+        string sourcePath = Path.Combine(_workDirectory, "output-0.y4m");
+        string filteredPath = Path.Combine(_workDirectory, "output-1.y4m");
+
+        await RunToolAsync(Path.Combine(_workDirectory, "source.avs"), sourcePath, frame, token);
+        await RunToolAsync(Path.Combine(_workDirectory, "preview.avs"), filteredPath, frame, token);
+
+        return new FrameServerPreviewResult(LoadFrame(sourcePath), LoadFrame(filteredPath));
+    }
+
+    private async Task RunToolAsync(string scriptPath, string outputPath, int frame, CancellationToken token)
+    {
+        ProcessStartInfo psi = new()
+        {
+            FileName = toolPath,
+            WorkingDirectory = _workDirectory,
+            UseShellExecute = false,
+            RedirectStandardOutput = true,
+            RedirectStandardError = true,
+            CreateNoWindow = true
+        };
+
+        string[] args = _toolName.Equals("avs2yuv", StringComparison.OrdinalIgnoreCase)
+            ? PreviewPipeline.BuildAvs2yuvY4mArgs(scriptPath, frame)
+            : PreviewPipeline.BuildAvs2pipemodY4mArgs(scriptPath, frame);
+        foreach (string arg in args)
+            psi.ArgumentList.Add(arg);
+
+        await RunProcessAsync(psi, _toolName, pipeStdoutToFile: true, outputPath, token);
+    }
+
+    /// <summary>
+    /// avs2yuv and avs2pipemod are chatty, keep only lines the user can act on.
+    /// </summary>
+    protected override bool IsUsefulLogLine(string line)
+    {
+        bool isAvs2pipemod = _toolName.Equals("avs2pipemod", StringComparison.OrdinalIgnoreCase)
+            || line.StartsWith("avs2pipemod[", StringComparison.OrdinalIgnoreCase);
+
+        if (isAvs2pipemod)
+            return line.Contains("avs2pipemod[info]: writing", StringComparison.OrdinalIgnoreCase)
+                || IsStatusLogLine(line);
+
+        bool isAvs2yuv = _toolName.Equals("avs2yuv", StringComparison.OrdinalIgnoreCase)
+            || _toolName.Equals("avs2yuv.exe", StringComparison.OrdinalIgnoreCase);
+
+        if (!isAvs2yuv)
+            return !line.Contains("Creating lwi index file", StringComparison.OrdinalIgnoreCase);
+
+        return line.StartsWith("Script file:", StringComparison.OrdinalIgnoreCase)
+            || line.StartsWith("Creating lwi index file", StringComparison.OrdinalIgnoreCase)
+            || IsStatusLogLine(line);
+    }
+
+    private static bool IsStatusLogLine(string line) =>
+        line.StartsWith("Error:", StringComparison.OrdinalIgnoreCase) ||
+        line.Contains("[error]", StringComparison.OrdinalIgnoreCase) ||
+        line.Contains("exit code", StringComparison.OrdinalIgnoreCase) ||
+        line.Contains("Cancelled", StringComparison.OrdinalIgnoreCase);
+
+    public override void AppendDebugInfo(StringBuilder builder)
+    {
+        builder.AppendLine($"avs preview tool: {toolPath}");
+        builder.AppendLine();
+        builder.AppendLine("Preview script:");
+        builder.AppendLine(_scriptContent);
+    }
+
+    public override void Dispose()
+    {
+        base.Dispose();
+        PreviewPipeline.DeleteDirectoryQuietly(_workDirectory);
+    }
+
+    private static ImageSource? LoadFrame(string path) =>
+        File.Exists(path) ? Y4mFrameReader.LoadFirstFrame(path) : null;
+}
+
+/// <summary>
+/// FFmpeg preview: ffmpeg pipes one bmp frame to stdout, twice, with and without the filter chain.
+/// No frame server script is involved, so no work directory is needed.
+/// </summary>
+public sealed class FFmpegFrameServerRunner(
+    string ffmpegPath,
+    Func<string?> getFilterArgs,
+    string? sourceFfprobeJson = null) : IFrameServerPreviewRunner
+{
+    private readonly FFProbeSrcStats _sourceStats = FFProbeSourceStatsReader.Read(sourceFfprobeJson ?? string.Empty);
+
+    private string? _sourcePath;
+
+    public FrameServerKind Kind => FrameServerKind.FFmpeg;
+    public int FrameWidth => _sourceStats.Width;
+    public int FrameHeight => _sourceStats.Height;
+    public string WindowTitle => FrameServerTitles.FFmpeg;
+
+    public string? Validate() =>
+        string.IsNullOrWhiteSpace(ffmpegPath) || !File.Exists(ffmpegPath)
+            ? "!ffmpeg.exe"
+            : string.IsNullOrWhiteSpace(_sourcePath) || !File.Exists(_sourcePath)
+                ? "!source"
+                : null;
+
+    public void RefreshScripts(string sourcePath) => _sourcePath = sourcePath;
+
+    public async Task<FrameServerPreviewResult> RenderAsync(int frame, Action<string> logSink, CancellationToken token)
+    {
+        string? sourcePath = _sourcePath;
+        if (string.IsNullOrWhiteSpace(sourcePath))
+            throw new InvalidOperationException("!source");
+
+        double frameRate = Math.Max(1d, _sourceStats.FrameRate);
+        TimeSpan position = TimeSpan.FromSeconds(frame / frameRate);
+
+        string? filter = PreviewPipeline.TryExtractVideoFilter(getFilterArgs(), out string globalArgs, out string chain)
+            ? chain
+            : null;
+
+        ImageSource sourceImage = await RunAsync(sourcePath, position, null, null, token);
+        ImageSource encodedImage = await RunAsync(sourcePath, position, filter, globalArgs, token);
+
+        return new FrameServerPreviewResult(sourceImage, encodedImage);
+    }
+
+    private async Task<ImageSource> RunAsync(
+        string sourcePath,
+        TimeSpan position,
+        string? filter,
+        string? globalArgs,
+        CancellationToken token)
+    {
+        string[] args = PreviewPipeline.BuildFFmpegBitmapPipeArgs(sourcePath, position, filter, globalArgs);
+        FFmpegProcessResultWithOutput result = await FFmpegProcessRunner
+            .RunAsyncWithOutput(ffmpegPath, args, TimeSpan.FromMinutes(1), token)
+            .ConfigureAwait(false);
+        using MemoryStream output = result.Output;
+
+        if (result.ExitCode != 0)
+            throw new InvalidOperationException(
+                $"ffmpeg exit code {result.ExitCode}: {PreviewPipeline.TrimProcessMessage(result.Stderr)}");
+
+        if (output.Length == 0)
+            throw new InvalidOperationException("!preview frame");
+
+        return PreviewPipeline.LoadBitmap(output);
+    }
+
+    public void KillActiveProcess()
+    {
+        // FFmpegProcessRunner owns its process and kills it through the cancellation token.
+    }
+
+    public void AppendDebugInfo(StringBuilder builder)
+    {
+        builder.AppendLine($"ffmpeg path: {ffmpegPath}");
+        builder.AppendLine();
+        builder.AppendLine("FFmpeg filter args:");
+        builder.AppendLine(getFilterArgs() ?? string.Empty);
+    }
+
+    public void Dispose() => GC.SuppressFinalize(this);
+}

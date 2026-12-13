@@ -6,7 +6,7 @@
              xmlns:comps="clr-namespace:OneColumnEncoder.Components"
              xmlns:ui="clr-namespace:OneColumnEncoder.UI"
              xmlns:vms="clr-namespace:OneColumnEncoder.ViewModels"
-             d:DataContext="{d:DesignInstance Type=vms:VpyPreviewerVM}"
+             d:DataContext="{d:DesignInstance Type=vms:FrameServerPreviewerVM}"
              mc:Ignorable="d">
     <UserControl.Resources>
         <Style x:Key="PreviewFilenameText"
@@ -72,20 +72,7 @@
 
             <StackPanel Grid.Column="1"
                         Orientation="Horizontal">
-                <!-- Tool dropdown: use avs2yuv or avs2pipemod -->
-                <ComboBox Visibility="{Binding IsAvsPreview, Converter={StaticResource BoolToVisibility}}"
-                          ItemsSource="{Binding AviSynthPreviewTools}"
-                          SelectedItem="{Binding SelectedPreviewTool, Mode=TwoWay}"
-                          DisplayMemberPath="Title"
-                          Style="{StaticResource RoundedDropdownMenu}"
-                          ToolTip="{Binding SelectedItem.FullPath, RelativeSource={RelativeSource Self}}"
-                          MinWidth="150"
-                          Height="25"
-                          HorizontalAlignment="Left"
-                          VerticalAlignment="Center"
-                          Margin="2.5 0 10 0" />
-                
-                <!-- AVS-VS-FFmpeg message -->
+                <!-- Frame server (vspipe / avs2yuv / avs2pipemod / ffmpeg) message -->
                 <comps:HintPanel Text="{Binding FrameServerLogText}"
                                  HintBrush="{DynamicResource GlobalSecondary}" />
             </StackPanel>
