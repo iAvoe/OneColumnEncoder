@@ -14,11 +14,12 @@ public partial class ImgPreviewer : UserControl
     private double _offsetY;
     private IPreviewViewModel? _subscribedVm;
     private bool _isFitQueued;
+    private bool _userZoomChosen;
 
     public ImgPreviewer()
     {
         InitializeComponent();
-        Loaded += (_, _) => ApplyView();
+        Loaded += (_, _) => ApplyAutoZoom();
         DataContextChanged += OnDataContextChanged;
         Unloaded += (_, _) => UnsubscribeViewModel();
     }
@@ -27,7 +28,11 @@ public partial class ImgPreviewer : UserControl
     public void ZoomOut() => SetZoom(_zoom - 0.01d, GetViewportCenter());
     public void ZoomFineIn() => SetZoom(_zoom + 0.1d, GetViewportCenter());
     public void ZoomFineOut() => SetZoom(_zoom - 0.1d, GetViewportCenter());
-    public void Fit() => FitImage();
+    public void Fit()
+    {
+        _userZoomChosen = true;
+        FitImage();
+    }
     public void SetActualSize()
     {
         ViewModel?.SetFitMode(false);
@@ -49,7 +54,8 @@ public partial class ImgPreviewer : UserControl
         if (_subscribedVm != null)
             _subscribedVm.PropertyChanged += OnViewModelPropertyChanged;
 
-        ApplyView();
+        _userZoomChosen = false;
+        ApplyAutoZoom();
     }
 
     private void UnsubscribeViewModel()
@@ -68,6 +74,12 @@ public partial class ImgPreviewer : UserControl
     private void Viewer_SizeChanged(object sender, SizeChangedEventArgs e)
     {
         UpdateSplitVisual();
+        if (!_userZoomChosen)
+        {
+            ApplyAutoZoom();
+            return;
+        }
+
         if (ViewModel?.IsFitMode == true)
             FitImage();
         else
@@ -107,6 +119,7 @@ public partial class ImgPreviewer : UserControl
         _offsetX += current.X - _lastPanPoint.X;
         _offsetY += current.Y - _lastPanPoint.Y;
         _lastPanPoint = current;
+        _userZoomChosen = true;
         ViewModel?.SetFitMode(false);
         ApplyView();
     }
@@ -141,6 +154,7 @@ public partial class ImgPreviewer : UserControl
 
     private void SetZoom(double zoom, Point anchor)
     {
+        _userZoomChosen = true;
         zoom = Math.Max(0.05d, Math.Min(16d, zoom));
         if (Math.Abs(zoom - _zoom) < 0.0001d) return;
 
@@ -190,6 +204,12 @@ public partial class ImgPreviewer : UserControl
 
     private void UpdateImageView()
     {
+        if (!_userZoomChosen)
+        {
+            ApplyAutoZoom();
+            return;
+        }
+
         if (ViewModel?.IsFitMode == true)
             FitImage();
         else
@@ -197,6 +217,47 @@ public partial class ImgPreviewer : UserControl
             _isFitQueued = false;
             ApplyView();
         }
+    }
+
+    /// <summary>
+    /// Picks the zoom level before the user chooses one: 100% when the video frame is not larger
+    /// than the viewport, Fit when the frame is larger than the viewport.
+    /// The frame size comes from the rendered image, or from IPreviewViewModel when the preview
+    /// has not produced an image yet (ffprobe already reported it before previewing started).
+    /// </summary>
+    private void ApplyAutoZoom()
+    {
+        (double frameWidth, double frameHeight) = GetFramePixelSize();
+        double viewportWidth = Math.Max(0d, Viewport.ActualWidth);
+        double viewportHeight = Math.Max(0d, Viewport.ActualHeight);
+
+        bool frameLargerThanViewport =
+            frameWidth > 0d && frameHeight > 0d && viewportWidth > 0d && viewportHeight > 0d
+            && (frameWidth > viewportWidth || frameHeight > viewportHeight);
+
+        if (frameLargerThanViewport)
+        {
+            FitImage();
+            return;
+        }
+
+        _isFitQueued = false;
+        ViewModel?.SetFitMode(false);
+        _zoom = 1d;
+        ApplyView();
+    }
+
+    private (double Width, double Height) GetFramePixelSize()
+    {
+        double width = GetImagePixelWidth();
+        double height = GetImagePixelHeight();
+        if (width > 0d && height > 0d)
+            return (width, height);
+
+        IPreviewViewModel? vm = ViewModel;
+        return vm == null
+            ? (0d, 0d)
+            : (Math.Max(0d, vm.PreviewFrameWidth), Math.Max(0d, vm.PreviewFrameHeight));
     }
 
     private Point GetViewportCenter() =>

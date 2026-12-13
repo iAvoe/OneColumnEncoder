@@ -139,11 +139,16 @@ public class AvsPreviewerVM : BaseVM, IPreviewViewModel
     private bool _isFitMode;
     public bool IsFitMode => _isFitMode;
 
+    public int PreviewFrameWidth { get; }
+    public int PreviewFrameHeight { get; }
+
     public AvsPreviewerVM(ModalNavS modalNavS, string toolPath, string scriptContent, string srcPath, int totalFrames,
         Func<string, string>? buildPreviewScript = null,
         IEnumerable<string>? queueFilePaths = null,
         Func<string, string>? buildSourceScript = null,
-        IEnumerable<string>? toolPaths = null)
+        IEnumerable<string>? toolPaths = null,
+        int frameWidth = 0,
+        int frameHeight = 0)
     {
         _modalNavS = modalNavS;
         _sourceScript = scriptContent;
@@ -151,6 +156,8 @@ public class AvsPreviewerVM : BaseVM, IPreviewViewModel
         _buildSourceScript = buildSourceScript;
         _uiContext = SynchronizationContext.Current;
         _videoFilename = Path.GetFileName(srcPath);
+        PreviewFrameWidth = frameWidth;
+        PreviewFrameHeight = frameHeight;
         _totalFrames = totalFrames > 0 ? totalFrames : 1;
         MaxPositionSeconds = _totalFrames - 1;
         _currentFrame = MaxPositionSeconds / 2;

@@ -3848,6 +3848,19 @@ public class FilterScribeVM : BaseVM
         return HasSource ? (SourceWidth, SourceHeight) : (0, 0);
     }
 
+    /// <summary>
+    /// Frame size the previewer shows: the scaled target, otherwise the cropped source,
+    /// otherwise the ffprobe source size. 0x0 when the source is unknown, so the
+    /// previewer falls back to its own image-based fit decision.
+    /// </summary>
+    private (int width, int height) GetPreviewOutputResolution()
+    {
+        if (HasScaleFilter && TargetWidth > 0 && TargetHeight > 0)
+            return (TargetWidth, TargetHeight);
+
+        return HasCropFilter ? (CropWidth, CropHeight) : (SourceWidth, SourceHeight);
+    }
+
     private void ImportScript(ToolItemCardVM item, SrcFileKind kind, string path)
     {
         item.P2TextData = path;
@@ -4067,6 +4080,7 @@ public class FilterScribeVM : BaseVM
             fpsden,
             string.Equals(path, srcPath, StringComparison.OrdinalIgnoreCase) ? VpySourceFormat : null);
 
+        (int previewFrameWidth, int previewFrameHeight) = GetPreviewOutputResolution();
         var previewVm = new VpyPreviewerVM(
             _modalNavS,
             _vspipePath,
@@ -4075,7 +4089,9 @@ public class FilterScribeVM : BaseVM
             srcPath,
             frameCount,
             buildPreviewScript: buildScript,
-            queueFilePaths: previewsrcPaths);
+            queueFilePaths: previewsrcPaths,
+            frameWidth: previewFrameWidth,
+            frameHeight: previewFrameHeight);
 
         var ownerWindow = Application.Current.Windows
             .OfType<FilterScribeModal>()

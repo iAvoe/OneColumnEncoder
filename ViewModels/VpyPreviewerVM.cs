@@ -177,7 +177,9 @@ public class VpyPreviewerVM : BaseVM, IPreviewViewModel
         string srcPath,
         int totalFrames,
         Func<string, string>? buildPreviewScript = null,
-        IEnumerable<string>? queueFilePaths = null)
+        IEnumerable<string>? queueFilePaths = null,
+        int frameWidth = 0,
+        int frameHeight = 0)
     {
         _modalNavS = modalNavS;
         _vspipePath = vspipePath;
@@ -186,6 +188,8 @@ public class VpyPreviewerVM : BaseVM, IPreviewViewModel
         _scriptContent = scriptContent;
         _uiContext = SynchronizationContext.Current;
         _videoFilename = Path.GetFileName(srcPath);
+        PreviewFrameWidth = frameWidth;
+        PreviewFrameHeight = frameHeight;
         _totalFrames = totalFrames > 0 ? totalFrames : 1;
         MaxPositionSeconds = _totalFrames - 1;
         _currentFrame = Math.Min(MaxPositionSeconds, Math.Max(0, MaxPositionSeconds / 2));
@@ -229,6 +233,9 @@ public class VpyPreviewerVM : BaseVM, IPreviewViewModel
     private bool _isFitMode;
     public bool IsFitMode => _isFitMode;
     public void SetFitMode(bool isFitMode) => _isFitMode = isFitMode;
+
+    public int PreviewFrameWidth { get; }
+    public int PreviewFrameHeight { get; }
 
     private void PreviewOrCancel()
     {

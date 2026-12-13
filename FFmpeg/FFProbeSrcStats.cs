@@ -10,12 +10,16 @@ namespace OneColumnEncoder.FFmpeg;
 /// <param name="TotalFrames">Source total frames (usually nb_frames)</param>
 /// <param name="FieldOrderKind">Progressive / interlaced</param>
 /// <param name="FrameRateKind">Constant / variable FPS</param>
+/// <param name="Width">Source video frame width, 0 when unknown</param>
+/// <param name="Height">Source video frame height, 0 when unknown</param>
 public readonly record struct FFProbeSrcStats(
     double DurationSeconds,
     double FrameRate,
     long TotalFrames,
     string FieldOrderKind,
-    string FrameRateKind);
+    string FrameRateKind,
+    int Width,
+    int Height);
 
 /// <summary>
 /// Gets source stats by parsing ffprobe JSON output, and write to FFProbeSrcStats record
@@ -72,13 +76,15 @@ public static class FFProbeSourceStatsReader
                 frameRate,
                 totalFrames,
                 GetFieldOrderKind(stream),
-                GetFrameRateKind(stream));
+                GetFrameRateKind(stream),
+                (int)(TryGetDouble(stream, "width") ?? 0d),
+                (int)(TryGetDouble(stream, "height") ?? 0d));
         }
         catch { return CreateFallback(); }
     }
 
     private static FFProbeSrcStats CreateFallback() =>
-        new(FallbackDuration, FallbackFrameRate, (long)(FallbackDuration * FallbackFrameRate), "unknown", "unknown");
+        new(FallbackDuration, FallbackFrameRate, (long)(FallbackDuration * FallbackFrameRate), "unknown", "unknown", 0, 0);
 
     private static string GetFieldOrderKind(JsonElement stream)
     {

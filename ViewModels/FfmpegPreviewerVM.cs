@@ -104,6 +104,9 @@ public class FFmpegPreviewerVM : BaseVM, IPreviewViewModel
     private bool _isFitMode;
     public bool IsFitMode => _isFitMode;
 
+    public int PreviewFrameWidth { get; }
+    public int PreviewFrameHeight { get; }
+
     public FFmpegPreviewerVM(
         ModalNavS modalNavS,
         string ffmpegPath,
@@ -119,7 +122,10 @@ public class FFmpegPreviewerVM : BaseVM, IPreviewViewModel
         _uiContext = SynchronizationContext.Current;
         _videoFilename = Path.GetFileName(srcPath);
         _totalFrames = totalFrames > 0 ? totalFrames : 1;
-        _frameRate = Math.Max(1d, FFProbeSourceStatsReader.Read(sourceFfprobeJson ?? string.Empty).FrameRate);
+        FFProbeSrcStats sourceStats = FFProbeSourceStatsReader.Read(sourceFfprobeJson ?? string.Empty);
+        _frameRate = Math.Max(1d, sourceStats.FrameRate);
+        PreviewFrameWidth = sourceStats.Width;
+        PreviewFrameHeight = sourceStats.Height;
         MaxPositionSeconds = _totalFrames - 1;
         _currentFrame = Math.Min(MaxPositionSeconds, Math.Max(0, MaxPositionSeconds / 2));
         BuildPositionTickLabels(MaxPositionSeconds);

@@ -139,6 +139,9 @@ public class ImgPreviewerVM : BaseVM, IPreviewViewModel
     public bool IsIdle => !IsBusy;
     public bool IsFitMode => _isFitMode;
 
+    public int PreviewFrameWidth { get; }
+    public int PreviewFrameHeight { get; }
+
     private string _ssimulacra2StatusText = "";
     public string Ssimulacra2StatusText
     {
@@ -205,6 +208,8 @@ public class ImgPreviewerVM : BaseVM, IPreviewViewModel
             ? FFProbeSourceStatsReader.Read(sourceRoot)
             : FFProbeSourceStatsReader.Read(string.Empty);
         _frameRate = sourceStats.FrameRate > 0d ? sourceStats.FrameRate : 30d;
+        PreviewFrameWidth = sourceStats.Width;
+        PreviewFrameHeight = sourceStats.Height;
         long totalFrames = _previewSources.Length > 0
             ? _previewSources.Sum(source => Math.Max(0, source.FrameCount))
             : getTotalFrames != null
