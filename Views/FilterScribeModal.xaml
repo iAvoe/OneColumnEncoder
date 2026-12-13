@@ -694,7 +694,7 @@
                     <TextBlock Text="{Binding ColorSpaceConvertTitle}"
                                Style="{StaticResource H3}"
                                Margin="0 15 0 0" />
-                    <!-- Peak nits is shared by the AVS and VapourSynth tabs. -->
+                    <!-- Peak nits is shared by the AVS and VapourSynth tabs, and only needed when source is HDR -->
                     <Grid Visibility="{Binding IsScriptTabSelected, Converter={StaticResource BoolToVisibility}}">
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="*" />
@@ -707,7 +707,8 @@
                                    Margin="5 0 0 0"
                                    Text="nits"
                                    VerticalAlignment="Center"
-                                   Foreground="{DynamicResource GlobalSecondary}" />
+                                   Foreground="{DynamicResource GlobalSecondary}"
+                                   Visibility="{Binding IsColorSpacePeakNitsVisible, Converter={StaticResource BoolToVisibility}}" />
                     </Grid>
                     <Button Content="{Binding SelectedPlaceboLoadCommand}"
                             Command="{Binding InsertSelectedFilterCommand}"
@@ -979,16 +980,7 @@
                                   IsChecked="{Binding IsResolutionAspectLocked, Mode=TwoWay}"
                                   Foreground="{DynamicResource GlobalSecondary}" />
                     </StackPanel>
-                     <TextBox Margin="0 2.5 0 0"
-                              Text="{Binding SelectedResolutionPlaceboLoadCommand, Mode=OneWay}"
-                              IsReadOnly="True"
-                              BorderThickness="0"
-                              FontFamily="{DynamicResource CodeFont}"
-                              Background="{DynamicResource Background}"
-                              Foreground="{DynamicResource ButtonTertiary}"
-                              FontWeight="Normal"
-                              Visibility="{Binding IsScriptTabSelected, Converter={StaticResource BoolToVisibility}}" />
-                     <Button Content="{Binding SelectedResizeFilterDisplay}"
+                    <Button Content="{Binding SelectedResizeFilterDisplay}"
                              Command="{Binding InsertSelectedFilterCommand}"
                              CommandParameter="{Binding SelectedResizeFilter}"
                              Style="{StaticResource FilterRowButton}" />

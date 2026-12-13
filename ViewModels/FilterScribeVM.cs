@@ -294,7 +294,6 @@ public class FilterScribeVM : BaseVM
             nameof(SelectedDenoiseFilter),
             nameof(SelectedSubtitleFilterDisplay),
             nameof(SelectedPlaceboLoadCommand),
-            nameof(SelectedResolutionPlaceboLoadCommand),
             nameof(SelectedHlgTargetLabel),
             nameof(SelectedDoviSdrTargetLabel),
             nameof(SelectedDoviHdrTargetLabel),
@@ -362,7 +361,6 @@ public class FilterScribeVM : BaseVM
             nameof(AviSynthResizeFilter),
             nameof(VapourSynthResizeFilterWithImport),
             nameof(AviSynthResizeFilterWithImport),
-            nameof(SelectedResolutionPlaceboLoadCommand),
             nameof(CanInsertAviSynthResizeFilter),
             nameof(CanInsertVapourSynthResizeFilter),
             nameof(CanInsertFFmpegResizeFilter),
@@ -416,7 +414,6 @@ public class FilterScribeVM : BaseVM
              nameof(AviSynthResizeFilter),
              nameof(VapourSynthResizeFilterWithImport),
              nameof(AviSynthResizeFilterWithImport),
-             nameof(SelectedResolutionPlaceboLoadCommand),
              nameof(SelectedResizeFilterDisplay),
              nameof(SelectedResizeFilter));
     }
@@ -2669,9 +2666,6 @@ public class FilterScribeVM : BaseVM
 
     public string VapourSynthResolutionPlaceboLoadCommand => BuildVapourSynthResolutionPlaceboLoadCommand();
     public string AviSynthResolutionPlaceboLoadCommand => BuildAviSynthResolutionPlaceboLoadCommand();
-
-    public string SelectedResolutionPlaceboLoadCommand =>
-        GetSelectedTabFilter(AviSynthResolutionPlaceboLoadCommand, VapourSynthResolutionPlaceboLoadCommand, LangProviderBase.NAText);
 
     private string BuildVapourSynthResolutionPlaceboLoadCommand()
     {

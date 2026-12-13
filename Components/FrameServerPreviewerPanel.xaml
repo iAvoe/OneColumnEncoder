@@ -184,6 +184,7 @@
                     </Rectangle.OpacityMask>
                 </Rectangle>
             </Button>
+            
         </Grid>
 
         <!-- Frame server (vspipe / avs2yuv / avs2pipemod / ffmpeg) message -->
