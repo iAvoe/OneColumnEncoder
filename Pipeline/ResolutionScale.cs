@@ -42,7 +42,7 @@ public static class ResolutionScale
         for (int i = 0; i < count; i++)
         {
             int value = min + (max - min) * i / (count - 1);
-            labels.Add($"{EnsureEven(value)}p");
+            labels.Add($"{EnsureEven(value)}");
         }
         return labels;
     }

@@ -1332,17 +1332,7 @@
                         </comps:IntegerSlider.Style>
                     </comps:IntegerSlider>
 
-                    <StackPanel Orientation="Horizontal"
-                                Margin="1 5 0 0">
-                        <CheckBox Content="{Binding ResolutionModeLabel}"
-                                  IsChecked="{Binding IsResolutionUpscale, Mode=TwoWay}"
-                                  Margin="0 0 20 0"
-                                  Foreground="{DynamicResource GlobalSecondary}" />
-                        <CheckBox Content="{Binding ResolutionLockAspectLabel}"
-                                  IsChecked="{Binding IsResolutionAspectLocked, Mode=TwoWay}"
-                                  Foreground="{DynamicResource GlobalSecondary}" />
-                    </StackPanel>
-                    <comps:IntegerSlider Margin="0 2.5 0 0"
+                    <comps:IntegerSlider Margin="0 5 0 0"
                                          Label="H"
                                          Minimum="{Binding ResolutionHeightMinimum}"
                                          Maximum="{Binding ResolutionHeightMaximum}"
@@ -1364,6 +1354,16 @@
                             </Style>
                         </comps:IntegerSlider.Style>
                     </comps:IntegerSlider>
+                    <StackPanel Orientation="Horizontal"
+                                Margin="1 5 0 0">
+                        <CheckBox Content="{Binding ResolutionModeLabel}"
+                                  IsChecked="{Binding IsResolutionUpscale, Mode=TwoWay}"
+                                  Margin="0 0 20 0"
+                                  Foreground="{DynamicResource GlobalSecondary}" />
+                        <CheckBox Content="{Binding ResolutionLockAspectLabel}"
+                                  IsChecked="{Binding IsResolutionAspectLocked, Mode=TwoWay}"
+                                  Foreground="{DynamicResource GlobalSecondary}" />
+                    </StackPanel>
                      <TextBox Margin="0 2.5 0 0"
                               Text="{Binding SelectedResolutionPlaceboLoadCommand, Mode=OneWay}"
                               IsReadOnly="True"
@@ -1422,6 +1422,18 @@
                                 Command="{Binding InsertVpyFilterCommand}"
                                 CommandParameter="{Binding VapourSynthASharpFilter}"
                                 ToolTip="ASharp"
+                                Style="{StaticResource AppendLinkButton}" />
+                        <Button Grid.Column="1"
+                                Visibility="{Binding IsFFmpegTabSelected, Converter={StaticResource BoolToVisibility}}"
+                                Command="{Binding InsertFFmpegFilterCommand}"
+                                CommandParameter="{Binding CasFilter}"
+                                ToolTip="Contrast adaptive sharpen"
+                                Style="{StaticResource AppendLinkButton}" />
+                        <Button Grid.Column="2"
+                                Visibility="{Binding IsFFmpegTabSelected, Converter={StaticResource BoolToVisibility}}"
+                                Command="{Binding InsertFFmpegFilterCommand}"
+                                CommandParameter="{Binding UnsharpFilter}"
+                                ToolTip="Unsharp"
                                 Style="{StaticResource AppendLinkButton}" />
                     </Grid>
                     <!-- AviSynth Blur radius, negative steps sharpen instead of blurring -->
@@ -1517,18 +1529,6 @@
 
                     <!-- ffmpeg cas, the ffmpeg counterpart of ASharp -->
                     <StackPanel Visibility="{Binding IsFFmpegTabSelected, Converter={StaticResource BoolToVisibility}}">
-                        <Grid Margin="0 15 0 0">
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="*" />
-                                <ColumnDefinition Width="Auto" />
-                            </Grid.ColumnDefinitions>
-                            <TextBlock Text="{Binding CasTitle}"
-                                       Style="{StaticResource H3}" />
-                            <Button Grid.Column="1"
-                                    Command="{Binding InsertFFmpegFilterCommand}"
-                                    CommandParameter="{Binding CasFilter}"
-                                    Style="{StaticResource AppendLinkButton}" />
-                        </Grid>
                         <!-- cas strength: integer ticks scaled by 0.1 -->
                         <comps:IntegerSlider Margin="0 5 0 0"
                                              Label="{Binding CasStrengthLabel}"
@@ -1565,21 +1565,8 @@
 
                     <!-- ffmpeg unsharp, placed with the other blur/sharpen filters -->
                     <StackPanel Visibility="{Binding IsFFmpegTabSelected, Converter={StaticResource BoolToVisibility}}">
-                        <Grid Margin="0 15 0 0">
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="*" />
-                                <ColumnDefinition Width="Auto" />
-                            </Grid.ColumnDefinitions>
-                            <TextBlock Text="{Binding UnsharpTitle}"
-                                       Style="{StaticResource H3}" />
-                            <Button Grid.Column="1"
-                                    Command="{Binding InsertFFmpegFilterCommand}"
-                                    CommandParameter="{Binding UnsharpFilter}"
-                                    Style="{StaticResource AppendLinkButton}" />
-                        </Grid>
-
                         <!-- lx: luma matrix width, 3..23 stepped by 2 -->
-                        <comps:IntegerSlider Margin="0 5 0 0"
+                        <comps:IntegerSlider Margin="0 15 0 0"
                                              Label="{Binding UnsharpLumaMatrixWidthLabel}"
                                              Minimum="{Binding UnsharpMatrixSizeMinimum}"
                                              Maximum="{Binding UnsharpMatrixSizeMaximum}"

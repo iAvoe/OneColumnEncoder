@@ -243,6 +243,7 @@ public class FilterScribeVM : BaseVM
             nameof(IsScriptTabSelected),
             nameof(IsAvsOrFFmpegTabSelected),
             nameof(IsDenoiseSectionVisible),
+            nameof(BlurSharpenTitle),
             nameof(SelectedRotateFilterDisplay),
             nameof(SelectedScriptFlipFilterDisplay),
             nameof(SelectedCropFilterDisplay),
@@ -1283,8 +1284,16 @@ public class FilterScribeVM : BaseVM
         OnPropertyChanged(nameof(CanInsertNlmVulkanFilter));
     }
 
-    public static string BlurSharpenTitle =>
-        FilterScribeModalLangProvider.Current["SrcScribe.BlurSharpenTitle"];
+    public string BlurSharpenTitle
+    {
+        get
+        {
+            string title = FilterScribeModalLangProvider.Current["SrcScribe.BlurSharpenTitle"];
+            return IsFFmpegTabSelected
+                ? $"{title} ({CasTitle}, {UnsharpTitle})"
+                : title;
+        }
+    }
     public static string AsharpMaxStrengthLabel =>
         FilterScribeModalLangProvider.Current["SrcScribe.ASharpMaxStrengthLabel"];
     public static string AsharpSensitivityLabel =>
