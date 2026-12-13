@@ -199,4 +199,69 @@ public static class NlmVulkanFormatProvider
 
     private static bool IsSupported(string fmt) =>
         Supported8BitFormats.Contains(fmt) || Supported10BitFormats.Contains(fmt);
+
+    /// <summary>
+    /// 16-bit formats used for the processing chain. Only these families have a 16-bit name;
+    /// the rarer 410/411/440 subsamplings have none, so they use the 4:2:0 name.
+    /// </summary>
+    private static readonly HashSet<string> Processing16BitFormats = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "yuv420p16le", "yuv422p16le", "yuv444p16le", "gray16le", "gbrp16le"
+    };
+
+    /// <summary>
+    /// True when <paramref name="pixFmt"/> is already 16-bit, so the chain needs neither the
+    /// <c>format=...16le</c> envelope before <c>hwupload</c> nor the restore pair after
+    /// <c>hwdownload</c>.
+    /// </summary>
+    public static bool Is16BitFormat(string? pixFmt)
+    {
+        if (string.IsNullOrWhiteSpace(pixFmt))
+            return false;
+
+        PixelFormatDescriptor format = PixelFormatDescriptor.Create(pixFmt);
+        return format.Depth >= 16 || format.Has("16le") || format.Has("16be");
+    }
+
+    /// <summary>
+    /// Format the whole chain runs in. Everything is converted to 16-bit because that path
+    /// keeps the most quality; the selective 8-bit shortcuts dropped precision.
+    /// </summary>
+    /// <param name="sourcePixFmt">pix_fmt of source such as yuv420p、rgb24、bgra、yuv422p10le</param>
+    public static string Resolve16BitFormat(string? sourcePixFmt)
+    {
+        if (string.IsNullOrWhiteSpace(sourcePixFmt))
+            return "yuv420p16le";
+
+        PixelFormatDescriptor format = PixelFormatDescriptor.Create(sourcePixFmt);
+        if (!format.IsRecognizedName)
+            return "yuv420p16le"; // fallback
+
+        string family = format.NameFamilyToken;
+
+        if (family.StartsWith("gray", StringComparison.Ordinal))
+            return "gray16le";
+
+        // RGB/BGR/GBRP series -> gbrp16le
+        if (family.StartsWith("rgb", StringComparison.Ordinal) ||
+            family.StartsWith("bgr", StringComparison.Ordinal) ||
+            family.StartsWith("argb", StringComparison.Ordinal) ||
+            family.StartsWith("abgr", StringComparison.Ordinal) ||
+            family.StartsWith("gbrp", StringComparison.Ordinal) ||
+            family.StartsWith("gbra", StringComparison.Ordinal))
+            return "gbrp16le";
+
+        // YUV/NV/P series -> keep the source subsampling when a 16-bit name exists for it
+        string candidate = $"yuv{ResolveSubsampling(format)}p16le";
+        return Processing16BitFormats.Contains(candidate) ? candidate : "yuv420p16le";
+    }
+
+    /// <summary>
+    /// Format to restore after <c>hwdownload</c>: the source's own family and bit depth, but
+    /// always one the y4m pipe can carry, so an RGB or 410/411/440 source is not handed
+    /// straight back to the muxer.
+    /// </summary>
+    /// <param name="sourcePixFmt">pix_fmt of source such as yuv420p、rgb24、bgra、yuv422p10le</param>
+    public static string ResolveRestoreFormat(string? sourcePixFmt) =>
+        ResolveY4mOutputFormat(ResolveUploadFormat(sourcePixFmt));
 }

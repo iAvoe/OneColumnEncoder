@@ -1216,25 +1216,25 @@ public class FilterScribeVM : BaseVM
             int vramGb = ParseNonNegativeInt(_nlmVramGb);
             int r = Math.Clamp(_nlmResearchRadius, NlmResearchRadiusMinimum, NlmResearchRadiusMaximum);
             string pixFmt = _colorSpaceAnalysis.PixelFormat ?? "yuv420p";
-            int t = ComputeNlmVulkanParallelism(vramGb, SourceWidth, SourceHeight, pixFmt, r);
+            // t budgets VRAM for the format the chain actually carries, not the source format.
+            int t = ComputeNlmVulkanParallelism(vramGb, SourceWidth, SourceHeight,
+                NlmVulkanFormatProvider.Resolve16BitFormat(pixFmt), r);
 
-            string nlmCompatFmt = NlmVulkanFormatProvider.ResolveUploadFormat(pixFmt);
-            // The y4m pipe receives the nlmeans format after hwdownload, so judge
-            // compatibility against that instead of the original source format.
-            string y4mCompatFmt = NlmVulkanFormatProvider.ResolveY4mOutputFormat(nlmCompatFmt);
+            // Always run the chain in 16-bit: the selective 8/10-bit shortcuts cut quality,
+            // so the envelope is only skipped when the source is already 16-bit.
+            string fmt16 = NlmVulkanFormatProvider.Resolve16BitFormat(pixFmt);
+            string restoreFmt = NlmVulkanFormatProvider.ResolveRestoreFormat(pixFmt);
+            bool sourceIs16Bit = NlmVulkanFormatProvider.Is16BitFormat(pixFmt);
 
-            // Pre-convert only when the source cannot be uploaded as-is.
-            string uploadChain = NlmVulkanFormatProvider.IsNlmeansCompatible(pixFmt)
+            string uploadChain = sourceIs16Bit
                 ? "hwupload"
-                : $"format={nlmCompatFmt},hwupload";
+                : $"format={fmt16},hwupload";
 
-            // hwdownload already yields the nlmeans format, so convert only when the
-            // y4m pipe cannot carry it. This keeps all four source/output cases minimal:
-            // both compatible -> no format; only input incompatible -> prefix;
-            // only output incompatible -> suffix; both incompatible -> prefix + suffix.
-            string downloadChain = NlmVulkanFormatProvider.IsY4mCompatible(nlmCompatFmt)
+            // Pin the hwdownload result to the 16-bit format first, then drop back to the
+            // source's bit depth so the y4m pipe and encoder see what they expect.
+            string downloadChain = sourceIs16Bit
                 ? "hwdownload"
-                : $"hwdownload,format={y4mCompatFmt}";
+                : $"hwdownload,format={fmt16},format={restoreFmt}";
 
             return $"-filter:v \"{uploadChain},nlmeans_vulkan=s=1.0:p=7:r={r}:t={t},{downloadChain}\"";
         }
