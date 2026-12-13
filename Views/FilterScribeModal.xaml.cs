@@ -11,6 +11,7 @@ public partial class FilterScribeModal : AdaptiveWindow
     private void OnLoaded(object sender, RoutedEventArgs e)
     {
         ApplyTextBoxContextMenus();
+        ApplyFilterRowContextMenus();
         FreezeWindowHeight();
     }
 
@@ -35,6 +36,27 @@ public partial class FilterScribeModal : AdaptiveWindow
     {
         foreach (TextBox textBox in EnumerateDescendants<TextBox>(this))
             textBox.ContextMenu = CreateTextBoxContextMenu();
+    }
+
+    private void ApplyFilterRowContextMenus()
+    {
+        if (TryFindResource("FilterRowButton") is not Style rowStyle)
+            return;
+
+        foreach (Button button in EnumerateDescendants<Button>(this))
+        {
+            if (!ReferenceEquals(button.Style, rowStyle))
+                continue;
+
+            MenuItem insert = new() { Header = FilterScribeVM.Lang.InsertText };
+            insert.Click += (_, _) =>
+            {
+                if (button.Command?.CanExecute(button.CommandParameter) == true)
+                    button.Command.Execute(button.CommandParameter);
+            };
+
+            button.ContextMenu = new ContextMenu { Items = { insert } };
+        }
     }
 
     private static ContextMenu CreateTextBoxContextMenu()

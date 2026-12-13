@@ -38,7 +38,7 @@ MainVM / OpenFilterScribeCmd
     -> FilterScribeVM(source ffprobe JSON, callbacks)
     -> ParseColorSpaceInfo / ParseSourceResolution / ParseFrameRateInfo
     -> FilterScribeModal.xaml bindings
-    -> InsertAvsFilterCommand / InsertVpyFilterCommand / InsertFFmpegFilterCommand
+    -> InsertSelectedFilterCommand / InsertFFmpegFlipFilterCommand
     -> AvsUserInput / VpyUserInput / FFmpegFreeText
     -> ApplyFFmpegFilterArgs 或 ScriptTemplate + 脚本保存
 ```
@@ -94,9 +94,9 @@ public static bool CanInsertFFmpegNewFilter => true;
 实际属性应根据输入条件使用实例属性，而不是无条件返回 `true`。显示文本和插入参数可以是同一个属性，也可以像 FFmpeg 现有实现一样分成：
 
 - 完整命令：例如 `FFmpegResizeFilter`，用于插入。
-- 只显示 chain：例如 `FFmpegResizeFilterDisplay`，用于只读 TextBox。
+- 只显示 chain：例如 `FFmpegResizeFilterDisplay`，用于滤镜行按钮的显示文本。
 
-无效时返回 `null` 或 `LangProviderBase.NAText`。现有的 `IsUsableColorSpaceFilter` 和各 `CanInsert...` 属性会据此禁用按钮。
+无效时返回 `null` 或 `LangProviderBase.NAText`。通用插入命令会据此禁用整行按钮。
 
 ### 3.2 参数改变时刷新所有相关属性
 
@@ -111,20 +111,16 @@ public static bool CanInsertFFmpegNewFilter => true;
 
 ### 3.3 使用现有插入命令
 
-构造函数中现有命令定义如下：
+滤镜行本身就是插入按钮，构造函数中只有两个插入命令：
 
 ```csharp
-InsertAvsFilterCommand = new ActionCmd(
-    filter => AppendScriptFilter(ref _avsUserInput, filter as string, nameof(AvsUserInput)));
-InsertVpyFilterCommand = new ActionCmd(
-    filter => AppendScriptFilter(ref _vpyUserInput, filter as string, nameof(VpyUserInput)));
-InsertFFmpegFilterCommand = new ActionCmd(
-    filter => AppendFFmpegFilter(filter as string));
+InsertSelectedFilterCommand = new ActionCmd(
+    filter => AppendSelectedFilter(filter as string), CanInsertFilter);
 InsertFFmpegFlipFilterCommand = new ActionCmd(
-    filter => AppendFFmpegNativeFilter(filter as string));
+    filter => AppendFFmpegNativeFilter(filter as string), CanInsertFilter);
 ```
 
-通常直接复用这些命令，不要为一个普通滤镜新建 Command。
+`InsertSelectedFilterCommand` 按当前 Tab 分发到 `AvsUserInput`、`VpyUserInput` 或 `AppendFFmpegFilter`。`CanInsertFilter` 会禁用空字符串和含 `N/A` 的行，所以普通滤镜不需要在 XAML 里写 `IsEnabled`。新增普通滤镜只复用该命令，不要为单个滤镜新建 Command。
 
 AVS/VS 的 `AppendScriptFilter`：
 
@@ -145,40 +141,27 @@ FFmpeg 的 `AppendFFmpegFilter`：
 
 ### 3.4 在 XAML 增加一个 UI 区域
 
-在 `Views/FilterScribeModal.xaml` 的 Filter generator `ScrollViewer` 内增加区域。最小模式是：标题、按当前 Tab 显示的插入按钮、只读生成文本。
+在 `Views/FilterScribeModal.xaml` 的 Filter generator `ScrollViewer` 内增加区域。最小模式是：标题 + 一行可点击的滤镜文本。
 
 ```xml
 <StackPanel Visibility="{Binding IsVpyTabSelected, Converter={StaticResource BoolToVisibility}}">
-    <Grid>
-        <Grid.ColumnDefinitions>
-            <ColumnDefinition Width="*" />
-            <ColumnDefinition Width="Auto" />
-        </Grid.ColumnDefinitions>
-        <TextBlock Text="{Binding NewFilterTitle}"
-                   Style="{StaticResource H3}" />
-        <Button Grid.Column="1"
-                Command="{Binding InsertVpyFilterCommand}"
-                CommandParameter="{Binding VapourSynthNewFilter}"
-                IsEnabled="{Binding CanInsertVapourSynthNewFilter}"
-                Style="{StaticResource AppendLinkButton}" />
-    </Grid>
-    <TextBox Text="{Binding VapourSynthNewFilterDisplay, Mode=OneWay}"
-             IsReadOnly="True"
-             BorderThickness="0"
-             FontFamily="{DynamicResource CodeFont}" />
+    <TextBlock Text="{Binding NewFilterTitle}"
+               Style="{StaticResource H3}" />
+    <Button Content="{Binding VapourSynthNewFilterDisplay}"
+            Command="{Binding InsertSelectedFilterCommand}"
+            CommandParameter="{Binding VapourSynthNewFilter}"
+            Style="{StaticResource FilterRowButton}" />
 </StackPanel>
 ```
 
-按后端复制按钮和显示框时，必须检查：
+- `Content` 是用户看到的文本；`CommandParameter` 是实际插入的字符串。两者相同时直接复用同一个属性。
+- 整行按钮由 `FilterRowButton` 样式提供：悬停时在行内最右侧显示 `GamePlus` 剪影，右键菜单顶部有 `Insert`。
+- 不再使用标题右侧的 `+` 按钮、`Grid.Column` 或按 Tab 叠加的 `Visibility`。
+- 只支持某个后端时，用 `IsAvsTabSelected` / `IsVpyTabSelected` / `IsFFmpegTabSelected` 控制**整个区域**，或让其他后端返回 `N/A`。
+- 无效状态优先通过返回 `N/A` 让 `CanExecute` 禁用整行。只有“滤镜文本无法表达”的可用性才绑定 `IsEnabled`，参考 `CanInsertVSZipCLFilter`（OpenCL 是否可用）。
+- 有参数输入时，把输入控件放在滤镜行上方，不要遮挡预览按钮和代码框。
 
-- AVS 使用 `InsertAvsFilterCommand` 和 AVS 属性；
-- VS 使用 `InsertVpyFilterCommand` 和 VS 属性；
-- FFmpeg 使用 `InsertFFmpegFilterCommand` 和完整 FFmpeg 参数；
-- 只支持某个后端时，对其他 Tab 不创建按钮，或明确显示 `N/A`；
-- 需要条件禁用时绑定 `CanInsert...`，不要仅隐藏生成文本；
-- 有参数输入时，确保输入控件不覆盖预览按钮和代码框。
-
-现有 UI 的 `AppendLinkButton` 使用 `+` 作为插入操作；保持这个样式和当前区域的列布局。窗口高度和脚本编辑区已经固定，不要为单个滤镜随意修改窗口结构。
+窗口高度和脚本编辑区已经固定，不要为单个滤镜随意修改窗口结构。
 
 ### 3.5 增加语言资源
 
@@ -261,7 +244,7 @@ side_data_list  -> HasDolbyVision
 4. `BuildFFmpegFilter`、`BuildVapourSynthFilter`、`BuildAviSynthFilter`：为各后端构造实际字符串；某后端不支持就返回 `null`。
 5. `CreateResult`：确认策略、三个后端 filter、显示名和 description 都被填充。
 6. `FilterScribeVM`：增加三个后端的显示属性、`CanInsert...` 属性、组合链和 `RefreshColorSpaceFilters` 通知。
-7. `FilterScribeModal.xaml`：增加该策略的按钮和显示行。
+7. `FilterScribeModal.xaml`：增加该策略的滤镜行按钮。
 
 `IsColorSpaceStrategyShown` 的现有语义很重要：它同时检查源验证状态、`IsStrategyApplicable`，以及至少有一个后端能产生可用滤镜。不要只在 XAML 中写一个永远可点击的按钮。
 
@@ -393,7 +376,7 @@ Filter Scribe 的代表性源 JSON来自 `VideoAnalysisM.RawJson`。队列、拼
 3. 若依赖 metadata，再接入已有分析字段和刷新通知。
 4. 若是色彩空间策略，按第 5.2 节完整修改 enum、分类、三个 builder、VM 和 UI。
 5. 若需要插件，添加路径解析和脚本加载，并更新 DLL 来源/打包文件。
-6. 在 XAML 增加按钮、`CommandParameter`、`IsEnabled` 和只读显示框。
+6. 在 XAML 增加标题和 `FilterRowButton` 滤镜行，绑定 `CommandParameter`。
 7. 在 `FilterScribeModalLangProvider` 增加用户可见文字。
 8. 运行构建，再用三种后端实际打开 Filter Scribe 和预览。
 
@@ -405,16 +388,16 @@ Filter Scribe 的代表性源 JSON来自 `VideoAnalysisM.RawJson`。队列、拼
 
 - [ ] 所有 XAML Binding 名称都对应 VM 中的 public property/command。
 - [ ] 所有动态属性在输入或源分析改变时收到 `OnPropertyChanged`。
-- [ ] 无效条件返回 `null`/`N/A`，并且按钮被禁用。
+- [ ] 无效条件返回 `null`/`N/A`，并且滤镜行被禁用。
 - [ ] AVS 使用正确的调用语法，VS 保持 `src`，FFmpeg 使用正确的完整参数形式。
 - [ ] 没有为了普通滤镜无条件修改 `ColorSpaceStrategy` 或 `ColorSpaceConverter`。
 - [ ] 新增用户可见文字没有硬编码在 VM 或 XAML 中。
 
 ### 运行时
 
-- [ ] 无源分析时按钮状态正确，不能因为默认值生成可执行滤镜。
+- [ ] 无源分析时滤镜行状态正确，不能因为默认值生成可执行滤镜。
 - [ ] 正常输入能生成预期字符串。
-- [ ] 不支持的后端显示 `N/A` 或没有可用按钮。
+- [ ] 不支持的后端显示 `N/A` 或整个区域不可见。
 - [ ] 缺失或未知 metadata 时不会猜测关键参数。
 - [ ] 连续点击两次不会丢失已有链，也不会错误地重复插件加载。
 - [ ] 与 `fps`、SAR 修复、`libplacebo`、`scale`、native filter 和 `-filter_complex` 组合时顺序正确。
@@ -444,7 +427,7 @@ ViewModels/FilterScribeVM.cs
   3. CanInsertNewFilter 属性（必要时）
 
 Views/FilterScribeModal.xaml
-  4. 标题、插入按钮、只读显示框
+  4. 标题 + FilterRowButton 滤镜行
 
 Models/Lang/FilterScribeModalLangProvider.cs
   5. 标题/提示语言键
@@ -454,4 +437,4 @@ Models/Lang/FilterScribeModalLangProvider.cs
   7. FFmpeg filter scribe 插入、预览和确认
 ```
 
-如果是 AVS/VS 普通滤镜，增加相应的两个后端属性和按钮；如果支持用户参数、插件或输入格式判断，再分别从第 5、6、7 节增加分支。不要把这些专项步骤扩展成所有滤镜的固定要求。
+如果是 AVS/VS 普通滤镜，增加相应的两个后端属性；如果支持用户参数、插件或输入格式判断，再分别从第 5、6、7 节增加分支。不要把这些专项步骤扩展成所有滤镜的固定要求。

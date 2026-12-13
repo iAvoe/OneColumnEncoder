@@ -168,16 +168,26 @@ public class FilterScribeVM : BaseVM
     public string SelectedRotateFilterDisplay =>
         GetSelectedTabFilter(AvsRotateFilterDisplay, VpyRotateFilterDisplay, FFmpegRotateFilterDisplay);
 
-    public string SelectedScriptFlipFilterDisplay =>
-        GetSelectedTabFilter($"{AvsHFlipFilter}\r\n{AvsVFlipFilter}",
-            $"{VpyHFlipFilter}\r\n{VpyVFlipFilter}",
-            LangProviderBase.NAText);
+    public string SelectedRotateFilter =>
+        GetSelectedTabFilter(AvsRotateFilter, VpyRotateFilter, FFmpegRotateFilter);
+
+    public string SelectedHFlipFilter =>
+        GetSelectedTabFilter(AvsHFlipFilter, VpyHFlipFilter, LangProviderBase.NAText);
+
+    public string SelectedVFlipFilter =>
+        GetSelectedTabFilter(AvsVFlipFilter, VpyVFlipFilter, LangProviderBase.NAText);
 
     public string SelectedCropFilterDisplay =>
         GetSelectedTabFilter(AviSynthCropFilter, VapourSynthCropFilter, FFmpegCropFilterDisplay);
 
+    public string SelectedCropFilter =>
+        GetSelectedTabFilter(AviSynthCropFilter, VapourSynthCropFilter, FFmpegCropFilter);
+
     public string SelectedResizeFilterDisplay =>
         GetSelectedTabFilter(AviSynthResizeFilter, VapourSynthResizeFilter, FFmpegResizeFilterDisplay);
+
+    public string SelectedResizeFilter =>
+        GetSelectedTabFilter(AviSynthResizeFilterWithImport, VapourSynthResizeFilterWithImport, FFmpegResizeFilter);
 
     public string SelectedChroma422FilterDisplay =>
         GetSelectedTabFilter(AviSynthChroma422Filter, VapourSynthChroma422Filter, FFmpegChroma422Filter);
@@ -194,6 +204,9 @@ public class FilterScribeVM : BaseVM
     public string SelectedDenoiseFilterDisplay =>
         GetSelectedTabFilter(AviSynthHqdn3dDenoiseFilter, LangProviderBase.NAText, FFmpegHqdn3dDenoiseFilterDisplay);
 
+    public string SelectedDenoiseFilter =>
+        GetSelectedTabFilter(AviSynthHqdn3dDenoiseFilter, LangProviderBase.NAText, FFmpegHqdn3dDenoiseFilter);
+
     public string SelectedSubtitleFilterDisplay =>
         GetSelectedTabFilter(AviSynthAssRenderFilter, VapourSynthSubtitleFilter, FFmpegSubtitleFilter);
 
@@ -207,23 +220,44 @@ public class FilterScribeVM : BaseVM
     public string SelectedLowToHighColorFilterDisplay =>
         GetSelectedTabFilter(AviSynthLowToHighColorFilterDisplay, VapourSynthLowToHighColorFilterDisplay, FFmpegLowToHighColorFilterDisplay);
 
+    public string SelectedLowToHighColorFilter =>
+        GetSelectedTabFilter(AviSynthLowToHighColorFilterDisplay, VapourSynthLowToHighColorFilterDisplay, FFmpegLowToHighColorFilter);
+
     public string SelectedHighToLowColorFilterDisplay =>
         GetSelectedTabFilter(AviSynthHighToLowColorFilterDisplay, VapourSynthHighToLowColorFilterDisplay, FFmpegHighToLowColorFilterDisplay);
+
+    public string SelectedHighToLowColorFilter =>
+        GetSelectedTabFilter(AviSynthHighToLowColorFilterDisplay, VapourSynthHighToLowColorFilterDisplay, FFmpegHighToLowColorFilter);
 
     public string SelectedHdrToSdrColorFilterDisplay =>
         GetSelectedTabFilter(AviSynthHdrToSdrColorFilterDisplay, VapourSynthHdrToSdrColorFilterDisplay, FFmpegHdrToSdrColorFilterDisplay);
 
+    public string SelectedHdrToSdrColorFilter =>
+        GetSelectedTabFilter(AviSynthHdrToSdrColorFilterDisplay, VapourSynthHdrToSdrColorFilterDisplay, FFmpegHdrToSdrColorFilter);
+
     public string SelectedHighHdrToLowSdrColorFilterDisplay =>
         GetSelectedTabFilter(AviSynthHighHdrToLowSdrColorFilterDisplay, VapourSynthHighHdrToLowSdrColorFilterDisplay, FFmpegHighHdrToLowSdrColorFilterDisplay);
+
+    public string SelectedHighHdrToLowSdrColorFilter =>
+        GetSelectedTabFilter(AviSynthHighHdrToLowSdrColorFilterDisplay, VapourSynthHighHdrToLowSdrColorFilterDisplay, FFmpegHighHdrToLowSdrColorFilter);
 
     public string SelectedHlgToSdrColorFilterDisplay =>
         GetSelectedTabFilter(AviSynthHlgToSdrColorFilterDisplay, VapourSynthHlgToSdrColorFilterDisplay, FFmpegHlgToSdrColorFilterDisplay);
 
+    public string SelectedHlgToSdrColorFilter =>
+        GetSelectedTabFilter(AviSynthHlgToSdrColorFilterDisplay, VapourSynthHlgToSdrColorFilterDisplay, FFmpegHlgToSdrColorFilter);
+
     public string SelectedDoviSdrTo709ColorFilterDisplay =>
         GetSelectedTabFilter(AviSynthDoviSdrTo709ColorFilterDisplay, VapourSynthDoviSdrTo709ColorFilterDisplay, FFmpegDoviSdrTo709ColorFilterDisplay);
 
+    public string SelectedDoviSdrTo709ColorFilter =>
+        GetSelectedTabFilter(AviSynthDoviSdrTo709ColorFilterDisplay, VapourSynthDoviSdrTo709ColorFilterDisplay, FFmpegDoviSdrTo709ColorFilter);
+
     public string SelectedDoviHdrToSdrColorFilterDisplay =>
         GetSelectedTabFilter(AviSynthDoviHdrToSdrColorFilterDisplay, VapourSynthDoviHdrToSdrColorFilterDisplay, FFmpegDoviHdrToSdrColorFilterDisplay);
+
+    public string SelectedDoviHdrToSdrColorFilter =>
+        GetSelectedTabFilter(AviSynthDoviHdrToSdrColorFilterDisplay, VapourSynthDoviHdrToSdrColorFilterDisplay, FFmpegDoviHdrToSdrColorFilter);
 
     private string GetSelectedTabFilter(string avsFilter, string vpyFilter, string ffmpegFilter) =>
         _selectedTabIndex switch
@@ -245,14 +279,19 @@ public class FilterScribeVM : BaseVM
             nameof(IsDenoiseSectionVisible),
             nameof(BlurSharpenTitle),
             nameof(SelectedRotateFilterDisplay),
-            nameof(SelectedScriptFlipFilterDisplay),
+            nameof(SelectedRotateFilter),
+            nameof(SelectedHFlipFilter),
+            nameof(SelectedVFlipFilter),
             nameof(SelectedCropFilterDisplay),
+            nameof(SelectedCropFilter),
             nameof(SelectedResizeFilterDisplay),
+            nameof(SelectedResizeFilter),
             nameof(SelectedChroma422FilterDisplay),
             nameof(SelectedChroma420FilterDisplay),
             nameof(SelectedBlurFilterDisplay),
             nameof(SelectedAsharpFilterDisplay),
             nameof(SelectedDenoiseFilterDisplay),
+            nameof(SelectedDenoiseFilter),
             nameof(SelectedSubtitleFilterDisplay),
             nameof(SelectedPlaceboLoadCommand),
             nameof(SelectedResolutionPlaceboLoadCommand),
@@ -260,12 +299,19 @@ public class FilterScribeVM : BaseVM
             nameof(SelectedDoviSdrTargetLabel),
             nameof(SelectedDoviHdrTargetLabel),
             nameof(SelectedLowToHighColorFilterDisplay),
+            nameof(SelectedLowToHighColorFilter),
             nameof(SelectedHighToLowColorFilterDisplay),
+            nameof(SelectedHighToLowColorFilter),
             nameof(SelectedHdrToSdrColorFilterDisplay),
+            nameof(SelectedHdrToSdrColorFilter),
             nameof(SelectedHighHdrToLowSdrColorFilterDisplay),
+            nameof(SelectedHighHdrToLowSdrColorFilter),
             nameof(SelectedHlgToSdrColorFilterDisplay),
+            nameof(SelectedHlgToSdrColorFilter),
             nameof(SelectedDoviSdrTo709ColorFilterDisplay),
+            nameof(SelectedDoviSdrTo709ColorFilter),
             nameof(SelectedDoviHdrToSdrColorFilterDisplay),
+            nameof(SelectedDoviHdrToSdrColorFilter),
             nameof(CanClearFilters));
         ClearFiltersCommand?.OnCanExecuteChanged();
     }
@@ -323,6 +369,7 @@ public class FilterScribeVM : BaseVM
             nameof(CanInsertFFmpegUpscaleFilter),
             nameof(UpscaleTargetDisplay),
             nameof(SelectedResizeFilterDisplay),
+            nameof(SelectedResizeFilter),
             nameof(VapourSynthResolutionPlaceboLoadCommand),
             nameof(AviSynthResolutionPlaceboLoadCommand));
     }
@@ -337,6 +384,7 @@ public class FilterScribeVM : BaseVM
             nameof(VapourSynthCropFilter),
             nameof(AviSynthCropFilter),
             nameof(SelectedCropFilterDisplay),
+            nameof(SelectedCropFilter),
             nameof(CanInsertAviSynthCropFilter),
             nameof(CanInsertVapourSynthCropFilter),
             nameof(CanInsertFFmpegCropFilter));
@@ -369,7 +417,8 @@ public class FilterScribeVM : BaseVM
              nameof(VapourSynthResizeFilterWithImport),
              nameof(AviSynthResizeFilterWithImport),
              nameof(SelectedResolutionPlaceboLoadCommand),
-             nameof(SelectedResizeFilterDisplay));
+             nameof(SelectedResizeFilterDisplay),
+             nameof(SelectedResizeFilter));
     }
 
     // Avs/VpyPrefix becomes instance property to support dynamic fpsnum/fpsden
@@ -930,7 +979,8 @@ public class FilterScribeVM : BaseVM
             nameof(VpyRotateFilter),
             nameof(VpyRotateFilterDisplay),
             nameof(CanInsertVpyRotateFilter),
-            nameof(SelectedRotateFilterDisplay));
+            nameof(SelectedRotateFilterDisplay),
+            nameof(SelectedRotateFilter));
     }
 
     private void NotifyFlipFilterProperties()
@@ -2521,12 +2571,19 @@ public class FilterScribeVM : BaseVM
             nameof(AviSynthDoviSdrTo709ColorFilterDisplay),
             nameof(AviSynthDoviHdrToSdrColorFilterDisplay),
             nameof(SelectedLowToHighColorFilterDisplay),
+            nameof(SelectedLowToHighColorFilter),
             nameof(SelectedHighToLowColorFilterDisplay),
+            nameof(SelectedHighToLowColorFilter),
             nameof(SelectedHdrToSdrColorFilterDisplay),
+            nameof(SelectedHdrToSdrColorFilter),
             nameof(SelectedHighHdrToLowSdrColorFilterDisplay),
+            nameof(SelectedHighHdrToLowSdrColorFilter),
             nameof(SelectedHlgToSdrColorFilterDisplay),
+            nameof(SelectedHlgToSdrColorFilter),
             nameof(SelectedDoviSdrTo709ColorFilterDisplay),
+            nameof(SelectedDoviSdrTo709ColorFilter),
             nameof(SelectedDoviHdrToSdrColorFilterDisplay),
+            nameof(SelectedDoviHdrToSdrColorFilter),
             nameof(VapourSynthPlaceboLoadCommand),
             nameof(AviSynthPlaceboLoadCommand),
             nameof(AviSynthChroma422Filter),
@@ -2838,6 +2895,21 @@ public class FilterScribeVM : BaseVM
         }
     }
 
+    private void AppendSelectedFilter(string? filter)
+    {
+        if (IsFFmpegTabSelected)
+            AppendFFmpegFilter(filter);
+        else if (IsVpyTabSelected)
+            AppendScriptFilter(ref _vpyUserInput, filter, nameof(VpyUserInput));
+        else
+            AppendScriptFilter(ref _avsUserInput, filter, nameof(AvsUserInput));
+    }
+
+    private static bool CanInsertFilter(object? parameter) =>
+        parameter is string filter
+        && !string.IsNullOrWhiteSpace(filter)
+        && !filter.Contains(LangProviderBase.NAText, StringComparison.Ordinal);
+
     private void AppendScriptFilter(ref string target, string? filter, string propertyName)
     {
         if (string.IsNullOrWhiteSpace(filter) || filter.Contains(LangProviderBase.NAText, StringComparison.Ordinal))
@@ -3081,13 +3153,8 @@ public class FilterScribeVM : BaseVM
     public ActionCmd OpenVpyPreviewCommand { get; }
     public ActionCmd OpenAvsPreviewCommand { get; }
     public ActionCmd OpenFfmpegPreviewCommand { get; }
-    public ActionCmd InsertAvsFilterCommand { get; }
-    public ActionCmd InsertVpyFilterCommand { get; }
-    public ActionCmd InsertFFmpegFilterCommand { get; }
+    public ActionCmd InsertSelectedFilterCommand { get; }
     public ActionCmd InsertFFmpegFlipFilterCommand { get; }
-    public ActionCmd InsertAvsCropFilterCommand { get; }
-    public ActionCmd InsertVpyCropFilterCommand { get; }
-    public ActionCmd InsertFFmpegCropFilterCommand { get; }
     public ActionCmd ClearFiltersCommand { get; }
     public bool CanOpenVpyPreview => !LsmashIndexRunner.IsRunning && GetVpyPreviewsrcPaths().Length > 0;
     public bool CanOpenAvsPreview => !LsmashIndexRunner.IsRunning && GetAvsPreviewToolPath() != null && GetVpyPreviewsrcPaths().Length > 0;
@@ -3160,13 +3227,8 @@ public class FilterScribeVM : BaseVM
         OpenVpyPreviewCommand = new ActionCmd(_ => OpenVpyPreview(), _ => CanOpenVpyPreview);
         OpenAvsPreviewCommand = new ActionCmd(_ => OpenAvsPreview(), _ => CanOpenAvsPreview);
         OpenFfmpegPreviewCommand = new ActionCmd(_ => OpenFfmpegPreview(), _ => CanOpenFfmpegPreview);
-        InsertAvsFilterCommand = new ActionCmd(filter => AppendScriptFilter(ref _avsUserInput, filter as string, nameof(AvsUserInput)));
-        InsertVpyFilterCommand = new ActionCmd(filter => AppendScriptFilter(ref _vpyUserInput, filter as string, nameof(VpyUserInput)));
-        InsertFFmpegFilterCommand = new ActionCmd(filter => AppendFFmpegFilter(filter as string));
-        InsertFFmpegFlipFilterCommand = new ActionCmd(filter => AppendFFmpegNativeFilter(filter as string));
-        InsertAvsCropFilterCommand = new ActionCmd(filter => InsertCropFilter(filter as string, value => AppendScriptFilter(ref _avsUserInput, value, nameof(AvsUserInput))));
-        InsertVpyCropFilterCommand = new ActionCmd(filter => InsertCropFilter(filter as string, value => AppendScriptFilter(ref _vpyUserInput, value, nameof(VpyUserInput))));
-        InsertFFmpegCropFilterCommand = new ActionCmd(filter => InsertCropFilter(filter as string, AppendFFmpegFilter));
+        InsertSelectedFilterCommand = new ActionCmd(filter => AppendSelectedFilter(filter as string), CanInsertFilter);
+        InsertFFmpegFlipFilterCommand = new ActionCmd(filter => AppendFFmpegNativeFilter(filter as string), CanInsertFilter);
         ClearFiltersCommand = new ActionCmd(_ => ClearFilters(), _ => CanClearFilters);
         ParseColorSpaceInfo(sourceFfprobeJson);
         ParseSourceResolution(sourceFfprobeJson);
@@ -3776,15 +3838,6 @@ public class FilterScribeVM : BaseVM
             SourceHeight = vm.ResolutionHeight;
         }
         return confirmed;
-    }
-
-    private bool InsertCropFilter(string? filter, Action<string?> insertAction)
-    {
-        if (!HasCropFilter || string.IsNullOrWhiteSpace(filter) || filter.Contains(LangProviderBase.NAText, StringComparison.Ordinal))
-            return false;
-
-        insertAction(filter);
-        return true;
     }
 
     private (int width, int height) GetSuggestedOutputResolution()

@@ -15,23 +15,95 @@
                    WindowStartupLocation="CenterOwner"
                    Background="{DynamicResource Background}">
     <ui:AdaptiveWindow.Resources>
-        <Style x:Key="AppendLinkButton"
+        <!--
+        The filter rows themselves are the insert buttons. Hovering inverts the row's text and
+        background colour and shows the "+" at the far right as a faint GamePlus silhouette.
+        -->
+        <Style x:Key="FilterRowButton"
                TargetType="Button"
                BasedOn="{StaticResource LinkButton}">
+            <Setter Property="HorizontalAlignment"
+                    Value="Stretch" />
+            <Setter Property="Margin"
+                    Value="0 2.5 0 0" />
+            <Setter Property="Padding"
+                    Value="2.5 2.5 0 2.5" />
+            <Setter Property="Background"
+                    Value="{DynamicResource Background}" />
+            <Setter Property="Foreground"
+                    Value="{DynamicResource ButtonTertiary}" />
+            <Setter Property="FontFamily"
+                    Value="{DynamicResource CodeFont}" />
+            <Setter Property="FontWeight"
+                    Value="Normal" />
+            <Setter Property="FontSize"
+                    Value="11" />
             <Setter Property="ToolTip"
                     Value="Insert filter" />
-            <Setter Property="Margin"
-                    Value="0" />
-            <Setter Property="Padding"
-                    Value="0" />
-            <Setter Property="HorizontalAlignment"
-                    Value="Right" />
-            <Setter Property="VerticalAlignment"
-                    Value="Bottom" />
-            <Setter Property="Content"
-                    Value="+" />
-            <Setter Property="FontSize"
-                    Value="22" />
+            <Setter Property="ContentTemplate">
+                <Setter.Value>
+                    <DataTemplate>
+                        <TextBlock Text="{Binding}"
+                                   TextWrapping="Wrap" />
+                    </DataTemplate>
+                </Setter.Value>
+            </Setter>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="RowBorder"
+                                Background="{TemplateBinding Background}"
+                                Padding="{TemplateBinding Padding}"
+                                CornerRadius="2.5"
+                                SnapsToDevicePixels="True">
+                            <Grid>
+                                <ContentPresenter x:Name="RowContent"
+                                                  Margin="0 0 0 0"
+                                                  VerticalAlignment="Center"
+                                                  TextElement.Foreground="{TemplateBinding Foreground}" />
+                                <Rectangle x:Name="HoverGlyph"
+                                           Margin="0 0 5 0"
+                                           Width="10"
+                                           Height="10"
+                                           HorizontalAlignment="Right"
+                                           VerticalAlignment="Center"
+                                           Fill="{TemplateBinding Background}"
+                                           Opacity="0.9">
+                                    <Rectangle.OpacityMask>
+                                        <ImageBrush ImageSource="{x:Static ui:SvgIconProvider.GamePlus}"
+                                                    Stretch="Uniform"
+                                                    AlignmentX="Center"
+                                                    AlignmentY="Center" />
+                                    </Rectangle.OpacityMask>
+                                </Rectangle>
+                            </Grid>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <!-- Swap the row's text colour and button colour instead of drawing a border -->
+                            <MultiTrigger>
+                                <MultiTrigger.Conditions>
+                                    <Condition Property="IsEnabled"
+                                               Value="True" />
+                                    <Condition Property="IsMouseOver"
+                                               Value="True" />
+                                </MultiTrigger.Conditions>
+                                <Setter TargetName="RowBorder"
+                                        Property="Background"
+                                        Value="{DynamicResource ButtonTertiary}" />
+                                <Setter TargetName="RowContent"
+                                        Property="TextElement.Foreground"
+                                        Value="{DynamicResource Background}" />
+                                <Setter TargetName="HoverGlyph"
+                                        Property="Fill"
+                                        Value="{DynamicResource Background}" />
+                                <Setter TargetName="HoverGlyph"
+                                        Property="Opacity"
+                                        Value="0.3" />
+                            </MultiTrigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
         </Style>
 
         <ControlTemplate x:Key="ScribeScrollViewerTemplate"
@@ -529,112 +601,41 @@
                 <StackPanel Visibility="{Binding IsFFmpegTabSelected, Converter={StaticResource BoolToVisibility}}">
                     <!-- FFMPEG VFR to CFR -->
                     <StackPanel>
-                        <Grid>
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="*" />
-                                <ColumnDefinition Width="Auto" />
-                            </Grid.ColumnDefinitions>
-                            <TextBlock Text="VFR→CFR"
-                                       Style="{StaticResource H3}"
-                                       Margin="0 15 0 0" />
-                            <Button Grid.Column="1"
-                                    Command="{Binding InsertFFmpegFilterCommand}"
-                                    CommandParameter="{Binding FFmpegFpsFilter}"
-                                    IsEnabled="{Binding CanInsertFFmpegFpsFilter}"
-                                    Style="{StaticResource AppendLinkButton}" />
-                        </Grid>
-                        <TextBox Text="{Binding FFmpegFpsFilterDisplay, Mode=OneWay}"
-                                 Padding="0 2.5"
-                                 IsReadOnly="True"
-                                 BorderThickness="0"
-                                 FontFamily="{DynamicResource CodeFont}"
-                                 Background="{DynamicResource Background}"
-                                 Foreground="{DynamicResource ButtonTertiary}"
-                                 VerticalAlignment="Center" />
+                        <TextBlock Text="VFR→CFR"
+                                   Style="{StaticResource H3}"
+                                   Margin="0 15 0 0" />
+                        <Button Content="{Binding FFmpegFpsFilterDisplay}"
+                                Command="{Binding InsertSelectedFilterCommand}"
+                                CommandParameter="{Binding FFmpegFpsFilter}"
+                                Style="{StaticResource FilterRowButton}" />
                     </StackPanel>
 
                     <StackPanel>
-                        <Grid>
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="*" />
-                                <ColumnDefinition Width="Auto" />
-                            </Grid.ColumnDefinitions>
-                            <TextBlock Text="{Binding SarRepairTitle}"
-                                       Style="{StaticResource H3}"
-                                       Margin="0 15 0 0" />
-                            <Button Grid.Column="1"
-                                    Command="{Binding InsertFFmpegFilterCommand}"
-                                    CommandParameter="{Binding FFmpegSarRepairFilter}"
-                                    IsEnabled="{Binding CanInsertFFmpegSarRepairFilter}"
-                                    Style="{StaticResource AppendLinkButton}" />
-                        </Grid>
-                        <TextBox Text="{Binding FFmpegSarRepairFilterDisplay, Mode=OneWay}"
-                                 Padding="0 2.5"
-                                 IsReadOnly="True"
-                                 BorderThickness="0"
-                                 FontFamily="{StaticResource CodeFont}"
-                                 Background="{DynamicResource Background}"
-                                 Foreground="{DynamicResource ButtonTertiary}"
-                                 VerticalAlignment="Center" />
+                        <TextBlock Text="{Binding SarRepairTitle}"
+                                   Style="{StaticResource H3}"
+                                   Margin="0 15 0 0" />
+                        <Button Content="{Binding FFmpegSarRepairFilterDisplay}"
+                                Command="{Binding InsertSelectedFilterCommand}"
+                                CommandParameter="{Binding FFmpegSarRepairFilter}"
+                                Style="{StaticResource FilterRowButton}" />
                     </StackPanel>
 
                     <!-- Keep all libplacebo options directly after SAR repair. -->
                     <StackPanel>
-                        <Grid>
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="*" />
-                                <ColumnDefinition Width="Auto" />
-                            </Grid.ColumnDefinitions>
-                            <TextBlock Text="{Binding DebandTitle}"
-                                       Style="{StaticResource H3}"
-                                       Margin="0 15 0 0" />
-                            <Button Grid.Column="1"
-                                    Command="{Binding InsertFFmpegFilterCommand}"
-                                    CommandParameter="{Binding FFmpegDebandFilter}"
-                                    IsEnabled="{Binding CanInsertFFmpegDebandFilter}"
-                                    Style="{StaticResource AppendLinkButton}" />
-                        </Grid>
-                        <TextBox Text="{Binding FFmpegDebandFilterDisplay, Mode=OneWay}"
-                                 Padding="0 2.5"
-                                 IsReadOnly="True"
-                                 BorderThickness="0"
-                                 FontFamily="{DynamicResource CodeFont}"
-                                 Background="{DynamicResource Background}"
-                                 Foreground="{DynamicResource ButtonTertiary}"
-                                 VerticalAlignment="Center" />
+                        <TextBlock Text="{Binding DebandTitle}"
+                                   Style="{StaticResource H3}"
+                                   Margin="0 15 0 0" />
+                        <Button Content="{Binding FFmpegDebandFilterDisplay}"
+                                Command="{Binding InsertSelectedFilterCommand}"
+                                CommandParameter="{Binding FFmpegDebandFilter}"
+                                Style="{StaticResource FilterRowButton}" />
                     </StackPanel>
                 </StackPanel>
 
                 <StackPanel>
-                    <Grid>
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="*" />
-                            <ColumnDefinition Width="Auto" />
-                            <ColumnDefinition Width="Auto" />
-                            <ColumnDefinition Width="Auto" />
-                        </Grid.ColumnDefinitions>
-                        <TextBlock Text="{Binding RotateTitle}"
-                                   Style="{StaticResource H3}"
-                                   Margin="0 15 0 0" />
-                        <Button Grid.Column="1"
-                                Visibility="{Binding IsAvsTabSelected, Converter={StaticResource BoolToVisibility}}"
-                                Command="{Binding InsertAvsFilterCommand}"
-                                CommandParameter="{Binding AvsRotateFilter}"
-                                IsEnabled="{Binding CanInsertAvsRotateFilter}"
-                                Style="{StaticResource AppendLinkButton}" />
-                        <Button Grid.Column="2"
-                                Visibility="{Binding IsVpyTabSelected, Converter={StaticResource BoolToVisibility}}"
-                                Command="{Binding InsertVpyFilterCommand}"
-                                CommandParameter="{Binding VpyRotateFilter}"
-                                IsEnabled="{Binding CanInsertVpyRotateFilter}"
-                                Style="{StaticResource AppendLinkButton}" />
-                        <Button Grid.Column="3"
-                                Visibility="{Binding IsFFmpegTabSelected, Converter={StaticResource BoolToVisibility}}"
-                                Command="{Binding InsertFFmpegFilterCommand}"
-                                CommandParameter="{Binding FFmpegRotateFilter}"
-                                IsEnabled="{Binding CanInsertFFmpegRotateFilter}"
-                                Style="{StaticResource AppendLinkButton}" />
-                    </Grid>
+                    <TextBlock Text="{Binding RotateTitle}"
+                               Style="{StaticResource H3}"
+                               Margin="0 15 0 0" />
                     <comps:IntegerSlider Margin="0 5 0 0"
                                          Label=""
                                          Minimum="0"
@@ -644,34 +645,18 @@
                                          TickCount="4"
                                          Step="1"
                                          ValueText="{Binding RotateDisplay}" />
-                    <TextBox Text="{Binding SelectedRotateFilterDisplay, Mode=OneWay}"
-                             Margin="0 2.5 0 0"
-                             Padding="0 2.5"
-                             IsReadOnly="True"
-                             BorderThickness="0"
-                             FontFamily="{DynamicResource CodeFont}"
-                             Background="{DynamicResource Background}"
-                             Foreground="{DynamicResource ButtonTertiary}"
-                             VerticalAlignment="Center" />
+                    <Button Content="{Binding SelectedRotateFilterDisplay}"
+                            Command="{Binding InsertSelectedFilterCommand}"
+                            CommandParameter="{Binding SelectedRotateFilter}"
+                            Style="{StaticResource FilterRowButton}" />
                 </StackPanel>
 
                 <StackPanel Visibility="{Binding IsFFmpegTabSelected, Converter={StaticResource BoolToVisibility}}">
                     <!-- The writer places native flips before an existing libplacebo block. -->
                     <StackPanel>
-                        <Grid>
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="*" />
-                                <ColumnDefinition Width="Auto" />
-                            </Grid.ColumnDefinitions>
-                            <TextBlock Text="{Binding FlipTitle}"
-                                       Style="{StaticResource H3}"
-                                       Margin="0 15 0 0" />
-                            <Button Grid.Column="1"
-                                    Command="{Binding InsertFFmpegFlipFilterCommand}"
-                                    CommandParameter="{Binding FFmpegFlipFilter}"
-                                    IsEnabled="{Binding CanInsertFFmpegFlipFilter}"
-                                    Style="{StaticResource AppendLinkButton}" />
-                        </Grid>
+                        <TextBlock Text="{Binding FlipTitle}"
+                                   Style="{StaticResource H3}"
+                                   Margin="0 15 0 0" />
                         <StackPanel Orientation="Horizontal"
                                     Margin="1 5 0 0">
                             <CheckBox Content="{Binding HorizontalFlipLabel}"
@@ -682,222 +667,33 @@
                                       IsChecked="{Binding VerticalFlipEnabled}"
                                       Foreground="{DynamicResource GlobalSecondary}" />
                         </StackPanel>
-                        <TextBox Text="{Binding FFmpegFlipFilterDisplay, Mode=OneWay}"
-                                 Margin="0 2.5 0 0"
-                                 Padding="0 2.5"
-                                 IsReadOnly="True"
-                                 BorderThickness="0"
-                                 FontFamily="{DynamicResource CodeFont}"
-                                 Background="{DynamicResource Background}"
-                                 Foreground="{DynamicResource ButtonTertiary}"
-                                 VerticalAlignment="Center" />
+                        <Button Content="{Binding FFmpegFlipFilterDisplay}"
+                                Command="{Binding InsertFFmpegFlipFilterCommand}"
+                                CommandParameter="{Binding FFmpegFlipFilter}"
+                                Style="{StaticResource FilterRowButton}" />
                     </StackPanel>
                 </StackPanel>
 
                 <StackPanel Visibility="{Binding IsScriptTabSelected, Converter={StaticResource BoolToVisibility}}">
-                    <Grid>
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="*" />
-                            <ColumnDefinition Width="Auto" />
-                            <ColumnDefinition Width="Auto" />
-                            <ColumnDefinition Width="Auto" />
-                        </Grid.ColumnDefinitions>
-                        <TextBlock Text="{Binding FlipTitle}"
-                                   Style="{StaticResource H3}"
-                                   Margin="0 15 0 0" />
-                        <Button Grid.Column="1"
-                                Visibility="{Binding IsAvsTabSelected, Converter={StaticResource BoolToVisibility}}"
-                                Command="{Binding InsertAvsFilterCommand}"
-                                CommandParameter="{Binding AvsHFlipFilter}"
-                                ToolTip="FlipHorizontal"
-                                Style="{StaticResource AppendLinkButton}" />
-                        <Button Grid.Column="2"
-                                Visibility="{Binding IsAvsTabSelected, Converter={StaticResource BoolToVisibility}}"
-                                Command="{Binding InsertAvsFilterCommand}"
-                                CommandParameter="{Binding AvsVFlipFilter}"
-                                ToolTip="FlipVertical"
-                                Style="{StaticResource AppendLinkButton}" />
-                        <Button Grid.Column="1"
-                                Visibility="{Binding IsVpyTabSelected, Converter={StaticResource BoolToVisibility}}"
-                                Command="{Binding InsertVpyFilterCommand}"
-                                CommandParameter="{Binding VpyHFlipFilter}"
-                                ToolTip="FlipHorizontal"
-                                Style="{StaticResource AppendLinkButton}" />
-                        <Button Grid.Column="2"
-                                Visibility="{Binding IsVpyTabSelected, Converter={StaticResource BoolToVisibility}}"
-                                Command="{Binding InsertVpyFilterCommand}"
-                                CommandParameter="{Binding VpyVFlipFilter}"
-                                ToolTip="FlipVertical"
-                                Style="{StaticResource AppendLinkButton}" />
-                    </Grid>
-                    <TextBox Text="{Binding SelectedScriptFlipFilterDisplay, Mode=OneWay}"
-                             Padding="0 2.5"
-                             IsReadOnly="True"
-                             BorderThickness="0"
-                             FontFamily="{DynamicResource CodeFont}"
-                             Background="{DynamicResource Background}"
-                             Foreground="{DynamicResource ButtonTertiary}"
-                             FontWeight="Normal"
-                             VerticalAlignment="Center" />
+                    <TextBlock Text="{Binding FlipTitle}"
+                               Style="{StaticResource H3}"
+                               Margin="0 15 0 0" />
+                    <Button Content="{Binding SelectedHFlipFilter}"
+                            Command="{Binding InsertSelectedFilterCommand}"
+                            CommandParameter="{Binding SelectedHFlipFilter}"
+                            ToolTip="FlipHorizontal"
+                            Style="{StaticResource FilterRowButton}" />
+                    <Button Content="{Binding SelectedVFlipFilter}"
+                            Command="{Binding InsertSelectedFilterCommand}"
+                            CommandParameter="{Binding SelectedVFlipFilter}"
+                            ToolTip="FlipVertical"
+                            Style="{StaticResource FilterRowButton}" />
                 </StackPanel>
 
                 <StackPanel>
-                    <Grid>
-                        <Grid.ColumnDefinitions>
-                            <!-- Import, NCG(BT601)→709, WCG→709, HDR→SDR -->
-                            <ColumnDefinition Width="*" />
-                            <ColumnDefinition Width="Auto" />
-                            <ColumnDefinition Width="Auto" />
-                            <ColumnDefinition Width="Auto" />
-                            <ColumnDefinition Width="Auto" />
-                             <ColumnDefinition Width="Auto" />
-                             <ColumnDefinition Width="Auto" />
-                         </Grid.ColumnDefinitions>
-                        <TextBlock Grid.Column="0"
-                                   Text="{Binding ColorSpaceConvertTitle}"
-                                   Style="{StaticResource H3}"
-                                   Margin="0 15 0 0" />
-                        <!-- Import filter DLL -->
-                        <Button Grid.Column="1"
-                                Visibility="{Binding IsAvsTabSelected, Converter={StaticResource BoolToVisibility}}"
-                                Command="{Binding InsertAvsFilterCommand}"
-                                CommandParameter="{Binding AviSynthPlaceboLoadCommand}"
-                                Style="{StaticResource AppendLinkButton}"
-                                Margin="0 0 2.5 0" />
-                        <Button Grid.Column="1"
-                                Visibility="{Binding IsVpyTabSelected, Converter={StaticResource BoolToVisibility}}"
-                                Command="{Binding InsertVpyFilterCommand}"
-                                CommandParameter="{Binding VapourSynthPlaceboLoadCommand}"
-                                Style="{StaticResource AppendLinkButton}"
-                                Margin="0 0 2.5 0" />
-                        <!-- Low (BT601)→SDR -->
-                        <Button Grid.Column="2"
-                                Visibility="{Binding IsFFmpegTabSelected, Converter={StaticResource BoolToVisibility}}"
-                                Command="{Binding InsertFFmpegFilterCommand}"
-                                CommandParameter="{Binding FFmpegLowToHighColorFilter}"
-                                IsEnabled="{Binding CanInsertFFmpegLowToHighColorFilter}"
-                                Style="{StaticResource AppendLinkButton}" />
-                        <Button Grid.Column="2"
-                                Visibility="{Binding IsAvsTabSelected, Converter={StaticResource BoolToVisibility}}"
-                                Command="{Binding InsertAvsFilterCommand}"
-                                CommandParameter="{Binding AviSynthLowToHighColorFilterDisplay}"
-                                IsEnabled="{Binding CanInsertAviSynthLowToHighColorFilter}"
-                                Style="{StaticResource AppendLinkButton}" />
-                        <!-- WCG→709 -->
-                        <Button Grid.Column="3"
-                                Visibility="{Binding IsFFmpegTabSelected, Converter={StaticResource BoolToVisibility}}"
-                                Command="{Binding InsertFFmpegFilterCommand}"
-                                CommandParameter="{Binding FFmpegHighToLowColorFilter}"
-                                IsEnabled="{Binding CanInsertFFmpegHighToLowColorFilter}"
-                                Style="{StaticResource AppendLinkButton}" />
-                        <Button Grid.Column="3"
-                                Visibility="{Binding IsVpyTabSelected, Converter={StaticResource BoolToVisibility}}"
-                                Command="{Binding InsertVpyFilterCommand}"
-                                CommandParameter="{Binding VapourSynthHighToLowColorFilterDisplay}"
-                                IsEnabled="{Binding CanInsertVapourSynthHighToLowColorFilter}"
-                                Style="{StaticResource AppendLinkButton}" />
-                        <Button Grid.Column="3"
-                                Visibility="{Binding IsAvsTabSelected, Converter={StaticResource BoolToVisibility}}"
-                                Command="{Binding InsertAvsFilterCommand}"
-                                CommandParameter="{Binding AviSynthHighToLowColorFilterDisplay}"
-                                IsEnabled="{Binding CanInsertAviSynthHighToLowColorFilter}"
-                                Style="{StaticResource AppendLinkButton}" />
-                        <!-- HDR→SDR -->
-                        <Button Grid.Column="4"
-                                Visibility="{Binding IsFFmpegTabSelected, Converter={StaticResource BoolToVisibility}}"
-                                Command="{Binding InsertFFmpegFilterCommand}"
-                                CommandParameter="{Binding FFmpegHdrToSdrColorFilter}"
-                                IsEnabled="{Binding CanInsertFFmpegHdrToSdrColorFilter}"
-                                Style="{StaticResource AppendLinkButton}" />
-                        <Button Grid.Column="4"
-                                Visibility="{Binding IsVpyTabSelected, Converter={StaticResource BoolToVisibility}}"
-                                Command="{Binding InsertVpyFilterCommand}"
-                                CommandParameter="{Binding VapourSynthHdrToSdrColorFilterDisplay}"
-                                IsEnabled="{Binding CanInsertVapourSynthHdrToSdrColorFilter}"
-                                Style="{StaticResource AppendLinkButton}" />
-                        <Button Grid.Column="4"
-                                Visibility="{Binding IsAvsTabSelected, Converter={StaticResource BoolToVisibility}}"
-                                Command="{Binding InsertAvsFilterCommand}"
-                                CommandParameter="{Binding AviSynthHdrToSdrColorFilterDisplay}"
-                                IsEnabled="{Binding CanInsertAviSynthHdrToSdrColorFilter}"
-                                Style="{StaticResource AppendLinkButton}" />
-                        <!-- WCGHDR→SDR709 -->
-                        <Button Grid.Column="5"
-                                Visibility="{Binding IsFFmpegTabSelected, Converter={StaticResource BoolToVisibility}}"
-                                Command="{Binding InsertFFmpegFilterCommand}"
-                                CommandParameter="{Binding FFmpegHighHdrToLowSdrColorFilter}"
-                                IsEnabled="{Binding CanInsertFFmpegHighHdrToLowSdrColorFilter}"
-                                Style="{StaticResource AppendLinkButton}" />
-                        <Button Grid.Column="5"
-                                Visibility="{Binding IsVpyTabSelected, Converter={StaticResource BoolToVisibility}}"
-                                Command="{Binding InsertVpyFilterCommand}"
-                                CommandParameter="{Binding VapourSynthHighHdrToLowSdrColorFilterDisplay}"
-                                IsEnabled="{Binding CanInsertVapourSynthHighHdrToLowSdrColorFilter}"
-                                Style="{StaticResource AppendLinkButton}" />
-                        <Button Grid.Column="5"
-                                Visibility="{Binding IsAvsTabSelected, Converter={StaticResource BoolToVisibility}}"
-                                Command="{Binding InsertAvsFilterCommand}"
-                                CommandParameter="{Binding AviSynthHighHdrToLowSdrColorFilterDisplay}"
-                                IsEnabled="{Binding CanInsertAviSynthHighHdrToLowSdrColorFilter}"
-                                Style="{StaticResource AppendLinkButton}" />
-                        <!-- HLG to SDR buttons -->
-                        <Button Grid.Column="6"
-                                Visibility="{Binding IsFFmpegTabSelected, Converter={StaticResource BoolToVisibility}}"
-                                Command="{Binding InsertFFmpegFilterCommand}"
-                                CommandParameter="{Binding FFmpegHlgToSdrColorFilter}"
-                                IsEnabled="{Binding CanInsertFFmpegHlgToSdrColorFilter}"
-                                Style="{StaticResource AppendLinkButton}" />
-                        <Button Grid.Column="6"
-                                Visibility="{Binding IsVpyTabSelected, Converter={StaticResource BoolToVisibility}}"
-                                Command="{Binding InsertVpyFilterCommand}"
-                                CommandParameter="{Binding VapourSynthHlgToSdrColorFilterDisplay}"
-                                IsEnabled="{Binding CanInsertVapourSynthHlgToSdrColorFilter}"
-                                Style="{StaticResource AppendLinkButton}" />
-                        <Button Grid.Column="6"
-                                Visibility="{Binding IsAvsTabSelected, Converter={StaticResource BoolToVisibility}}"
-                                Command="{Binding InsertAvsFilterCommand}"
-                                CommandParameter="{Binding AviSynthHlgToSdrColorFilterDisplay}"
-                                IsEnabled="{Binding CanInsertAviSynthHlgToSdrColorFilter}"
-                                Style="{StaticResource AppendLinkButton}" />
-                        <!-- DOVI SDR to 709 buttons -->
-                        <Button Grid.Column="7"
-                                Visibility="{Binding IsFFmpegTabSelected, Converter={StaticResource BoolToVisibility}}"
-                                Command="{Binding InsertFFmpegFilterCommand}"
-                                CommandParameter="{Binding FFmpegDoviSdrTo709ColorFilter}"
-                                IsEnabled="{Binding CanInsertFFmpegDoviSdrTo709ColorFilter}"
-                                Style="{StaticResource AppendLinkButton}" />
-                        <Button Grid.Column="7"
-                                Visibility="{Binding IsVpyTabSelected, Converter={StaticResource BoolToVisibility}}"
-                                Command="{Binding InsertVpyFilterCommand}"
-                                CommandParameter="{Binding VapourSynthDoviSdrTo709ColorFilterDisplay}"
-                                IsEnabled="{Binding CanInsertVapourSynthDoviSdrTo709ColorFilter}"
-                                Style="{StaticResource AppendLinkButton}" />
-                        <Button Grid.Column="7"
-                                Visibility="{Binding IsAvsTabSelected, Converter={StaticResource BoolToVisibility}}"
-                                Command="{Binding InsertAvsFilterCommand}"
-                                CommandParameter="{Binding AviSynthDoviSdrTo709ColorFilterDisplay}"
-                                IsEnabled="{Binding CanInsertAviSynthDoviSdrTo709ColorFilter}"
-                                Style="{StaticResource AppendLinkButton}" />
-                        <!-- DOVI HDR to SDR buttons -->
-                        <Button Grid.Column="8"
-                                Visibility="{Binding IsFFmpegTabSelected, Converter={StaticResource BoolToVisibility}}"
-                                Command="{Binding InsertFFmpegFilterCommand}"
-                                CommandParameter="{Binding FFmpegDoviHdrToSdrColorFilter}"
-                                IsEnabled="{Binding CanInsertFFmpegDoviHdrToSdrColorFilter}"
-                                Style="{StaticResource AppendLinkButton}" />
-                        <Button Grid.Column="8"
-                                Visibility="{Binding IsVpyTabSelected, Converter={StaticResource BoolToVisibility}}"
-                                Command="{Binding InsertVpyFilterCommand}"
-                                CommandParameter="{Binding VapourSynthDoviHdrToSdrColorFilterDisplay}"
-                                IsEnabled="{Binding CanInsertVapourSynthDoviHdrToSdrColorFilter}"
-                                Style="{StaticResource AppendLinkButton}" />
-                        <Button Grid.Column="8"
-                                Visibility="{Binding IsAvsTabSelected, Converter={StaticResource BoolToVisibility}}"
-                                Command="{Binding InsertAvsFilterCommand}"
-                                CommandParameter="{Binding AviSynthDoviHdrToSdrColorFilterDisplay}"
-                                IsEnabled="{Binding CanInsertAviSynthDoviHdrToSdrColorFilter}"
-                                Style="{StaticResource AppendLinkButton}" />
-                    </Grid>
+                    <TextBlock Text="{Binding ColorSpaceConvertTitle}"
+                               Style="{StaticResource H3}"
+                               Margin="0 15 0 0" />
                     <!-- Peak nits is shared by the AVS and VapourSynth tabs. -->
                     <Grid Visibility="{Binding IsScriptTabSelected, Converter={StaticResource BoolToVisibility}}">
                         <Grid.ColumnDefinitions>
@@ -913,17 +709,13 @@
                                    VerticalAlignment="Center"
                                    Foreground="{DynamicResource GlobalSecondary}" />
                     </Grid>
-                    <TextBox Text="{Binding SelectedPlaceboLoadCommand, Mode=OneWay}"
-                             Padding="0 2.5"
-                             IsReadOnly="True"
-                             BorderThickness="0"
-                             FontFamily="{DynamicResource CodeFont}"
-                             Background="{DynamicResource Background}"
-                             Foreground="{DynamicResource ButtonTertiary}"
-                             VerticalAlignment="Center"
-                             Visibility="{Binding IsScriptTabSelected, Converter={StaticResource BoolToVisibility}}" />
+                    <Button Content="{Binding SelectedPlaceboLoadCommand}"
+                            Command="{Binding InsertSelectedFilterCommand}"
+                            CommandParameter="{Binding SelectedPlaceboLoadCommand}"
+                            Visibility="{Binding IsScriptTabSelected, Converter={StaticResource BoolToVisibility}}"
+                            Style="{StaticResource FilterRowButton}" />
                     <!-- CSP to Bt.709 filters -->
-                    <Grid Margin="0 2.5 0 0">
+                    <Grid Visibility="{Binding IsAvsOrFFmpegTabSelected, Converter={StaticResource BoolToVisibility}}">
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="62" />
                             <ColumnDefinition Width="*" />
@@ -931,20 +723,14 @@
                         <TextBlock Grid.Column="0"
                                    Text="NCG→709"
                                    Foreground="{DynamicResource GlobalSecondary}"
-                                   VerticalAlignment="Center"
-                                   Visibility="{Binding IsAvsOrFFmpegTabSelected, Converter={StaticResource BoolToVisibility}}" />
-                        <TextBox Grid.Column="1"
-                                 Text="{Binding SelectedLowToHighColorFilterDisplay, Mode=OneWay}"
-                                 Padding="0 2.5"
-                                 IsReadOnly="True"
-                                 BorderThickness="0"
-                                 FontFamily="{DynamicResource CodeFont}"
-                                 Background="{DynamicResource Background}"
-                                 Foreground="{DynamicResource ButtonTertiary}"
-                                 VerticalAlignment="Center"
-                                 Visibility="{Binding IsAvsOrFFmpegTabSelected, Converter={StaticResource BoolToVisibility}}" />
+                                   VerticalAlignment="Center" />
+                        <Button Grid.Column="1"
+                                Content="{Binding SelectedLowToHighColorFilterDisplay}"
+                                Command="{Binding InsertSelectedFilterCommand}"
+                                CommandParameter="{Binding SelectedLowToHighColorFilter}"
+                                Style="{StaticResource FilterRowButton}" />
                     </Grid>
-                    <Grid Margin="0 2.5 0 0">
+                    <Grid>
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="62" />
                             <ColumnDefinition Width="*" />
@@ -953,17 +739,13 @@
                                    Text="WCG→709"
                                    Foreground="{DynamicResource GlobalSecondary}"
                                    VerticalAlignment="Center" />
-                        <TextBox Grid.Column="1"
-                                 Text="{Binding SelectedHighToLowColorFilterDisplay, Mode=OneWay}"
-                                 Padding="0 2.5"
-                                 IsReadOnly="True"
-                                 BorderThickness="0"
-                                 FontFamily="{DynamicResource CodeFont}"
-                                 Background="{DynamicResource Background}"
-                                 Foreground="{DynamicResource ButtonTertiary}"
-                                 VerticalAlignment="Center" />
+                        <Button Grid.Column="1"
+                                Content="{Binding SelectedHighToLowColorFilterDisplay}"
+                                Command="{Binding InsertSelectedFilterCommand}"
+                                CommandParameter="{Binding SelectedHighToLowColorFilter}"
+                                Style="{StaticResource FilterRowButton}" />
                     </Grid>
-                    <Grid Margin="0 2.5 0 0">
+                    <Grid>
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="62" />
                             <ColumnDefinition Width="*" />
@@ -972,17 +754,13 @@
                                    Text="HDR→SDR"
                                    Foreground="{DynamicResource GlobalSecondary}"
                                    VerticalAlignment="Center" />
-                        <TextBox Grid.Column="1"
-                                 Text="{Binding SelectedHdrToSdrColorFilterDisplay, Mode=OneWay}"
-                                 Padding="0 2.5"
-                                 IsReadOnly="True"
-                                 BorderThickness="0"
-                                 FontFamily="{DynamicResource CodeFont}"
-                                 Background="{DynamicResource Background}"
-                                 Foreground="{DynamicResource ButtonTertiary}"
-                                 VerticalAlignment="Center" />
+                        <Button Grid.Column="1"
+                                Content="{Binding SelectedHdrToSdrColorFilterDisplay}"
+                                Command="{Binding InsertSelectedFilterCommand}"
+                                CommandParameter="{Binding SelectedHdrToSdrColorFilter}"
+                                Style="{StaticResource FilterRowButton}" />
                     </Grid>
-                    <Grid Margin="0 2.5 0 0">
+                    <Grid>
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="62" />
                             <ColumnDefinition Width="*" />
@@ -992,17 +770,13 @@
                                    Foreground="{DynamicResource GlobalSecondary}"
                                    VerticalAlignment="Center"
                                    TextWrapping="Wrap" />
-                        <TextBox Grid.Column="1"
-                                 Text="{Binding SelectedHighHdrToLowSdrColorFilterDisplay, Mode=OneWay}"
-                                 Padding="0 2.5"
-                                 IsReadOnly="True"
-                                 BorderThickness="0"
-                                 FontFamily="{DynamicResource CodeFont}"
-                                 Background="{DynamicResource Background}"
-                                 Foreground="{DynamicResource ButtonTertiary}"
-                                 VerticalAlignment="Center" />
+                        <Button Grid.Column="1"
+                                Content="{Binding SelectedHighHdrToLowSdrColorFilterDisplay}"
+                                Command="{Binding InsertSelectedFilterCommand}"
+                                CommandParameter="{Binding SelectedHighHdrToLowSdrColorFilter}"
+                                Style="{StaticResource FilterRowButton}" />
                     </Grid>
-                    <Grid Margin="0 2.5 0 0">
+                    <Grid>
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="62" />
                             <ColumnDefinition Width="*" />
@@ -1011,17 +785,13 @@
                                    Text="{Binding SelectedHlgTargetLabel}"
                                    Foreground="{DynamicResource GlobalSecondary}"
                                    VerticalAlignment="Center" />
-                        <TextBox Grid.Column="1"
-                                 Text="{Binding SelectedHlgToSdrColorFilterDisplay, Mode=OneWay}"
-                                 Padding="0 2.5"
-                                 IsReadOnly="True"
-                                 BorderThickness="0"
-                                 FontFamily="{DynamicResource CodeFont}"
-                                 Background="{DynamicResource Background}"
-                                 Foreground="{DynamicResource ButtonTertiary}"
-                                 VerticalAlignment="Center" />
+                        <Button Grid.Column="1"
+                                Content="{Binding SelectedHlgToSdrColorFilterDisplay}"
+                                Command="{Binding InsertSelectedFilterCommand}"
+                                CommandParameter="{Binding SelectedHlgToSdrColorFilter}"
+                                Style="{StaticResource FilterRowButton}" />
                     </Grid>
-                    <Grid Margin="0 2.5 0 0">
+                    <Grid>
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="62" />
                             <ColumnDefinition Width="*" />
@@ -1031,17 +801,13 @@
                                    Foreground="{DynamicResource GlobalSecondary}"
                                    VerticalAlignment="Center"
                                    TextWrapping="Wrap" />
-                        <TextBox Grid.Column="1"
-                                 Text="{Binding SelectedDoviSdrTo709ColorFilterDisplay, Mode=OneWay}"
-                                 Padding="0 2.5"
-                                 IsReadOnly="True"
-                                 BorderThickness="0"
-                                 FontFamily="{DynamicResource CodeFont}"
-                                 Background="{DynamicResource Background}"
-                                 Foreground="{DynamicResource ButtonTertiary}"
-                                 VerticalAlignment="Center" />
+                        <Button Grid.Column="1"
+                                Content="{Binding SelectedDoviSdrTo709ColorFilterDisplay}"
+                                Command="{Binding InsertSelectedFilterCommand}"
+                                CommandParameter="{Binding SelectedDoviSdrTo709ColorFilter}"
+                                Style="{StaticResource FilterRowButton}" />
                     </Grid>
-                    <Grid Margin="0 2.5 0 0">
+                    <Grid>
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="62" />
                             <ColumnDefinition Width="*" />
@@ -1051,68 +817,19 @@
                                    Foreground="{DynamicResource GlobalSecondary}"
                                    VerticalAlignment="Center"
                                    TextWrapping="Wrap" />
-                        <TextBox Grid.Column="1"
-                                 Text="{Binding SelectedDoviHdrToSdrColorFilterDisplay, Mode=OneWay}"
-                                 Padding="0 2.5"
-                                 IsReadOnly="True"
-                                 BorderThickness="0"
-                                 FontFamily="{DynamicResource CodeFont}"
-                                 Background="{DynamicResource Background}"
-                                 Foreground="{DynamicResource ButtonTertiary}"
-                                 VerticalAlignment="Center" />
+                        <Button Grid.Column="1"
+                                Content="{Binding SelectedDoviHdrToSdrColorFilterDisplay}"
+                                Command="{Binding InsertSelectedFilterCommand}"
+                                CommandParameter="{Binding SelectedDoviHdrToSdrColorFilter}"
+                                Style="{StaticResource FilterRowButton}" />
                     </Grid>
                 </StackPanel>
 
                 <StackPanel>
+                    <TextBlock Text="{Binding ChromaSubsamplingTitle}"
+                               Style="{StaticResource H3}"
+                               Margin="0 15 0 0" />
                     <Grid>
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="*" />
-                            <ColumnDefinition Width="Auto" />
-                            <ColumnDefinition Width="Auto" />
-                            <ColumnDefinition Width="Auto" />
-                        </Grid.ColumnDefinitions>
-                        <TextBlock Text="{Binding ChromaSubsamplingTitle}"
-                                   Style="{StaticResource H3}"
-                                   Margin="0 15 0 0" />
-                        <Button Grid.Column="1"
-                                Visibility="{Binding IsAvsTabSelected, Converter={StaticResource BoolToVisibility}}"
-                                Command="{Binding InsertAvsFilterCommand}"
-                                CommandParameter="{Binding AviSynthChroma422Filter}"
-                                IsEnabled="{Binding CanInsertAviSynthChroma422Filter}"
-                                Style="{StaticResource AppendLinkButton}" />
-                        <Button Grid.Column="1"
-                                Visibility="{Binding IsVpyTabSelected, Converter={StaticResource BoolToVisibility}}"
-                                Command="{Binding InsertVpyFilterCommand}"
-                                CommandParameter="{Binding VapourSynthChroma422Filter}"
-                                IsEnabled="{Binding CanInsertVapourSynthChroma422Filter}"
-                                Style="{StaticResource AppendLinkButton}" />
-                        <Button Grid.Column="1"
-                                Visibility="{Binding IsFFmpegTabSelected, Converter={StaticResource BoolToVisibility}}"
-                                Command="{Binding InsertFFmpegFilterCommand}"
-                                CommandParameter="{Binding FFmpegChroma422Filter}"
-                                IsEnabled="{Binding CanInsertFFmpegChroma422Filter}"
-                                Style="{StaticResource AppendLinkButton}" />
-
-                        <Button Grid.Column="2"
-                                Visibility="{Binding IsAvsTabSelected, Converter={StaticResource BoolToVisibility}}"
-                                Command="{Binding InsertAvsFilterCommand}"
-                                CommandParameter="{Binding AviSynthChroma420Filter}"
-                                IsEnabled="{Binding CanInsertAviSynthChroma420Filter}"
-                                Style="{StaticResource AppendLinkButton}" />
-                        <Button Grid.Column="2"
-                                Visibility="{Binding IsVpyTabSelected, Converter={StaticResource BoolToVisibility}}"
-                                Command="{Binding InsertVpyFilterCommand}"
-                                CommandParameter="{Binding VapourSynthChroma420Filter}"
-                                IsEnabled="{Binding CanInsertVapourSynthChroma420Filter}"
-                                Style="{StaticResource AppendLinkButton}" />
-                        <Button Grid.Column="2"
-                                Visibility="{Binding IsFFmpegTabSelected, Converter={StaticResource BoolToVisibility}}"
-                                Command="{Binding InsertFFmpegFilterCommand}"
-                                CommandParameter="{Binding FFmpegChroma420Filter}"
-                                IsEnabled="{Binding CanInsertFFmpegChroma420Filter}"
-                                Style="{StaticResource AppendLinkButton}" />
-                    </Grid>
-                    <Grid Margin="0 2.5 0 0">
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="Auto" />
                             <ColumnDefinition Width="*" />
@@ -1122,16 +839,13 @@
                                    Foreground="{DynamicResource GlobalSecondary}"
                                    VerticalAlignment="Center" />
 
-                        <TextBox Grid.Column="1"
-                                 Text="{Binding SelectedChroma422FilterDisplay, Mode=OneWay}"
-                                 Padding="0 2.5"
-                                 IsReadOnly="True"
-                                 BorderThickness="0"
-                                 FontFamily="{DynamicResource CodeFont}"
-                                 Background="{DynamicResource Background}"
-                                 Foreground="{DynamicResource ButtonTertiary}" />
+                        <Button Grid.Column="1"
+                                Content="{Binding SelectedChroma422FilterDisplay}"
+                                Command="{Binding InsertSelectedFilterCommand}"
+                                CommandParameter="{Binding SelectedChroma422FilterDisplay}"
+                                Style="{StaticResource FilterRowButton}" />
                     </Grid>
-                    <Grid Margin="0 2.5 0 0">
+                    <Grid>
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="Auto" />
                             <ColumnDefinition Width="*" />
@@ -1141,62 +855,28 @@
                                    Foreground="{DynamicResource GlobalSecondary}"
                                    VerticalAlignment="Center" />
 
-                        <TextBox Grid.Column="1"
-                                 Text="{Binding SelectedChroma420FilterDisplay, Mode=OneWay}"
-                                 Padding="0 2.5"
-                                 IsReadOnly="True"
-                                 BorderThickness="0"
-                                 FontFamily="{DynamicResource CodeFont}"
-                                 Background="{DynamicResource Background}"
-                                 Foreground="{DynamicResource ButtonTertiary}" />
+                        <Button Grid.Column="1"
+                                Content="{Binding SelectedChroma420FilterDisplay}"
+                                Command="{Binding InsertSelectedFilterCommand}"
+                                CommandParameter="{Binding SelectedChroma420FilterDisplay}"
+                                Style="{StaticResource FilterRowButton}" />
                     </Grid>
                 </StackPanel>
 
                 <StackPanel Visibility="{Binding IsDenoiseSectionVisible, Converter={StaticResource BoolToVisibility}}">
-                    <Grid>
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="*" />
-                            <ColumnDefinition Width="Auto" />
-                        </Grid.ColumnDefinitions>
-                        <TextBlock Text="{Binding DenoiseTitle}"
-                                   Style="{StaticResource H3}"
-                                   Margin="0 15 0 0" />
-                        <Button Grid.Column="1"
-                                Visibility="{Binding IsFFmpegTabSelected, Converter={StaticResource BoolToVisibility}}"
-                                Command="{Binding InsertFFmpegFilterCommand}"
-                                CommandParameter="{Binding FFmpegHqdn3dDenoiseFilter}"
-                                Style="{StaticResource AppendLinkButton}" />
-                        <Button Grid.Column="1"
-                                Visibility="{Binding IsAvsTabSelected, Converter={StaticResource BoolToVisibility}}"
-                                Command="{Binding InsertAvsFilterCommand}"
-                                CommandParameter="{Binding AviSynthHqdn3dDenoiseFilter}"
-                                Style="{StaticResource AppendLinkButton}" />
-                    </Grid>
-                    <TextBox Text="{Binding SelectedDenoiseFilterDisplay, Mode=OneWay}"
-                             Padding="0 2.5"
-                             IsReadOnly="True"
-                             BorderThickness="0"
-                             FontFamily="{DynamicResource CodeFont}"
-                             Background="{DynamicResource Background}"
-                             Foreground="{DynamicResource ButtonTertiary}"
-                             VerticalAlignment="Center" />
+                    <TextBlock Text="{Binding DenoiseTitle}"
+                               Style="{StaticResource H3}"
+                               Margin="0 15 0 0" />
+                    <Button Content="{Binding SelectedDenoiseFilterDisplay}"
+                            Command="{Binding InsertSelectedFilterCommand}"
+                            CommandParameter="{Binding SelectedDenoiseFilter}"
+                            Style="{StaticResource FilterRowButton}" />
                 </StackPanel>
 
                 <StackPanel Visibility="{Binding IsFFmpegTabSelected, Converter={StaticResource BoolToVisibility}}">
-                    <Grid>
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="*" />
-                            <ColumnDefinition Width="Auto" />
-                        </Grid.ColumnDefinitions>
-                        <TextBlock Text="{Binding NlmVulkanTitle}"
-                                   Style="{StaticResource H3}"
-                                   Margin="0 15 0 0" />
-                        <Button Grid.Column="1"
-                                Command="{Binding InsertFFmpegFilterCommand}"
-                                CommandParameter="{Binding NlmVulkanFilter}"
-                                IsEnabled="{Binding CanInsertNlmVulkanFilter}"
-                                Style="{StaticResource AppendLinkButton}" />
-                    </Grid>
+                    <TextBlock Text="{Binding NlmVulkanTitle}"
+                               Style="{StaticResource H3}"
+                               Margin="0 15 0 0" />
                     <ItemsControl ItemsSource="{Binding NlmSettingsListing}" />
                     <comps:IntegerSlider Margin="0 5 0 0"
                                          Label="{Binding NlmResearchRadiusLabel}"
@@ -1204,50 +884,18 @@
                                          Maximum="99"
                                          Value="{Binding NlmResearchRadius, Mode=TwoWay}"
                                          Step="2" />
-                    <TextBox Text="{Binding NlmVulkanFilterDisplay, Mode=OneWay}"
-                             Padding="0 2.5"
-                             IsReadOnly="True"
-                             BorderThickness="0"
-                             FontFamily="{DynamicResource CodeFont}"
-                             Background="{DynamicResource Background}"
-                             Foreground="{DynamicResource ButtonTertiary}"
-                             TextWrapping="NoWrap"
-                             AcceptsReturn="True"
-                             VerticalAlignment="Center" />
+                    <Button Content="{Binding NlmVulkanFilterDisplay}"
+                            Command="{Binding InsertSelectedFilterCommand}"
+                            CommandParameter="{Binding NlmVulkanFilter}"
+                            Style="{StaticResource FilterRowButton}" />
                     <comps:HintPanel Margin="0 2.5 0 0"
                                      Text="{Binding NlmVulkanHint}" />
                 </StackPanel>
 
                 <StackPanel Visibility="{Binding IsCropSectionVisible, Converter={StaticResource BoolToVisibility}}">
-                    <Grid>
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="*" />
-                            <ColumnDefinition Width="Auto" />
-                            <ColumnDefinition Width="Auto" />
-                            <ColumnDefinition Width="Auto" />
-                        </Grid.ColumnDefinitions>
-                        <TextBlock Text="{Binding CropTitle}"
-                                   Style="{StaticResource H3}"
-                                   Margin="0 15 0 0" />
-                        <Button Grid.Column="1"
-                                Visibility="{Binding IsAvsTabSelected, Converter={StaticResource BoolToVisibility}}"
-                                Command="{Binding InsertAvsCropFilterCommand}"
-                                CommandParameter="{Binding AviSynthCropFilter}"
-                                IsEnabled="{Binding CanInsertAviSynthCropFilter}"
-                                Style="{StaticResource AppendLinkButton}" />
-                        <Button Grid.Column="2"
-                                Visibility="{Binding IsVpyTabSelected, Converter={StaticResource BoolToVisibility}}"
-                                Command="{Binding InsertVpyCropFilterCommand}"
-                                CommandParameter="{Binding VapourSynthCropFilter}"
-                                IsEnabled="{Binding CanInsertVapourSynthCropFilter}"
-                                Style="{StaticResource AppendLinkButton}" />
-                        <Button Grid.Column="3"
-                                Visibility="{Binding IsFFmpegTabSelected, Converter={StaticResource BoolToVisibility}}"
-                                Command="{Binding InsertFFmpegCropFilterCommand}"
-                                CommandParameter="{Binding FFmpegCropFilter}"
-                                IsEnabled="{Binding CanInsertFFmpegCropFilter}"
-                                Style="{StaticResource AppendLinkButton}" />
-                    </Grid>
+                    <TextBlock Text="{Binding CropTitle}"
+                               Style="{StaticResource H3}"
+                               Margin="0 15 0 0" />
                     <!-- Crop width slider -->
                     <comps:IntegerSlider Margin="0 5 0 0"
                                          Minimum="{Binding CropWidthMinimum}"
@@ -1265,50 +913,17 @@
                                          TickCount="5"
                                          Step="{Binding CropHeightStep}" />
 
-                    <TextBox Margin="0 2.5 0 0"
-                             Padding="0 2.5"
-                             Text="{Binding SelectedCropFilterDisplay, Mode=OneWay}"
-                             IsReadOnly="True"
-                             BorderThickness="0"
-                             FontFamily="{DynamicResource CodeFont}"
-                             Background="{DynamicResource Background}"
-                             Foreground="{DynamicResource ButtonTertiary}"
-                             FontWeight="Normal"
-                             VerticalAlignment="Center" />
+                    <Button Content="{Binding SelectedCropFilterDisplay}"
+                            Command="{Binding InsertSelectedFilterCommand}"
+                            CommandParameter="{Binding SelectedCropFilter}"
+                            Style="{StaticResource FilterRowButton}" />
                 </StackPanel>
 
                 <!-- Unified libplacebo resolution filter -->
                 <StackPanel>
-                    <Grid>
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="*" />
-                            <ColumnDefinition Width="Auto" />
-                            <ColumnDefinition Width="Auto" />
-                            <ColumnDefinition Width="Auto" />
-                            <ColumnDefinition Width="Auto" />
-                        </Grid.ColumnDefinitions>
-                        <TextBlock Text="{Binding ResizeTitle}"
-                                   Style="{StaticResource H3}"
-                                   Margin="0 20 0 0" />
-                         <Button Grid.Column="1"
-                                 Visibility="{Binding IsAvsTabSelected, Converter={StaticResource BoolToVisibility}}"
-                                 Command="{Binding InsertAvsFilterCommand}"
-                                 CommandParameter="{Binding AviSynthResizeFilterWithImport}"
-                                 IsEnabled="{Binding CanInsertAviSynthResizeFilter}"
-                                 Style="{StaticResource AppendLinkButton}" />
-                         <Button Grid.Column="1"
-                                 Visibility="{Binding IsVpyTabSelected, Converter={StaticResource BoolToVisibility}}"
-                                 Command="{Binding InsertVpyFilterCommand}"
-                                 CommandParameter="{Binding VapourSynthResizeFilterWithImport}"
-                                 IsEnabled="{Binding CanInsertVapourSynthResizeFilter}"
-                                 Style="{StaticResource AppendLinkButton}" />
-                        <Button Grid.Column="1"
-                                Visibility="{Binding IsFFmpegTabSelected, Converter={StaticResource BoolToVisibility}}"
-                                Command="{Binding InsertFFmpegFilterCommand}"
-                                CommandParameter="{Binding FFmpegResizeFilter}"
-                                IsEnabled="{Binding CanInsertFFmpegResizeFilter}"
-                                Style="{StaticResource AppendLinkButton}" />
-                    </Grid>
+                    <TextBlock Text="{Binding ResizeTitle}"
+                               Style="{StaticResource H3}"
+                               Margin="0 20 0 0" />
                     <comps:IntegerSlider Margin="0 2.5 0 0"
                                          Label="W"
                                          Minimum="{Binding ResolutionWidthMinimum}"
@@ -1373,15 +988,10 @@
                               Foreground="{DynamicResource ButtonTertiary}"
                               FontWeight="Normal"
                               Visibility="{Binding IsScriptTabSelected, Converter={StaticResource BoolToVisibility}}" />
-                     <TextBox Margin="0 2.5 0 0"
-                              Padding="0 2.5"
-                             Text="{Binding SelectedResizeFilterDisplay, Mode=OneWay}"
-                             IsReadOnly="True"
-                             BorderThickness="0"
-                             FontFamily="{DynamicResource CodeFont}"
-                             Background="{DynamicResource Background}"
-                             Foreground="{DynamicResource ButtonTertiary}"
-                             FontWeight="Normal" />
+                     <Button Content="{Binding SelectedResizeFilterDisplay}"
+                             Command="{Binding InsertSelectedFilterCommand}"
+                             CommandParameter="{Binding SelectedResizeFilter}"
+                             Style="{StaticResource FilterRowButton}" />
                 </StackPanel>
 
                 <!--
@@ -1390,52 +1000,9 @@
                 only swaps the filter blocks (script Blur & ASharp, ffmpeg cas).
                 -->
                 <StackPanel>
-                    <Grid>
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="*" />
-                            <ColumnDefinition Width="Auto" />
-                            <ColumnDefinition Width="Auto" />
-                        </Grid.ColumnDefinitions>
-                        <TextBlock Text="{Binding BlurSharpenTitle}"
-                                   Style="{StaticResource H3}"
-                                   Margin="0 15 0 0" />
-                        <Button Grid.Column="1"
-                                Visibility="{Binding IsAvsTabSelected, Converter={StaticResource BoolToVisibility}}"
-                                Command="{Binding InsertAvsFilterCommand}"
-                                CommandParameter="{Binding AviSynthBlurFilter}"
-                                ToolTip="Blur"
-                                Style="{StaticResource AppendLinkButton}" />
-                        <Button Grid.Column="2"
-                                Visibility="{Binding IsAvsTabSelected, Converter={StaticResource BoolToVisibility}}"
-                                Command="{Binding InsertAvsFilterCommand}"
-                                CommandParameter="{Binding AviSynthAsharpFilter}"
-                                ToolTip="ASharp"
-                                Style="{StaticResource AppendLinkButton}" />
-                        <Button Grid.Column="1"
-                                Visibility="{Binding IsVpyTabSelected, Converter={StaticResource BoolToVisibility}}"
-                                Command="{Binding InsertVpyFilterCommand}"
-                                CommandParameter="{Binding VapourSynthBlurFilter}"
-                                ToolTip="BoxBlur"
-                                Style="{StaticResource AppendLinkButton}" />
-                        <Button Grid.Column="2"
-                                Visibility="{Binding IsVpyTabSelected, Converter={StaticResource BoolToVisibility}}"
-                                Command="{Binding InsertVpyFilterCommand}"
-                                CommandParameter="{Binding VapourSynthASharpFilter}"
-                                ToolTip="ASharp"
-                                Style="{StaticResource AppendLinkButton}" />
-                        <Button Grid.Column="1"
-                                Visibility="{Binding IsFFmpegTabSelected, Converter={StaticResource BoolToVisibility}}"
-                                Command="{Binding InsertFFmpegFilterCommand}"
-                                CommandParameter="{Binding CasFilter}"
-                                ToolTip="Contrast adaptive sharpen"
-                                Style="{StaticResource AppendLinkButton}" />
-                        <Button Grid.Column="2"
-                                Visibility="{Binding IsFFmpegTabSelected, Converter={StaticResource BoolToVisibility}}"
-                                Command="{Binding InsertFFmpegFilterCommand}"
-                                CommandParameter="{Binding UnsharpFilter}"
-                                ToolTip="Unsharp"
-                                Style="{StaticResource AppendLinkButton}" />
-                    </Grid>
+                    <TextBlock Text="{Binding BlurSharpenTitle}"
+                               Style="{StaticResource H3}"
+                               Margin="0 15 0 0" />
                     <!-- AviSynth Blur radius, negative steps sharpen instead of blurring -->
                     <StackPanel Visibility="{Binding IsAvsTabSelected, Converter={StaticResource BoolToVisibility}}">
                         <comps:IntegerSlider Margin="0 5 0 0"
@@ -1454,16 +1021,12 @@
                                   Foreground="{DynamicResource GlobalSecondary}" />
                     </StackPanel>
                     <!-- Blur filter, fixed parameters -->
-                    <TextBox Text="{Binding SelectedBlurFilterDisplay, Mode=OneWay}"
-                             Visibility="{Binding IsScriptTabSelected, Converter={StaticResource BoolToVisibility}}"
-                             Margin="0 5 0 0"
-                             Padding="0 2.5"
-                             IsReadOnly="True"
-                             BorderThickness="0"
-                             FontFamily="{DynamicResource CodeFont}"
-                             Background="{DynamicResource Background}"
-                             Foreground="{DynamicResource ButtonTertiary}"
-                             VerticalAlignment="Center" />
+                    <Button Content="{Binding SelectedBlurFilterDisplay}"
+                            Command="{Binding InsertSelectedFilterCommand}"
+                            CommandParameter="{Binding SelectedBlurFilterDisplay}"
+                            Visibility="{Binding IsScriptTabSelected, Converter={StaticResource BoolToVisibility}}"
+                            ToolTip="Blur"
+                            Style="{StaticResource FilterRowButton}" />
 
                     <!-- ASharp sliders, checkbox and filter: script tabs only, ffmpeg sharpens with cas -->
                     <StackPanel Visibility="{Binding IsScriptTabSelected, Converter={StaticResource BoolToVisibility}}">
@@ -1516,15 +1079,11 @@
                             </comps:IntegerSlider.Style>
                         </comps:IntegerSlider>
                         <!-- ASharp filter, follows the sliders above -->
-                        <TextBox Text="{Binding SelectedAsharpFilterDisplay, Mode=OneWay}"
-                                 Margin="0 2.5 0 0"
-                                 Padding="0 2.5"
-                                 IsReadOnly="True"
-                                 BorderThickness="0"
-                                 FontFamily="{DynamicResource CodeFont}"
-                                 Background="{DynamicResource Background}"
-                                 Foreground="{DynamicResource ButtonTertiary}"
-                                 VerticalAlignment="Center" />
+                        <Button Content="{Binding SelectedAsharpFilterDisplay}"
+                                Command="{Binding InsertSelectedFilterCommand}"
+                                CommandParameter="{Binding SelectedAsharpFilterDisplay}"
+                                ToolTip="ASharp"
+                                Style="{StaticResource FilterRowButton}" />
                     </StackPanel>
 
                     <!-- ffmpeg cas, the ffmpeg counterpart of ASharp -->
@@ -1551,16 +1110,11 @@
                                              TickLabelValues="{Binding CasPlanesTickValuesList}"
                                              TickCount="15"
                                              Step="1" />
-                        <TextBox Text="{Binding CasFilterDisplay, Mode=OneWay}"
-                                 MinWidth="64.5"
-                                 Margin="0 2.5 0 0"
-                                 Padding="0 2.5"
-                                 IsReadOnly="True"
-                                 BorderThickness="0"
-                                 FontFamily="{DynamicResource CodeFont}"
-                                 Background="{DynamicResource Background}"
-                                 Foreground="{DynamicResource ButtonTertiary}"
-                                 VerticalAlignment="Center" />
+                        <Button Content="{Binding CasFilterDisplay}"
+                                Command="{Binding InsertSelectedFilterCommand}"
+                                CommandParameter="{Binding CasFilter}"
+                                ToolTip="Contrast adaptive sharpen"
+                                Style="{StaticResource FilterRowButton}" />
                     </StackPanel>
 
                     <!-- ffmpeg unsharp, placed with the other blur/sharpen filters -->
@@ -1774,33 +1328,19 @@
                                       Foreground="{DynamicResource GlobalSecondary}" />
                         </StackPanel>
 
-                        <TextBox Text="{Binding UnsharpFilterDisplay, Mode=OneWay}"
-                                 Margin="0 2.5 0 0"
-                                 Padding="0 2.5"
-                                 IsReadOnly="True"
-                                 BorderThickness="0"
-                                 FontFamily="{DynamicResource CodeFont}"
-                                 Background="{DynamicResource Background}"
-                                 Foreground="{DynamicResource ButtonTertiary}"
-                                 VerticalAlignment="Center" />
+                        <Button Content="{Binding UnsharpFilterDisplay}"
+                                Command="{Binding InsertSelectedFilterCommand}"
+                                CommandParameter="{Binding UnsharpFilter}"
+                                ToolTip="Unsharp"
+                                Style="{StaticResource FilterRowButton}" />
                     </StackPanel>
                 </StackPanel>
 
                 <!-- ffmpeg histogram equalization -->
                 <StackPanel Visibility="{Binding IsFFmpegTabSelected, Converter={StaticResource BoolToVisibility}}">
-                    <Grid>
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="*" />
-                            <ColumnDefinition Width="Auto" />
-                        </Grid.ColumnDefinitions>
-                        <TextBlock Text="{Binding HisteqTitle}"
-                                   Style="{StaticResource H3}"
-                                   Margin="0 15 0 0" />
-                        <Button Grid.Column="1"
-                                Command="{Binding InsertFFmpegFilterCommand}"
-                                CommandParameter="{Binding HisteqFilter}"
-                                Style="{StaticResource AppendLinkButton}" />
-                    </Grid>
+                    <TextBlock Text="{Binding HisteqTitle}"
+                               Style="{StaticResource H3}"
+                               Margin="0 15 0 0" />
                     <!-- histeq strength: integer ticks scaled by 0.1 -->
                     <comps:IntegerSlider Margin="0 5 0 0"
                                          Label="{Binding HisteqStrengthLabel}"
@@ -1843,55 +1383,21 @@
                                   Foreground="{DynamicResource GlobalSecondary}"
                                   VerticalAlignment="Center" />
                     </StackPanel>
-                    <TextBox Text="{Binding HisteqFilterDisplay, Mode=OneWay}"
-                             Margin="0 2.5 0 0"
-                             Padding="0 2.5"
-                             IsReadOnly="True"
-                             BorderThickness="0"
-                             FontFamily="{DynamicResource CodeFont}"
-                             Background="{DynamicResource Background}"
-                             Foreground="{DynamicResource ButtonTertiary}"
-                             VerticalAlignment="Center" />
+                    <Button Content="{Binding HisteqFilterDisplay}"
+                            Command="{Binding InsertSelectedFilterCommand}"
+                            CommandParameter="{Binding HisteqFilter}"
+                            Style="{StaticResource FilterRowButton}" />
                     <comps:HintPanel Margin="0 2.5 0 0"
                                      Text="{Binding HisteqHint}" />
                 </StackPanel>
                 <StackPanel>
-                    <Grid>
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="*" />
-                            <ColumnDefinition Width="Auto" />
-                        </Grid.ColumnDefinitions>
-                        <TextBlock Text="{Binding SubtitleBurnTitle}"
-                                   Style="{StaticResource H3}"
-                                   Margin="0 15 0 0" />
-
-                        <Button Grid.Column="1"
-                                Visibility="{Binding IsAvsTabSelected, Converter={StaticResource BoolToVisibility}}"
-                                Command="{Binding InsertAvsFilterCommand}"
-                                CommandParameter="{Binding AviSynthAssRenderFilter}"
-                                Style="{StaticResource AppendLinkButton}" />
-                        <Button Grid.Column="1"
-                                Visibility="{Binding IsVpyTabSelected, Converter={StaticResource BoolToVisibility}}"
-                                Command="{Binding InsertVpyFilterCommand}"
-                                CommandParameter="{Binding VapourSynthSubtitleFilter}"
-                                Style="{StaticResource AppendLinkButton}" />
-                        <Button Grid.Column="1"
-                                Visibility="{Binding IsFFmpegTabSelected, Converter={StaticResource BoolToVisibility}}"
-                                Command="{Binding InsertFFmpegFilterCommand}"
-                                CommandParameter="{Binding FFmpegSubtitleFilter}"
-                                Style="{StaticResource AppendLinkButton}" />
-                    </Grid>
-                    <TextBox Text="{Binding SelectedSubtitleFilterDisplay, Mode=OneWay}"
-                             Margin="0 2.5 0 0"
-                             Padding="0 2.5"
-                             IsReadOnly="True"
-                             BorderThickness="0"
-                             FontFamily="{DynamicResource CodeFont}"
-                             Background="{DynamicResource Background}"
-                             Foreground="{DynamicResource ButtonTertiary}"
-                             AcceptsReturn="True"
-                             TextWrapping="NoWrap"
-                             VerticalAlignment="Center" />
+                    <TextBlock Text="{Binding SubtitleBurnTitle}"
+                               Style="{StaticResource H3}"
+                               Margin="0 15 0 0" />
+                    <Button Content="{Binding SelectedSubtitleFilterDisplay}"
+                            Command="{Binding InsertSelectedFilterCommand}"
+                            CommandParameter="{Binding SelectedSubtitleFilterDisplay}"
+                            Style="{StaticResource FilterRowButton}" />
                 </StackPanel>
 
                 <StackPanel Visibility="{Binding IsFFmpegTabSelected, Converter={StaticResource BoolToVisibility}}">
@@ -1910,35 +1416,18 @@
 
                 <!-- VS-zipcl GPU OpenCL filter example (VapourSynth only) -->
                 <StackPanel Visibility="{Binding IsVpyTabSelected, Converter={StaticResource BoolToVisibility}}">
-                    <Grid>
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="*" />
-                            <ColumnDefinition Width="Auto" />
-                        </Grid.ColumnDefinitions>
-                        <TextBlock Grid.Column="0"
-                                   Text="{Binding VSZipCLTitle}"
-                                   Style="{StaticResource H3}"
-                                   Margin="0 15 0 0"
-                                   VerticalAlignment="Center" />
-                        <Button Grid.Column="1"
-                                Command="{Binding InsertVpyFilterCommand}"
-                                CommandParameter="{Binding VSZipCLFilter}"
-                                IsEnabled="{Binding CanInsertVSZipCLFilter}"
-                                Style="{StaticResource AppendLinkButton}" />
-                    </Grid>
+                    <TextBlock Text="{Binding VSZipCLTitle}"
+                               Style="{StaticResource H3}"
+                               Margin="0 15 0 0"
+                               VerticalAlignment="Center" />
                     <!-- OpenCL device ID, default 0 -->
                     <ItemsControl ItemsSource="{Binding VSZipCLSettingsListing}" />
                     <!-- Filter script line -->
-                    <TextBox Padding="0 2.5"
-                             IsReadOnly="True"
-                             BorderThickness="0"
-                             FontFamily="{DynamicResource CodeFont}"
-                             Background="{DynamicResource Background}"
-                             Foreground="{DynamicResource ButtonTertiary}"
-                             TextWrapping="NoWrap"
-                             AcceptsReturn="True"
-                             FontWeight="Normal"
-                             Text="{Binding VSZipCLFilter, Mode=OneWay}" />
+                    <Button Content="{Binding VSZipCLFilter}"
+                            Command="{Binding InsertSelectedFilterCommand}"
+                            CommandParameter="{Binding VSZipCLFilter}"
+                            IsEnabled="{Binding CanInsertVSZipCLFilter}"
+                            Style="{StaticResource FilterRowButton}" />
 
                     <comps:HintPanel Margin="0 2.5 0 0"
                                      Text="{Binding VSZipCLPreviewHint}" />

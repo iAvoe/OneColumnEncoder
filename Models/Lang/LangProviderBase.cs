@@ -101,6 +101,7 @@ public abstract class LangProviderBase
     public string Confirm => this["Confirm"];
     public string Cancel => this["Cancel"];
     public string UndoText => this["Undo"];
+    public string InsertText => this["Insert"];
     public string RedoText => this["Redo"];
     public string CutText => this["Cut"];
     public string CopyText => this["Copy"];
@@ -144,6 +145,7 @@ public abstract class LangProviderBase
             ["Reset"] = "Reset",
             ["Stop"] = "Stop",
             ["Undo"] = "Undo",
+            ["Insert"] = "Insert",
             ["Redo"] = "Redo",
             ["Select All"] = "Select All",
             ["Refresh"] = "Refresh",
@@ -212,6 +214,7 @@ public abstract class LangProviderBase
             ["Reset"] = "重置",
             ["Stop"] = "停",
             ["Undo"] = "撤销",
+            ["Insert"] = "插入",
             ["Redo"] = "重做",
             ["Select All"] = "全选",
             ["Refresh"] = "刷新",
@@ -280,6 +283,7 @@ public abstract class LangProviderBase
             ["Reset"] = "重置",
             ["Stop"] = "停",
             ["Undo"] = "撤銷",
+            ["Insert"] = "插入",
             ["Redo"] = "重做",
             ["Select All"] = "全選",
             ["Refresh"] = "刷新",
@@ -348,6 +352,7 @@ public abstract class LangProviderBase
             ["Reset"] = "Réinitialiser",
             ["Stop"] = "Arrêt",
             ["Undo"] = "Annuler",
+            ["Insert"] = "Insérer",
             ["Redo"] = "Rétablir",
             ["Select All"] = "Tout sélectionner",
             ["Refresh"] = "Rafraîchir",
@@ -416,6 +421,7 @@ public abstract class LangProviderBase
             ["Reset"] = "Restablecer",
             ["Stop"] = "Detener",
             ["Undo"] = "Deshacer",
+            ["Insert"] = "Insertar",
             ["Redo"] = "Rehacer",
             ["Select All"] = "Seleccionar todo",
             ["Refresh"] = "Refrescar",
@@ -484,6 +490,7 @@ public abstract class LangProviderBase
             ["Reset"] = "リセット",
             ["Stop"] = "停止",
             ["Undo"] = "元に戻す",
+            ["Insert"] = "挿入",
             ["Redo"] = "やり直す",
             ["Select All"] = "すべて選択",
             ["Refresh"] = "更新",
@@ -552,6 +559,7 @@ public abstract class LangProviderBase
             ["Reset"] = "Сброс",
             ["Stop"] = "Стоп",
             ["Undo"] = "Отменить",
+            ["Insert"] = "Вставить",
             ["Redo"] = "Вернуть",
             ["Select All"] = "Выделить все",
             ["Refresh"] = "Обновить",
@@ -620,6 +628,7 @@ public abstract class LangProviderBase
             ["Reset"] = "Zurücksetzen",
             ["Stop"] = "Stopp",
             ["Undo"] = "Zurück",
+            ["Insert"] = "Einfügen",
             ["Redo"] = "Wiederh.",
             ["Select All"] = "Alles auswählen",
             ["Refresh"] = "Aktualisieren",
@@ -688,6 +697,7 @@ public abstract class LangProviderBase
             ["Reset"] = "초기화",
             ["Stop"] = "중지",
             ["Undo"] = "실행취소",
+            ["Insert"] = "삽입",
             ["Redo"] = "다시실행",
             ["Select All"] = "모두 선택",
             ["Refresh"] = "새로 고치다",
@@ -756,6 +766,7 @@ public abstract class LangProviderBase
             ["Reset"] = "Redefinir",
             ["Stop"] = "Parar",
             ["Undo"] = "Desfazer",
+            ["Insert"] = "Inserir",
             ["Redo"] = "Refazer",
             ["Select All"] = "Selecionar tudo",
             ["Refresh"] = "Atualizar",
