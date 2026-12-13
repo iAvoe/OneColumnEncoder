@@ -15,7 +15,7 @@ public sealed class VspipeFrameServerRunner(
     int frameWidth = 0,
     int frameHeight = 0) : FrameServerProcessRunnerBase
 {
-    private readonly string _workDirectory = PreviewPipeline.CreateWorkDirectory("1cenc-fs-preview-vpy-");
+    private readonly string _workDirectory = FrameServerPipeline.CreateWorkDirectory("1cenc-fs-preview-vpy-");
     private string ScriptPath => Path.Combine(_workDirectory, "preview.vpy");
 
     private string _scriptContent = scriptContent;
@@ -61,7 +61,7 @@ public sealed class VspipeFrameServerRunner(
             CreateNoWindow = true
         };
 
-        foreach (string arg in PreviewPipeline.BuildVspipeY4mArgs(ScriptPath, outputIndex, frame, vspipeY4mArg, outputY4mPath))
+        foreach (string arg in FrameServerPipeline.BuildVspipeY4mArgs(ScriptPath, outputIndex, frame, vspipeY4mArg, outputY4mPath))
             psi.ArgumentList.Add(arg);
 
         await RunProcessAsync(psi, "vspipe", pipeStdoutToFile: false, outputPath: null, token);
@@ -82,11 +82,11 @@ public sealed class VspipeFrameServerRunner(
         // Work directory may survive if the window closes while vspipe is still writing the y4m file.
         try
         {
-            PreviewPipeline.DeleteDirectoryQuietly(_workDirectory);
+            FrameServerPipeline.DeleteDirectoryQuietly(_workDirectory);
         }
         catch (IOException)
         {
-            Task.Delay(500).ContinueWith(_ => PreviewPipeline.DeleteDirectoryQuietly(_workDirectory));
+            Task.Delay(500).ContinueWith(_ => FrameServerPipeline.DeleteDirectoryQuietly(_workDirectory));
         }
         catch (UnauthorizedAccessException) { }
     }
@@ -107,7 +107,7 @@ public sealed class AvsFrameServerRunner(
     int frameWidth = 0,
     int frameHeight = 0) : FrameServerProcessRunnerBase
 {
-    private readonly string _workDirectory = PreviewPipeline.CreateWorkDirectory("1cenc-fs-preview-avs-");
+    private readonly string _workDirectory = FrameServerPipeline.CreateWorkDirectory("1cenc-fs-preview-avs-");
     private readonly string _toolName = Path.GetFileNameWithoutExtension(toolPath);
 
     private string _scriptContent = scriptContent;
@@ -154,8 +154,8 @@ public sealed class AvsFrameServerRunner(
         };
 
         string[] args = _toolName.Equals("avs2yuv", StringComparison.OrdinalIgnoreCase)
-            ? PreviewPipeline.BuildAvs2yuvY4mArgs(scriptPath, frame)
-            : PreviewPipeline.BuildAvs2pipemodY4mArgs(scriptPath, frame);
+            ? FrameServerPipeline.BuildAvs2yuvY4mArgs(scriptPath, frame)
+            : FrameServerPipeline.BuildAvs2pipemodY4mArgs(scriptPath, frame);
         foreach (string arg in args)
             psi.ArgumentList.Add(arg);
 
@@ -202,7 +202,7 @@ public sealed class AvsFrameServerRunner(
     public override void Dispose()
     {
         base.Dispose();
-        PreviewPipeline.DeleteDirectoryQuietly(_workDirectory);
+        FrameServerPipeline.DeleteDirectoryQuietly(_workDirectory);
     }
 
     private static ImageSource? LoadFrame(string path) =>
@@ -245,7 +245,7 @@ public sealed class FFmpegFrameServerRunner(
         double frameRate = Math.Max(1d, _sourceStats.FrameRate);
         TimeSpan position = TimeSpan.FromSeconds(frame / frameRate);
 
-        string? filter = PreviewPipeline.TryExtractVideoFilter(getFilterArgs(), out string globalArgs, out string chain)
+        string? filter = FrameServerPipeline.TryExtractVideoFilter(getFilterArgs(), out string globalArgs, out string chain)
             ? chain
             : null;
 
@@ -262,7 +262,7 @@ public sealed class FFmpegFrameServerRunner(
         string? globalArgs,
         CancellationToken token)
     {
-        string[] args = PreviewPipeline.BuildFFmpegBitmapPipeArgs(sourcePath, position, filter, globalArgs);
+        string[] args = FrameServerPipeline.BuildFFmpegBitmapPipeArgs(sourcePath, position, filter, globalArgs);
         FFmpegProcessResultWithOutput result = await FFmpegProcessRunner
             .RunAsyncWithOutput(ffmpegPath, args, TimeSpan.FromMinutes(1), token)
             .ConfigureAwait(false);
@@ -270,12 +270,12 @@ public sealed class FFmpegFrameServerRunner(
 
         if (result.ExitCode != 0)
             throw new InvalidOperationException(
-                $"ffmpeg exit code {result.ExitCode}: {PreviewPipeline.TrimProcessMessage(result.Stderr)}");
+                $"ffmpeg exit code {result.ExitCode}: {FrameServerPipeline.TrimProcessMessage(result.Stderr)}");
 
         if (output.Length == 0)
             throw new InvalidOperationException("!preview frame");
 
-        return PreviewPipeline.LoadBitmap(output);
+        return FrameServerPipeline.LoadBitmap(output);
     }
 
     public void KillActiveProcess()

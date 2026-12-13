@@ -9,7 +9,7 @@ public enum PreviewEncoder { X264, X265, SvtAv1, Vvenc }
 
 public enum PreviewDisplayMode { Raw, LowToBt709, WcgToBt709, HdrToSdr, HighHdrToSdr }
 
-public static partial class PreviewPipeline
+public static partial class FrameServerPipeline
 {
     public static string CreateWorkDirectory(string namePrefix)
     {

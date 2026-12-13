@@ -171,7 +171,7 @@ public class ImgPreviewerVM : BaseVM, IPreviewViewModel
         _ffmpegPath = ffmpegPath;
         _sourceVideoPath = sourceVideoPath;
         _previewSources = previewSources?.Where(source => !string.IsNullOrWhiteSpace(source.FilePath) && source.FrameCount > 0).ToArray() ?? [];
-        _workDirectory = PreviewPipeline.CreateWorkDirectory("1cenc-image-preview-");
+        _workDirectory = FrameServerPipeline.CreateWorkDirectory("1cenc-image-preview-");
 
         ZoomPresetButtons = ButtonGroupVM.CreateThreeButton(Lang["Fit"], "100%", "200%");
 
@@ -289,41 +289,41 @@ public class ImgPreviewerVM : BaseVM, IPreviewViewModel
             EncoderConfM model = _encoderConfVM.CreatePreviewModel();
             PreviewEncoder encoder = GetSelectedEncoder();
 
-            if (encoder == PreviewEncoder.SvtAv1 && PreviewPipeline.IsSource12Bit(_colorSpaceAnalysis))
+            if (encoder == PreviewEncoder.SvtAv1 && FrameServerPipeline.IsSource12Bit(_colorSpaceAnalysis))
             {
                 _modalNavS.Close();
                 new OpenErrModalCmd(_modalNavS, Lang.EncoderLabel, Lang.WarnSvtAv1No12Bit).Execute(null);
                 return;
             }
 
-            string displayFilter = PreviewPipeline.BuildDisplayFilter(_displayMode) ?? string.Empty;
+            string displayFilter = FrameServerPipeline.BuildDisplayFilter(_displayMode) ?? string.Empty;
             string rawsrcPath = GetWorkPath("source-raw.png");
             string srcPath = string.IsNullOrWhiteSpace(displayFilter)
                 ? rawsrcPath
-                : GetWorkPath($"source-{PreviewPipeline.GetDisplayModeFileSuffix(_displayMode)}.png");
+                : GetWorkPath($"source-{FrameServerPipeline.GetDisplayModeFileSuffix(_displayMode)}.png");
             string encodedPath = GetEncodedPath(encoder);
             string decodedPath = GetDecodedPath(encoder);
             (string sourcePath, TimeSpan sourcePosition) = ResolvePreviewSource(TimeSpan.FromSeconds(PreviewPositionSeconds));
 
             SetStatus(PreviewTextState.Extracting);
-            await RunFFmpegAsync(PreviewPipeline.BuildSourceArgs(sourcePath, sourcePosition, rawsrcPath), token);
-            PreviewPipeline.EnsureFileExists(rawsrcPath, "!SOURCE");
+            await RunFFmpegAsync(FrameServerPipeline.BuildSourceArgs(sourcePath, sourcePosition, rawsrcPath), token);
+            FrameServerPipeline.EnsureFileExists(rawsrcPath, "!SOURCE");
 
             if (!string.IsNullOrWhiteSpace(displayFilter))
             {
                 SetStatus(PreviewTextState.Converting, GetDisplayModeTitle(_displayMode));
-                await RunFFmpegAsync(PreviewPipeline.BuildSourceArgs(sourcePath, sourcePosition, srcPath, displayFilter), token);
+                await RunFFmpegAsync(FrameServerPipeline.BuildSourceArgs(sourcePath, sourcePosition, srcPath, displayFilter), token);
             }
-            PreviewPipeline.EnsureFileExists(srcPath, "!SOURCE");
-            SourceImage = PreviewPipeline.LoadBitmap(srcPath);
+            FrameServerPipeline.EnsureFileExists(srcPath, "!SOURCE");
+            SourceImage = FrameServerPipeline.LoadBitmap(srcPath);
 
-            SetStatus(PreviewTextState.Encoding, PreviewPipeline.GetEncoderTitle(encoder));
-            await RunFFmpegAsync(PreviewPipeline.BuildEncodeArgs(encoder, model, srcPath, encodedPath), token);
+            SetStatus(PreviewTextState.Encoding, FrameServerPipeline.GetEncoderTitle(encoder));
+            await RunFFmpegAsync(FrameServerPipeline.BuildEncodeArgs(encoder, model, srcPath, encodedPath), token);
 
             SetStatus(PreviewTextState.Decoding);
-            await RunFFmpegAsync(PreviewPipeline.BuildDecodeArgs(encodedPath, decodedPath), token);
-            PreviewPipeline.EnsureFileExists(decodedPath, "!ENCODE");
-            EncodedImage = PreviewPipeline.LoadBitmap(decodedPath);
+            await RunFFmpegAsync(FrameServerPipeline.BuildDecodeArgs(encodedPath, decodedPath), token);
+            FrameServerPipeline.EnsureFileExists(decodedPath, "!ENCODE");
+            EncodedImage = FrameServerPipeline.LoadBitmap(decodedPath);
 
             SetStatus(PreviewTextState.ComputingScores);
 
@@ -349,8 +349,8 @@ public class ImgPreviewerVM : BaseVM, IPreviewViewModel
             }
 
             SetPreviewReadyStatus(
-                PreviewPipeline.GetEncoderTitle(encoder),
-                PreviewPipeline.GetCrfValue(encoder, model).ToString(CultureInfo.CurrentCulture));
+                FrameServerPipeline.GetEncoderTitle(encoder),
+                FrameServerPipeline.GetCrfValue(encoder, model).ToString(CultureInfo.CurrentCulture));
         }
         catch (OperationCanceledException)
         {
@@ -407,7 +407,7 @@ public class ImgPreviewerVM : BaseVM, IPreviewViewModel
 
         using Process process = new() { StartInfo = psi, EnableRaisingEvents = true };
         _currentProcess = process;
-        using CancellationTokenRegistration killRegistration = token.Register(() => PreviewPipeline.TryKillProcess(process));
+        using CancellationTokenRegistration killRegistration = token.Register(() => FrameServerPipeline.TryKillProcess(process));
         try
         {
             process.Start();
@@ -424,12 +424,12 @@ public class ImgPreviewerVM : BaseVM, IPreviewViewModel
                 string diagnostic = string.IsNullOrWhiteSpace(stderr) ? stdout : stderr;
                 throw new InvalidOperationException(
                     $"ffmpeg exited with code {process.ExitCode}. " +
-                    PreviewPipeline.TrimProcessMessage(diagnostic));
+                    FrameServerPipeline.TrimProcessMessage(diagnostic));
             }
         }
         catch
         {
-            PreviewPipeline.TryKillProcess(process);
+            FrameServerPipeline.TryKillProcess(process);
             throw;
         }
     }
@@ -437,7 +437,7 @@ public class ImgPreviewerVM : BaseVM, IPreviewViewModel
     private void RefreshSelectedEncodedImage()
     {
         string decodedPath = GetDecodedPath(GetSelectedEncoder());
-        EncodedImage = File.Exists(decodedPath) ? PreviewPipeline.LoadBitmap(decodedPath) : null;
+        EncodedImage = File.Exists(decodedPath) ? FrameServerPipeline.LoadBitmap(decodedPath) : null;
     }
 
     private void BuildPositionTickLabels(double durationSeconds)
@@ -456,18 +456,18 @@ public class ImgPreviewerVM : BaseVM, IPreviewViewModel
 
     private string GetEncodedPath(PreviewEncoder encoder) => encoder switch
     {
-        PreviewEncoder.X264 => GetWorkPath($"x264-{PreviewPipeline.GetDisplayModeFileSuffix(_displayMode)}.h264"),
-        PreviewEncoder.X265 => GetWorkPath($"x265-{PreviewPipeline.GetDisplayModeFileSuffix(_displayMode)}.hevc"),
-        PreviewEncoder.Vvenc => GetWorkPath($"vvenc-{PreviewPipeline.GetDisplayModeFileSuffix(_displayMode)}.vvc"),
-        _ => GetWorkPath($"svtav1-{PreviewPipeline.GetDisplayModeFileSuffix(_displayMode)}.obu")
+        PreviewEncoder.X264 => GetWorkPath($"x264-{FrameServerPipeline.GetDisplayModeFileSuffix(_displayMode)}.h264"),
+        PreviewEncoder.X265 => GetWorkPath($"x265-{FrameServerPipeline.GetDisplayModeFileSuffix(_displayMode)}.hevc"),
+        PreviewEncoder.Vvenc => GetWorkPath($"vvenc-{FrameServerPipeline.GetDisplayModeFileSuffix(_displayMode)}.vvc"),
+        _ => GetWorkPath($"svtav1-{FrameServerPipeline.GetDisplayModeFileSuffix(_displayMode)}.obu")
     };
 
     private string GetDecodedPath(PreviewEncoder encoder) => encoder switch
     {
-        PreviewEncoder.X264 => GetWorkPath($"x264-{PreviewPipeline.GetDisplayModeFileSuffix(_displayMode)}.png"),
-        PreviewEncoder.X265 => GetWorkPath($"x265-{PreviewPipeline.GetDisplayModeFileSuffix(_displayMode)}.png"),
-        PreviewEncoder.Vvenc => GetWorkPath($"vvenc-{PreviewPipeline.GetDisplayModeFileSuffix(_displayMode)}.png"),
-        _ => GetWorkPath($"svtav1-{PreviewPipeline.GetDisplayModeFileSuffix(_displayMode)}.png")
+        PreviewEncoder.X264 => GetWorkPath($"x264-{FrameServerPipeline.GetDisplayModeFileSuffix(_displayMode)}.png"),
+        PreviewEncoder.X265 => GetWorkPath($"x265-{FrameServerPipeline.GetDisplayModeFileSuffix(_displayMode)}.png"),
+        PreviewEncoder.Vvenc => GetWorkPath($"vvenc-{FrameServerPipeline.GetDisplayModeFileSuffix(_displayMode)}.png"),
+        _ => GetWorkPath($"svtav1-{FrameServerPipeline.GetDisplayModeFileSuffix(_displayMode)}.png")
     };
 
     private string GetDisplayModeTitle(PreviewDisplayMode displayMode) => displayMode switch
@@ -533,7 +533,7 @@ public class ImgPreviewerVM : BaseVM, IPreviewViewModel
     private void TryKillCurrentProcess()
     {
         if (_currentProcess != null)
-            PreviewPipeline.TryKillProcess(_currentProcess);
+            FrameServerPipeline.TryKillProcess(_currentProcess);
     }
 
     private void CancelPreview()
@@ -597,13 +597,13 @@ public class ImgPreviewerVM : BaseVM, IPreviewViewModel
 
         TryKillCurrentProcess();
 
-        try { PreviewPipeline.DeleteDirectoryQuietly(_workDirectory); }
+        try { FrameServerPipeline.DeleteDirectoryQuietly(_workDirectory); }
         catch (IOException)
         {
             _ = Task.Run(async () =>
             {
                 await Task.Delay(500).ConfigureAwait(false);
-                try { PreviewPipeline.DeleteDirectoryQuietly(_workDirectory); }
+                try { FrameServerPipeline.DeleteDirectoryQuietly(_workDirectory); }
                 catch (IOException) { }
                 catch (UnauthorizedAccessException) { }
             });

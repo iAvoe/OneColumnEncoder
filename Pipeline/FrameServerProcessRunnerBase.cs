@@ -190,7 +190,7 @@ public abstract class FrameServerProcessRunnerBase : IFrameServerPreviewRunner
         using Process process = new() { StartInfo = startInfo, EnableRaisingEvents = true };
         _activeProcess = process;
 
-        using CancellationTokenRegistration killRegistration = token.Register(() => PreviewPipeline.TryKillProcess(process));
+        using CancellationTokenRegistration killRegistration = token.Register(() => FrameServerPipeline.TryKillProcess(process));
         try
         {
             process.Start();
@@ -208,7 +208,7 @@ public abstract class FrameServerProcessRunnerBase : IFrameServerPreviewRunner
         }
         catch (OperationCanceledException)
         {
-            PreviewPipeline.TryKillProcess(process);
+            FrameServerPipeline.TryKillProcess(process);
             throw;
         }
         finally
@@ -290,7 +290,7 @@ public abstract class FrameServerProcessRunnerBase : IFrameServerPreviewRunner
     public void KillActiveProcess()
     {
         if (_activeProcess != null)
-            PreviewPipeline.TryKillProcess(_activeProcess);
+            FrameServerPipeline.TryKillProcess(_activeProcess);
     }
 
     protected void RunOnUi(Action action)

@@ -3156,9 +3156,9 @@ public class FilterScribeVM : BaseVM
     public ActionCmd InsertSelectedFilterCommand { get; }
     public ActionCmd InsertFFmpegFlipFilterCommand { get; }
     public ActionCmd ClearFiltersCommand { get; }
-    public bool CanOpenVpyPreview => !LsmashIndexRunner.IsRunning && GetVpyPreviewsrcPaths().Length > 0;
-    public bool CanOpenAvsPreview => !LsmashIndexRunner.IsRunning && GetAvsPreviewToolPath() != null && GetVpyPreviewsrcPaths().Length > 0;
-    public bool CanOpenFfmpegPreview => !LsmashIndexRunner.IsRunning && GetFfmpegPreviewToolPath() != null && GetVpyPreviewsrcPaths().Length > 0;
+    public bool CanOpenVpyPreview => !LsmashIndexRunner.IsRunning && GetPreviewSourcePaths().Length > 0;
+    public bool CanOpenAvsPreview => !LsmashIndexRunner.IsRunning && GetAvsPreviewToolPath() != null && GetPreviewSourcePaths().Length > 0;
+    public bool CanOpenFfmpegPreview => !LsmashIndexRunner.IsRunning && GetFfmpegPreviewToolPath() != null && GetPreviewSourcePaths().Length > 0;
 
     public FilterScribeVM(
         ModalNavS modalNavS,
@@ -3848,18 +3848,7 @@ public class FilterScribeVM : BaseVM
         return HasSource ? (SourceWidth, SourceHeight) : (0, 0);
     }
 
-    /// <summary>
-    /// Frame size the previewer shows: the scaled target, otherwise the cropped source,
-    /// otherwise the ffprobe source size. 0x0 when the source is unknown, so the
-    /// previewer falls back to its own image-based fit decision.
-    /// </summary>
-    private (int width, int height) GetPreviewOutputResolution()
-    {
-        if (HasScaleFilter && TargetWidth > 0 && TargetHeight > 0)
-            return (TargetWidth, TargetHeight);
 
-        return HasCropFilter ? (CropWidth, CropHeight) : (SourceWidth, SourceHeight);
-    }
 
     private void ImportScript(ToolItemCardVM item, SrcFileKind kind, string path)
     {
@@ -3890,154 +3879,21 @@ public class FilterScribeVM : BaseVM
             string.Format(FilterScribeModalLangProvider.Current["SrcScribe.FailedToSave"], ex.Message)).Execute(null);
     }
 
-    #region AviSynth Preview
-    private void OpenAvsPreview()
-    {
-        string? toolPath = GetAvsPreviewToolPath();
-        if (!CanOpenAvsPreview || toolPath == null) return;
-
-        if (ActivatePreviewWindow(FrameServerKind.AviSynth))
-            return;
-
-        string srcPath = GetVpyPreviewsrcPath();
-        int fpsnum = _isFrameRateVariable && _avsEnableFpsParams ? _frameRateNum : 0;
-        int fpsden = _isFrameRateVariable && _avsEnableFpsParams ? _frameRateDen : 0;
-        string script = ScriptTemplate.BuildAvsPreviewScript(srcPath, AvsUserInput, fpsnum, fpsden);
-        long total = _getTotalFrames?.Invoke() ?? 0;
-        int frameCount = (int)Math.Min(total > 0 ? total : 1, int.MaxValue);
-        string[] previewSourcePaths = GetVpyPreviewsrcPaths();
-        string buildScript(string path) => ScriptTemplate.BuildAvsPreviewScript(path, AvsUserInput, fpsnum, fpsden);
-        string buildSourceScript(string path) => ScriptTemplate.BuildAvsSourceLine(path, fpsnum, fpsden);
-
-        ShowPreviewWindow(
-            new AvsFrameServerRunner(toolPath, script, buildScript, buildSourceScript),
-            srcPath,
-            frameCount,
-            previewSourcePaths);
-    }
-
-    private string? GetAvsPreviewToolPath()
-    {
-        string? selected = _getSelectedUpstreamExeName();
-        string? selectedPath = selected?.Equals("avs2pipemod.exe", StringComparison.OrdinalIgnoreCase) == true
-            ? _getAvs2pipemodPath?.Invoke()
-            : selected?.Equals("avs2yuv.exe", StringComparison.OrdinalIgnoreCase) == true
-                ? _getAvs2yuvPath?.Invoke()
-                : null;
-        if (!string.IsNullOrWhiteSpace(selectedPath) && File.Exists(selectedPath)) return selectedPath;
-
-        string? avs2yuvPath = _getAvs2yuvPath?.Invoke();
-        if (!string.IsNullOrWhiteSpace(avs2yuvPath) && File.Exists(avs2yuvPath)) return avs2yuvPath;
-        string? avs2pipemodPath = _getAvs2pipemodPath?.Invoke();
-        return !string.IsNullOrWhiteSpace(avs2pipemodPath) && File.Exists(avs2pipemodPath)
-            ? avs2pipemodPath
-            : null;
-    }
-
-    #endregion
-
-    #region FFmpeg Preview
-    private void OpenFfmpegPreview()
-    {
-        string? ffmpegPath = GetFfmpegPreviewToolPath();
-        if (!CanOpenFfmpegPreview || ffmpegPath == null) return;
-
-        if (ActivatePreviewWindow(FrameServerKind.FFmpeg))
-            return;
-
-        string srcPath = GetVpyPreviewsrcPath();
-        if (string.IsNullOrWhiteSpace(srcPath)) return;
-
-        long total = _getTotalFrames?.Invoke() ?? 0;
-        int frameCount = (int)Math.Min(total > 0 ? total : 1, int.MaxValue);
-        string[] previewSourcePaths = GetVpyPreviewsrcPaths();
-
-        ShowPreviewWindow(
-            new FFmpegFrameServerRunner(ffmpegPath, () => FFmpegFreeText, _sourceFfprobeJson),
-            srcPath,
-            frameCount,
-            previewSourcePaths);
-    }
-
-    private string? GetFfmpegPreviewToolPath()
-    {
-        string? ffmpegPath = _getFfmpegPath?.Invoke();
-        return !string.IsNullOrWhiteSpace(ffmpegPath) && File.Exists(ffmpegPath)
-            ? ffmpegPath
-            : null;
-    }
-
-    #endregion
-
-    #region VapourSynth Preview
-    private void OpenVpyPreview()
-    {
-        if (!CanOpenVpyPreview) return;
-
-        if (ActivatePreviewWindow(FrameServerKind.VapourSynth))
-            return;
-
-        if (string.IsNullOrWhiteSpace(_vspipePath) || !File.Exists(_vspipePath))
-        {
-            new OpenErrModalCmd(
-                _modalNavS,
-                FrameServerTitles.VapourSynth,
-                "!vspipe.exe").Execute(null);
-            return;
-        }
-
-        if (string.IsNullOrWhiteSpace(_vspipeY4mArg))
-        {
-            new OpenErrModalCmd(
-                _modalNavS,
-                FrameServerTitles.VapourSynth,
-                "!vspipe Y4M args").Execute(null);
-            return;
-        }
-
-        string srcPath = GetVpyPreviewsrcPath();
-        if (string.IsNullOrWhiteSpace(srcPath))
-        {
-            new OpenErrModalCmd(
-                _modalNavS,
-                FrameServerTitles.VapourSynth,
-                "!source").Execute(null);
-            return;
-        }
-
-        int fpsnum = _isFrameRateVariable && _vpyEnableFpsParams ? _frameRateNum : 0;
-        int fpsden = _isFrameRateVariable && _vpyEnableFpsParams ? _frameRateDen : 0;
-        string script = ScriptTemplate.BuildVpyPreviewScript(srcPath, VpyUserInput, fpsnum, fpsden, VpySourceFormat);
-
-        long total = _getTotalFrames?.Invoke() ?? 0;
-        int frameCount = (int)Math.Min(total > 0 ? total : 1, int.MaxValue);
-
-        string[] previewsrcPaths = GetVpyPreviewsrcPaths();
-        string buildPreviewScript(string path) => ScriptTemplate.BuildVpyPreviewScript(
-            path,
-            VpyUserInput,
-            fpsnum,
-            fpsden,
-            string.Equals(path, srcPath, StringComparison.OrdinalIgnoreCase) ? VpySourceFormat : null);
-
-        (int previewFrameWidth, int previewFrameHeight) = GetPreviewOutputResolution();
-
-        ShowPreviewWindow(
-            new VspipeFrameServerRunner(
-                _vspipePath,
-                _vspipeY4mArg,
-                script,
-                buildPreviewScript,
-                previewFrameWidth,
-                previewFrameHeight),
-            srcPath,
-            frameCount,
-            previewsrcPaths);
-    }
-
-    #endregion
 
     #region Shared preview window
+    /// <summary>
+    /// Frame size the previewer shows: the scaled target, otherwise the cropped source,
+    /// otherwise the ffprobe source size. 0x0 when the source is unknown, so the
+    /// previewer falls back to its own image-based fit decision.
+    /// </summary>
+    private (int width, int height) GetPreviewOutputResolution()
+    {
+        if (HasScaleFilter && TargetWidth > 0 && TargetHeight > 0)
+            return (TargetWidth, TargetHeight);
+
+        return HasCropFilter ? (CropWidth, CropHeight) : (SourceWidth, SourceHeight);
+    }
+
     /// <summary>Brings the already open preview window of this frame server kind to the front.</summary>
     private static bool ActivatePreviewWindow(FrameServerKind kind)
     {
@@ -4092,10 +3948,10 @@ public class FilterScribeVM : BaseVM
             ? window.Width
             : window.ActualWidth;
 
-    private string GetVpyPreviewsrcPath() =>
-        GetVpyPreviewsrcPaths().FirstOrDefault() ?? string.Empty;
+    private string GetPreviewSourcePath() =>
+        GetPreviewSourcePaths().FirstOrDefault() ?? string.Empty;
 
-    private string[] GetVpyPreviewsrcPaths()
+    private string[] GetPreviewSourcePaths()
     {
         if (_isQueueRoute?.Invoke() == true)
             return [.. (_getQueueFilePaths?.Invoke() ?? []).Where(path => !string.IsNullOrWhiteSpace(path))];
@@ -4107,6 +3963,152 @@ public class FilterScribeVM : BaseVM
         return string.IsNullOrWhiteSpace(srcPath) ? [] : [srcPath];
     }
 
+    #endregion
+
+    #region AviSynth Preview
+    private void OpenAvsPreview()
+    {
+        string? toolPath = GetAvsPreviewToolPath();
+        if (!CanOpenAvsPreview || toolPath == null) return;
+
+        if (ActivatePreviewWindow(FrameServerKind.AviSynth))
+            return;
+
+        string srcPath = GetPreviewSourcePath();
+        int fpsnum = _isFrameRateVariable && _avsEnableFpsParams ? _frameRateNum : 0;
+        int fpsden = _isFrameRateVariable && _avsEnableFpsParams ? _frameRateDen : 0;
+        string script = ScriptTemplate.BuildAvsPreviewScript(srcPath, AvsUserInput, fpsnum, fpsden);
+        long total = _getTotalFrames?.Invoke() ?? 0;
+        int frameCount = (int)Math.Min(total > 0 ? total : 1, int.MaxValue);
+        string[] previewSourcePaths = GetPreviewSourcePaths();
+        string buildScript(string path) => ScriptTemplate.BuildAvsPreviewScript(path, AvsUserInput, fpsnum, fpsden);
+        string buildSourceScript(string path) => ScriptTemplate.BuildAvsSourceLine(path, fpsnum, fpsden);
+
+        ShowPreviewWindow(
+            new AvsFrameServerRunner(toolPath, script, buildScript, buildSourceScript),
+            srcPath,
+            frameCount,
+            previewSourcePaths);
+    }
+
+    private string? GetAvsPreviewToolPath()
+    {
+        string? selected = _getSelectedUpstreamExeName();
+        string? selectedPath = selected?.Equals("avs2pipemod.exe", StringComparison.OrdinalIgnoreCase) == true
+            ? _getAvs2pipemodPath?.Invoke()
+            : selected?.Equals("avs2yuv.exe", StringComparison.OrdinalIgnoreCase) == true
+                ? _getAvs2yuvPath?.Invoke()
+                : null;
+        if (!string.IsNullOrWhiteSpace(selectedPath) && File.Exists(selectedPath)) return selectedPath;
+
+        string? avs2yuvPath = _getAvs2yuvPath?.Invoke();
+        if (!string.IsNullOrWhiteSpace(avs2yuvPath) && File.Exists(avs2yuvPath)) return avs2yuvPath;
+        string? avs2pipemodPath = _getAvs2pipemodPath?.Invoke();
+        return !string.IsNullOrWhiteSpace(avs2pipemodPath) && File.Exists(avs2pipemodPath)
+            ? avs2pipemodPath
+            : null;
+    }
+
+    #endregion
+
+    #region FFmpeg Preview
+    private void OpenFfmpegPreview()
+    {
+        string? ffmpegPath = GetFfmpegPreviewToolPath();
+        if (!CanOpenFfmpegPreview || ffmpegPath == null) return;
+
+        if (ActivatePreviewWindow(FrameServerKind.FFmpeg))
+            return;
+
+        string srcPath = GetPreviewSourcePath();
+        if (string.IsNullOrWhiteSpace(srcPath)) return;
+
+        long total = _getTotalFrames?.Invoke() ?? 0;
+        int frameCount = (int)Math.Min(total > 0 ? total : 1, int.MaxValue);
+        string[] previewSourcePaths = GetPreviewSourcePaths();
+
+        ShowPreviewWindow(
+            new FFmpegFrameServerRunner(ffmpegPath, () => FFmpegFreeText, _sourceFfprobeJson),
+            srcPath,
+            frameCount,
+            previewSourcePaths);
+    }
+
+    private string? GetFfmpegPreviewToolPath()
+    {
+        string? ffmpegPath = _getFfmpegPath?.Invoke();
+        return !string.IsNullOrWhiteSpace(ffmpegPath) && File.Exists(ffmpegPath)
+            ? ffmpegPath
+            : null;
+    }
+
+    #endregion
+
+    #region VapourSynth Preview
+    private void OpenVpyPreview()
+    {
+        if (!CanOpenVpyPreview) return;
+
+        if (ActivatePreviewWindow(FrameServerKind.VapourSynth))
+            return;
+
+        if (string.IsNullOrWhiteSpace(_vspipePath) || !File.Exists(_vspipePath))
+        {
+            new OpenErrModalCmd(
+                _modalNavS,
+                FrameServerTitles.VapourSynth,
+                "!vspipe.exe").Execute(null);
+            return;
+        }
+
+        if (string.IsNullOrWhiteSpace(_vspipeY4mArg))
+        {
+            new OpenErrModalCmd(
+                _modalNavS,
+                FrameServerTitles.VapourSynth,
+                "!vspipe Y4M args").Execute(null);
+            return;
+        }
+
+        string srcPath = GetPreviewSourcePath();
+        if (string.IsNullOrWhiteSpace(srcPath))
+        {
+            new OpenErrModalCmd(
+                _modalNavS,
+                FrameServerTitles.VapourSynth,
+                "!source").Execute(null);
+            return;
+        }
+
+        int fpsnum = _isFrameRateVariable && _vpyEnableFpsParams ? _frameRateNum : 0;
+        int fpsden = _isFrameRateVariable && _vpyEnableFpsParams ? _frameRateDen : 0;
+        string script = ScriptTemplate.BuildVpyPreviewScript(srcPath, VpyUserInput, fpsnum, fpsden, VpySourceFormat);
+
+        long total = _getTotalFrames?.Invoke() ?? 0;
+        int frameCount = (int)Math.Min(total > 0 ? total : 1, int.MaxValue);
+
+        string[] previewSourcePaths = GetPreviewSourcePaths();
+        string buildPreviewScript(string path) => ScriptTemplate.BuildVpyPreviewScript(
+            path,
+            VpyUserInput,
+            fpsnum,
+            fpsden,
+            string.Equals(path, srcPath, StringComparison.OrdinalIgnoreCase) ? VpySourceFormat : null);
+
+        (int previewFrameWidth, int previewFrameHeight) = GetPreviewOutputResolution();
+
+        ShowPreviewWindow(
+            new VspipeFrameServerRunner(
+                _vspipePath,
+                _vspipeY4mArg,
+                script,
+                buildPreviewScript,
+                previewFrameWidth,
+                previewFrameHeight),
+            srcPath,
+            frameCount,
+            previewSourcePaths);
+    }
     #endregion
 
     #region Language switching

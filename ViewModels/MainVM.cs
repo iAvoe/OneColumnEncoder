@@ -1987,7 +1987,7 @@ public class MainVM : BaseVM
             ? ToolCatalogProviderM.ResolveExeFromCard(encoder)
             : null;
         // Null (nothing selected / unknown exe) falls back to libx264 in ImgPreviewerVM.
-        return PreviewPipeline.ResolvePreviewEncoder(encoderExeName);
+        return FrameServerPipeline.ResolvePreviewEncoder(encoderExeName);
     }
 
     private IReadOnlyList<PreviewSourceInfo> GetPreviewSources() => GetActiveSrcRoute() switch
