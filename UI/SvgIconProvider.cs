@@ -39,6 +39,7 @@ internal static class SvgIconProvider
     public static ImageSource GameFolder { get; }
     public static ImageSource GameClip { get; }
     public static ImageSource GameSelect { get; }
+    public static ImageSource GameCode { get; }
     public static ImageSource TePlay { get; }
 
     private static SolidColorBrush Brush(string hex) =>
@@ -457,6 +458,22 @@ internal static class SvgIconProvider
         Add(gameSelect, "M6.3 1.95a.55.55 0 1 1 0 1.1c-.329 0-.493 0-.604.09a.4.4 0 0 0-.055.056c-.091.11-.091.275-.091.604v2.4c0 .329 0 .493.09.604a.4.4 0 0 0 .056.055c.11.091.275.091.604.091a.55.55 0 1 1 0 1.1H3.7a.55.55 0 1 1 0-1.1c.329 0 .493 0 .604-.09a.4.4 0 0 0 .055-.056c.091-.11.091-.275.091-.604V3.8c0-.329 0-.493-.09-.604a.4.4 0 0 0-.056-.055c-.11-.091-.275-.091-.604-.091a.55.55 0 1 1 0-1.1z", white);
         SetBounds(gameSelect);
         GameSelect = new DrawingImage(gameSelect);
+
+        // GameCode.svg: viewBox="1.02 1.02 7.96 7.96", so the glyph already sits inside a
+        // ~10x10 space but off-centre (bbox centre ≈ 4.55, 4.5). Shift it onto the shared centre.
+        Geometry gameCodeGeometry = Geometry.Parse(
+            "M5.491 2.652a.5.5 0 0 1 .385.593l-.79 3.717a.5.5 0 0 1-.978-.207l.79-3.718a.5.5 0 0 1 .593-.385" +
+            "M2.814 3.442a.5.5 0 0 1 .574.818l-.324.225c-.289.203-.433.304-.445.444a.3.3 0 0 0 0 .052" +
+            "c.012.139.156.24.445.443l.28.196a.5.5 0 0 1-.575.819L1.235 5.363a.5.5 0 0 1 .032-.837l.012-.01" +
+            "M6.49 3.564a.5.5 0 0 1 .695-.123l1.536 1.075.011.01a.496.496 0 0 1 .033.837L7.23 6.44" +
+            "a.5.5 0 0 1-.573-.819l.28-.196c.288-.203.433-.304.445-.443a.3.3 0 0 0 0-.052" +
+            "c-.013-.14-.158-.241-.447-.444l-.322-.225a.5.5 0 0 1-.123-.696").Clone();
+        gameCodeGeometry.Transform = new TranslateTransform(0.45, 0.5);
+        gameCodeGeometry.Freeze();
+        DrawingGroup gameCodeGroup = new();
+        Add(gameCodeGroup, gameCodeGeometry, white);
+        SetBounds(gameCodeGroup);
+        GameCode = new DrawingImage(gameCodeGroup);
 
         // TEPlay.svg: 30x30 viewBox, outlined play wedge. Scale to the shared 10x10
         // bounds and centre it, so the glyph lines up with the GamePlay icon.
