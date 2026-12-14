@@ -53,6 +53,8 @@ public class FrameServerPreviewerVM : BaseVM, IPreviewViewModel
     private readonly Func<bool>? _canPreview;
     private readonly Func<IReadOnlyList<string>> _getToolPaths;
     private readonly Func<IReadOnlyList<string>, string?>? _getPreferredToolPath;
+    /// <summary>Total frames of the current source as the host knows it, 0 while still unknown.</summary>
+    private readonly Func<long> _getFrameCount;
     /// <summary>Built from the current script right before every preview, null until the first one.</summary>
     private IFrameServerPreviewRunner? _runner;
     private CancellationTokenSource? _previewCts;
@@ -131,6 +133,27 @@ public class FrameServerPreviewerVM : BaseVM, IPreviewViewModel
         if (previousPath != null &&
             !string.Equals(previousPath, _selectedPreviewTool?.FullPath, StringComparison.OrdinalIgnoreCase))
             InvalidateRenderedFrame();
+    }
+
+    /// <summary>
+    /// Seeds the frame range from the host before the first preview, so the frame slider already
+    /// carries the source's total frames when the window opens. After a preview the frame count the
+    /// request reported is the authoritative one, a running preview is left alone.
+    /// </summary>
+    public void RefreshFrameRange()
+    {
+        if (_isBusy) return;
+
+        long hostTotal = _getFrameCount();
+        int frameCount = (int)Math.Clamp(hostTotal > 0 ? hostTotal : 1, 1, int.MaxValue);
+        if (frameCount == TotalFrames) return;
+
+        TotalFrames = frameCount;
+        MaxPositionSeconds = TotalFrames - 1;
+        BuildPositionTickLabels(MaxPositionSeconds);
+
+        // Nothing rendered yet: land on the middle frame, the same frame the first preview shows.
+        CurrentFrame = _runner == null ? MaxPositionSeconds / 2 : Math.Min(CurrentFrame, MaxPositionSeconds);
     }
 
     /// <summary>Keeps the selection, otherwise takes the host's preferred executable, otherwise the first one.</summary>
@@ -290,7 +313,8 @@ public class FrameServerPreviewerVM : BaseVM, IPreviewViewModel
         Func<string?, FrameServerPreviewRequest?> createRequest,
         Func<bool>? canPreview = null,
         Func<IReadOnlyList<string>>? getToolPaths = null,
-        Func<IReadOnlyList<string>, string?>? getPreferredToolPath = null)
+        Func<IReadOnlyList<string>, string?>? getPreferredToolPath = null,
+        Func<long>? getFrameCount = null)
     {
         _modalNavS = modalNavS;
         _kind = kind;
@@ -298,6 +322,7 @@ public class FrameServerPreviewerVM : BaseVM, IPreviewViewModel
         _canPreview = canPreview;
         _getToolPaths = getToolPaths ?? (() => []);
         _getPreferredToolPath = getPreferredToolPath;
+        _getFrameCount = getFrameCount ?? (() => 0);
         _uiContext = SynchronizationContext.Current;
         _videoFilename = string.Empty;
 

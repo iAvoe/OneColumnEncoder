@@ -3192,7 +3192,8 @@ public class FilterScribeVM : BaseVM
             toolPath => BuildPreviewRequest(kind, toolPath),
             () => CanPreviewKind(kind),
             () => GetFrameServerToolPaths(kind),
-            paths => GetPreferredFrameServerToolPath(kind, paths));
+            paths => GetPreferredFrameServerToolPath(kind, paths),
+            () => _getTotalFrames?.Invoke() ?? 0);
 
         _previewVms[kind] = previewer;
         return previewer;
@@ -3205,10 +3206,18 @@ public class FilterScribeVM : BaseVM
         _ => CanOpenAvsPreview,
     };
 
+    /// <summary>
+    /// Called whenever the preview's prerequisites changed (window open, tab switch, language
+    /// change, indexing state): re-checks the preview command and the source frame count the
+    /// frame slider shows before the first preview.
+    /// </summary>
     private void RefreshPreviewCommandStates()
     {
         foreach (FrameServerPreviewerVM previewer in _previewVms.Values)
+        {
             previewer.PreviewCommand.OnCanExecuteChanged();
+            previewer.RefreshFrameRange();
+        }
     }
 
     public FilterScribeVM(

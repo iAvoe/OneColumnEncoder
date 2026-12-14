@@ -1351,7 +1351,6 @@
             </ScrollViewer>
 
             <comps:HintPanel Grid.Row="1"
-                             Margin="0 15 5 0"
                              Text="{Binding NoteText}" />
         </Grid>
 
@@ -1558,7 +1557,7 @@
             <comps:HintPanel Grid.Row="3"
                              Margin="0 2.5 0 0"
                              Text="{Binding PreviewVM.FrameServerLogText}"
-                             HintBrush="{DynamicResource GlobalSecondary}" />
+                             HintBrush="{DynamicResource GlobalTertiary}" />
         </Grid>
     </Grid>
 </ui:AdaptiveWindow>
