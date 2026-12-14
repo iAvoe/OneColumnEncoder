@@ -251,6 +251,13 @@ public class FrameServerPreviewerVM : BaseVM, IPreviewViewModel
         private set => SetProperty(ref _previewButtonText, value);
     }
 
+    private string _inspectButtonText = string.Empty;
+    public string InspectButtonText
+    {
+        get => _inspectButtonText;
+        private set => SetProperty(ref _inspectButtonText, value);
+    }
+
     private int _zoomPercent = 100;
     public int ZoomPercent
     {
@@ -558,7 +565,11 @@ public class FrameServerPreviewerVM : BaseVM, IPreviewViewModel
         _ => Lang.StatusReady,
     };
 
-    private void UpdatePreviewButtonText() => PreviewButtonText = IsBusy ? Lang["Cancel"] : Lang["Preview"];
+    private void UpdatePreviewButtonText()
+    {
+        PreviewButtonText = IsBusy ? Lang["Cancel"] : Lang["Preview"];
+        InspectButtonText = Lang.InspectButtonText;
+    }
 
     private void RunOnUi(Action action)
     {

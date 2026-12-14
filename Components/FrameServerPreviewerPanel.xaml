@@ -115,20 +115,30 @@
 
             <Button Grid.Column="2"
                     Height="30"
-                    Width="100"
+                    MinWidth="100"
                     Margin="2.5 0 0 0"
                     Style="{StaticResource SecondaryButton}"
                     Command="{Binding InspectFrameDataCommand}">
-                <Rectangle Width="16"
-                           Height="16"
-                           Fill="{Binding RelativeSource={RelativeSource AncestorType=Button}, Path=Foreground}">
-                    <Rectangle.OpacityMask>
-                        <ImageBrush ImageSource="{x:Static ui:SvgIconProvider.GameCode}"
-                                    Stretch="Uniform"
-                                    AlignmentX="Center"
-                                    AlignmentY="Center" />
-                    </Rectangle.OpacityMask>
-                </Rectangle>
+                <StackPanel Orientation="Horizontal"
+                            VerticalAlignment="Center"
+                            HorizontalAlignment="Center">
+                    <Rectangle Width="14"
+                               Height="14"
+                               VerticalAlignment="Center"
+                               Fill="{Binding RelativeSource={RelativeSource AncestorType=Button}, Path=Foreground}">
+                        <Rectangle.OpacityMask>
+                            <ImageBrush ImageSource="{x:Static ui:SvgIconProvider.GameCode}"
+                                        Stretch="Uniform"
+                                        AlignmentX="Center"
+                                        AlignmentY="Center" />
+                        </Rectangle.OpacityMask>
+                    </Rectangle>
+                    <TextBlock Text="{Binding InspectButtonText}"
+                               Foreground="{Binding RelativeSource={RelativeSource AncestorType=Button}, Path=Foreground}"
+                               VerticalAlignment="Center"
+                               FontWeight="Normal"
+                               Margin="5 0 0 0" />
+                </StackPanel>
             </Button>
             <StackPanel Grid.Column="3"
                         Orientation="Horizontal">

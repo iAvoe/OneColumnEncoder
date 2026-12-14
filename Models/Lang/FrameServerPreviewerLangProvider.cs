@@ -24,6 +24,7 @@ public class FrameServerPreviewerLangProvider(string languageCode) : LangProvide
             ["FrameServer.DebugSourceVideo"] = "Source video: {0}",
             ["FrameServer.DebugTotalFrames"] = "TotalFrames: {0}",
             ["FrameServer.DebugMaxPositionSeconds"] = "MaxPositionSeconds: {0}",
+            ["FrameServer.InspectButtonText"] = "Inspect",
         },
         ["zh-cn"] = new()
         {
@@ -41,6 +42,7 @@ public class FrameServerPreviewerLangProvider(string languageCode) : LangProvide
             ["FrameServer.DebugSourceVideo"] = "源视频：{0}",
             ["FrameServer.DebugTotalFrames"] = "总帧数：{0}",
             ["FrameServer.DebugMaxPositionSeconds"] = "最大帧数：{0}",
+            ["FrameServer.InspectButtonText"] = "检查",
         },
         ["zh-tw"] = new()
         {
@@ -58,6 +60,7 @@ public class FrameServerPreviewerLangProvider(string languageCode) : LangProvide
             ["FrameServer.DebugSourceVideo"] = "來源影片：{0}",
             ["FrameServer.DebugTotalFrames"] = "總幀數：{0}",
             ["FrameServer.DebugMaxPositionSeconds"] = "最大幀數：{0}",
+            ["FrameServer.InspectButtonText"] = "檢查",
         },
     };
 
@@ -79,6 +82,7 @@ public class FrameServerPreviewerLangProvider(string languageCode) : LangProvide
             ["FrameServer.DebugSourceVideo"] = "Vidéo source : {0}",
             ["FrameServer.DebugTotalFrames"] = "TotalFrames : {0}",
             ["FrameServer.DebugMaxPositionSeconds"] = "MaxPositionSeconds : {0}",
+            ["FrameServer.InspectButtonText"] = "Inspecter",
         };
         Data["es"] = new(Data["en"])
         {
@@ -96,6 +100,7 @@ public class FrameServerPreviewerLangProvider(string languageCode) : LangProvide
             ["FrameServer.DebugSourceVideo"] = "Vídeo fuente: {0}",
             ["FrameServer.DebugTotalFrames"] = "TotalFrames: {0}",
             ["FrameServer.DebugMaxPositionSeconds"] = "MaxPositionSeconds: {0}",
+            ["FrameServer.InspectButtonText"] = "Inspeccionar",
         };
         Data["ja"] = new(Data["en"])
         {
@@ -113,6 +118,7 @@ public class FrameServerPreviewerLangProvider(string languageCode) : LangProvide
             ["FrameServer.DebugSourceVideo"] = "ソース動画：{0}",
             ["FrameServer.DebugTotalFrames"] = "TotalFrames: {0}",
             ["FrameServer.DebugMaxPositionSeconds"] = "MaxPositionSeconds: {0}",
+            ["FrameServer.InspectButtonText"] = "検査",
         };
         Data["ru"] = new(Data["en"])
         {
@@ -130,6 +136,7 @@ public class FrameServerPreviewerLangProvider(string languageCode) : LangProvide
             ["FrameServer.DebugSourceVideo"] = "Исходное видео: {0}",
             ["FrameServer.DebugTotalFrames"] = "TotalFrames: {0}",
             ["FrameServer.DebugMaxPositionSeconds"] = "MaxPositionSeconds: {0}",
+            ["FrameServer.InspectButtonText"] = "Осмотреть",
         };
         Data["de"] = new(Data["en"])
         {
@@ -147,6 +154,7 @@ public class FrameServerPreviewerLangProvider(string languageCode) : LangProvide
             ["FrameServer.DebugSourceVideo"] = "Quelldatei: {0}",
             ["FrameServer.DebugTotalFrames"] = "TotalFrames: {0}",
             ["FrameServer.DebugMaxPositionSeconds"] = "MaxPositionSeconds: {0}",
+            ["FrameServer.InspectButtonText"] = "Untersuchen",
         };
         Data["ko"] = new(Data["en"])
         {
@@ -164,6 +172,7 @@ public class FrameServerPreviewerLangProvider(string languageCode) : LangProvide
             ["FrameServer.DebugSourceVideo"] = "원본 비디오: {0}",
             ["FrameServer.DebugTotalFrames"] = "TotalFrames: {0}",
             ["FrameServer.DebugMaxPositionSeconds"] = "MaxPositionSeconds: {0}",
+            ["FrameServer.InspectButtonText"] = "검사",
         };
         Data["pt-br"] = new(Data["en"])
         {
@@ -181,6 +190,7 @@ public class FrameServerPreviewerLangProvider(string languageCode) : LangProvide
             ["FrameServer.DebugSourceVideo"] = "Vídeo de origem: {0}",
             ["FrameServer.DebugTotalFrames"] = "TotalFrames: {0}",
             ["FrameServer.DebugMaxPositionSeconds"] = "MaxPositionSeconds: {0}",
+            ["FrameServer.InspectButtonText"] = "Inspecionar",
         };
     }
 
@@ -200,4 +210,5 @@ public class FrameServerPreviewerLangProvider(string languageCode) : LangProvide
     public string DebugSourceVideo => this["FrameServer.DebugSourceVideo"];
     public string DebugTotalFrames => this["FrameServer.DebugTotalFrames"];
     public string DebugMaxPositionSeconds => this["FrameServer.DebugMaxPositionSeconds"];
+    public string InspectButtonText => this["FrameServer.InspectButtonText"];
 }
