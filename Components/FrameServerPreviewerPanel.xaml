@@ -89,7 +89,7 @@
                     Margin="2.5 0 0 0"
                     Command="{Binding PreviewCommand}"
                     Height="30"
-                    Width="120"
+                    Width="110"
                     Style="{StaticResource QuaternaryButton}">
                 <StackPanel Orientation="Horizontal"
                             VerticalAlignment="Center"
@@ -115,7 +115,7 @@
 
             <Button Grid.Column="2"
                     Height="30"
-                    Width="120"
+                    Width="100"
                     Margin="2.5 0 0 0"
                     Style="{StaticResource SecondaryButton}"
                     Command="{Binding InspectFrameDataCommand}">
@@ -132,8 +132,8 @@
             </Button>
             <StackPanel Grid.Column="3"
                         Orientation="Horizontal">
-                <TextBlock Margin="7.5 0 0 0"
-                           Text="Zoom:"
+                <TextBlock Margin="5 0 0 0"
+                           Text="X:"
                            FontSize="13"
                            VerticalAlignment="Center"
                            Foreground="{DynamicResource GlobalPrimary}" />
@@ -151,11 +151,11 @@
                         Click="ZoomOut_Click" />
 
                 <TextBlock Text="{Binding ZoomPercent, StringFormat={}{0}%}"
-                           Width="55"
-                           FontSize="13"
+                           Width="30"
+                           FontSize="11"
                            TextAlignment="Center"
                            VerticalAlignment="Center"
-                           Foreground="{DynamicResource GlobalPrimary}" />
+                           Foreground="{DynamicResource GlobalSecondary}" />
 
                 <Button Content="+"
                         Width="30"
@@ -169,28 +169,29 @@
                         Style="{StaticResource NormalButton}"
                         Click="ZoomFineIn_Click" />
 
-                <Button Content="Fit"
-                        Width="45"
+                <Button Content="~"
+                        Width="32.5"
                         Height="30"
-                        Margin="5 0 0 0"
+                        Margin="2.5 0 0 0"
                         Style="{StaticResource NormalButton}"
                         Click="ZoomFit_Click" />
-                <Button Content="100%"
-                        Width="52.5"
+                <Button Content="1x"
+                        Width="32.5"
                         Height="30"
                         Margin="2.5 0 0 0"
                         Style="{StaticResource NormalButton}"
                         Click="Zoom100_Click" />
 
-                <Button Content="200%"
-                        Width="52.5"
+                <Button Content="2x"
+                        Width="32.5"
                         Height="30"
                         Margin="2.5 0 0 0"
                         Style="{StaticResource NormalButton}"
                         Click="Zoom200_Click" />
             </StackPanel>
 
-            <comps:ThreeButtonGroup Grid.Column="5"
+            <comps:ThreeButtonGroup Grid.Column="4"
+                                    Margin="5 0 0 0"
                                     ButtonHeight="30"
                                     DataContext="{Binding FinishButtons}"
                                     Button1Command="{Binding Cmd1}"

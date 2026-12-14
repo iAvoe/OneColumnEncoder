@@ -3992,6 +3992,7 @@ public class FilterScribeVM : BaseVM
     /// </summary>
     private string? GetPreferredFrameServerToolPath(FrameServerKind kind, IReadOnlyList<string> paths)
     {
+        // TODO paths: Do not use Enumerable methods on indexable collections. Instead use the collection directly.
         if (kind != FrameServerKind.AviSynth) return paths.FirstOrDefault();
 
         string upstreamExe = _getSelectedUpstreamExeName() ?? string.Empty;
