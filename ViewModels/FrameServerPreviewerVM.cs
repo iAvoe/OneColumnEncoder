@@ -61,6 +61,8 @@ public class FrameServerPreviewerVM : BaseVM, IPreviewViewModel
     private readonly Func<IReadOnlyList<string>, string?>? _getPreferredToolPath;
     /// <summary>Total frames of the current source as the host knows it, 0 while still unknown.</summary>
     private readonly Func<long> _getFrameCount;
+    /// <summary>Frame range and frame position, shared with the previewers of the other frame servers.</summary>
+    private readonly PreviewFramePositionVM _framePosition;
     /// <summary>Built from the current script right before every preview, null until the first one.</summary>
     private IFrameServerPreviewRunner? _runner;
     /// <summary>Source the current runner was built for, the fallback when the source list is empty.</summary>
@@ -150,20 +152,13 @@ public class FrameServerPreviewerVM : BaseVM, IPreviewViewModel
     /// </summary>
     public void RefreshFrameRange()
     {
-        // Once a preview built a runner, the frame count it reported is the authoritative one,
-        // a running preview is left alone as well.
-        if (_isBusy || _runner != null) return;
+        // A running preview owns its own frame, and once a preview reported a frame count that count
+        // outranks what the host believes, so the slider keeps the range the frame server produced.
+        if (_isBusy || _framePosition.IsRangeAuthoritative) return;
 
         long hostTotal = _getFrameCount();
-        int frameCount = (int)Math.Clamp(hostTotal > 0 ? hostTotal : 1, 1, int.MaxValue);
-        if (frameCount == TotalFrames) return;
-
-        TotalFrames = frameCount;
-        MaxPositionSeconds = TotalFrames - 1;
-        BuildPositionTickLabels(MaxPositionSeconds);
-
-        // Nothing rendered yet: land on the middle frame, the same frame the first preview shows.
-        CurrentFrame = MaxPositionSeconds / 2;
+        if (hostTotal <= 0) return;
+        _framePosition.ApplyFrameCount((int)Math.Clamp(hostTotal, 1, int.MaxValue));
     }
 
     /// <summary>Keeps the selection, otherwise takes the host's preferred executable, otherwise the first one.</summary>
@@ -222,24 +217,14 @@ public class FrameServerPreviewerVM : BaseVM, IPreviewViewModel
         private set => SetProperty(ref _encodedImage, value);
     }
 
-    private int _currentFrame;
+    /// <summary>The frame the next preview renders, shared with the frame slider and the other tabs.</summary>
     public int CurrentFrame
     {
-        get => _currentFrame;
-        set
-        {
-            int clamped = Math.Clamp(value, 0, TotalFrames - 1);
-            if (SetProperty(ref _currentFrame, clamped))
-                OnPropertyChanged(nameof(PreviewPositionSeconds));
-        }
+        get => _framePosition.CurrentFrame;
+        set => _framePosition.MoveTo(value);
     }
 
-    private int _totalFrames = 1;
-    public int TotalFrames
-    {
-        get => _totalFrames;
-        private set => SetProperty(ref _totalFrames, value);
-    }
+    public int TotalFrames => _framePosition.TotalFrames;
 
     private bool _isBusy;
     public bool IsBusy
@@ -293,18 +278,13 @@ public class FrameServerPreviewerVM : BaseVM, IPreviewViewModel
 
     public int PreviewPositionSeconds
     {
-        get => CurrentFrame;
-        set => CurrentFrame = value;
+        get => _framePosition.CurrentFrame;
+        set => _framePosition.MoveTo(value);
     }
 
-    private int _maxPositionSeconds = 1;
-    public int MaxPositionSeconds
-    {
-        get => _maxPositionSeconds;
-        private set => SetProperty(ref _maxPositionSeconds, value);
-    }
+    public int MaxPositionSeconds => _framePosition.MaxPositionSeconds;
 
-    public ObservableCollection<string> PositionTickLabels { get; } = [];
+    public ObservableCollection<string> PositionTickLabels => _framePosition.PositionTickLabels;
 
     public ActionCmd PreviewCommand { get; }
     public ActionCmd InspectFrameDataCommand { get; }
@@ -324,7 +304,8 @@ public class FrameServerPreviewerVM : BaseVM, IPreviewViewModel
         Func<bool>? canPreview = null,
         Func<IReadOnlyList<string>>? getToolPaths = null,
         Func<IReadOnlyList<string>, string?>? getPreferredToolPath = null,
-        Func<long>? getFrameCount = null)
+        Func<long>? getFrameCount = null,
+        PreviewFramePositionVM? framePosition = null)
     {
         _modalNavS = modalNavS;
         _kind = kind;
@@ -333,26 +314,15 @@ public class FrameServerPreviewerVM : BaseVM, IPreviewViewModel
         _getToolPaths = getToolPaths ?? (() => []);
         _getPreferredToolPath = getPreferredToolPath;
         _getFrameCount = getFrameCount ?? (() => 0);
+        _framePosition = framePosition ?? new PreviewFramePositionVM();
         _uiContext = SynchronizationContext.Current;
         _videoFilename = string.Empty;
-
-        MaxPositionSeconds = TotalFrames - 1;
-        _currentFrame = 0;
-        BuildPositionTickLabels(MaxPositionSeconds);
 
         SetReadyTexts();
         RefreshTools();
         PreviewCommand = new ActionCmd(_ => PreviewOrCancel(), _ => IsBusy || _canPreview?.Invoke() != false);
         InspectFrameDataCommand = new ActionCmd(_ => ShowFrameDataDebug());
         UILangProvider.CurrentChanged += OnLanguageChanged;
-    }
-
-    private void BuildPositionTickLabels(int maxFrame)
-    {
-        PositionTickLabels.Clear();
-        double safeMax = Math.Max(1d, maxFrame);
-        for (int i = 0; i <= 4; i++)
-            PositionTickLabels.Add(Math.Round(safeMax * i / 4d).ToString(CultureInfo.InvariantCulture));
     }
 
     private void PreviewOrCancel()
@@ -397,15 +367,9 @@ public class FrameServerPreviewerVM : BaseVM, IPreviewViewModel
             previous?.Dispose();
         }
 
-        bool isFirstRequest = TotalFrames <= 1 && PreviewSources.Count == 0;
-
-        TotalFrames = request.FrameCount > 0 ? request.FrameCount : 1;
-        MaxPositionSeconds = TotalFrames - 1;
-        BuildPositionTickLabels(MaxPositionSeconds);
-        if (isFirstRequest)
-            CurrentFrame = MaxPositionSeconds / 2;
-        else if (CurrentFrame > MaxPositionSeconds)
-            CurrentFrame = MaxPositionSeconds;
+        // The frame count of the frame server that was just built outranks the host's, the position
+        // the user or an earlier preview picked is kept and only clamped to the new range.
+        _framePosition.ApplyFrameCount(request.FrameCount, authoritative: true);
 
         string selectedPath = SelectedPreviewSource?.FullPath ?? request.SrcPath;
         _requestSourcePath = request.SrcPath;

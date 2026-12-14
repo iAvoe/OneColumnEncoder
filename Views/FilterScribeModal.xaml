@@ -1390,9 +1390,9 @@
                            Foreground="{DynamicResource GlobalPrimary}" />
                 <comps:IntegerSlider Grid.Column="1"
                                      Minimum="0"
-                                     Maximum="{Binding PreviewVM.MaxPositionSeconds}"
-                                     Value="{Binding PreviewVM.PreviewPositionSeconds, Mode=TwoWay}"
-                                     TickLabels="{Binding PreviewVM.PositionTickLabels}"
+                                     Maximum="{Binding PreviewFramePosition.MaxPositionSeconds}"
+                                     Value="{Binding PreviewFramePosition.PreviewPositionSeconds, Mode=TwoWay}"
+                                     TickLabels="{Binding PreviewFramePosition.PositionTickLabels}"
                                      TickCount="5"
                                      LabelWidth="0"
                                      HorizontalAlignment="Stretch"

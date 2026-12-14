@@ -3161,8 +3161,14 @@ public class FilterScribeVM : BaseVM
         && GetFrameServerToolPaths(FrameServerKind.FFmpeg).Length > 0
         && GetPreviewSourcePaths().Length > 0;
 
-    /// <summary>One previewer per frame server kind, so switching tabs back shows that tab's last frame.</summary>
+    /// <summary>One previewer per frame server kind, so switching tabs back shows that tab's images.</summary>
     private readonly Dictionary<FrameServerKind, FrameServerPreviewerVM> _previewVms = [];
+
+    /// <summary>
+    /// Frame range and frame position of the frame slider, shared by every previewer above: all three
+    /// frame servers serve the same source, so the tab switch keeps the frame that was picked.
+    /// </summary>
+    public PreviewFramePositionVM PreviewFramePosition { get; } = new();
 
     /// <summary>View model of the frame server preview column on the right of this window.</summary>
     private FrameServerPreviewerVM? _previewVM;
@@ -3193,7 +3199,8 @@ public class FilterScribeVM : BaseVM
             () => CanPreviewKind(kind),
             () => GetFrameServerToolPaths(kind),
             paths => GetPreferredFrameServerToolPath(kind, paths),
-            () => _getTotalFrames?.Invoke() ?? 0);
+            () => _getTotalFrames?.Invoke() ?? 0,
+            PreviewFramePosition);
 
         _previewVms[kind] = previewer;
         return previewer;
