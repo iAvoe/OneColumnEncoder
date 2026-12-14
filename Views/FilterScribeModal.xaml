@@ -184,9 +184,9 @@
             </Setter>
         </Style>
     </ui:AdaptiveWindow.Resources>
-    <Grid Margin="15">
+    <Grid Margin="15 10 15 12.5">
         <Grid.ColumnDefinitions>
-            <ColumnDefinition Width="500" />
+            <ColumnDefinition Width="510" />
             <ColumnDefinition Width="15" />
             <ColumnDefinition Width="*" />
         </Grid.ColumnDefinitions>

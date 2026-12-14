@@ -98,6 +98,12 @@ public static bool CanInsertFFmpegNewFilter => true;
 
 无效时返回 `null` 或 `LangProviderBase.NAText`。通用插入命令会据此禁用整行按钮。
 
+显示属性包含 `LoadPlugin` 时不要直接列出真实路径：`FilterScribeVM` 的 `BuildPluginLoadDisplay` 会把每个插件路径压缩成文件名，并合并成一行 `$ LoadPlugin: a.dll, b.dll`，其余滤镜行原样保留。这样既不泄露用户的目录结构，也减少按钮换行带来的行高。新增滤镜按现有写法复用即可：
+
+```csharp
+public string VapourSynthNewFilterDisplay => BuildPluginLoadDisplay(VapourSynthNewFilter);
+```
+
 ### 3.2 参数改变时刷新所有相关属性
 
 如果滤镜的输出由滑块、文本框或源分析决定，setter 中必须触发相应的 `OnPropertyChanged`。至少要覆盖：
