@@ -190,25 +190,37 @@ public class FilterScribeVM : BaseVM
         GetSelectedTabFilter(AviSynthResizeFilterWithImport, VapourSynthResizeFilterWithImport, FFmpegResizeFilter);
 
     public string SelectedChroma422FilterDisplay =>
+        GetSelectedTabFilter(AviSynthChroma422FilterDisplay, VapourSynthChroma422FilterDisplay, FFmpegChroma422FilterDisplay);
+
+    public string SelectedChroma422Filter =>
         GetSelectedTabFilter(AviSynthChroma422Filter, VapourSynthChroma422Filter, FFmpegChroma422Filter);
 
     public string SelectedChroma420FilterDisplay =>
+        GetSelectedTabFilter(AviSynthChroma420FilterDisplay, VapourSynthChroma420FilterDisplay, FFmpegChroma420FilterDisplay);
+
+    public string SelectedChroma420Filter =>
         GetSelectedTabFilter(AviSynthChroma420Filter, VapourSynthChroma420Filter, FFmpegChroma420Filter);
 
     public string SelectedBlurFilterDisplay =>
         GetSelectedTabFilter(AviSynthBlurFilter, VapourSynthBlurFilter, LangProviderBase.NAText);
 
     public string SelectedAsharpFilterDisplay =>
+        GetSelectedTabFilter(AviSynthAsharpFilterDisplay, VapourSynthASharpFilterDisplay, LangProviderBase.NAText);
+
+    public string SelectedAsharpFilter =>
         GetSelectedTabFilter(AviSynthAsharpFilter, VapourSynthASharpFilter, LangProviderBase.NAText);
 
     public string SelectedDenoiseFilterDisplay =>
-        GetSelectedTabFilter(AviSynthHqdn3dDenoiseFilter, LangProviderBase.NAText, FFmpegHqdn3dDenoiseFilterDisplay);
+        GetSelectedTabFilter(AviSynthHqdn3dDsnoiseFilterDisplay, LangProviderBase.NAText, FFmpegHqdn3dDenoiseFilterDisplay);
 
     public string SelectedDenoiseFilter =>
         GetSelectedTabFilter(AviSynthHqdn3dDenoiseFilter, LangProviderBase.NAText, FFmpegHqdn3dDenoiseFilter);
 
     public string SelectedSubtitleFilterDisplay =>
         GetSelectedTabFilter(AviSynthAssRenderFilter, VapourSynthSubtitleFilter, FFmpegSubtitleFilter);
+
+    public string SelectedPlaceboLoadCommandDisplay =>
+        GetSelectedTabFilter(AviSynthPlaceboLoadCommandDisplay, VapourSynthPlaceboLoadCommandDisplay, LangProviderBase.NAText);
 
     public string SelectedPlaceboLoadCommand =>
         GetSelectedTabFilter(AviSynthPlaceboLoadCommand, VapourSynthPlaceboLoadCommand, LangProviderBase.NAText);
@@ -268,6 +280,58 @@ public class FilterScribeVM : BaseVM
             _ => LangProviderBase.NAText
         };
 
+    // The bundled plugin folder is only known at run time and says nothing about the filter,
+    // so the filter rows never print it: every plugin load is summarised on one line.
+    private const string PluginLoadDisplayPrefix = "$ LoadPlugin: ";
+    private static readonly string[] PluginLoadLinePrefixes = ["core.std.LoadPlugin(", "LoadPlugin("];
+    // Guard whose only statement is a plugin load; the summary line already covers it.
+    private const string PluginLoadGuardPrefix = "if not hasattr(core, 'fmtc'):";
+
+    /// <summary>
+    /// Turns a generated command into the text shown on its filter row: plugin paths are
+    /// reduced to file names and collected into a single "$ LoadPlugin: a.dll, b.dll" line,
+    /// which keeps the row short and free of the user's folder layout.
+    /// The real command is still what gets inserted into the script box.
+    /// </summary>
+    private static string BuildPluginLoadDisplay(string command)
+    {
+        List<string> pluginNames = [];
+        List<string> filterLines = [];
+        foreach (string line in command.Split("\r\n"))
+        {
+            string trimmed = line.Trim();
+            if (IsPluginLoadLine(trimmed))
+            {
+                string name = Path.GetFileName(GetQuotedPluginPath(trimmed));
+                if (name.Length > 0 && !pluginNames.Contains(name, StringComparer.OrdinalIgnoreCase))
+                    pluginNames.Add(name);
+                continue;
+            }
+
+            if (trimmed.StartsWith(PluginLoadGuardPrefix, StringComparison.Ordinal)) continue;
+
+            filterLines.Add(line);
+        }
+
+        if (pluginNames.Count == 0)
+            return string.Join("\r\n", filterLines);
+
+        // Prepend the summary and drop the blank lines left by the removed loads.
+        filterLines.RemoveAll(static line => string.IsNullOrWhiteSpace(line));
+        filterLines.Insert(0, PluginLoadDisplayPrefix + string.Join(", ", pluginNames));
+        return string.Join("\r\n", filterLines);
+    }
+
+    private static bool IsPluginLoadLine(string trimmedLine) =>
+        PluginLoadLinePrefixes.Any(prefix => trimmedLine.StartsWith(prefix, StringComparison.Ordinal));
+
+    private static string GetQuotedPluginPath(string trimmedLine)
+    {
+        int start = trimmedLine.IndexOf('"');
+        int end = trimmedLine.LastIndexOf('"');
+        return start < 0 || end <= start ? string.Empty : trimmedLine[(start + 1)..end];
+    }
+
     private void NotifyTabDependentProperties()
     {
         NotifyProperties(
@@ -287,12 +351,16 @@ public class FilterScribeVM : BaseVM
             nameof(SelectedResizeFilterDisplay),
             nameof(SelectedResizeFilter),
             nameof(SelectedChroma422FilterDisplay),
+            nameof(SelectedChroma422Filter),
             nameof(SelectedChroma420FilterDisplay),
+            nameof(SelectedChroma420Filter),
             nameof(SelectedBlurFilterDisplay),
             nameof(SelectedAsharpFilterDisplay),
+            nameof(SelectedAsharpFilter),
             nameof(SelectedDenoiseFilterDisplay),
             nameof(SelectedDenoiseFilter),
             nameof(SelectedSubtitleFilterDisplay),
+            nameof(SelectedPlaceboLoadCommandDisplay),
             nameof(SelectedPlaceboLoadCommand),
             nameof(SelectedHlgTargetLabel),
             nameof(SelectedDoviSdrTargetLabel),
@@ -1046,6 +1114,7 @@ public class FilterScribeVM : BaseVM
     public static bool CanInsertVpyHFlipFilter => true;
     public static bool CanInsertVpyVFlipFilter => true;
 
+    public static string AviSynthHqdn3dDsnoiseFilterDisplay => BuildPluginLoadDisplay(AviSynthHqdn3dDenoiseFilter);
     public static string AviSynthHqdn3dDenoiseFilter
     {
         get
@@ -1057,8 +1126,10 @@ public class FilterScribeVM : BaseVM
             return $"LoadPlugin(\"{hqdn3dPath}\")\r\nhqdn3d(ls=4.0, cs=3.0, lt=6.0, ct=4.5, restart=7, y=3, u=3, v=3)";
         }
     }
-    public static string FFmpegHqdn3dDenoiseFilter => "-filter:v \"hqdn3d=luma_spatial=4.00:chroma_spatial=3.00:luma_tmp=6.00:chroma_tmp=4.5\"";
-    public static string FFmpegHqdn3dDenoiseFilterDisplay => "hqdn3d=luma_spatial=4.00:chroma_spatial=3.00:luma_tmp=6.00:chroma_tmp=4.5";
+    public static string FFmpegHqdn3dDenoiseFilter =>
+        "-filter:v \"hqdn3d=luma_spatial=4.00:chroma_spatial=3.00:luma_tmp=6.00:chroma_tmp=4.5\"";
+    public static string FFmpegHqdn3dDenoiseFilterDisplay
+        => "hqdn3d=luma_spatial=4.00:chroma_spatial=3.00:luma_tmp=6.00:chroma_tmp=4.5";
     public string AviSynthAssRenderFilter =>
         "SupTitle(\"x:\\path\\to\\DVD_BDMV.sup\", forcedOnly=false)\r\n" +
         "assrender(\"x:\\path\\to\\subtitle.ass\", scale=1.0, frame_width=" +
@@ -1126,6 +1197,8 @@ public class FilterScribeVM : BaseVM
         }
     }
 
+    public string VSZipCLFilterDisplay => BuildPluginLoadDisplay(VSZipCLFilter);
+
     public ObservableCollection<AppConfItem> VSZipCLSettingsListing { get; } = [];
 
     public string VSZipCLDeviceId
@@ -1135,6 +1208,7 @@ public class FilterScribeVM : BaseVM
         {
             if (!SetProperty(ref _vszipclDeviceId, value)) return;
             OnPropertyChanged(nameof(VSZipCLFilter));
+            OnPropertyChanged(nameof(VSZipCLFilterDisplay));
         }
     }
 
@@ -1539,6 +1613,9 @@ public class FilterScribeVM : BaseVM
         }
     }
 
+    public string AviSynthAsharpFilterDisplay => BuildPluginLoadDisplay(AviSynthAsharpFilter);
+    public string VapourSynthASharpFilterDisplay => BuildPluginLoadDisplay(VapourSynthASharpFilter);
+
     public string VapourSynthASharpFilter
     {
         get
@@ -1579,8 +1656,11 @@ public class FilterScribeVM : BaseVM
             nameof(AsharpSensitivityText),
             nameof(AsharpBlockEdgeText),
             nameof(AviSynthAsharpFilter),
+            nameof(AviSynthAsharpFilterDisplay),
             nameof(VapourSynthASharpFilter),
-            nameof(SelectedAsharpFilterDisplay));
+            nameof(VapourSynthASharpFilterDisplay),
+            nameof(SelectedAsharpFilterDisplay),
+            nameof(SelectedAsharpFilter));
     }
 
     public static string HisteqTitle => FilterScribeModalLangProvider.Current["SrcScribe.HisteqTitle"];
@@ -2257,10 +2337,20 @@ public class FilterScribeVM : BaseVM
     public string VapourSynthChroma420Filter => BuildVapourSynthChromaFilter("420") ?? LangProviderBase.NAText;
     public string FFmpegChroma422Filter => BuildFFmpegChromaFilter("422") ?? LangProviderBase.NAText;
     public string FFmpegChroma420Filter => BuildFFmpegChromaFilter("420") ?? LangProviderBase.NAText;
+    // VapourSynth chroma conversion is preceded by a fmtconv LoadPlugin line, which is
+    // summarised for display but inserted in full.
+    public string AviSynthChroma422FilterDisplay => AviSynthChroma422Filter;
+    public string AviSynthChroma420FilterDisplay => AviSynthChroma420Filter;
+    public string VapourSynthChroma422FilterDisplay => BuildPluginLoadDisplay(VapourSynthChroma422Filter);
+    public string VapourSynthChroma420FilterDisplay => BuildPluginLoadDisplay(VapourSynthChroma420Filter);
+    public string FFmpegChroma422FilterDisplay => FFmpegChroma422Filter;
+    public string FFmpegChroma420FilterDisplay => FFmpegChroma420Filter;
 
     // LoadPlugin commands for color space filters
     public static string VapourSynthPlaceboLoadCommand => BuildVapourSynthPlaceboLoadCommand();
     public static string AviSynthPlaceboLoadCommand => BuildAviSynthPlaceboLoadCommand();
+    public static string VapourSynthPlaceboLoadCommandDisplay => BuildPluginLoadDisplay(VapourSynthPlaceboLoadCommand);
+    public static string AviSynthPlaceboLoadCommandDisplay => BuildPluginLoadDisplay(AviSynthPlaceboLoadCommand);
 
     public bool CanInsertAviSynthChroma422Filter => CanUseChromaSubsampling(ChromaSubsampling.Yuv444);
     public bool CanInsertAviSynthChroma420Filter => CanUseChromaSubsampling(ChromaSubsampling.Yuv444)
@@ -2588,15 +2678,25 @@ public class FilterScribeVM : BaseVM
             nameof(SelectedDoviHdrToSdrColorFilterDisplay),
             nameof(SelectedDoviHdrToSdrColorFilter),
             nameof(VapourSynthPlaceboLoadCommand),
+            nameof(VapourSynthPlaceboLoadCommandDisplay),
             nameof(AviSynthPlaceboLoadCommand),
+            nameof(AviSynthPlaceboLoadCommandDisplay),
             nameof(AviSynthChroma422Filter),
             nameof(AviSynthChroma420Filter),
             nameof(VapourSynthChroma422Filter),
             nameof(VapourSynthChroma420Filter),
             nameof(FFmpegChroma422Filter),
             nameof(FFmpegChroma420Filter),
+            nameof(AviSynthChroma422FilterDisplay),
+            nameof(AviSynthChroma420FilterDisplay),
+            nameof(VapourSynthChroma422FilterDisplay),
+            nameof(VapourSynthChroma420FilterDisplay),
+            nameof(FFmpegChroma422FilterDisplay),
+            nameof(FFmpegChroma420FilterDisplay),
             nameof(SelectedChroma422FilterDisplay),
+            nameof(SelectedChroma422Filter),
             nameof(SelectedChroma420FilterDisplay),
+            nameof(SelectedChroma420Filter),
             nameof(CanInsertAviSynthChroma422Filter),
             nameof(CanInsertAviSynthChroma420Filter),
             nameof(CanInsertVapourSynthChroma422Filter),
@@ -3362,6 +3462,12 @@ public class FilterScribeVM : BaseVM
         OnPropertyChanged(nameof(VapourSynthChroma420Filter));
         OnPropertyChanged(nameof(FFmpegChroma422Filter));
         OnPropertyChanged(nameof(FFmpegChroma420Filter));
+        OnPropertyChanged(nameof(AviSynthChroma422FilterDisplay));
+        OnPropertyChanged(nameof(AviSynthChroma420FilterDisplay));
+        OnPropertyChanged(nameof(VapourSynthChroma422FilterDisplay));
+        OnPropertyChanged(nameof(VapourSynthChroma420FilterDisplay));
+        OnPropertyChanged(nameof(FFmpegChroma422FilterDisplay));
+        OnPropertyChanged(nameof(FFmpegChroma420FilterDisplay));
         OnPropertyChanged(nameof(CanInsertAviSynthChroma422Filter));
         OnPropertyChanged(nameof(CanInsertAviSynthChroma420Filter));
         OnPropertyChanged(nameof(CanInsertVapourSynthChroma422Filter));
@@ -3999,13 +4105,16 @@ public class FilterScribeVM : BaseVM
     /// </summary>
     private string? GetPreferredFrameServerToolPath(FrameServerKind kind, IReadOnlyList<string> paths)
     {
-        // TODO paths: Do not use Enumerable methods on indexable collections. Instead use the collection directly.
-        if (kind != FrameServerKind.AviSynth) return paths.FirstOrDefault();
+        if (paths.Count == 0) return null;
+        if (kind != FrameServerKind.AviSynth) return paths[0];
 
         string upstreamExe = _getSelectedUpstreamExeName() ?? string.Empty;
-        return paths.FirstOrDefault(path =>
-                   Path.GetFileName(path).Equals(upstreamExe, StringComparison.OrdinalIgnoreCase))
-               ?? paths.FirstOrDefault();
+        foreach (string path in paths)
+        {
+            if (Path.GetFileName(path).Equals(upstreamExe, StringComparison.OrdinalIgnoreCase))
+                return path;
+        }
+        return paths[0];
     }
 
     private string GetPreviewSourcePath() =>
