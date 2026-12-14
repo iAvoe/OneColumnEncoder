@@ -313,6 +313,13 @@ public class FilterScribeVM : BaseVM
             nameof(SelectedDoviHdrToSdrColorFilter),
             nameof(CanClearFilters));
         ClearFiltersCommand?.OnCanExecuteChanged();
+
+        // Every tab previews with its own frame server, the panel shows the one of the selected tab.
+        // Rebuilding the executable list here covers both opening the window and switching tabs.
+        PreviewVM = PreviewerFor(CurrentPreviewKind);
+        PreviewVM.RefreshTools();
+        SyncPreviewFinishButtons();
+        RefreshPreviewCommandStates();
     }
 
     private void NotifyProperties(params string[] propertyNames)
@@ -3144,15 +3151,74 @@ public class FilterScribeVM : BaseVM
     #endregion
 
     public ButtonGroupVM FinishScribeButtons { get; private set; } = null!;
-    public ActionCmd OpenVpyPreviewCommand { get; }
-    public ActionCmd OpenAvsPreviewCommand { get; }
-    public ActionCmd OpenFfmpegPreviewCommand { get; }
     public ActionCmd InsertSelectedFilterCommand { get; }
     public ActionCmd InsertFFmpegFlipFilterCommand { get; }
     public ActionCmd ClearFiltersCommand { get; }
-    public bool CanOpenVpyPreview => !LsmashIndexRunner.IsRunning && GetPreviewSourcePaths().Length > 0;
-    public bool CanOpenAvsPreview => !LsmashIndexRunner.IsRunning && GetAvsPreviewToolPath() != null && GetPreviewSourcePaths().Length > 0;
-    public bool CanOpenFfmpegPreview => !LsmashIndexRunner.IsRunning && GetFfmpegPreviewToolPath() != null && GetPreviewSourcePaths().Length > 0;
+    private bool CanOpenVpyPreview => !LsmashIndexRunner.IsRunning && GetPreviewSourcePaths().Length > 0;
+    private bool CanOpenAvsPreview => !LsmashIndexRunner.IsRunning
+        && GetFrameServerToolPaths(FrameServerKind.AviSynth).Length > 0
+        && GetPreviewSourcePaths().Length > 0;
+    private bool CanOpenFfmpegPreview => !LsmashIndexRunner.IsRunning
+        && GetFrameServerToolPaths(FrameServerKind.FFmpeg).Length > 0
+        && GetPreviewSourcePaths().Length > 0;
+
+    /// <summary>One previewer per frame server kind, so switching tabs back shows that tab's last frame.</summary>
+    private readonly Dictionary<FrameServerKind, FrameServerPreviewerVM> _previewVms = [];
+
+    /// <summary>View model of the FrameServerPreviewerPanel docked on the right of this window.</summary>
+    private FrameServerPreviewerVM? _previewVM;
+    public FrameServerPreviewerVM? PreviewVM
+    {
+        get => _previewVM;
+        private set
+        {
+            if (ReferenceEquals(_previewVM, value)) return;
+            _previewVM = value;
+            OnPropertyChanged();
+        }
+    }
+
+    /// <summary>
+    /// The preview panel of one frame server kind, created on demand and kept for the whole window
+    /// lifetime. It asks this view model for a fresh frame server on every preview, because the
+    /// filter text may have changed since the last one.
+    /// </summary>
+    private FrameServerPreviewerVM PreviewerFor(FrameServerKind kind)
+    {
+        if (_previewVms.TryGetValue(kind, out FrameServerPreviewerVM? cached)) return cached;
+
+        FrameServerPreviewerVM previewer = new(
+            _modalNavS,
+            kind,
+            toolPath => BuildPreviewRequest(kind, toolPath),
+            () => CanPreviewKind(kind),
+            FinishScribeButtons,
+            () => GetFrameServerToolPaths(kind),
+            paths => GetPreferredFrameServerToolPath(kind, paths));
+
+        _previewVms[kind] = previewer;
+        return previewer;
+    }
+
+    private bool CanPreviewKind(FrameServerKind kind) => kind switch
+    {
+        FrameServerKind.VapourSynth => CanOpenVpyPreview,
+        FrameServerKind.FFmpeg => CanOpenFfmpegPreview,
+        _ => CanOpenAvsPreview,
+    };
+
+    private void RefreshPreviewCommandStates()
+    {
+        foreach (FrameServerPreviewerVM previewer in _previewVms.Values)
+            previewer.PreviewCommand.OnCanExecuteChanged();
+    }
+
+    /// <summary>The confirm buttons are rebuilt on language and tab changes, hand the new one over.</summary>
+    private void SyncPreviewFinishButtons()
+    {
+        foreach (FrameServerPreviewerVM previewer in _previewVms.Values)
+            previewer.FinishButtons = FinishScribeButtons;
+    }
 
     public FilterScribeVM(
         ModalNavS modalNavS,
@@ -3218,9 +3284,6 @@ public class FilterScribeVM : BaseVM
         BuildColorSpaceSettingsListing();
         BuildVSZipCLSettingsListing();
         BuildNlmVulkanSettingsListing();
-        OpenVpyPreviewCommand = new ActionCmd(_ => OpenVpyPreview(), _ => CanOpenVpyPreview);
-        OpenAvsPreviewCommand = new ActionCmd(_ => OpenAvsPreview(), _ => CanOpenAvsPreview);
-        OpenFfmpegPreviewCommand = new ActionCmd(_ => OpenFfmpegPreview(), _ => CanOpenFfmpegPreview);
         InsertSelectedFilterCommand = new ActionCmd(filter => AppendSelectedFilter(filter as string), CanInsertFilter);
         InsertFFmpegFlipFilterCommand = new ActionCmd(filter => AppendFFmpegNativeFilter(filter as string), CanInsertFilter);
         ClearFiltersCommand = new ActionCmd(_ => ClearFilters(), _ => CanClearFilters);
@@ -3228,7 +3291,9 @@ public class FilterScribeVM : BaseVM
         ParseSourceResolution(sourceFfprobeJson);
         ParseFrameRateInfo(sourceFfprobeJson);
         BuildButtonGroups();
-        SelectedTabIndex = GetInitialTabIndex(_getSelectedUpstreamExeName());
+        _selectedTabIndex = GetInitialTabIndex(_getSelectedUpstreamExeName());
+        // Called explicitly: assigning 0 through the property would not raise the change notification
+        NotifyTabDependentProperties();
         UILangProvider.CurrentChanged += OnLanguageChanged;
         LsmashIndexRunner.RunningStateChanged += OnLsmashIndexingStateChanged;
     }
@@ -3874,7 +3939,7 @@ public class FilterScribeVM : BaseVM
     }
 
 
-    #region Shared preview window
+    #region Shared preview panel
     /// <summary>
     /// Frame size the previewer shows: the scaled target, otherwise the cropped source,
     /// otherwise the ffprobe source size. 0x0 when the source is unknown, so the
@@ -3888,59 +3953,52 @@ public class FilterScribeVM : BaseVM
         return HasCropFilter ? (CropWidth, CropHeight) : (SourceWidth, SourceHeight);
     }
 
-    /// <summary>Brings the already open preview window of this frame server kind to the front.</summary>
-    private static bool ActivatePreviewWindow(FrameServerKind kind)
+    /// <summary>Frame server the selected tab previews with.</summary>
+    private FrameServerKind CurrentPreviewKind => _selectedTabIndex switch
     {
-        FrameServerPreviewerDialog? existingWindow = Application.Current.Windows
-            .OfType<FrameServerPreviewerDialog>()
-            .FirstOrDefault(window => window.Kind == kind);
-        if (existingWindow == null) return false;
+        1 => FrameServerKind.VapourSynth,
+        2 => FrameServerKind.FFmpeg,
+        _ => FrameServerKind.AviSynth,
+    };
 
-        existingWindow.Activate();
-        return true;
-    }
-
-    private void ShowPreviewWindow(
-        IFrameServerPreviewRunner runner,
-        string srcPath,
-        int frameCount,
-        IEnumerable<string> queueFilePaths)
+    /// <summary>
+    /// Builds the frame server of one tab from the current filter text, right before a preview,
+    /// so a frame is never rendered from a stale script.
+    /// </summary>
+    private FrameServerPreviewRequest? BuildPreviewRequest(FrameServerKind kind, string? toolPath) => kind switch
     {
-        FrameServerPreviewerVM previewVm = new(_modalNavS, runner, srcPath, frameCount, queueFilePaths);
+        FrameServerKind.VapourSynth => BuildVpyPreviewRequest(toolPath),
+        FrameServerKind.FFmpeg => BuildFfmpegPreviewRequest(toolPath),
+        _ => BuildAvsPreviewRequest(toolPath),
+    };
 
-        Window? ownerWindow = Application.Current.Windows
-            .OfType<FilterScribeModal>()
-            .FirstOrDefault(w => ReferenceEquals(w.DataContext, this));
-        FrameServerPreviewerDialog window = new(previewVm, _modalNavS, ownerWindow);
-
-        if (ownerWindow != null)
-            PositionPreviewWindow(ownerWindow, window);
-
-        window.Show();
-    }
-
-    private static void PositionPreviewWindow(Window ownerWindow, Window previewWindow)
+    /// <summary>The executables the dropdown of one tab lists, existing files only.</summary>
+    private string[] GetFrameServerToolPaths(FrameServerKind kind) => kind switch
     {
-        Rect workArea = SystemParameters.WorkArea;
-        double ownerWidth = GetWindowWidth(ownerWindow);
-        double previewWidth = GetWindowWidth(previewWindow);
-        double previewLeft = workArea.Left + ownerWidth;
-        double availablePreviewWidth = workArea.Right - previewLeft;
+        FrameServerKind.VapourSynth => ExistingTools(_vspipePath),
+        FrameServerKind.FFmpeg => ExistingTools(_getFfmpegPath?.Invoke()),
+        _ => ExistingTools(_getAvs2yuvPath?.Invoke(), _getAvs2pipemodPath?.Invoke()),
+    };
 
-        ownerWindow.Left = workArea.Left;
+    private static string[] ExistingTools(params string?[] candidates) =>
+        [.. candidates
+            .Where(path => !string.IsNullOrWhiteSpace(path) && File.Exists(path))
+            .Select(path => path!)
+            .Distinct(StringComparer.OrdinalIgnoreCase)];
 
-        if (availablePreviewWidth > 0 && previewWidth > availablePreviewWidth)
-            previewWindow.Width = availablePreviewWidth;
+    /// <summary>
+    /// The upstream exe picked in MainUI is the natural default on the AviSynth tab, because both
+    /// avs2yuv and avs2pipemod can serve the script; every other frame server has a single exe.
+    /// </summary>
+    private string? GetPreferredFrameServerToolPath(FrameServerKind kind, IReadOnlyList<string> paths)
+    {
+        if (kind != FrameServerKind.AviSynth) return paths.FirstOrDefault();
 
-        previewWindow.Left = previewLeft;
-        previewWindow.Top = Math.Max(workArea.Top, ownerWindow.Top);
-        previewWindow.WindowStartupLocation = WindowStartupLocation.Manual;
+        string upstreamExe = _getSelectedUpstreamExeName() ?? string.Empty;
+        return paths.FirstOrDefault(path =>
+                   Path.GetFileName(path).Equals(upstreamExe, StringComparison.OrdinalIgnoreCase))
+               ?? paths.FirstOrDefault();
     }
-
-    private static double GetWindowWidth(Window window) =>
-        !double.IsNaN(window.Width) && window.Width > 0
-            ? window.Width
-            : window.ActualWidth;
 
     private string GetPreviewSourcePath() =>
         GetPreviewSourcePaths().FirstOrDefault() ?? string.Empty;
@@ -3960,13 +4018,9 @@ public class FilterScribeVM : BaseVM
     #endregion
 
     #region AviSynth Preview
-    private void OpenAvsPreview()
+    private FrameServerPreviewRequest? BuildAvsPreviewRequest(string? toolPath)
     {
-        string? toolPath = GetAvsPreviewToolPath();
-        if (!CanOpenAvsPreview || toolPath == null) return;
-
-        if (ActivatePreviewWindow(FrameServerKind.AviSynth))
-            return;
+        if (!CanOpenAvsPreview || toolPath == null) return null;
 
         string srcPath = GetPreviewSourcePath();
         int fpsnum = _isFrameRateVariable && _avsEnableFpsParams ? _frameRateNum : 0;
@@ -3978,81 +4032,49 @@ public class FilterScribeVM : BaseVM
         string buildScript(string path) => ScriptTemplate.BuildAvsPreviewScript(path, AvsUserInput, fpsnum, fpsden);
         string buildSourceScript(string path) => ScriptTemplate.BuildAvsSourceLine(path, fpsnum, fpsden);
 
-        ShowPreviewWindow(
+        return new FrameServerPreviewRequest(
             new AvsFrameServerRunner(toolPath, script, buildScript, buildSourceScript),
             srcPath,
             frameCount,
             previewSourcePaths);
     }
 
-    private string? GetAvsPreviewToolPath()
-    {
-        string? selected = _getSelectedUpstreamExeName();
-        string? selectedPath = selected?.Equals("avs2pipemod.exe", StringComparison.OrdinalIgnoreCase) == true
-            ? _getAvs2pipemodPath?.Invoke()
-            : selected?.Equals("avs2yuv.exe", StringComparison.OrdinalIgnoreCase) == true
-                ? _getAvs2yuvPath?.Invoke()
-                : null;
-        if (!string.IsNullOrWhiteSpace(selectedPath) && File.Exists(selectedPath)) return selectedPath;
-
-        string? avs2yuvPath = _getAvs2yuvPath?.Invoke();
-        if (!string.IsNullOrWhiteSpace(avs2yuvPath) && File.Exists(avs2yuvPath)) return avs2yuvPath;
-        string? avs2pipemodPath = _getAvs2pipemodPath?.Invoke();
-        return !string.IsNullOrWhiteSpace(avs2pipemodPath) && File.Exists(avs2pipemodPath)
-            ? avs2pipemodPath
-            : null;
-    }
-
     #endregion
 
     #region FFmpeg Preview
-    private void OpenFfmpegPreview()
+    private FrameServerPreviewRequest? BuildFfmpegPreviewRequest(string? toolPath)
     {
-        string? ffmpegPath = GetFfmpegPreviewToolPath();
-        if (!CanOpenFfmpegPreview || ffmpegPath == null) return;
-
-        if (ActivatePreviewWindow(FrameServerKind.FFmpeg))
-            return;
+        if (!CanOpenFfmpegPreview || toolPath == null) return null;
 
         string srcPath = GetPreviewSourcePath();
-        if (string.IsNullOrWhiteSpace(srcPath)) return;
+        if (string.IsNullOrWhiteSpace(srcPath)) return null;
 
         long total = _getTotalFrames?.Invoke() ?? 0;
         int frameCount = (int)Math.Min(total > 0 ? total : 1, int.MaxValue);
         string[] previewSourcePaths = GetPreviewSourcePaths();
 
-        ShowPreviewWindow(
-            new FFmpegFrameServerRunner(ffmpegPath, () => FFmpegFreeText, _sourceFfprobeJson),
+        return new FrameServerPreviewRequest(
+            new FFmpegFrameServerRunner(toolPath, () => FFmpegFreeText, _sourceFfprobeJson),
             srcPath,
             frameCount,
             previewSourcePaths);
     }
 
-    private string? GetFfmpegPreviewToolPath()
-    {
-        string? ffmpegPath = _getFfmpegPath?.Invoke();
-        return !string.IsNullOrWhiteSpace(ffmpegPath) && File.Exists(ffmpegPath)
-            ? ffmpegPath
-            : null;
-    }
-
     #endregion
 
     #region VapourSynth Preview
-    private void OpenVpyPreview()
+    private FrameServerPreviewRequest? BuildVpyPreviewRequest(string? toolPath)
     {
-        if (!CanOpenVpyPreview) return;
+        if (!CanOpenVpyPreview) return null;
 
-        if (ActivatePreviewWindow(FrameServerKind.VapourSynth))
-            return;
-
-        if (string.IsNullOrWhiteSpace(_vspipePath) || !File.Exists(_vspipePath))
+        string? vspipePath = toolPath ?? _vspipePath;
+        if (string.IsNullOrWhiteSpace(vspipePath) || !File.Exists(vspipePath))
         {
             new OpenErrModalCmd(
                 _modalNavS,
                 FrameServerTitles.VapourSynth,
                 "!vspipe.exe").Execute(null);
-            return;
+            return null;
         }
 
         if (string.IsNullOrWhiteSpace(_vspipeY4mArg))
@@ -4061,7 +4083,7 @@ public class FilterScribeVM : BaseVM
                 _modalNavS,
                 FrameServerTitles.VapourSynth,
                 "!vspipe Y4M args").Execute(null);
-            return;
+            return null;
         }
 
         string srcPath = GetPreviewSourcePath();
@@ -4071,7 +4093,7 @@ public class FilterScribeVM : BaseVM
                 _modalNavS,
                 FrameServerTitles.VapourSynth,
                 "!source").Execute(null);
-            return;
+            return null;
         }
 
         int fpsnum = _isFrameRateVariable && _vpyEnableFpsParams ? _frameRateNum : 0;
@@ -4091,9 +4113,9 @@ public class FilterScribeVM : BaseVM
 
         (int previewFrameWidth, int previewFrameHeight) = GetPreviewOutputResolution();
 
-        ShowPreviewWindow(
+        return new FrameServerPreviewRequest(
             new VspipeFrameServerRunner(
-                _vspipePath,
+                vspipePath,
                 _vspipeY4mArg,
                 script,
                 buildPreviewScript,
@@ -4206,29 +4228,17 @@ public class FilterScribeVM : BaseVM
         OnPropertyChanged(nameof(AvsEnableFpsParamsLabel));
         OnPropertyChanged(nameof(VpyEnableFpsParamsLabel));
         OnPropertyChanged(nameof(IsConcatMode));
-        OnPropertyChanged(nameof(CanOpenVpyPreview));
-        OpenVpyPreviewCommand.OnCanExecuteChanged();
-        OnPropertyChanged(nameof(CanOpenAvsPreview));
-        OpenAvsPreviewCommand.OnCanExecuteChanged();
-        OnPropertyChanged(nameof(CanOpenFfmpegPreview));
-        OpenFfmpegPreviewCommand.OnCanExecuteChanged();
         OnPropertyChanged(nameof(ClearFiltersText));
         OnPropertyChanged(nameof(CanClearFilters));
         ClearFiltersCommand.OnCanExecuteChanged();
 
         BuildButtonGroups();
         OnPropertyChanged(nameof(FinishScribeButtons));
+        SyncPreviewFinishButtons();
+        RefreshPreviewCommandStates();
     }
 
-    private void OnLsmashIndexingStateChanged()
-    {
-        OnPropertyChanged(nameof(CanOpenVpyPreview));
-        OnPropertyChanged(nameof(CanOpenAvsPreview));
-        OnPropertyChanged(nameof(CanOpenFfmpegPreview));
-        OpenVpyPreviewCommand.OnCanExecuteChanged();
-        OpenAvsPreviewCommand.OnCanExecuteChanged();
-        OpenFfmpegPreviewCommand.OnCanExecuteChanged();
-    }
+    private void OnLsmashIndexingStateChanged() => RefreshPreviewCommandStates();
     #endregion
 
     public override void Dispose()
@@ -4236,6 +4246,12 @@ public class FilterScribeVM : BaseVM
         UILangProvider.CurrentChanged -= OnLanguageChanged;
         LsmashIndexRunner.RunningStateChanged -= OnLsmashIndexingStateChanged;
         _cropRefreshTimer.Stop();
+
+        foreach (FrameServerPreviewerVM previewVm in _previewVms.Values)
+            previewVm.Dispose();
+
+        _previewVms.Clear();
+        _previewVM = null;
         base.Dispose();
         GC.SuppressFinalize(this);
     }

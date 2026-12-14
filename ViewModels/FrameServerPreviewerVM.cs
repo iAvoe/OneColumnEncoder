@@ -9,10 +9,28 @@ public class PreviewSourceItem(string fullPath)
     public string Title => VideoFilename;
 }
 
+/// <summary>A frame server executable the preview of the selected tab can run through.</summary>
+public class FrameServerToolItem(string fullPath)
+{
+    public string FullPath { get; } = fullPath;
+    public string Title { get; } = Path.GetFileName(fullPath);
+}
+
 /// <summary>
-/// Single view model behind FrameServerPreviewerPanel and FrameServerPreviewerDialog.
-/// Only the frame server itself changes between VapourSynth, AviSynth and FFmpeg, that part
-/// lives in the matching IFrameServerPreviewRunner, everything else here is shared.
+/// One render's worth of frame server state, rebuilt from the current script on every preview,
+/// so the previewer never renders a stale version of the filters.
+/// </summary>
+public sealed record FrameServerPreviewRequest(
+    IFrameServerPreviewRunner Runner,
+    string SrcPath,
+    int FrameCount,
+    IReadOnlyList<string> QueueFilePaths);
+
+/// <summary>
+/// Single view model behind FrameServerPreviewerPanel, docked inside the FilterScribeModal window.
+/// It owns the whole preview column: the frame server preview itself, the frame server executable
+/// dropdown and the window's confirm buttons. Only the frame server changes between VapourSynth,
+/// AviSynth and FFmpeg, that part lives in the IFrameServerPreviewRunner, everything else here is shared.
 /// </summary>
 public class FrameServerPreviewerVM : BaseVM, IPreviewViewModel
 {
@@ -28,13 +46,20 @@ public class FrameServerPreviewerVM : BaseVM, IPreviewViewModel
     }
 
     private readonly ModalNavS _modalNavS;
-    private readonly IFrameServerPreviewRunner _runner;
+    private readonly FrameServerKind _kind;
     private readonly SynchronizationContext? _uiContext;
+    private readonly Func<string?, FrameServerPreviewRequest?> _createRequest;
+    private readonly Func<bool>? _canPreview;
+    private readonly Func<IReadOnlyList<string>> _getToolPaths;
+    private readonly Func<IReadOnlyList<string>, string?>? _getPreferredToolPath;
+    /// <summary>Built from the current script right before every preview, null until the first one.</summary>
+    private IFrameServerPreviewRunner? _runner;
     private CancellationTokenSource? _previewCts;
     private bool _isDisposed;
 #pragma warning disable IDE0044 // Add readonly modifier, in case the user somehow launches multiple previews (should be impossible in current design)
     private bool _suppressSwitch;
 #pragma warning restore IDE0044
+    private bool _suppressToolChange;
     private bool _isReadyState;
     private PreviewTextState _statusState = PreviewTextState.Ready;
     private string? _statusDetail;
@@ -46,10 +71,96 @@ public class FrameServerPreviewerVM : BaseVM, IPreviewViewModel
         private set => SetProperty(ref _lang, value);
     }
 
-    public FrameServerKind Kind => _runner.Kind;
+    public FrameServerKind Kind => _kind;
 
     /// <summary>Window title, hardcoded in English on purpose, see LangProviderBase guidelines.</summary>
-    public string WindowTitle => _runner.WindowTitle;
+    public string WindowTitle => FrameServerTitles.For(_kind);
+
+    /// <summary>Confirm buttons of the hosting window.</summary>
+    private ButtonGroupVM? _finishButtons;
+    public ButtonGroupVM? FinishButtons
+    {
+        get => _finishButtons;
+        set => SetProperty(ref _finishButtons, value);
+    }
+
+    /// <summary>Every executable the selected tab can serve the preview through, vspipe.exe for example.</summary>
+    public ObservableCollection<FrameServerToolItem> FrameServerTools { get; } = [];
+
+    private FrameServerToolItem? _selectedPreviewTool;
+    /// <summary>The executable the next preview of this tab runs through.</summary>
+    public FrameServerToolItem? SelectedPreviewTool
+    {
+        get => _selectedPreviewTool;
+        set
+        {
+            if (!SetProperty(ref _selectedPreviewTool, value) || _suppressToolChange) return;
+
+            // The frame still on screen was rendered by the previously selected executable
+            InvalidateRenderedFrame();
+        }
+    }
+
+    /// <summary>
+    /// Rebuilds the executable list from the paths the host knows right now, keeping the current
+    /// selection when it is still available. Called when the window opens and on every tab switch.
+    /// </summary>
+    public void RefreshTools()
+    {
+        string? previousPath = _selectedPreviewTool?.FullPath;
+        string[] paths = [.. _getToolPaths()];
+
+        bool sameTools = paths.Length == FrameServerTools.Count;
+        for (int i = 0; sameTools && i < paths.Length; i++)
+            sameTools = FrameServerTools[i].FullPath.Equals(paths[i], StringComparison.OrdinalIgnoreCase);
+
+        if (!sameTools)
+        {
+            _suppressToolChange = true;
+            try
+            {
+                FrameServerTools.Clear();
+                foreach (string path in paths)
+                    FrameServerTools.Add(new FrameServerToolItem(path));
+
+                SelectedPreviewTool = ResolveTool(previousPath, paths);
+            }
+            finally
+            {
+                _suppressToolChange = false;
+            }
+        }
+        else if (_selectedPreviewTool == null)
+        {
+            SelectedPreviewTool = ResolveTool(null, paths);
+        }
+
+        if (previousPath != null &&
+            !string.Equals(previousPath, _selectedPreviewTool?.FullPath, StringComparison.OrdinalIgnoreCase))
+            InvalidateRenderedFrame();
+    }
+
+    /// <summary>Keeps the selection, otherwise takes the host's preferred executable, otherwise the first one.</summary>
+    private FrameServerToolItem? ResolveTool(string? preferredPath, IReadOnlyList<string> paths)
+    {
+        FrameServerToolItem? match = FrameServerTools.FirstOrDefault(tool =>
+            tool.FullPath.Equals(preferredPath, StringComparison.OrdinalIgnoreCase));
+        if (match != null) return match;
+
+        string? hostPreferredPath = _getPreferredToolPath?.Invoke(paths);
+        return FrameServerTools.FirstOrDefault(tool =>
+                   tool.FullPath.Equals(hostPreferredPath, StringComparison.OrdinalIgnoreCase))
+               ?? FrameServerTools.FirstOrDefault();
+    }
+
+    private void InvalidateRenderedFrame()
+    {
+        CancelPreview();
+        IsBusy = false;
+        SourceImage = null;
+        EncodedImage = null;
+        SetReadyTexts();
+    }
 
     private string _videoFilename;
     public string VideoFilename
@@ -97,7 +208,12 @@ public class FrameServerPreviewerVM : BaseVM, IPreviewViewModel
         }
     }
 
-    public int TotalFrames { get; }
+    private int _totalFrames = 1;
+    public int TotalFrames
+    {
+        get => _totalFrames;
+        private set => SetProperty(ref _totalFrames, value);
+    }
 
     private bool _isBusy;
     public bool IsBusy
@@ -108,6 +224,7 @@ public class FrameServerPreviewerVM : BaseVM, IPreviewViewModel
             if (!SetProperty(ref _isBusy, value)) return;
             OnPropertyChanged(nameof(IsIdle));
             UpdatePreviewButtonText();
+            PreviewCommand?.OnCanExecuteChanged();
         }
     }
 
@@ -164,36 +281,35 @@ public class FrameServerPreviewerVM : BaseVM, IPreviewViewModel
     public void SetFitMode(bool isFitMode) => _isFitMode = isFitMode;
     public void SetZoomPercent(int percent) => ZoomPercent = Math.Max(1, percent);
 
-    public int PreviewFrameWidth => _runner.FrameWidth;
-    public int PreviewFrameHeight => _runner.FrameHeight;
+    public int PreviewFrameWidth => _runner?.FrameWidth ?? 0;
+    public int PreviewFrameHeight => _runner?.FrameHeight ?? 0;
 
     public FrameServerPreviewerVM(
         ModalNavS modalNavS,
-        IFrameServerPreviewRunner runner,
-        string srcPath,
-        int totalFrames,
-        IEnumerable<string>? queueFilePaths = null)
+        FrameServerKind kind,
+        Func<string?, FrameServerPreviewRequest?> createRequest,
+        Func<bool>? canPreview = null,
+        ButtonGroupVM? finishButtons = null,
+        Func<IReadOnlyList<string>>? getToolPaths = null,
+        Func<IReadOnlyList<string>, string?>? getPreferredToolPath = null)
     {
         _modalNavS = modalNavS;
-        _runner = runner;
+        _kind = kind;
+        _createRequest = createRequest;
+        _canPreview = canPreview;
+        _getToolPaths = getToolPaths ?? (() => []);
+        _getPreferredToolPath = getPreferredToolPath;
+        FinishButtons = finishButtons;
         _uiContext = SynchronizationContext.Current;
-        _videoFilename = Path.GetFileName(srcPath);
+        _videoFilename = string.Empty;
 
-        TotalFrames = totalFrames > 0 ? totalFrames : 1;
         MaxPositionSeconds = TotalFrames - 1;
-        _currentFrame = Math.Min(MaxPositionSeconds, Math.Max(0, MaxPositionSeconds / 2));
+        _currentFrame = 0;
         BuildPositionTickLabels(MaxPositionSeconds);
 
-        _suppressSwitch = true;
-        foreach (string path in (queueFilePaths ?? [srcPath]).Where(path => !string.IsNullOrWhiteSpace(path)))
-            PreviewSources.Add(new PreviewSourceItem(path));
-        SelectedPreviewSource = PreviewSources.FirstOrDefault();
-        _suppressSwitch = false;
-
-        _runner.RefreshScripts(SelectedPreviewSource?.FullPath ?? srcPath);
-
         SetReadyTexts();
-        PreviewCommand = new ActionCmd(_ => PreviewOrCancel());
+        RefreshTools();
+        PreviewCommand = new ActionCmd(_ => PreviewOrCancel(), _ => IsBusy || _canPreview?.Invoke() != false);
         InspectFrameDataCommand = new ActionCmd(_ => ShowFrameDataDebug());
         UILangProvider.CurrentChanged += OnLanguageChanged;
     }
@@ -216,14 +332,60 @@ public class FrameServerPreviewerVM : BaseVM, IPreviewViewModel
             return;
         }
 
+        FrameServerPreviewRequest? request = _createRequest(SelectedPreviewTool?.FullPath);
+        if (request == null) return;
+
+        ApplyRequest(request);
         _ = GeneratePreviewAsync();
+    }
+
+    /// <summary>
+    /// Takes the frame server the host just built from the current script, plus the source list it
+    /// was built for, so the cached previewer follows tab switches and queue/concat changes.
+    /// </summary>
+    private void ApplyRequest(FrameServerPreviewRequest request)
+    {
+        if (!ReferenceEquals(_runner, request.Runner))
+        {
+            IFrameServerPreviewRunner? previous = _runner;
+            _runner = request.Runner;
+            previous?.Dispose();
+        }
+
+        bool isFirstRequest = TotalFrames <= 1 && PreviewSources.Count == 0;
+
+        TotalFrames = request.FrameCount > 0 ? request.FrameCount : 1;
+        MaxPositionSeconds = TotalFrames - 1;
+        BuildPositionTickLabels(MaxPositionSeconds);
+        if (isFirstRequest)
+            CurrentFrame = MaxPositionSeconds / 2;
+        else if (CurrentFrame > MaxPositionSeconds)
+            CurrentFrame = MaxPositionSeconds;
+
+        string selectedPath = SelectedPreviewSource?.FullPath ?? request.SrcPath;
+        _suppressSwitch = true;
+        PreviewSources.Clear();
+        foreach (string path in request.QueueFilePaths.Count > 0 ? request.QueueFilePaths : [request.SrcPath])
+            if (!string.IsNullOrWhiteSpace(path))
+                PreviewSources.Add(new PreviewSourceItem(path));
+        SelectedPreviewSource =
+            PreviewSources.FirstOrDefault(source => source.FullPath.Equals(selectedPath, StringComparison.OrdinalIgnoreCase))
+            ?? PreviewSources.FirstOrDefault();
+        _suppressSwitch = false;
+        VideoFilename = Path.GetFileName(SelectedPreviewSource?.FullPath ?? request.SrcPath);
+
+        OnPropertyChanged(nameof(PreviewFrameWidth));
+        OnPropertyChanged(nameof(PreviewFrameHeight));
     }
 
     private async Task GeneratePreviewAsync()
     {
         if (_isDisposed) return;
 
-        string? validationError = _runner.Validate();
+        IFrameServerPreviewRunner? runner = _runner;
+        if (runner == null) return;
+
+        string? validationError = runner.Validate();
         if (validationError != null)
         {
             SetStatus(PreviewTextState.Custom, validationError);
@@ -238,12 +400,12 @@ public class FrameServerPreviewerVM : BaseVM, IPreviewViewModel
 
         try
         {
-            _runner.RefreshScripts(SelectedPreviewSource?.FullPath ?? string.Empty);
+            runner.RefreshScripts(SelectedPreviewSource?.FullPath ?? string.Empty);
             IsBusy = true;
             SetReadyState(false);
 
             SetStatus(PreviewTextState.ExtractingSource);
-            FrameServerPreviewResult result = await _runner.RenderAsync(CurrentFrame, SetLogText, token);
+            FrameServerPreviewResult result = await runner.RenderAsync(CurrentFrame, SetLogText, token);
 
             if (result.SourceImage == null || result.EncodedImage == null)
                 throw new FileNotFoundException(Lang.PreviewFrameFileMissing);
@@ -332,7 +494,7 @@ public class FrameServerPreviewerVM : BaseVM, IPreviewViewModel
 
         try
         {
-            _runner.RefreshScripts(newPath);
+            _runner?.RefreshScripts(newPath);
         }
         catch (Exception ex)
         {
@@ -348,7 +510,7 @@ public class FrameServerPreviewerVM : BaseVM, IPreviewViewModel
     {
         try { _previewCts?.Cancel(); }
         catch (ObjectDisposedException) { }
-        _runner.KillActiveProcess();
+        _runner?.KillActiveProcess();
     }
 
     private void ShowFrameDataDebug()
@@ -358,7 +520,7 @@ public class FrameServerPreviewerVM : BaseVM, IPreviewViewModel
         sb.AppendLine(string.Format(CultureInfo.CurrentCulture, Lang.DebugTotalFrames, TotalFrames));
         sb.AppendLine(string.Format(CultureInfo.CurrentCulture, Lang.DebugMaxPositionSeconds, MaxPositionSeconds));
         sb.AppendLine();
-        _runner.AppendDebugInfo(sb);
+        _runner?.AppendDebugInfo(sb);
 
         new OpenDebugModalCmd(_modalNavS, $"{WindowTitle} frame data", sb.ToString()).Execute(null);
     }
@@ -427,7 +589,7 @@ public class FrameServerPreviewerVM : BaseVM, IPreviewViewModel
         _isDisposed = true;
         UILangProvider.CurrentChanged -= OnLanguageChanged;
         CancelPreview();
-        _runner.Dispose();
+        _runner?.Dispose();
 
         base.Dispose();
         GC.SuppressFinalize(this);

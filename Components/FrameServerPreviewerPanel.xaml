@@ -59,27 +59,38 @@
                                  IsEnabled="{Binding IsIdle}" />
         </Grid>
 
-        <!-- Zoom toggles -->
+        <!-- Center bottom view controls and confirm buttons -->
         <Grid Grid.Row="2"
               Margin="0 5 0 0">
             <Grid.ColumnDefinitions>
+                <!-- Frame server App Dropdown -->
                 <ColumnDefinition Width="Auto" />
+                <!-- Preview Button -->
                 <ColumnDefinition Width="Auto" />
+                <!-- Zoom Toggles, with percentage text -->
                 <ColumnDefinition Width="Auto" />
+                <!-- Show command button -->
                 <ColumnDefinition Width="Auto" />
-                <ColumnDefinition Width="Auto" />
-                <ColumnDefinition Width="Auto" />
-                <ColumnDefinition Width="Auto" />
-                <ColumnDefinition Width="Auto" />
-                <ColumnDefinition Width="Auto" />
-                <ColumnDefinition Width="Auto" />
+                <!-- Splits the row so the confirm buttons stay right aligned -->
+                <ColumnDefinition Width="*" />
+                <!-- Right aligned ThreeButtonGroup -->
                 <ColumnDefinition Width="Auto" />
             </Grid.ColumnDefinitions>
-            <Button Command="{Binding PreviewCommand}"
-                    Height="28"
+            <!-- Frame server executable of the selected tab, e.g. vspipe.exe or avs2yuv.exe -->
+            <ComboBox Grid.Column="0"
+                      ItemsSource="{Binding FrameServerTools}"
+                      SelectedItem="{Binding SelectedPreviewTool, Mode=TwoWay}"
+                      DisplayMemberPath="Title"
+                      Style="{StaticResource RoundedDropdownMenu}"
+                      ToolTip="{Binding SelectedItem.FullPath, RelativeSource={RelativeSource Self}}"
+                      MinWidth="150" />
+
+            <Button Grid.Column="1"
+                    Margin="2.5 0 0 0"
+                    Command="{Binding PreviewCommand}"
+                    Height="30"
                     Width="120"
-                    Style="{StaticResource QuaternaryButton}"
-                    Margin="0 0 5 0">
+                    Style="{StaticResource QuaternaryButton}">
                 <StackPanel Orientation="Horizontal"
                             VerticalAlignment="Center"
                             HorizontalAlignment="Center">
@@ -102,79 +113,14 @@
                 </StackPanel>
             </Button>
 
-            <TextBlock Grid.Column="1"
-                       Text="Zoom:"
-                       FontSize="13"
-                       VerticalAlignment="Center"
-                       Foreground="{DynamicResource GlobalPrimary}" />
             <Button Grid.Column="2"
-                    Content="--"
-                    Width="32.5"
                     Height="30"
+                    Width="120"
                     Margin="2.5 0 0 0"
-                    Style="{StaticResource NormalButton}"
-                    Click="ZoomFineOut_Click" />
-            <Button Grid.Column="3"
-                    Content="-"
-                    Width="32.5"
-                    Height="30"
-                    Margin="2.5 0 0 0"
-                    Style="{StaticResource NormalButton}"
-                    Click="ZoomOut_Click" />
-
-            <TextBlock Grid.Column="4"
-                       Text="{Binding ZoomPercent, StringFormat={}{0}%}"
-                       Width="55"
-                       FontSize="13"
-                       TextAlignment="Center"
-                       VerticalAlignment="Center"
-                       Foreground="{DynamicResource GlobalPrimary}" />
-
-            <Button Grid.Column="5"
-                    Content="+"
-                    Width="30"
-                    Height="30"
-                    Style="{StaticResource NormalButton}"
-                    Click="ZoomIn_Click" />
-            <Button Grid.Column="6"
-                    Content="++"
-                    Width="32.5"
-                    Height="30"
-                    Margin="2.5 0 0 0"
-                    Style="{StaticResource NormalButton}"
-                    Click="ZoomFineIn_Click" />
-
-            <Button Grid.Column="7"
-                    Content="Fit"
-                    Width="45"
-                    Height="30"
-                    Margin="5 0 0 0"
-                    Style="{StaticResource NormalButton}"
-                    Click="ZoomFit_Click" />
-            <Button Grid.Column="8"
-                    Content="100%"
-                    Width="52.5"
-                    Height="30"
-                    Margin="2.5 0 0 0"
-                    Style="{StaticResource NormalButton}"
-                    Click="Zoom100_Click" />
-
-            <Button Grid.Column="9"
-                    Content="200%"
-                    Width="52.5"
-                    Height="30"
-                    Margin="2.5 0 0 0"
-                    Style="{StaticResource NormalButton}"
-                    Click="Zoom200_Click" />
-
-            <Button Grid.Column="10"
-                    Width="32.5"
-                    Height="30"
-                    Margin="2.5 0 0 0"
-                    Style="{StaticResource NormalButton}"
+                    Style="{StaticResource SecondaryButton}"
                     Command="{Binding InspectFrameDataCommand}">
-                <Rectangle Width="14"
-                           Height="14"
+                <Rectangle Width="16"
+                           Height="16"
                            Fill="{Binding RelativeSource={RelativeSource AncestorType=Button}, Path=Foreground}">
                     <Rectangle.OpacityMask>
                         <ImageBrush ImageSource="{x:Static ui:SvgIconProvider.GameCode}"
@@ -184,7 +130,75 @@
                     </Rectangle.OpacityMask>
                 </Rectangle>
             </Button>
-            
+            <StackPanel Grid.Column="3"
+                        Orientation="Horizontal">
+                <TextBlock Margin="7.5 0 0 0"
+                           Text="Zoom:"
+                           FontSize="13"
+                           VerticalAlignment="Center"
+                           Foreground="{DynamicResource GlobalPrimary}" />
+                <Button Content="--"
+                        Width="32.5"
+                        Height="30"
+                        Margin="2.5 0 0 0"
+                        Style="{StaticResource NormalButton}"
+                        Click="ZoomFineOut_Click" />
+                <Button Content="-"
+                        Width="32.5"
+                        Height="30"
+                        Margin="2.5 0 0 0"
+                        Style="{StaticResource NormalButton}"
+                        Click="ZoomOut_Click" />
+
+                <TextBlock Text="{Binding ZoomPercent, StringFormat={}{0}%}"
+                           Width="55"
+                           FontSize="13"
+                           TextAlignment="Center"
+                           VerticalAlignment="Center"
+                           Foreground="{DynamicResource GlobalPrimary}" />
+
+                <Button Content="+"
+                        Width="30"
+                        Height="30"
+                        Style="{StaticResource NormalButton}"
+                        Click="ZoomIn_Click" />
+                <Button Content="++"
+                        Width="32.5"
+                        Height="30"
+                        Margin="2.5 0 0 0"
+                        Style="{StaticResource NormalButton}"
+                        Click="ZoomFineIn_Click" />
+
+                <Button Content="Fit"
+                        Width="45"
+                        Height="30"
+                        Margin="5 0 0 0"
+                        Style="{StaticResource NormalButton}"
+                        Click="ZoomFit_Click" />
+                <Button Content="100%"
+                        Width="52.5"
+                        Height="30"
+                        Margin="2.5 0 0 0"
+                        Style="{StaticResource NormalButton}"
+                        Click="Zoom100_Click" />
+
+                <Button Content="200%"
+                        Width="52.5"
+                        Height="30"
+                        Margin="2.5 0 0 0"
+                        Style="{StaticResource NormalButton}"
+                        Click="Zoom200_Click" />
+            </StackPanel>
+
+            <comps:ThreeButtonGroup Grid.Column="5"
+                                    ButtonHeight="30"
+                                    DataContext="{Binding FinishButtons}"
+                                    Button1Command="{Binding Cmd1}"
+                                    Button2Command="{Binding Cmd2}"
+                                    Button3Command="{Binding Cmd3}"
+                                    Button1IsEnabled="{Binding B3_1IsEnabled}"
+                                    Button2IsEnabled="{Binding B3_2IsEnabled}"
+                                    Button3IsEnabled="{Binding B3_3IsEnabled}" />
         </Grid>
 
         <!-- Frame server (vspipe / avs2yuv / avs2pipemod / ffmpeg) message -->

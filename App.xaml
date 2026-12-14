@@ -412,30 +412,36 @@
             <!-- Dropdown Menu Combobox, not items in dropdown -->
             <Style x:Key="DropdownToggleButton"
                    TargetType="ToggleButton">
+                <Setter Property="BorderThickness"
+                        Value="0" />
                 <Setter Property="Background"
                         Value="{DynamicResource GlobalSecondary}" />
                 <Setter Property="BorderBrush"
-                        Value="Transparent" />
+                        Value="{DynamicResource GlobalSecondary}" />
                 <Setter Property="Foreground"
                         Value="{DynamicResource Background}" />
-                <Setter Property="BorderThickness"
-                        Value="1.5" />
+                <Setter Property="Height"
+                        Value="30" />
                 <Setter Property="HorizontalContentAlignment"
                         Value="Left" />
                 <Setter Property="VerticalContentAlignment"
                         Value="Center" />
                 <Setter Property="FontSize"
-                        Value="12" />
+                        Value="13" />
                 <Setter Property="Padding"
                         Value="9 0" />
                 <Setter Property="MinHeight"
                         Value="22" />
+                <Setter Property="SnapsToDevicePixels"
+                        Value="True" />
                 <Setter Property="Template">
                     <Setter.Value>
                         <ControlTemplate TargetType="ToggleButton">
                             <Border Background="{TemplateBinding Background}"
                                     BorderBrush="{TemplateBinding BorderBrush}"
                                     BorderThickness="{TemplateBinding BorderThickness}"
+                                    Height="{TemplateBinding Height}"
+                                    Margin="{TemplateBinding Margin}"
                                     Padding="{TemplateBinding Padding}"
                                     CornerRadius="5">
                                 <Grid>
@@ -469,7 +475,7 @@
                                     <Setter Property="BorderThickness"
                                             Value="1.5" />
                                     <Setter Property="Padding"
-                                            Value="9 0" />
+                                            Value="7 0" />
                                 </Trigger>
                                 <Trigger Property="IsChecked"
                                          Value="True">
