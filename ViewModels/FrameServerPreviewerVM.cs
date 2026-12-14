@@ -27,10 +27,11 @@ public sealed record FrameServerPreviewRequest(
     IReadOnlyList<string> QueueFilePaths);
 
 /// <summary>
-/// Single view model behind FrameServerPreviewerPanel, docked inside the FilterScribeModal window.
-/// It owns the whole preview column: the frame server preview itself, the frame server executable
-/// dropdown and the window's confirm buttons. Only the frame server changes between VapourSynth,
-/// AviSynth and FFmpeg, that part lives in the IFrameServerPreviewRunner, everything else here is shared.
+/// Single view model behind the preview column of the FilterScribeModal window: the frame server
+/// preview itself, the frame slider, the frame server executable dropdown and the view controls.
+/// Only the frame server changes between VapourSynth, AviSynth and FFmpeg, that part lives in the
+/// IFrameServerPreviewRunner, everything else here is shared. The window's confirm buttons stay
+/// with the window's own view model, this one only carries what the preview itself needs.
 /// </summary>
 public class FrameServerPreviewerVM : BaseVM, IPreviewViewModel
 {
@@ -75,14 +76,6 @@ public class FrameServerPreviewerVM : BaseVM, IPreviewViewModel
 
     /// <summary>Window title, hardcoded in English on purpose, see LangProviderBase guidelines.</summary>
     public string WindowTitle => FrameServerTitles.For(_kind);
-
-    /// <summary>Confirm buttons of the hosting window.</summary>
-    private ButtonGroupVM? _finishButtons;
-    public ButtonGroupVM? FinishButtons
-    {
-        get => _finishButtons;
-        set => SetProperty(ref _finishButtons, value);
-    }
 
     /// <summary>Every executable the selected tab can serve the preview through, vspipe.exe for example.</summary>
     public ObservableCollection<FrameServerToolItem> FrameServerTools { get; } = [];
@@ -296,7 +289,6 @@ public class FrameServerPreviewerVM : BaseVM, IPreviewViewModel
         FrameServerKind kind,
         Func<string?, FrameServerPreviewRequest?> createRequest,
         Func<bool>? canPreview = null,
-        ButtonGroupVM? finishButtons = null,
         Func<IReadOnlyList<string>>? getToolPaths = null,
         Func<IReadOnlyList<string>, string?>? getPreferredToolPath = null)
     {
@@ -306,7 +298,6 @@ public class FrameServerPreviewerVM : BaseVM, IPreviewViewModel
         _canPreview = canPreview;
         _getToolPaths = getToolPaths ?? (() => []);
         _getPreferredToolPath = getPreferredToolPath;
-        FinishButtons = finishButtons;
         _uiContext = SynchronizationContext.Current;
         _videoFilename = string.Empty;
 

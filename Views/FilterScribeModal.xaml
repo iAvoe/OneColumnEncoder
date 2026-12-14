@@ -1359,7 +1359,206 @@
                 Width="1"
                 Background="{DynamicResource GlobalTertiary}" />
 
-        <comps:FrameServerPreviewerPanel Grid.Column="2"
-                                         DataContext="{Binding PreviewVM}" />
+        <!--
+        Frame server preview column, one view model scope (FilterScribeVM): the preview and its
+        frame slider, the frame server controls and the confirm buttons. Only the preview state and
+        its controls live on PreviewVM, the confirm buttons stay on this window's view model, so
+        neither one is relayed through the other.
+        -->
+        <Grid Grid.Column="2">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="*" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+            </Grid.RowDefinitions>
+
+            <!-- ImgPreviewer casts its DataContext to IPreviewViewModel, so it needs the preview view model itself -->
+            <comps:ImgPreviewer Grid.Row="0"
+                                x:Name="PreviewViewer"
+                                DataContext="{Binding PreviewVM}" />
+
+            <Grid Grid.Row="1"
+                  Margin="0 -5 0 0">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+                <TextBlock Grid.Column="0"
+                           Text="Frame:"
+                           FontSize="13"
+                           VerticalAlignment="Center"
+                           Foreground="{DynamicResource GlobalPrimary}" />
+                <comps:IntegerSlider Grid.Column="1"
+                                     Minimum="0"
+                                     Maximum="{Binding PreviewVM.MaxPositionSeconds}"
+                                     Value="{Binding PreviewVM.PreviewPositionSeconds, Mode=TwoWay}"
+                                     TickLabels="{Binding PreviewVM.PositionTickLabels}"
+                                     TickCount="5"
+                                     LabelWidth="0"
+                                     HorizontalAlignment="Stretch"
+                                     IsEnabled="{Binding PreviewVM.IsIdle}" />
+            </Grid>
+
+            <!-- Center bottom view controls and confirm buttons -->
+            <Grid Grid.Row="2"
+                  Margin="0 5 0 0">
+                <Grid.ColumnDefinitions>
+                    <!-- Frame server App Dropdown -->
+                    <ColumnDefinition Width="Auto" />
+                    <!-- Preview Button -->
+                    <ColumnDefinition Width="Auto" />
+                    <!-- Zoom Toggles, with percentage text -->
+                    <ColumnDefinition Width="Auto" />
+                    <!-- Show command button -->
+                    <ColumnDefinition Width="Auto" />
+                    <!-- Splits the row so the confirm buttons stay right aligned -->
+                    <ColumnDefinition Width="*" />
+                    <!-- Right aligned ThreeButtonGroup -->
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <!-- Frame server executable of the selected tab, e.g. vspipe.exe or avs2yuv.exe -->
+                <ComboBox Grid.Column="0"
+                          ItemsSource="{Binding PreviewVM.FrameServerTools}"
+                          SelectedItem="{Binding PreviewVM.SelectedPreviewTool, Mode=TwoWay}"
+                          DisplayMemberPath="Title"
+                          Style="{StaticResource RoundedDropdownMenu}"
+                          ToolTip="{Binding SelectedItem.FullPath, RelativeSource={RelativeSource Self}}"
+                          MinWidth="150" />
+
+                <Button Grid.Column="1"
+                        Margin="2.5 0 0 0"
+                        Command="{Binding PreviewVM.PreviewCommand}"
+                        Height="30"
+                        Width="110"
+                        Style="{StaticResource QuaternaryButton}">
+                    <StackPanel Orientation="Horizontal"
+                                VerticalAlignment="Center"
+                                HorizontalAlignment="Center">
+                        <Rectangle Width="14"
+                                   Height="14"
+                                   VerticalAlignment="Center"
+                                   Fill="{Binding RelativeSource={RelativeSource AncestorType=Button}, Path=Foreground}">
+                            <Rectangle.OpacityMask>
+                                <ImageBrush ImageSource="{x:Static ui:SvgIconProvider.GamePlay}"
+                                            Stretch="Uniform"
+                                            AlignmentX="Center"
+                                            AlignmentY="Center" />
+                            </Rectangle.OpacityMask>
+                        </Rectangle>
+                        <TextBlock Text="{Binding PreviewVM.PreviewButtonText}"
+                                   Foreground="{Binding RelativeSource={RelativeSource AncestorType=Button}, Path=Foreground}"
+                                   VerticalAlignment="Center"
+                                   FontWeight="Normal"
+                                   Margin="5 0 0 0" />
+                    </StackPanel>
+                </Button>
+
+                <Button Grid.Column="2"
+                        Height="30"
+                        MinWidth="100"
+                        Margin="2.5 0 0 0"
+                        Style="{StaticResource SecondaryButton}"
+                        Command="{Binding PreviewVM.InspectFrameDataCommand}">
+                    <StackPanel Orientation="Horizontal"
+                                VerticalAlignment="Center"
+                                HorizontalAlignment="Center">
+                        <Rectangle Width="14"
+                                   Height="14"
+                                   VerticalAlignment="Center"
+                                   Fill="{Binding RelativeSource={RelativeSource AncestorType=Button}, Path=Foreground}">
+                            <Rectangle.OpacityMask>
+                                <ImageBrush ImageSource="{x:Static ui:SvgIconProvider.GameCode}"
+                                            Stretch="Uniform"
+                                            AlignmentX="Center"
+                                            AlignmentY="Center" />
+                            </Rectangle.OpacityMask>
+                        </Rectangle>
+                        <TextBlock Text="{Binding PreviewVM.InspectButtonText}"
+                                   Foreground="{Binding RelativeSource={RelativeSource AncestorType=Button}, Path=Foreground}"
+                                   VerticalAlignment="Center"
+                                   FontWeight="Normal"
+                                   Margin="5 0 0 0" />
+                    </StackPanel>
+                </Button>
+
+                <StackPanel Grid.Column="3"
+                            Orientation="Horizontal">
+                    <TextBlock Margin="5 0 0 0"
+                               Text="X:"
+                               FontSize="13"
+                               VerticalAlignment="Center"
+                               Foreground="{DynamicResource GlobalPrimary}" />
+                    <Button Content="--"
+                            Width="32.5"
+                            Height="30"
+                            Margin="2.5 0 0 0"
+                            Style="{StaticResource NormalButton}"
+                            Click="ZoomFineOut_Click" />
+                    <Button Content="-"
+                            Width="32.5"
+                            Height="30"
+                            Margin="2.5 0 0 0"
+                            Style="{StaticResource NormalButton}"
+                            Click="ZoomOut_Click" />
+
+                    <TextBlock Text="{Binding PreviewVM.ZoomPercent, StringFormat={}{0}%}"
+                               Width="30"
+                               FontSize="11"
+                               TextAlignment="Center"
+                               VerticalAlignment="Center"
+                               Foreground="{DynamicResource GlobalSecondary}" />
+
+                    <Button Content="+"
+                            Width="30"
+                            Height="30"
+                            Style="{StaticResource NormalButton}"
+                            Click="ZoomIn_Click" />
+                    <Button Content="++"
+                            Width="32.5"
+                            Height="30"
+                            Margin="2.5 0 0 0"
+                            Style="{StaticResource NormalButton}"
+                            Click="ZoomFineIn_Click" />
+
+                    <Button Content="∈"
+                            Width="32.5"
+                            Height="30"
+                            Margin="2.5 0 0 0"
+                            Style="{StaticResource NormalButton}"
+                            Click="ZoomFit_Click" />
+                    <Button Content="1x"
+                            Width="32.5"
+                            Height="30"
+                            Margin="2.5 0 0 0"
+                            Style="{StaticResource NormalButton}"
+                            Click="Zoom100_Click" />
+
+                    <Button Content="2x"
+                            Width="32.5"
+                            Height="30"
+                            Margin="2.5 0 0 0"
+                            Style="{StaticResource NormalButton}"
+                            Click="Zoom200_Click" />
+                </StackPanel>
+
+                <comps:ThreeButtonGroup Grid.Column="4"
+                                        Margin="5 0 0 0"
+                                        ButtonHeight="30"
+                                        DataContext="{Binding FinishScribeButtons}"
+                                        Button1Command="{Binding Cmd1}"
+                                        Button2Command="{Binding Cmd2}"
+                                        Button3Command="{Binding Cmd3}"
+                                        Button1IsEnabled="{Binding B3_1IsEnabled}"
+                                        Button2IsEnabled="{Binding B3_2IsEnabled}"
+                                        Button3IsEnabled="{Binding B3_3IsEnabled}" />
+            </Grid>
+
+            <!-- Frame server (vspipe / avs2yuv / avs2pipemod / ffmpeg) message -->
+            <comps:HintPanel Grid.Row="3"
+                             Margin="0 2.5 0 0"
+                             Text="{Binding PreviewVM.FrameServerLogText}"
+                             HintBrush="{DynamicResource GlobalSecondary}" />
+        </Grid>
     </Grid>
 </ui:AdaptiveWindow>

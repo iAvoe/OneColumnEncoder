@@ -5,7 +5,7 @@ namespace OneColumnEncoder.ViewModels;
 /// </summary>
 /// <remarks>
 /// ImgPreviewer.xaml.cs casts DataContext to IPreviewViewModel, so every preview view model
-/// hosted inside FrameServerPreviewerPanel must implement it: when the cast returned null,
+/// hosted next to an ImgPreviewer must implement it: when the cast returned null,
 /// no PropertyChanged subscription was ever established,
 /// QueueFitImage() was never called and the first image rendered at (0,0)
 /// </remarks>

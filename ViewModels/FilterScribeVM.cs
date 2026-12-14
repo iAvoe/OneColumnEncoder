@@ -318,7 +318,6 @@ public class FilterScribeVM : BaseVM
         // Rebuilding the executable list here covers both opening the window and switching tabs.
         PreviewVM = PreviewerFor(CurrentPreviewKind);
         PreviewVM.RefreshTools();
-        SyncPreviewFinishButtons();
         RefreshPreviewCommandStates();
     }
 
@@ -3165,7 +3164,7 @@ public class FilterScribeVM : BaseVM
     /// <summary>One previewer per frame server kind, so switching tabs back shows that tab's last frame.</summary>
     private readonly Dictionary<FrameServerKind, FrameServerPreviewerVM> _previewVms = [];
 
-    /// <summary>View model of the FrameServerPreviewerPanel docked on the right of this window.</summary>
+    /// <summary>View model of the frame server preview column on the right of this window.</summary>
     private FrameServerPreviewerVM? _previewVM;
     public FrameServerPreviewerVM? PreviewVM
     {
@@ -3192,7 +3191,6 @@ public class FilterScribeVM : BaseVM
             kind,
             toolPath => BuildPreviewRequest(kind, toolPath),
             () => CanPreviewKind(kind),
-            FinishScribeButtons,
             () => GetFrameServerToolPaths(kind),
             paths => GetPreferredFrameServerToolPath(kind, paths));
 
@@ -3211,13 +3209,6 @@ public class FilterScribeVM : BaseVM
     {
         foreach (FrameServerPreviewerVM previewer in _previewVms.Values)
             previewer.PreviewCommand.OnCanExecuteChanged();
-    }
-
-    /// <summary>The confirm buttons are rebuilt on language and tab changes, hand the new one over.</summary>
-    private void SyncPreviewFinishButtons()
-    {
-        foreach (FrameServerPreviewerVM previewer in _previewVms.Values)
-            previewer.FinishButtons = FinishScribeButtons;
     }
 
     public FilterScribeVM(
@@ -4235,7 +4226,6 @@ public class FilterScribeVM : BaseVM
 
         BuildButtonGroups();
         OnPropertyChanged(nameof(FinishScribeButtons));
-        SyncPreviewFinishButtons();
         RefreshPreviewCommandStates();
     }
 
