@@ -342,6 +342,8 @@
                                 Value="{DynamicResource BackgroundGreen}" />
                         <Setter Property="Background"
                                 Value="{DynamicResource BorderGreen}" />
+                        <Setter Property="BorderThickness"
+                                Value="0" />
                     </Trigger>
                     <Trigger Property="IsEnabled"
                              Value="False">
@@ -370,6 +372,8 @@
                                 Value="{DynamicResource BackgroundAzure}" />
                         <Setter Property="Background"
                                 Value="{DynamicResource BorderAzure}" />
+                        <Setter Property="BorderThickness"
+                                Value="0" />
                     </Trigger>
                     <Trigger Property="IsEnabled"
                              Value="False">
@@ -398,6 +402,8 @@
                                 Value="{DynamicResource BorderPurpleish}" />
                         <Setter Property="Foreground"
                                 Value="{DynamicResource BackgroundLavender}" />
+                        <Setter Property="BorderThickness"
+                                Value="0" />
                     </Trigger>
                     <Trigger Property="IsEnabled"
                              Value="False">

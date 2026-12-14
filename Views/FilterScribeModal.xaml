@@ -1401,32 +1401,21 @@
 
             <!-- Center bottom view controls and confirm buttons -->
             <Grid Grid.Row="2"
-                  Margin="0 5 0 0">
+                  Margin="0 7.5 0 0">
                 <Grid.ColumnDefinitions>
-                    <!-- Frame server App Dropdown -->
+                    <!-- Preview Button, Inspect Button, Frame server App Dropdown -->
                     <ColumnDefinition Width="Auto" />
-                    <!-- Preview Button -->
+                    <ColumnDefinition Width="Auto" />
                     <ColumnDefinition Width="Auto" />
                     <!-- Zoom Toggles, with percentage text -->
-                    <ColumnDefinition Width="Auto" />
-                    <!-- Show command button -->
                     <ColumnDefinition Width="Auto" />
                     <!-- Splits the row so the confirm buttons stay right aligned -->
                     <ColumnDefinition Width="*" />
                     <!-- Right aligned ThreeButtonGroup -->
                     <ColumnDefinition Width="Auto" />
                 </Grid.ColumnDefinitions>
-                <!-- Frame server executable of the selected tab, e.g. vspipe.exe or avs2yuv.exe -->
-                <ComboBox Grid.Column="0"
-                          ItemsSource="{Binding PreviewVM.FrameServerTools}"
-                          SelectedItem="{Binding PreviewVM.SelectedPreviewTool, Mode=TwoWay}"
-                          DisplayMemberPath="Title"
-                          Style="{StaticResource RoundedDropdownMenu}"
-                          ToolTip="{Binding SelectedItem.FullPath, RelativeSource={RelativeSource Self}}"
-                          MinWidth="150" />
 
-                <Button Grid.Column="1"
-                        Margin="2.5 0 0 0"
+                <Button Grid.Column="0"
                         Command="{Binding PreviewVM.PreviewCommand}"
                         Height="30"
                         Width="110"
@@ -1453,11 +1442,11 @@
                     </StackPanel>
                 </Button>
 
-                <Button Grid.Column="2"
+                <Button Grid.Column="1"
                         Height="30"
                         MinWidth="100"
                         Margin="2.5 0 0 0"
-                        Style="{StaticResource SecondaryButton}"
+                        Style="{StaticResource AzureButton}"
                         Command="{Binding PreviewVM.InspectFrameDataCommand}">
                     <StackPanel Orientation="Horizontal"
                                 VerticalAlignment="Center"
@@ -1480,6 +1469,16 @@
                                    Margin="5 0 0 0" />
                     </StackPanel>
                 </Button>
+
+                <!-- Frame server executable of the selected tab, e.g. vspipe.exe or avs2yuv.exe -->
+                <ComboBox Grid.Column="2"
+                          Margin="5 0 0 0"
+                          ItemsSource="{Binding PreviewVM.FrameServerTools}"
+                          SelectedItem="{Binding PreviewVM.SelectedPreviewTool, Mode=TwoWay}"
+                          DisplayMemberPath="Title"
+                          Style="{StaticResource RoundedDropdownMenu}"
+                          ToolTip="{Binding SelectedItem.FullPath, RelativeSource={RelativeSource Self}}"
+                          MinWidth="150" />
 
                 <StackPanel Grid.Column="3"
                             Orientation="Horizontal">
