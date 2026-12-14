@@ -1446,7 +1446,7 @@
                         Height="30"
                         MinWidth="100"
                         Margin="2.5 0 0 0"
-                        Style="{StaticResource AzureButton}"
+                        Style="{StaticResource QuaternaryButton}"
                         Command="{Binding PreviewVM.InspectFrameDataCommand}">
                     <StackPanel Orientation="Horizontal"
                                 VerticalAlignment="Center"
