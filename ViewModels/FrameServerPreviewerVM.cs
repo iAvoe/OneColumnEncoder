@@ -9,11 +9,16 @@ public class PreviewSourceItem(string fullPath)
     public string Title => VideoFilename;
 }
 
-/// <summary>A frame server executable the preview of the selected tab can run through.</summary>
+/// <summary>
+/// A frame server executable the preview of the selected tab can run through. The shared
+/// RoundedDropdownMenu style greys out separator entries through an IsSeparator trigger, so the
+/// item carries it too, even though this list never holds a separator.
+/// </summary>
 public class FrameServerToolItem(string fullPath)
 {
     public string FullPath { get; } = fullPath;
     public string Title { get; } = Path.GetFileName(fullPath);
+    public bool IsSeparator { get; } = false;
 }
 
 /// <summary>
@@ -43,6 +48,7 @@ public class FrameServerPreviewerVM : BaseVM, IPreviewViewModel
         FrameRendered,
         Cancelled,
         ScriptError,
+        PreviewUnavailable,
         Custom,
     }
 
@@ -57,6 +63,8 @@ public class FrameServerPreviewerVM : BaseVM, IPreviewViewModel
     private readonly Func<long> _getFrameCount;
     /// <summary>Built from the current script right before every preview, null until the first one.</summary>
     private IFrameServerPreviewRunner? _runner;
+    /// <summary>Source the current runner was built for, the fallback when the source list is empty.</summary>
+    private string _requestSourcePath = string.Empty;
     private CancellationTokenSource? _previewCts;
     private bool _isDisposed;
 #pragma warning disable IDE0044 // Add readonly modifier, in case the user somehow launches multiple previews (should be impossible in current design)
@@ -142,7 +150,9 @@ public class FrameServerPreviewerVM : BaseVM, IPreviewViewModel
     /// </summary>
     public void RefreshFrameRange()
     {
-        if (_isBusy) return;
+        // Once a preview built a runner, the frame count it reported is the authoritative one,
+        // a running preview is left alone as well.
+        if (_isBusy || _runner != null) return;
 
         long hostTotal = _getFrameCount();
         int frameCount = (int)Math.Clamp(hostTotal > 0 ? hostTotal : 1, 1, int.MaxValue);
@@ -153,7 +163,7 @@ public class FrameServerPreviewerVM : BaseVM, IPreviewViewModel
         BuildPositionTickLabels(MaxPositionSeconds);
 
         // Nothing rendered yet: land on the middle frame, the same frame the first preview shows.
-        CurrentFrame = _runner == null ? MaxPositionSeconds / 2 : Math.Min(CurrentFrame, MaxPositionSeconds);
+        CurrentFrame = MaxPositionSeconds / 2;
     }
 
     /// <summary>Keeps the selection, otherwise takes the host's preferred executable, otherwise the first one.</summary>
@@ -355,8 +365,20 @@ public class FrameServerPreviewerVM : BaseVM, IPreviewViewModel
             return;
         }
 
+        // The dropdown can end up without a selection, the executable list being rebuilt around it
+        // for example, then the host has nothing to build a frame server from. Ask for the paths again.
+        if (SelectedPreviewTool == null) RefreshTools();
+
         FrameServerPreviewRequest? request = _createRequest(SelectedPreviewTool?.FullPath);
-        if (request == null) return;
+        if (request == null)
+        {
+            // The window shows the frame server log, not the status line, so put the reason there,
+            // otherwise pressing the button would look like nothing happened at all.
+            SetStatus(PreviewTextState.PreviewUnavailable);
+            SetReadyState(false);
+            AppendLogLine(Lang.StatusPreviewUnavailable);
+            return;
+        }
 
         ApplyRequest(request);
         _ = GeneratePreviewAsync();
@@ -386,6 +408,7 @@ public class FrameServerPreviewerVM : BaseVM, IPreviewViewModel
             CurrentFrame = MaxPositionSeconds;
 
         string selectedPath = SelectedPreviewSource?.FullPath ?? request.SrcPath;
+        _requestSourcePath = request.SrcPath;
         _suppressSwitch = true;
         PreviewSources.Clear();
         foreach (string path in request.QueueFilePaths.Count > 0 ? request.QueueFilePaths : [request.SrcPath])
@@ -408,13 +431,6 @@ public class FrameServerPreviewerVM : BaseVM, IPreviewViewModel
         IFrameServerPreviewRunner? runner = _runner;
         if (runner == null) return;
 
-        string? validationError = runner.Validate();
-        if (validationError != null)
-        {
-            SetStatus(PreviewTextState.Custom, validationError);
-            return;
-        }
-
         CancellationTokenSource? previousCts = _previewCts;
         CancellationTokenSource cts = new();
         _previewCts = cts;
@@ -423,7 +439,19 @@ public class FrameServerPreviewerVM : BaseVM, IPreviewViewModel
 
         try
         {
-            runner.RefreshScripts(SelectedPreviewSource?.FullPath ?? string.Empty);
+            // The runner validates the source it is about to render, so hand the scripts over first:
+            // the FFmpeg runner only learns its source path from here, validating before this call
+            // reported !source on every first preview.
+            runner.RefreshScripts(SelectedPreviewSource?.FullPath ?? _requestSourcePath);
+
+            string? validationError = runner.Validate();
+            if (validationError != null)
+            {
+                SetStatus(PreviewTextState.Custom, validationError);
+                AppendLogLine($"{Lang.LogErrorPrefix}{validationError}");
+                return;
+            }
+
             IsBusy = true;
             SetReadyState(false);
 
@@ -503,8 +531,19 @@ public class FrameServerPreviewerVM : BaseVM, IPreviewViewModel
     /// an empty panel would then read as a failure, so say what happened instead.
     /// Silent while extracting, progress lines may still arrive.
     /// </summary>
-    private string BuildLogText() =>
-        _logSnapshot.Length > 0 || IsBusy ? _logSnapshot : Lang.LogEmpty;
+    private string BuildLogText()
+    {
+        if (_logSnapshot.Length > 0 || IsBusy) return _logSnapshot;
+
+        // A preview that never started leaves no frame server output behind, so show the reason
+        // the view model has instead of an empty panel.
+        return _statusState switch
+        {
+            PreviewTextState.Ready => Lang.LogEmpty,
+            PreviewTextState.PreviewUnavailable => Lang.StatusPreviewUnavailable,
+            _ => BuildStatusText(),
+        };
+    }
 
     private void SwitchSource(string newPath)
     {
@@ -577,6 +616,7 @@ public class FrameServerPreviewerVM : BaseVM, IPreviewViewModel
         PreviewTextState.FrameRendered => string.Format(CultureInfo.CurrentCulture, Lang.StatusFrameRendered, CurrentFrame),
         PreviewTextState.Cancelled => Lang.StatusCancelled,
         PreviewTextState.ScriptError => string.Format(CultureInfo.CurrentCulture, Lang.StatusScriptError, _statusDetail ?? string.Empty),
+        PreviewTextState.PreviewUnavailable => Lang.StatusPreviewUnavailable,
         PreviewTextState.Custom => _statusDetail ?? string.Empty,
         _ => Lang.StatusReady,
     };

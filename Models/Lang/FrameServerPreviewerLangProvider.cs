@@ -16,6 +16,7 @@ public class FrameServerPreviewerLangProvider(string languageCode) : LangProvide
             ["FrameServer.FrameRendered"] = "Frame {0} rendered",
             ["FrameServer.Cancelled"] = "Cancelled",
             ["FrameServer.ScriptError"] = "Script error: {0}",
+            ["FrameServer.PreviewUnavailable"] = "Preview unavailable: no source or frame server executable",
             ["FrameServer.PreviewFrameFileMissing"] = "Preview frame file missing",
             ["FrameServer.LogExitCode"] = "{0} exit code {1}",
             ["FrameServer.LogErrorPrefix"] = "Error: ",
@@ -34,6 +35,7 @@ public class FrameServerPreviewerLangProvider(string languageCode) : LangProvide
             ["FrameServer.FrameRendered"] = "已渲染第 {0} 帧",
             ["FrameServer.Cancelled"] = "已取消",
             ["FrameServer.ScriptError"] = "脚本错误：{0}",
+            ["FrameServer.PreviewUnavailable"] = "预览不可用：缺少源文件或 frame server 可执行文件",
             ["FrameServer.PreviewFrameFileMissing"] = "预览帧文件缺失",
             ["FrameServer.LogExitCode"] = "{0} 退出码 {1}",
             ["FrameServer.LogErrorPrefix"] = "错误：",
@@ -52,6 +54,7 @@ public class FrameServerPreviewerLangProvider(string languageCode) : LangProvide
             ["FrameServer.FrameRendered"] = "已渲染第 {0} 幀",
             ["FrameServer.Cancelled"] = "已取消",
             ["FrameServer.ScriptError"] = "腳本錯誤：{0}",
+            ["FrameServer.PreviewUnavailable"] = "預覽不可用：缺少來源檔案或 frame server 可執行檔案",
             ["FrameServer.PreviewFrameFileMissing"] = "預覽幀檔案缺失",
             ["FrameServer.LogExitCode"] = "{0} 結束代碼 {1}",
             ["FrameServer.LogErrorPrefix"] = "錯誤：",
@@ -74,6 +77,7 @@ public class FrameServerPreviewerLangProvider(string languageCode) : LangProvide
             ["FrameServer.FrameRendered"] = "Image {0} rendue",
             ["FrameServer.Cancelled"] = "Annulé",
             ["FrameServer.ScriptError"] = "Erreur de script : {0}",
+            ["FrameServer.PreviewUnavailable"] = "Aperçu indisponible : aucune source ni exécutable de serveur d'images",
             ["FrameServer.PreviewFrameFileMissing"] = "Fichier d'image d'aperçu manquant",
             ["FrameServer.LogExitCode"] = "code de sortie {0} : {1}",
             ["FrameServer.LogErrorPrefix"] = "Erreur : ",
@@ -92,6 +96,7 @@ public class FrameServerPreviewerLangProvider(string languageCode) : LangProvide
             ["FrameServer.FrameRendered"] = "Fotograma {0} renderizado",
             ["FrameServer.Cancelled"] = "Cancelado",
             ["FrameServer.ScriptError"] = "Error de script: {0}",
+            ["FrameServer.PreviewUnavailable"] = "Vista previa no disponible: falta la fuente o el ejecutable del servidor de fotogramas",
             ["FrameServer.PreviewFrameFileMissing"] = "Falta el archivo de fotograma de vista previa",
             ["FrameServer.LogExitCode"] = "código de salida de {0}: {1}",
             ["FrameServer.LogErrorPrefix"] = "Error: ",
@@ -110,6 +115,7 @@ public class FrameServerPreviewerLangProvider(string languageCode) : LangProvide
             ["FrameServer.FrameRendered"] = "{0} フレームを描画しました",
             ["FrameServer.Cancelled"] = "キャンセルしました",
             ["FrameServer.ScriptError"] = "スクリプトエラー: {0}",
+            ["FrameServer.PreviewUnavailable"] = "プレビュー不可：ソースまたはフレームサーバー実行ファイルがありません",
             ["FrameServer.PreviewFrameFileMissing"] = "プレビュー用フレームファイルがありません",
             ["FrameServer.LogExitCode"] = "{0} 終了コード {1}",
             ["FrameServer.LogErrorPrefix"] = "エラー: ",
@@ -128,6 +134,7 @@ public class FrameServerPreviewerLangProvider(string languageCode) : LangProvide
             ["FrameServer.FrameRendered"] = "Кадр {0} отрендерен",
             ["FrameServer.Cancelled"] = "Отменено",
             ["FrameServer.ScriptError"] = "Ошибка скрипта: {0}",
+            ["FrameServer.PreviewUnavailable"] = "Предпросмотр недоступен: нет источника или исполняемого файла кадрового сервера",
             ["FrameServer.PreviewFrameFileMissing"] = "Файл кадра предпросмотра не найден",
             ["FrameServer.LogExitCode"] = "код выхода {0}: {1}",
             ["FrameServer.LogErrorPrefix"] = "Ошибка: ",
@@ -146,6 +153,7 @@ public class FrameServerPreviewerLangProvider(string languageCode) : LangProvide
             ["FrameServer.FrameRendered"] = "Frame {0} gerendert",
             ["FrameServer.Cancelled"] = "Abgebrochen",
             ["FrameServer.ScriptError"] = "Skriptfehler: {0}",
+            ["FrameServer.PreviewUnavailable"] = "Vorschau nicht verfügbar: Quelle oder Frame-Server-Programm fehlt",
             ["FrameServer.PreviewFrameFileMissing"] = "Vorschau-Frame-Datei fehlt",
             ["FrameServer.LogExitCode"] = "{0}-Exitcode {1}",
             ["FrameServer.LogErrorPrefix"] = "Fehler: ",
@@ -164,6 +172,7 @@ public class FrameServerPreviewerLangProvider(string languageCode) : LangProvide
             ["FrameServer.FrameRendered"] = "프레임 {0} 렌더링 완료",
             ["FrameServer.Cancelled"] = "취소됨",
             ["FrameServer.ScriptError"] = "스크립트 오류: {0}",
+            ["FrameServer.PreviewUnavailable"] = "미리보기 사용 불가: 소스 또는 프레임 서버 실행 파일 없음",
             ["FrameServer.PreviewFrameFileMissing"] = "미리보기 프레임 파일이 없습니다",
             ["FrameServer.LogExitCode"] = "{0} 종료 코드 {1}",
             ["FrameServer.LogErrorPrefix"] = "오류: ",
@@ -182,6 +191,7 @@ public class FrameServerPreviewerLangProvider(string languageCode) : LangProvide
             ["FrameServer.FrameRendered"] = "Quadro {0} renderizado",
             ["FrameServer.Cancelled"] = "Cancelado",
             ["FrameServer.ScriptError"] = "Erro de script: {0}",
+            ["FrameServer.PreviewUnavailable"] = "Prévia indisponível: falta a fonte ou o executável do servidor de quadros",
             ["FrameServer.PreviewFrameFileMissing"] = "Arquivo de quadro da prévia ausente",
             ["FrameServer.LogExitCode"] = "código de saída do {0}: {1}",
             ["FrameServer.LogErrorPrefix"] = "Erro: ",
@@ -202,6 +212,7 @@ public class FrameServerPreviewerLangProvider(string languageCode) : LangProvide
     public string StatusFrameRendered => this["FrameServer.FrameRendered"];
     public string StatusCancelled => this["FrameServer.Cancelled"];
     public string StatusScriptError => this["FrameServer.ScriptError"];
+    public string StatusPreviewUnavailable => this["FrameServer.PreviewUnavailable"];
     public string PreviewFrameFileMissing => this["FrameServer.PreviewFrameFileMissing"];
     public string LogExitCode => this["FrameServer.LogExitCode"];
     public string LogErrorPrefix => this["FrameServer.LogErrorPrefix"];
