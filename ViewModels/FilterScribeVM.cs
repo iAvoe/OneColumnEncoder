@@ -3716,8 +3716,8 @@ public class FilterScribeVM : BaseVM
     {
         FinishScribeButtons = ButtonGroupVM.CreateThreeButton(
             FilterScribeModalLangProvider.Current["SrcScribe.Cancel"],
-            FilterScribeModalLangProvider.Current["SrcScribe.ApplyFFmpegOnly"],
-            FilterScribeModalLangProvider.Current["SrcScribe.Confirm"],
+            FilterScribeModalLangProvider.Current["SrcScribe.Confirm1"],
+            FilterScribeModalLangProvider.Current["SrcScribe.Confirm2"],
             CloseCmd,
             new ActionCmd(_ => ApplyFFmpegFilterArgsOnly()),
             new ActionCmd(_ => SaveAndImportAll()));
