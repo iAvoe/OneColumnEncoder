@@ -253,7 +253,7 @@ It is not easy to develop these tools. If this software helps, please consider s
 #### Encoding Parameter Configuration Details
 
 - `EncoderConfM.CustomParams` will be saved and appended to the final encoding command by `EncodingPipeline`
-- The "Custom Parameters" area is no longer a summary of third-party switches, but instead directly reads and writes a free text parameter
+- The "Custom Parameters" area now reads and writes a single free text parameter directly
 - The parameter coverage for x264/x265/STV-AV1 is still limited, but it is usable
 
 #### Scriptwriter
@@ -406,7 +406,7 @@ Video compression is a long-duration, sustained, high-load CPU computing task. U
 ### Recommended Protective Measures for Users
 
 1. **Use Reliable Cooling Equipment**: Standard cooling fans may degrade rapidly under the wear and tear of prolonged, full-speed operation. Ensure the use of quality & heavy-duty cooling.
-2. **Configure Stable Overclocking Strategies**: CPU & memory overclocking should be tuned for stable, long-term, high-load operation rather than short-term peak performance.
+2. **Configure Stable Overclocking Strategies**: CPU & memory overclocking should be tuned for stable, long-term, high-load operation, with short-term peak performance as a secondary goal.
 3. **Use an Uninterruptible Power Supply (UPS)**: Sudden power outages during high-load operations pose severe risks to hardware. A UPS provides critical buffer time to save data and shut down the system.
 4. **Monitor Ambient Humidity**: High humidity can lead to electrical short circuits, especially under high-load, long-duration operation. Ensure the computer is in a dry environment.
 

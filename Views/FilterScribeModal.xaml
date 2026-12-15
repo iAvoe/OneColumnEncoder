@@ -1329,11 +1329,41 @@
                                    VerticalAlignment="Center" />
                         <!-- OpenCL device ID, default 0 -->
                         <ItemsControl ItemsSource="{Binding VSZipCLSettingsListing}" />
-                        <!-- Filter script line -->
-                        <Button Content="{Binding VSZipCLFilterDisplay}"
+                        <!-- Plugin load row (vszipcl, plus fmtconv when the source needs a bit depth wrapper) -->
+                        <Button Content="{Binding VSZipCLLoadFilterDisplay}"
                                 Command="{Binding InsertSelectedFilterCommand}"
-                                CommandParameter="{Binding VSZipCLFilter}"
+                                CommandParameter="{Binding VSZipCLLoadFilter}"
                                 IsEnabled="{Binding CanInsertVSZipCLFilter}"
+                                Style="{StaticResource FilterRowButton}" />
+                        <!-- fmtconv bit depth conversion before the vszipcl filters -->
+                        <Button Content="{Binding VSZipCLBitDepthInFilter}"
+                                Command="{Binding InsertSelectedFilterCommand}"
+                                CommandParameter="{Binding VSZipCLBitDepthInFilter}"
+                                IsEnabled="{Binding CanInsertVSZipCLFilter}"
+                                Visibility="{Binding VSZipCLHasFmtconv, Converter={StaticResource BoolToVisibility}}"
+                                Style="{StaticResource FilterRowButton}" />
+                        <!-- Individual vszipcl filter rows -->
+                        <Button Content="{Binding VSZipCLDebandFilter}"
+                                Command="{Binding InsertSelectedFilterCommand}"
+                                CommandParameter="{Binding VSZipCLDebandFilter}"
+                                IsEnabled="{Binding CanInsertVSZipCLFilter}"
+                                Style="{StaticResource FilterRowButton}" />
+                        <Button Content="{Binding VSZipCLNLMeansFilter}"
+                                Command="{Binding InsertSelectedFilterCommand}"
+                                CommandParameter="{Binding VSZipCLNLMeansFilter}"
+                                IsEnabled="{Binding CanInsertVSZipCLFilter}"
+                                Style="{StaticResource FilterRowButton}" />
+                        <Button Content="{Binding VSZipCLGaussBlurFilter}"
+                                Command="{Binding InsertSelectedFilterCommand}"
+                                CommandParameter="{Binding VSZipCLGaussBlurFilter}"
+                                IsEnabled="{Binding CanInsertVSZipCLFilter}"
+                                Style="{StaticResource FilterRowButton}" />
+                        <!-- fmtconv restore row, must be inserted after the last vszipcl filter -->
+                        <Button Content="{Binding VSZipCLBitDepthOutFilter}"
+                                Command="{Binding InsertSelectedFilterCommand}"
+                                CommandParameter="{Binding VSZipCLBitDepthOutFilter}"
+                                IsEnabled="{Binding CanInsertVSZipCLFilter}"
+                                Visibility="{Binding VSZipCLHasFmtconv, Converter={StaticResource BoolToVisibility}}"
                                 Style="{StaticResource FilterRowButton}" />
 
                         <comps:HintPanel Margin="0 2.5 0 0"

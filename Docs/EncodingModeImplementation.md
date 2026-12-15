@@ -138,11 +138,11 @@ The comparison signature includes:
 
 On success, the first fragment's raw ffprobe JSON is stored in `_srcVideoAnalysis.RawJson` and drives encoder config previews and FilterScribe helpers. The full per-fragment analysis set is serialized into `_srcVideoAnalysis.BatchRawJson` so `OpenRawAnalysisCmd` can open all fragment JSON.
 
-**VFR handling:** Concat analysis accepts VFR sources. If ffprobe detects VFR on any fragment, `OpenWarnModalCmd` is shown instead of an error. If later fragments do not match the first fragment's frame-rate signature, a warning is emitted instead of aborting. Both warnings point the user to Filter Scribe and its VFR→CFR repair option.
+**VFR handling:** Concat analysis accepts VFR sources. If ffprobe detects VFR on any fragment, `OpenWarnModalCmd` is shown as a warning. If later fragments do not match the first fragment's frame-rate signature, the analysis logs a warning and keeps going. Both warnings point the user to Filter Scribe and its VFR→CFR repair option.
 
 ### 5.4 Concat Total Frame Count
 
-Calculated in `ConcatCompatibilityAnalyzer.AnalyzeAsync()` by summing each fragment's first video stream frame count. If any fragment lacks a real frame count, the total is treated as unknown rather than guessed.
+Calculated in `ConcatCompatibilityAnalyzer.AnalyzeAsync()` by summing each fragment's first video stream frame count. If any fragment lacks a real frame count, the total is treated as unknown, and the value stays unguessed.
 
 The value flows through:
 1. `ConcatCompatibilityAnalysisResult.ConcatTotalFrames`
@@ -156,7 +156,7 @@ After a successful concat analysis, if `ConcatTotalFrames > 0`, an `OpenDebugMod
 
 ### 5.5 Frame Count Reliability Policy
 
-When total frame count is missing from video metadata, the system leaves it unknown instead of synthesizing a value from duration and average frame rate. This avoids feeding guessed counts into encoder frame limits or the encoding monitor's progress display. When the total is unknown, frame-based progress is omitted rather than showing a possibly wrong percentage.
+When total frame count is missing from video metadata, the system leaves it unknown and keeps duration and average frame rate out of the count. This avoids feeding guessed counts into encoder frame limits or the encoding monitor's progress display. When the total is unknown, frame-based progress is omitted.
 
 ## 6. Script Generation & FilterScribe
 
@@ -217,7 +217,7 @@ Concat encoding is supported for `ffmpeg.exe`, `vspipe.exe`, `avs2yuv.exe`, `avs
 | Concat | `-i src1 -i src2 ...` + `-filter_complex` concat filter + `-map "[catv]" -fps_mode passthrough -f yuv4mpegpipe -an -strict unofficial -` | Concat script path |
 | Repart | `BuildFFmpegRepartArgs` — `-i src1 -i src2 ...` + `-filter_complex` concat filter + frame-exact `trim` + regenerated CFR `setpts`, mapped `[repartv]`, `-f yuv4mpegpipe -an -strict unofficial -` (single source omits concat and uses `-vf "trim=...,setpts=..."`) | Execution-specific virtual source concat script, sliced per output range (`-s/-e` for vspipe, `-seek/-frames` for avs2yuv, `-trim=` for avs2pipemod) |
 
-During auto encoder parameter generation, concat requests pass `ConcatTotalFrames` into `GetFrameCount()` so x264/x265/SVT-AV1 receive the sum of all fragments rather than only the first fragment's `nb_frames`. Repart requests do the same via `ConcatTotalFrames: plan.TotalFrames`.
+During auto encoder parameter generation, concat requests pass `ConcatTotalFrames` into `GetFrameCount()` so x264/x265/SVT-AV1 receive the sum of all fragments' frame counts. Repart requests do the same via `ConcatTotalFrames: plan.TotalFrames`.
 
 ### 7.3 Queue Batch Execution
 
@@ -295,7 +295,7 @@ Repart-specific constraints:
 - One or more input files produce one or more independently named outputs.
 - CFR and complete frame timestamps are required.
 - Video stream format fields must match exactly; container, audio, and subtitle layouts are not part of the signature. Per-stream `time_base` is a container detail and is likewise excluded (see `time_base` handling below).
-- Chapter-folder import is implemented for disc playlists. Multi-entry MPLS sources are combined into one virtual source, and mixed STREAM folders resolve to the dominant matching episode group instead of the first file.
+- Chapter-folder import is implemented for disc playlists. Multi-entry MPLS sources are combined into one virtual source, and mixed STREAM folders resolve to the dominant matching episode group, selected by format dominance.
 - Source Reviser remains disabled for an active plan because changing source metadata could invalidate frame offsets. Filter Scribe is available through the Repart-specific concat-style workflow. Imported sources are never modified.
 - ffmpeg is required for the final MKV mux step even when the upstream is vspipe or AviSynth.
 
@@ -307,7 +307,7 @@ Clicking `SrcRepart` opens an import flow that can read either a plain STREAM fo
 
 Rare edge case: some long-GOP BDMV titles can make the short seek-based frame verification miss the last frame near the tail of the title. When that happens, the implementation widens the seek window first, then falls back to ffmpeg, and only uses full `ffprobe -count_frames` as the slowest last resort.
 
-**`time_base` handling.** The per-source signature deliberately omits `time_base`. It is the container's tick resolution (e.g. `1/24000` vs `1/96000` for the same 24000/1001 fps), a muxing detail rather than a video property, and identical encode batches can mux episodes at different tick resolutions. Sources that differ only in `time_base` are therefore accepted as one virtual timeline. Every downstream stage normalizes it: ffmpeg resets each input's PTS with `setpts=PTS-STARTPTS` and rebuilds a CFR PTS sequence with `setpts=N*den/(num*TB)` — TB is ffmpeg's internal output timebase, independent of the source's — VapourSynth/AviSynth splice frame-accurately by frames, and the final mux writes `-video_track_timescale` from the reference source's `time_base` denominator uniformly across every output.
+**`time_base` handling.** The per-source signature deliberately omits `time_base`. It is the container's tick resolution (e.g. `1/24000` vs `1/96000` for the same 24000/1001 fps), a muxing detail kept separate from video properties, and identical encode batches can mux episodes at different tick resolutions. Sources that differ only in `time_base` are therefore accepted as one virtual timeline. Every downstream stage normalizes it: ffmpeg resets each input's PTS with `setpts=PTS-STARTPTS` and rebuilds a CFR PTS sequence with `setpts=N*den/(num*TB)` — TB is ffmpeg's internal output timebase, independent of the source's — VapourSynth/AviSynth splice frame-accurately by frames, and the final mux writes `-video_track_timescale` from the reference source's `time_base` denominator uniformly across every output.
 
 Each encoding start creates execution-specific ffconcat and private AVS/VPY paths. `BuildRepartEncodingPipelineRequests()` emits one `EncodingPipelineRequest` per committed output (`RepartPlanM.Outputs`); every request carries an `EncodingClipRequest` with both time (`StartTime`/`EndTime`) and frame (`FirstFrame`/`LastFrame`) ranges plus the plan frame rate, `ConcatFileListPath`, `ConcatVideoSourcePaths`, `ConcatTotalFrames: plan.TotalFrames`, and `MuxMode: EncodingMuxMode.VideoOnly`.
 

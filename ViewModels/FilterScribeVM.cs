@@ -1142,7 +1142,7 @@ public class FilterScribeVM : BaseVM
     public static string VapourSynthSubtitleFilter =>
         "src = core.sub.ImageFile(src, file=r\"X:\\path\\to\\DVD_BDMV.sup\", gray=False)\r\n" +
         "src = core.sub.TextFile(src, file=r\"X:\\path\\to\\subtitle.ass\", fontdir=r\"Y:\\dir\\of\\fonts\")";
-    public string VSZipCLFilter
+    private string VSZipCLUnavailableFilter
     {
         get
         {
@@ -1152,52 +1152,77 @@ public class FilterScribeVM : BaseVM
             if (!FFProbePixelFormatRules.IsYuvRgbOrGray(_sourceFormat))
                 return $"{LangProviderBase.NAText} (!YUV/RGB/Gray Colorspace)";
 
-            // vszipcl only supports 8 (int), 16 (int, half), 32 (float)
-            int targetBpp = _sourceBitDepth switch
-            {
-                8 or 16 or 32 => 0,
-                > 0 and < 8 => 8,
-                > 8 and < 16 => 16,
-                > 16 => 32,
-                _ => 0
-            };
-
-            // vspipe can only apply y4m headers to YUV and Gray format clips without alpha.
-            // Packed RGB sources are converted to YUV444 at the source filter level (via format parameter),
-            // so no additional RGB→YUV conversion is needed here.
-            // No need to assign variable for now...
-            // bool isPackedRgb = FFProbePixelFormatRules.IsPackedRgb(_colorSpaceAnalysis.PixelFormat);
-
-            string pluginsDir = BundledToolPathResolver.ResolveFolder("x64-AVS-VS-plugins");
-            string vszipclDllPath = Path.Combine(pluginsDir, "vszipcl.dll");
-            string fmtconvDllPath = Path.Combine(pluginsDir, "fmtconv.dll");
-
-            string loadVszipcl = $"core.std.LoadPlugin(r\"{vszipclDllPath}\")";
-            int deviceId = int.TryParse(_vszipclDeviceId, out int parsed) && parsed >= 0 ? parsed : 0;
-            string vszipclCalls =
-                $"src = core.vszipcl.Deband(src, dither_algo=0, device_id={deviceId}, num_streams=2)\r\n" +
-                $"src = core.vszipcl.NLMeans(src, d=1, a=2, s=4, h=1.2, wmode=0, wref=1.0, device_id={deviceId}, num_streams=2)\r\n" +
-                $"src = core.vszipcl.GaussBlur(src, device_id={deviceId}, num_streams=2, sigma=0.5)";
-
-            string convIn = "";
-            string convOut = "";
-
-            if (targetBpp != 0)
-            {
-                // Non-native bit depth → target bpp → vszipcl → restore source depth
-                convIn = $"if not hasattr(core, 'fmtc'):\r\n" +
-                         $"    core.std.LoadPlugin(r\"{fmtconvDllPath}\")\r\n" +
-                         $"src = core.fmtc.bitdepth(src, bits={targetBpp})\r\n";
-                convOut = (_sourceBitDepth > 0 && _sourceBitDepth != targetBpp)
-                    ? $"src = core.fmtc.bitdepth(src, bits={_sourceBitDepth})\r\n"
-                    : "";
-            }
-
-            return $"{loadVszipcl}\r\n{convIn}{vszipclCalls}\r\n{convOut}".TrimEnd();
+            return string.Empty;
         }
     }
 
-    public string VSZipCLFilterDisplay => BuildPluginLoadDisplay(VSZipCLFilter);
+    // vszipcl only supports 8 (int), 16 (int, half), 32 (float).
+    private static int GetVSZipCLTargetBitDepth(int sourceBitDepth) => sourceBitDepth switch
+    {
+        8 or 16 or 32 => 0,
+        > 0 and < 8 => 8,
+        > 8 and < 16 => 16,
+        > 16 => 32,
+        _ => 0
+    };
+
+    private int VSZipCLDeviceIdValue =>
+        int.TryParse(_vszipclDeviceId, out int parsed) && parsed >= 0 ? parsed : 0;
+
+    private string BuildVSZipCLFilter(string filter)
+    {
+        string unavailable = VSZipCLUnavailableFilter;
+        return unavailable.Length > 0 ? unavailable : filter;
+    }
+
+    private string BuildVSZipCLLoadFilter()
+    {
+        string pluginsDir = BundledToolPathResolver.ResolveFolder("x64-AVS-VS-plugins");
+        string loadVszipcl = $"core.std.LoadPlugin(r\"{Path.Combine(pluginsDir, "vszipcl.dll")}\")";
+
+        if (GetVSZipCLTargetBitDepth(_sourceBitDepth) == 0)
+            return loadVszipcl;
+
+        string fmtconvDllPath = Path.Combine(pluginsDir, "fmtconv.dll");
+        return $"{loadVszipcl}\r\nif not hasattr(core, 'fmtc'):\r\n    core.std.LoadPlugin(r\"{fmtconvDllPath}\")";
+    }
+
+    // Each VS-zipcl row inserts one line of the script so the filters can be picked individually.
+    // The load row covers vszipcl and, when a bit depth wrapper is needed, fmtconv.
+    public string VSZipCLLoadFilter => BuildVSZipCLFilter(BuildVSZipCLLoadFilter());
+    public string VSZipCLLoadFilterDisplay => BuildPluginLoadDisplay(VSZipCLLoadFilter);
+
+    public string VSZipCLBitDepthInFilter
+    {
+        get
+        {
+            int targetBpp = GetVSZipCLTargetBitDepth(_sourceBitDepth);
+            return BuildVSZipCLFilter(targetBpp == 0
+                ? LangProviderBase.NAText
+                : $"src = core.fmtc.bitdepth(src, bits={targetBpp})");
+        }
+    }
+
+    public string VSZipCLBitDepthOutFilter
+    {
+        get
+        {
+            int targetBpp = GetVSZipCLTargetBitDepth(_sourceBitDepth);
+            string filter = targetBpp != 0 && _sourceBitDepth > 0 && _sourceBitDepth != targetBpp
+                ? $"src = core.fmtc.bitdepth(src, bits={_sourceBitDepth})"
+                : LangProviderBase.NAText;
+            return BuildVSZipCLFilter(filter);
+        }
+    }
+
+    public string VSZipCLDebandFilter =>
+        BuildVSZipCLFilter($"src = core.vszipcl.Deband(src, dither_algo=0, device_id={VSZipCLDeviceIdValue}, num_streams=2)");
+
+    public string VSZipCLNLMeansFilter =>
+        BuildVSZipCLFilter($"src = core.vszipcl.NLMeans(src, d=1, a=2, s=4, h=1.2, wmode=0, wref=1.0, device_id={VSZipCLDeviceIdValue}, num_streams=2)");
+
+    public string VSZipCLGaussBlurFilter =>
+        BuildVSZipCLFilter($"src = core.vszipcl.GaussBlur(src, device_id={VSZipCLDeviceIdValue}, num_streams=2, sigma=0.5)");
 
     public ObservableCollection<AppConfItem> VSZipCLSettingsListing { get; } = [];
 
@@ -1207,8 +1232,9 @@ public class FilterScribeVM : BaseVM
         set
         {
             if (!SetProperty(ref _vszipclDeviceId, value)) return;
-            OnPropertyChanged(nameof(VSZipCLFilter));
-            OnPropertyChanged(nameof(VSZipCLFilterDisplay));
+            OnPropertyChanged(nameof(VSZipCLDebandFilter));
+            OnPropertyChanged(nameof(VSZipCLNLMeansFilter));
+            OnPropertyChanged(nameof(VSZipCLGaussBlurFilter));
         }
     }
 
@@ -1218,7 +1244,7 @@ public class FilterScribeVM : BaseVM
         FilterScribeModalLangProvider.Current["SrcScribe.VszipclPreviewHint"];
     public static string VSZipCLDeviceHint =>
         FilterScribeModalLangProvider.Current["SrcScribe.VszipclDeviceHint"];
-    public bool VSZipCLHasFmtconv => !IsNativeWorkingBitDepth(_sourceBitDepth);
+    public bool VSZipCLHasFmtconv => GetVSZipCLTargetBitDepth(_sourceBitDepth) != 0;
     public bool VSZipCLHasPackedRgb => _sourceFormat.IsPackedRgb;
     public string VSZipCLFmtconvHint =>
         string.Format(FilterScribeModalLangProvider.Current["SrcScribe.VszipclFmtconvHint"], _sourceBitDepth);
@@ -3480,11 +3506,18 @@ public class FilterScribeVM : BaseVM
         OnPropertyChanged(nameof(CanInsertFFmpegHighHdrToLowSdrColorFilter));
         OnPropertyChanged(nameof(FFmpegFpsColorScaleFilter));
         OnPropertyChanged(nameof(FFmpegFullChainFilter));
-        OnPropertyChanged(nameof(VSZipCLFilter));
+        OnPropertyChanged(nameof(VSZipCLLoadFilter));
+        OnPropertyChanged(nameof(VSZipCLLoadFilterDisplay));
+        OnPropertyChanged(nameof(VSZipCLBitDepthInFilter));
+        OnPropertyChanged(nameof(VSZipCLBitDepthOutFilter));
+        OnPropertyChanged(nameof(VSZipCLDebandFilter));
+        OnPropertyChanged(nameof(VSZipCLNLMeansFilter));
+        OnPropertyChanged(nameof(VSZipCLGaussBlurFilter));
         OnPropertyChanged(nameof(VSZipCLHasFmtconv));
         OnPropertyChanged(nameof(VSZipCLFmtconvHint));
         OnPropertyChanged(nameof(VSZipCLHasPackedRgb));
         OnPropertyChanged(nameof(VSZipCLPackedRgbHint));
+        OnPropertyChanged(nameof(CanInsertVSZipCLFilter));
         OnPropertyChanged(nameof(VpyPrefix));
         NotifyUnsharpFilterProperties();
         RecomputeCrop();

@@ -8,7 +8,7 @@ The design balances hardcore workflows with an intuitive UI — users can start 
 
 ### Single-Column UI Interaction
 
-1cenc uses a "single-column" main interface: tool import, upstream programs, encoders, dependencies, video sources, script sources, source validation, encoding settings, and start encoding are all laid out in workflow order on the main interface instead of nested menus.
+1cenc uses a "single-column" main interface: tool import, upstream programs, encoders, dependencies, video sources, script sources, source validation, encoding settings, and start encoding are all laid out in workflow order on one main interface, with every entry at the same level.
 
 Benefits:
 
@@ -53,7 +53,7 @@ Some warnings in source validation and pre-encoding checklists can be bypassed. 
 - Orange/Yellow: warning, can be bypassed.
 - Cyan/Green: success, conditions satisfied.
 
-Users can quickly scan the main interface to determine whether the workflow is ready, rather than reading each check item individually.
+Users can quickly scan the main interface to determine whether the workflow is ready, with the check items read as one status summary.
 
 ### Mouse-Friendly Design
 
@@ -133,7 +133,7 @@ Audio handling splits by mode: generated AVS/VPY scripts handle video only; `Dis
 
 Repart mode treats an ordered set of strictly matching CFR video streams as one virtual frame timeline, then manually repartitions that timeline into independent episode outputs. It handles both joined sources containing several episodes and fragmented sources where one episode spans several files.
 
-The dedicated partition-style window provides input and output sidebars, a proportional allocation map, synchronized time/frame fields, unallocated gaps, and adjacent-output merging. Chapter-folder import supports disc playlists: multi-entry MPLS sources combine into one virtual source, and mixed STREAM folders resolve to the dominant matching episode group instead of the first file. Each output is encoded independently; Repart can mux clipped source-timeline audio per the selected audio mux mode, while source subtitles, chapters, and metadata remain excluded.
+The dedicated partition-style window provides input and output sidebars, a proportional allocation map, synchronized time/frame fields, unallocated gaps, and adjacent-output merging. Chapter-folder import supports disc playlists: multi-entry MPLS sources combine into one virtual source, and mixed STREAM folders resolve to the dominant matching episode group, selected by format dominance. Each output is encoded independently; Repart can mux clipped source-timeline audio per the selected audio mux mode, while source subtitles, chapters, and metadata remain excluded.
 
 #### BD Playlist Selector Modal
 
@@ -149,7 +149,7 @@ Playlist structure matters:
 - Separated: one playlist per episode. For TV shows, matching playlists usually have similar durations.
 - The third column exists for the separated case. Choosing a single playlist there imports only one episode, not the whole title set.
 
-**Container-level timing granularity is normalized, not part of the format signature.** Repart's strict source signature compares actual video format fields (codec, profile, level, dimensions, pixel format, color metadata, frame rate, extradata) but deliberately excludes the per-stream `time_base` — the muxer's tick resolution, e.g. `1/24000` vs `1/96000` at the same 24000/1001 fps. That is a container detail rather than a video format property, so an encode batch that muxed identical episodes at different tick resolutions still forms one virtual timeline. This is safe because every upstream normalizes timing: ffmpeg resets each input's PTS and rebuilds a CFR PTS sequence from the plan frame rate, VapourSynth/AviSynth splice by frames, and the final MKV uses `-video_track_timescale` derived from the reference source.
+**Container-level timing granularity is normalized and stays outside the format signature.** Repart's strict source signature compares actual video format fields (codec, profile, level, dimensions, pixel format, color metadata, frame rate, extradata) but deliberately excludes the per-stream `time_base` — the muxer's tick resolution, e.g. `1/24000` vs `1/96000` at the same 24000/1001 fps. That is a container detail, kept separate from any video format property, so an encode batch that muxed identical episodes at different tick resolutions still forms one virtual timeline. This is safe because every upstream normalizes timing: ffmpeg resets each input's PTS and rebuilds a CFR PTS sequence from the plan frame rate, VapourSynth/AviSynth splice by frames, and the final MKV uses `-video_track_timescale` derived from the reference source.
 
 #### Concat Then Split
 
@@ -175,7 +175,7 @@ Repart mode has a hard constraint: **imported video sources are never modified.*
 
 ### External-Encoder-First Design
 
-ffmpeg includes built-in video encoders, but 1cenc deliberately does not use them as the primary encoding route. Instead, it treats ffmpeg / vspipe / avs2yuv / etc. as upstream decoding and filtering tools, and independent programs like x264 / x265 / SVT-AV1 as downstream encoders.
+ffmpeg includes built-in video encoders, and 1cenc deliberately keeps them on the upstream side: it treats ffmpeg / vspipe / avs2yuv / etc. as upstream decoding and filtering tools, and independent programs like x264 / x265 / SVT-AV1 as the downstream encoders.
 
 The formal encoding pipeline:
 
@@ -204,7 +204,7 @@ The trade-off is that adapting new encoders is more complex. Each requires handl
 - Chroma location.
 - Lookahead for x264/x265.
 - `merange` and `subme` for x265.
-- In concat mode, uses the sum of all fragment frame counts instead of only the first fragment's count.
+- In concat mode, uses the sum of all fragment frame counts.
 
 Not every parameter is exposed as a UI control. Commonly used parameters are sliders, presets, and toggles; more advanced or unstable options go to the custom parameters text box.
 
@@ -212,7 +212,7 @@ The tuning values behind the numerical auto parameters are exposed in the encode
 
 #### Frame Count Policy
 
-When total frame count is missing from video metadata, 1cenc leaves it unknown instead of synthesizing a value from duration and average frame rate. That avoids feeding guessed counts into encoder frame limits or the encoding monitor's progress display. In that case, frame-based progress is omitted.
+When total frame count is missing from video metadata, 1cenc leaves it unknown and keeps duration and average frame rate out of the count. That avoids feeding guessed counts into encoder frame limits or the encoding monitor's progress display. In that case, frame-based progress is omitted.
 
 ### Output and Auto-Muxing
 
@@ -302,7 +302,7 @@ The preview is for quickly observing parameter impacts. Quality depends on wheth
 
 ## Parallelism & Hardware Scheduling
 
-1cenc relies heavily on Windows APIs for parallelism, making it explicitly Windows-only rather than cross-platform.
+1cenc relies heavily on Windows APIs for parallelism, making it explicitly a Windows-only tool.
 
 Parallelism settings include:
 
@@ -396,7 +396,7 @@ Concat mode generates `concat_yyyy-MM-dd_HH-mm-ss.txt` in the `1cenc/SourceQueue
 
 This file uses ffmpeg concat demuxer format, recording the current concat fragment order. It is regenerated when users reorder or delete fragments in the filter editor.
 
-If the base name is taken, `_1`, `_2`, ... is appended before the extension. The path is fixed for the session; the file is rewritten on import, replacement, reorder, or removal, and again when encoding starts. When the fragment list becomes empty, the file is deleted instead of written.
+If the base name is taken, `_1`, `_2`, ... is appended before the extension. The path is fixed for the session; the file is rewritten on import, replacement, reorder, or removal, and again when encoding starts. When the fragment list becomes empty, the file is deleted.
 
 Content is UTF-8 without BOM with CRLF line endings, one line per fragment in the current order:
 
@@ -411,7 +411,7 @@ Each path is written as an absolute path with `\` converted to `/`, and any `'` 
 
 Each Repart encoding start generates a fresh `repart_{timestamp}.txt` in the `1cenc/SourceQueues` folder, using the same ffmpeg concat demuxer format, encoding, and naming rules as the concat file list:
 
-If the base name is taken, `_1`, `_2`, ... is appended before the extension. The path is fixed for the session; the file is rewritten on import, replacement, reorder, or removal, and again when encoding starts. When the fragment list becomes empty, the file is deleted instead of written.
+If the base name is taken, `_1`, `_2`, ... is appended before the extension. The path is fixed for the session; the file is rewritten on import, replacement, reorder, or removal, and again when encoding starts. When the fragment list becomes empty, the file is deleted.
 
 ```text
 file 'G:/media/episode01.mkv'
@@ -436,7 +436,7 @@ When AviSynth and VapourSynth scripts use L-SMASH / LWLibav for video reading, t
 
 In Settings → Source Index Cache, enabling "Put .lwi index in 1cenc/LSMASHCaches" makes generated scripts pass `cachedir` to `LWLibavVideoSource` / `LWLibavSource`, so new indexes are written to the `1cenc/LSMASHCaches` folder instead. The folder is created automatically; disabling the option restores the default side-by-side behavior.
 
-Enabling "Pre-build .lwi index after source import" runs `LSMASHSource_indexing.exe` for the imported sources. Before indexing, 1cenc looks for an existing index in the same folder and skips the source when a non-empty file is found. Because all indexes share one `1cenc/LSMASHCaches` folder, the index name encodes the source's full path the same way L-SMASH does for `cachedir`: `:` and path separators become `_` (for example `D__BDMV_Show_BDMV_STREAM_00014.m2ts.lwi`). Identically named Blu-ray stream files from different discs therefore get distinct indexes instead of overwriting or blocking each other.
+Enabling "Pre-build .lwi index after source import" runs `LSMASHSource_indexing.exe` for the imported sources. Before indexing, 1cenc looks for an existing index in the same folder and skips the source when a non-empty file is found. Because all indexes share one `1cenc/LSMASHCaches` folder, the index name encodes the source's full path the same way L-SMASH does for `cachedir`: `:` and path separators become `_` (for example `D__BDMV_Show_BDMV_STREAM_00014.m2ts.lwi`). Identically named Blu-ray stream files from different discs therefore get distinct indexes that coexist side by side.
 
 ### Preview & Logs
 

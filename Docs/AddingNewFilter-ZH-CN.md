@@ -10,7 +10,7 @@
 - 旋转、翻转、裁切、缩放、去色带、降噪、字幕烧录等普通功能，大多直接在 `ViewModels/FilterScribeVM.cs` 中生成字符串。
 - UI 位于 `Views/FilterScribeModal.xaml`，通过 `CommandParameter` 把生成的字符串传给 VM 中的插入命令。
 - `Views/FilterScribeModal.xaml.cs` 只处理窗口行为、文本框右键菜单、FFmpeg 单行输入等，不负责滤镜生成。
-- `FilterScribe` 中的滤镜不是持久化设置。AVS/VPY 会在确认时保存为脚本；FFmpeg 文本通过回调应用到当前会话。
+- `FilterScribe` 中的滤镜属于会话级设置。AVS/VPY 会在确认时保存为脚本；FFmpeg 文本通过回调应用到当前会话。
 
 因此，**普通新滤镜通常不需要新增 Model、enum 或 `ColorSpaceConverter` 分支**。只有滤镜需要根据源媒体元数据分类，或者确实属于色彩空间转换时，才进入后面的专项路径。
 
@@ -91,7 +91,7 @@ public static bool CanInsertVapourSynthNewFilter => true;
 public static bool CanInsertFFmpegNewFilter => true;
 ```
 
-实际属性应根据输入条件使用实例属性，而不是无条件返回 `true`。显示文本和插入参数可以是同一个属性，也可以像 FFmpeg 现有实现一样分成：
+实际属性应根据输入条件使用实例属性，让返回值随输入变化。显示文本和插入参数可以是同一个属性，也可以像 FFmpeg 现有实现一样分成：
 
 - 完整命令：例如 `FFmpegResizeFilter`，用于插入。
 - 只显示 chain：例如 `FFmpegResizeFilterDisplay`，用于滤镜行按钮的显示文本。
@@ -143,7 +143,7 @@ FFmpeg 的 `AppendFFmpegFilter`：
 - 含 `libplacebo` 的新命令会尝试合并到现有 `libplacebo` 参数中；
 - 后缀参数会尽量保留。
 
-只有确定新滤镜必须位于现有 `libplacebo` 之前时，才考虑 `InsertFFmpegFlipFilterCommand` 对应的 `AppendFFmpegNativeFilter`。该命令是目前翻转功能的特殊顺序处理，不是所有滤镜的默认入口。
+只有确定新滤镜必须位于现有 `libplacebo` 之前时，才考虑 `InsertFFmpegFlipFilterCommand` 对应的 `AppendFFmpegNativeFilter`。该命令目前只服务于翻转功能的特殊顺序处理，其余滤镜请走上面的默认入口。
 
 ### 3.4 在 XAML 增加一个 UI 区域
 
@@ -213,7 +213,7 @@ FFMpegFilterArgs.Build(
 
 不要假设“按钮点击顺序”就是最终正确顺序。若滤镜必须在特定节点前后，应该在 VM 中提供专门的合并逻辑，并为该逻辑写出可验证的输入/输出例子。
 
-`FFmpegFreeText` 是 session-only 文本：确认时由 `_applyFFmpegFilterArgs(FFmpegFreeText.Trim())` 回传给 `MainVM`。它不是 `AppConfM`，也不会自动写入设置文件。
+`FFmpegFreeText` 是 session-only 文本：确认时由 `_applyFFmpegFilterArgs(FFmpegFreeText.Trim())` 回传给 `MainVM`。它属于会话级文本，在设置文件中没有对应条目，也不会自动写入。
 
 ## 5. 依赖输入元数据的滤镜
 
@@ -313,7 +313,7 @@ FFmpeg 的目标像素格式另由 `FFProbePixelFormatRules.GetYuv420PixelFormat
 5. 将占位符替换放在生成链的最后一步，不要在 XAML 中替换滤镜字符串。
 6. 如果只是本次滤镜会话需要，保持 session-only；只有用户明确需要跨会话保存时，才修改 `AppConfM`、对应 persistence 和设置 UI。
 
-现有 `ColorSpacePeakNits` 是参考实现：输入绑定到 `SettingsListing`，用 invariant culture 解析，生成字符串中的 `<nits>` 由 `ReplaceColorSpacePeakNits` 替换。`SettingsListing` 不是通用配置注册表；当前 VM 是手动创建 `AppConfItem` 和 `TextBox`。新增参数时沿用这个模式即可，不要假设存在通用滤镜设置 API。
+现有 `ColorSpacePeakNits` 是参考实现：输入绑定到 `SettingsListing`，用 invariant culture 解析，生成字符串中的 `<nits>` 由 `ReplaceColorSpacePeakNits` 替换。`SettingsListing` 在这里只是当前 VM 手动创建的 `AppConfItem` 和 `TextBox` 的载体，通用滤镜设置 API 在项目中尚不存在，新增参数时沿用这个模式即可。
 
 ## 7. 第三方插件和 DLL
 
@@ -371,7 +371,7 @@ AVS/VS 预览使用 `ScriptTemplate.BuildAvsPreviewScript` 和 `BuildVpyPreviewS
 
 ### 8.3 Queue、Concat、Repart
 
-Filter Scribe 的代表性源 JSON来自 `VideoAnalysisM.RawJson`。队列、拼接和重分集会用代表源/第一段源驱动生成器；这意味着依赖源格式的滤镜不能假装每个片段都相同。若滤镜要求多源逐个检查，需要修改对应 route 的分析或验证流程，而不是只改 Filter Scribe UI。
+Filter Scribe 的代表性源 JSON来自 `VideoAnalysisM.RawJson`。队列、拼接和重分集会用代表源/第一段源驱动生成器；这意味着依赖源格式的滤镜不能假装每个片段都相同。若滤镜要求多源逐个检查，需要修改对应 route 的分析或验证流程才能满足要求，Filter Scribe UI 单独改动是不够的。
 
 ## 9. 建议的修改顺序
 
