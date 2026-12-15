@@ -10,8 +10,15 @@
         <Platforms>AnyCPU;x64</Platforms>
         <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
         <ApplicationIcon>favicon.ico</ApplicationIcon>
-        <Version>2.45.61</Version>
+        <Version>2.48.63</Version>
     </PropertyGroup>
+
+    <ItemGroup>
+        <Compile Remove="vapoursynth-zipcl.wiki\**" />
+        <EmbeddedResource Remove="vapoursynth-zipcl.wiki\**" />
+        <None Remove="vapoursynth-zipcl.wiki\**" />
+        <Page Remove="vapoursynth-zipcl.wiki\**" />
+    </ItemGroup>
 
     <!-- App icon and BluRay MPLS parser -->
     <ItemGroup>

@@ -44,6 +44,55 @@ public class FilterScribeVM : BaseVM
     private const int NlmResearchRadiusMinimum = 2;
     private const int NlmResearchRadiusMaximum = 99;
     private const int NlmResearchRadiusDefault = 15;
+    // VS-zipcl parameter ranges come from the vapoursynth-zipcl wiki. Float parameters keep
+    // integer slider ticks scaled by 0.1 and format the emitted value with one decimal.
+    private const int VSZipCLNumStreamsMinimum = 1;
+    private const int VSZipCLNumStreamsMaximum = 32;
+    private const int VSZipCLNumStreamsDefault = 2;
+    private const int VSZipCLDebandIterationsMinimum = 0;
+    private const int VSZipCLDebandIterationsMaximum = 32;
+    private const int VSZipCLDebandIterationsDefault = 1;
+    private const double VSZipCLDebandFloatScale = 0.1;
+    private const int VSZipCLDebandThresholdMinimumTick = 0;
+    private const int VSZipCLDebandThresholdMaximumTick = 1000;
+    private const int VSZipCLDebandThresholdDefaultTick = 30;
+    private const int VSZipCLDebandRadiusMinimumTick = 0;
+    private const int VSZipCLDebandRadiusMaximumTick = 1000;
+    private const int VSZipCLDebandRadiusDefaultTick = 160;
+    private const int VSZipCLDebandGrainMinimumTick = 0;
+    private const int VSZipCLDebandGrainMaximumTick = 1000;
+    private const int VSZipCLDebandGrainDefaultTick = 40;
+    private const int VSZipCLDebandDitherAlgoMinimum = 0;
+    private const int VSZipCLDebandDitherAlgoMaximum = 3;
+    private const int VSZipCLDebandDitherAlgoDefault = 0;
+    private const int VSZipCLNLMeansTemporalRadiusMinimum = 0;
+    private const int VSZipCLNLMeansTemporalRadiusMaximum = 16;
+    private const int VSZipCLNLMeansTemporalRadiusDefault = 1;
+    private const int VSZipCLNLMeansSpatialRadiusMinimum = 1;
+    private const int VSZipCLNLMeansSpatialRadiusMaximum = 64;
+    private const int VSZipCLNLMeansSpatialRadiusDefault = 2;
+    private const int VSZipCLNLMeansPatchRadiusMinimum = 0;
+    private const int VSZipCLNLMeansPatchRadiusMaximum = 8;
+    private const int VSZipCLNLMeansPatchRadiusDefault = 4;
+    private const double VSZipCLNLMeansFloatScale = 0.1;
+    private const int VSZipCLNLMeansStrengthMinimumTick = 1;
+    private const int VSZipCLNLMeansStrengthMaximumTick = 1000;
+    private const int VSZipCLNLMeansStrengthDefaultTick = 12;
+    private const int VSZipCLNLMeansWRefMinimumTick = 0;
+    private const int VSZipCLNLMeansWRefMaximumTick = 100;
+    private const int VSZipCLNLMeansWRefDefaultTick = 10;
+    private const int VSZipCLNLMeansWModeMinimum = 0;
+    private const int VSZipCLNLMeansWModeMaximum = 3;
+    private const int VSZipCLNLMeansWModeDefault = 0;
+    private const string VSZipCLNLMeansChannelsAutoValue = "auto";
+    private const string VSZipCLNLMeansChannelsYValue = "Y";
+    private const string VSZipCLNLMeansChannelsUVValue = "UV";
+    private const string VSZipCLNLMeansChannelsYUVValue = "YUV";
+    private const string VSZipCLNLMeansChannelsRgbValue = "RGB";
+    private const double VSZipCLGaussBlurSigmaScale = 0.1;
+    private const int VSZipCLGaussBlurSigmaMinimumTick = 1;
+    private const int VSZipCLGaussBlurSigmaMaximumTick = 2500;
+    private const int VSZipCLGaussBlurSigmaDefaultTick = 5;
     // ASharp slider ranges are integers whose emitted value always carries a ".0" fraction.
     private const int AsharpMaxStrengthMinimumValue = 1;
     private const int AsharpMaxStrengthMaximumValue = 32;
@@ -105,6 +154,26 @@ public class FilterScribeVM : BaseVM
     private bool _sourceIsProgressive = true;
     private string _colorSpacePeakNits = string.Empty;
     private string _vszipclDeviceId = "0";
+    private int _vszipclNumStreams = VSZipCLNumStreamsDefault;
+    private int _vszipclDebandIterations = VSZipCLDebandIterationsDefault;
+    private int _vszipclDebandThreshold = VSZipCLDebandThresholdDefaultTick;
+    private int _vszipclDebandRadius = VSZipCLDebandRadiusDefaultTick;
+    private int _vszipclDebandGrain = VSZipCLDebandGrainDefaultTick;
+    private int _vszipclDebandDitherAlgo = VSZipCLDebandDitherAlgoDefault;
+    private bool _vszipclDebandDither = true;
+    private bool _vszipclDebandDitherExplicit;
+    private bool _vszipclDebandPlane0 = true;
+    private bool _vszipclDebandPlane1 = true;
+    private bool _vszipclDebandPlane2 = true;
+    private bool _vszipclDebandPlane3 = true;
+    private int _vszipclNLMeansTemporalRadius = VSZipCLNLMeansTemporalRadiusDefault;
+    private int _vszipclNLMeansSpatialRadius = VSZipCLNLMeansSpatialRadiusDefault;
+    private int _vszipclNLMeansPatchRadius = VSZipCLNLMeansPatchRadiusDefault;
+    private int _vszipclNLMeansStrength = VSZipCLNLMeansStrengthDefaultTick;
+    private int _vszipclNLMeansWMode = VSZipCLNLMeansWModeDefault;
+    private int _vszipclNLMeansWRef = VSZipCLNLMeansWRefDefaultTick;
+    private string _vszipclNLMeansChannels = VSZipCLNLMeansChannelsAutoValue;
+    private int _vszipclGaussBlurSigma = VSZipCLGaussBlurSigmaDefaultTick;
     private string _nlmVramGb = "8";
     private string _nlmVkDeviceId = "0";
     private int _nlmResearchRadius = NlmResearchRadiusDefault;
@@ -1215,14 +1284,579 @@ public class FilterScribeVM : BaseVM
         }
     }
 
-    public string VSZipCLDebandFilter =>
-        BuildVSZipCLFilter($"src = core.vszipcl.Deband(src, dither_algo=0, device_id={VSZipCLDeviceIdValue}, num_streams=2)");
+    private static readonly List<int> VSZipCLNumStreamsTickValuesList =
+        GenerateTickValues(VSZipCLNumStreamsMinimum, VSZipCLNumStreamsMaximum, 5);
+    private static readonly List<int> VSZipCLDebandIterationsTickValuesList =
+        GenerateTickValues(VSZipCLDebandIterationsMinimum, VSZipCLDebandIterationsMaximum, 5);
+    private static readonly List<int> VSZipCLDebandThresholdTickValuesList =
+        GenerateTickValues(VSZipCLDebandThresholdMinimumTick, VSZipCLDebandThresholdMaximumTick, 5);
+    private static readonly List<int> VSZipCLDebandRadiusTickValuesList =
+        GenerateTickValues(VSZipCLDebandRadiusMinimumTick, VSZipCLDebandRadiusMaximumTick, 5);
+    private static readonly List<int> VSZipCLDebandGrainTickValuesList =
+        GenerateTickValues(VSZipCLDebandGrainMinimumTick, VSZipCLDebandGrainMaximumTick, 5);
+    private static readonly List<int> VSZipCLDebandDitherAlgoTickValuesList =
+        [VSZipCLDebandDitherAlgoMinimum, 1, 2, VSZipCLDebandDitherAlgoMaximum];
+    private static readonly List<int> VSZipCLNLMeansTemporalRadiusTickValuesList =
+        GenerateTickValues(VSZipCLNLMeansTemporalRadiusMinimum, VSZipCLNLMeansTemporalRadiusMaximum, 5);
+    private static readonly List<int> VSZipCLNLMeansSpatialRadiusTickValuesList =
+        GenerateTickValues(VSZipCLNLMeansSpatialRadiusMinimum, VSZipCLNLMeansSpatialRadiusMaximum, 5);
+    private static readonly List<int> VSZipCLNLMeansPatchRadiusTickValuesList =
+        GenerateTickValues(VSZipCLNLMeansPatchRadiusMinimum, VSZipCLNLMeansPatchRadiusMaximum, 5);
+    private static readonly List<int> VSZipCLNLMeansStrengthTickValuesList =
+        GenerateTickValues(VSZipCLNLMeansStrengthMinimumTick, VSZipCLNLMeansStrengthMaximumTick, 5);
+    private static readonly List<int> VSZipCLNLMeansWModeTickValuesList =
+        [VSZipCLNLMeansWModeMinimum, 1, 2, VSZipCLNLMeansWModeMaximum];
+    private static readonly List<int> VSZipCLNLMeansWRefTickValuesList =
+        GenerateTickValues(VSZipCLNLMeansWRefMinimumTick, VSZipCLNLMeansWRefMaximumTick, 5);
+    private static readonly List<int> VSZipCLGaussBlurSigmaTickValuesList =
+        GenerateTickValues(VSZipCLGaussBlurSigmaMinimumTick, VSZipCLGaussBlurSigmaMaximumTick, 5);
+    private static readonly List<string> VSZipCLNumStreamsTickLabelsList =
+        GenerateIntegerTickLabels(VSZipCLNumStreamsTickValuesList);
+    private static readonly List<string> VSZipCLDebandIterationsTickLabelsList =
+        GenerateIntegerTickLabels(VSZipCLDebandIterationsTickValuesList);
+    private static readonly List<string> VSZipCLDebandThresholdTickLabelsList =
+        GenerateScaledTickLabels(VSZipCLDebandThresholdTickValuesList, VSZipCLDebandFloatScale);
+    private static readonly List<string> VSZipCLDebandRadiusTickLabelsList =
+        GenerateScaledTickLabels(VSZipCLDebandRadiusTickValuesList, VSZipCLDebandFloatScale);
+    private static readonly List<string> VSZipCLDebandGrainTickLabelsList =
+        GenerateScaledTickLabels(VSZipCLDebandGrainTickValuesList, VSZipCLDebandFloatScale);
+    private static readonly List<string> VSZipCLDebandDitherAlgoTickLabelsList =
+        GenerateIntegerTickLabels(VSZipCLDebandDitherAlgoTickValuesList);
+    private static readonly List<string> VSZipCLNLMeansTemporalRadiusTickLabelsList =
+        GenerateIntegerTickLabels(VSZipCLNLMeansTemporalRadiusTickValuesList);
+    private static readonly List<string> VSZipCLNLMeansSpatialRadiusTickLabelsList =
+        GenerateIntegerTickLabels(VSZipCLNLMeansSpatialRadiusTickValuesList);
+    private static readonly List<string> VSZipCLNLMeansPatchRadiusTickLabelsList =
+        GenerateIntegerTickLabels(VSZipCLNLMeansPatchRadiusTickValuesList);
+    private static readonly List<string> VSZipCLNLMeansStrengthTickLabelsList =
+        GenerateScaledTickLabels(VSZipCLNLMeansStrengthTickValuesList, VSZipCLNLMeansFloatScale);
+    private static readonly List<string> VSZipCLNLMeansWModeTickLabelsList =
+        GenerateIntegerTickLabels(VSZipCLNLMeansWModeTickValuesList);
+    private static readonly List<string> VSZipCLNLMeansWRefTickLabelsList =
+        GenerateScaledTickLabels(VSZipCLNLMeansWRefTickValuesList, VSZipCLNLMeansFloatScale);
+    private static readonly List<string> VSZipCLGaussBlurSigmaTickLabelsList =
+        GenerateScaledTickLabels(VSZipCLGaussBlurSigmaTickValuesList, VSZipCLGaussBlurSigmaScale);
 
-    public string VSZipCLNLMeansFilter =>
-        BuildVSZipCLFilter($"src = core.vszipcl.NLMeans(src, d=1, a=2, s=4, h=1.2, wmode=0, wref=1.0, device_id={VSZipCLDeviceIdValue}, num_streams=2)");
+    private static List<string> GenerateIntegerTickLabels(IEnumerable<int> values) =>
+        [.. values.Select(value => value.ToString(CultureInfo.InvariantCulture))];
+
+    public static List<int> VSZipCLNumStreamsTickValues => VSZipCLNumStreamsTickValuesList;
+    public static List<string> VSZipCLNumStreamsTickLabels => VSZipCLNumStreamsTickLabelsList;
+    public static List<int> VSZipCLDebandIterationsTickValues => VSZipCLDebandIterationsTickValuesList;
+    public static List<string> VSZipCLDebandIterationsTickLabels => VSZipCLDebandIterationsTickLabelsList;
+    public static List<int> VSZipCLDebandThresholdTickValues => VSZipCLDebandThresholdTickValuesList;
+    public static List<string> VSZipCLDebandThresholdTickLabels => VSZipCLDebandThresholdTickLabelsList;
+    public static List<int> VSZipCLDebandRadiusTickValues => VSZipCLDebandRadiusTickValuesList;
+    public static List<string> VSZipCLDebandRadiusTickLabels => VSZipCLDebandRadiusTickLabelsList;
+    public static List<int> VSZipCLDebandGrainTickValues => VSZipCLDebandGrainTickValuesList;
+    public static List<string> VSZipCLDebandGrainTickLabels => VSZipCLDebandGrainTickLabelsList;
+    public static List<int> VSZipCLDebandDitherAlgoTickValues => VSZipCLDebandDitherAlgoTickValuesList;
+    public static List<string> VSZipCLDebandDitherAlgoTickLabels => VSZipCLDebandDitherAlgoTickLabelsList;
+    public static List<int> VSZipCLNLMeansTemporalRadiusTickValues => VSZipCLNLMeansTemporalRadiusTickValuesList;
+    public static List<string> VSZipCLNLMeansTemporalRadiusTickLabels => VSZipCLNLMeansTemporalRadiusTickLabelsList;
+    public static List<int> VSZipCLNLMeansSpatialRadiusTickValues => VSZipCLNLMeansSpatialRadiusTickValuesList;
+    public static List<string> VSZipCLNLMeansSpatialRadiusTickLabels => VSZipCLNLMeansSpatialRadiusTickLabelsList;
+    public static List<int> VSZipCLNLMeansPatchRadiusTickValues => VSZipCLNLMeansPatchRadiusTickValuesList;
+    public static List<string> VSZipCLNLMeansPatchRadiusTickLabels => VSZipCLNLMeansPatchRadiusTickLabelsList;
+    public static List<int> VSZipCLNLMeansStrengthTickValues => VSZipCLNLMeansStrengthTickValuesList;
+    public static List<string> VSZipCLNLMeansStrengthTickLabels => VSZipCLNLMeansStrengthTickLabelsList;
+    public static List<int> VSZipCLNLMeansWModeTickValues => VSZipCLNLMeansWModeTickValuesList;
+    public static List<string> VSZipCLNLMeansWModeTickLabels => VSZipCLNLMeansWModeTickLabelsList;
+    public static List<int> VSZipCLNLMeansWRefTickValues => VSZipCLNLMeansWRefTickValuesList;
+    public static List<string> VSZipCLNLMeansWRefTickLabels => VSZipCLNLMeansWRefTickLabelsList;
+    public static List<int> VSZipCLGaussBlurSigmaTickValues => VSZipCLGaussBlurSigmaTickValuesList;
+    public static List<string> VSZipCLGaussBlurSigmaTickLabels => VSZipCLGaussBlurSigmaTickLabelsList;
+
+    public static string VSZipCLNumStreamsLabel =>
+        FilterScribeModalLangProvider.Current["SrcScribe.VszipclNumStreamsLabel"];
+    public static string VSZipCLDebandIterationsLabel =>
+        FilterScribeModalLangProvider.Current["SrcScribe.VszipclDebandIterationsLabel"];
+    public static string VSZipCLDebandThresholdLabel =>
+        FilterScribeModalLangProvider.Current["SrcScribe.VszipclDebandThresholdLabel"];
+    public static string VSZipCLDebandRadiusLabel =>
+        FilterScribeModalLangProvider.Current["SrcScribe.VszipclDebandRadiusLabel"];
+    public static string VSZipCLDebandGrainLabel =>
+        FilterScribeModalLangProvider.Current["SrcScribe.VszipclDebandGrainLabel"];
+    public static string VSZipCLDebandDitherLabel =>
+        FilterScribeModalLangProvider.Current["SrcScribe.VszipclDebandDitherLabel"];
+    public static string VSZipCLDebandDitherAlgoLabel =>
+        FilterScribeModalLangProvider.Current["SrcScribe.VszipclDebandDitherAlgoLabel"];
+    public static string VSZipCLDebandPlanesLabel =>
+        FilterScribeModalLangProvider.Current["SrcScribe.VszipclDebandPlanesLabel"];
+    public static string VSZipCLNLMeansTemporalRadiusLabel =>
+        FilterScribeModalLangProvider.Current["SrcScribe.VszipclNLMeansTemporalRadiusLabel"];
+    public static string VSZipCLNLMeansSpatialRadiusLabel =>
+        FilterScribeModalLangProvider.Current["SrcScribe.VszipclNLMeansSpatialRadiusLabel"];
+    public static string VSZipCLNLMeansPatchRadiusLabel =>
+        FilterScribeModalLangProvider.Current["SrcScribe.VszipclNLMeansPatchRadiusLabel"];
+    public static string VSZipCLNLMeansStrengthLabel =>
+        FilterScribeModalLangProvider.Current["SrcScribe.VszipclNLMeansStrengthLabel"];
+    public static string VSZipCLNLMeansWModeLabel =>
+        FilterScribeModalLangProvider.Current["SrcScribe.VszipclNLMeansWModeLabel"];
+    public static string VSZipCLNLMeansWRefLabel =>
+        FilterScribeModalLangProvider.Current["SrcScribe.VszipclNLMeansWRefLabel"];
+    public static string VSZipCLNLMeansChannelsLabel =>
+        FilterScribeModalLangProvider.Current["SrcScribe.VszipclNLMeansChannelsLabel"];
+    public static string VSZipCLGaussBlurSigmaLabel =>
+        FilterScribeModalLangProvider.Current["SrcScribe.VszipclGaussBlurSigmaLabel"];
+
+    public int VSZipCLNumStreams
+    {
+        get => _vszipclNumStreams;
+        set
+        {
+            int clamped = Math.Clamp(value, VSZipCLNumStreamsMinimum, VSZipCLNumStreamsMaximum);
+            if (!SetProperty(ref _vszipclNumStreams, clamped)) return;
+            NotifyVSZipCLFilterProperties();
+        }
+    }
+
+    public int VSZipCLDebandIterations
+    {
+        get => _vszipclDebandIterations;
+        set
+        {
+            int clamped = Math.Clamp(value, VSZipCLDebandIterationsMinimum, VSZipCLDebandIterationsMaximum);
+            if (!SetProperty(ref _vszipclDebandIterations, clamped)) return;
+            OnPropertyChanged(nameof(VSZipCLDebandFilter));
+        }
+    }
+
+    public int VSZipCLDebandThreshold
+    {
+        get => _vszipclDebandThreshold;
+        set
+        {
+            int clamped = Math.Clamp(value, VSZipCLDebandThresholdMinimumTick, VSZipCLDebandThresholdMaximumTick);
+            if (!SetProperty(ref _vszipclDebandThreshold, clamped)) return;
+            OnPropertyChanged(nameof(VSZipCLDebandThresholdText));
+            OnPropertyChanged(nameof(VSZipCLDebandFilter));
+        }
+    }
+
+    public string VSZipCLDebandThresholdText =>
+        FormatTrimmedDecimal(VSZipCLDebandThreshold * VSZipCLDebandFloatScale);
+
+    public int VSZipCLDebandRadius
+    {
+        get => _vszipclDebandRadius;
+        set
+        {
+            int clamped = Math.Clamp(value, VSZipCLDebandRadiusMinimumTick, VSZipCLDebandRadiusMaximumTick);
+            if (!SetProperty(ref _vszipclDebandRadius, clamped)) return;
+            OnPropertyChanged(nameof(VSZipCLDebandRadiusText));
+            OnPropertyChanged(nameof(VSZipCLDebandFilter));
+        }
+    }
+
+    public string VSZipCLDebandRadiusText =>
+        FormatTrimmedDecimal(VSZipCLDebandRadius * VSZipCLDebandFloatScale);
+
+    public int VSZipCLDebandGrain
+    {
+        get => _vszipclDebandGrain;
+        set
+        {
+            int clamped = Math.Clamp(value, VSZipCLDebandGrainMinimumTick, VSZipCLDebandGrainMaximumTick);
+            if (!SetProperty(ref _vszipclDebandGrain, clamped)) return;
+            OnPropertyChanged(nameof(VSZipCLDebandGrainText));
+            OnPropertyChanged(nameof(VSZipCLDebandFilter));
+        }
+    }
+
+    public string VSZipCLDebandGrainText =>
+        FormatTrimmedDecimal(VSZipCLDebandGrain * VSZipCLDebandFloatScale);
+
+    public int VSZipCLDebandDitherAlgo
+    {
+        get => _vszipclDebandDitherAlgo;
+        set
+        {
+            int clamped = Math.Clamp(value, VSZipCLDebandDitherAlgoMinimum, VSZipCLDebandDitherAlgoMaximum);
+            if (!SetProperty(ref _vszipclDebandDitherAlgo, clamped)) return;
+            OnPropertyChanged(nameof(VSZipCLDebandFilter));
+        }
+    }
+
+    public bool VSZipCLDebandDither
+    {
+        get => _vszipclDebandDither;
+        set
+        {
+            if (!SetProperty(ref _vszipclDebandDither, value)) return;
+            _vszipclDebandDitherExplicit = value != VSZipCLDebandDitherDefault;
+            OnPropertyChanged(nameof(VSZipCLDebandFilter));
+        }
+    }
+
+    private int VSZipCLWorkingBitDepth
+    {
+        get
+        {
+            int targetBitDepth = GetVSZipCLTargetBitDepth(_sourceBitDepth);
+            return targetBitDepth > 0 ? targetBitDepth : _sourceBitDepth;
+        }
+    }
+
+    private bool VSZipCLDebandDitherDefault =>
+        VSZipCLWorkingBitDepth == 8 || VSZipCLWorkingBitDepth <= 0;
+
+    public bool IsVSZipCLDebandPlane0
+    {
+        get => _vszipclDebandPlane0;
+        set => SetVSZipCLDebandPlane(0, value);
+    }
+
+    public bool IsVSZipCLDebandPlane1
+    {
+        get => _vszipclDebandPlane1;
+        set => SetVSZipCLDebandPlane(1, value);
+    }
+
+    public bool IsVSZipCLDebandPlane2
+    {
+        get => _vszipclDebandPlane2;
+        set => SetVSZipCLDebandPlane(2, value);
+    }
+
+    public bool IsVSZipCLDebandPlane3
+    {
+        get => _vszipclDebandPlane3;
+        set => SetVSZipCLDebandPlane(3, value);
+    }
+
+    public bool IsVSZipCLDebandPlane1Available => VSZipCLSourcePlaneCount >= 2;
+    public bool IsVSZipCLDebandPlane2Available => VSZipCLSourcePlaneCount >= 3;
+    public bool IsVSZipCLDebandPlane3Available => VSZipCLSourcePlaneCount >= 4;
+
+    private int VSZipCLSourcePlaneCount
+    {
+        get
+        {
+            if (string.IsNullOrEmpty(_sourceFormat.Raw)) return 3;
+            // Packed RGB is converted to YUV444 at the source filter, dropping alpha.
+            if (_sourceFormat.IsPackedRgb) return 3;
+            if (VSZipCLUsesGray) return _sourceFormat.HasAlpha ? 2 : 1;
+            return _sourceFormat.HasAlpha ? 4 : 3;
+        }
+    }
+
+    private bool IsVSZipCLDebandPlaneAvailable(int index) => index switch
+    {
+        0 => true,
+        1 => IsVSZipCLDebandPlane1Available,
+        2 => IsVSZipCLDebandPlane2Available,
+        3 => IsVSZipCLDebandPlane3Available,
+        _ => false
+    };
+
+    private void SetVSZipCLDebandPlane(int index, bool value)
+    {
+        if (!IsVSZipCLDebandPlaneAvailable(index))
+        {
+            OnPropertyChanged(index switch
+            {
+                1 => nameof(IsVSZipCLDebandPlane1),
+                2 => nameof(IsVSZipCLDebandPlane2),
+                3 => nameof(IsVSZipCLDebandPlane3),
+                _ => nameof(IsVSZipCLDebandPlane0)
+            });
+            return;
+        }
+
+        if (!value && GetVSZipCLSelectedDebandPlanes().Count <= 1)
+        {
+            // Keep at least one plane processed so Deband never emits an empty list.
+            OnPropertyChanged(index switch
+            {
+                0 => nameof(IsVSZipCLDebandPlane0),
+                1 => nameof(IsVSZipCLDebandPlane1),
+                2 => nameof(IsVSZipCLDebandPlane2),
+                3 => nameof(IsVSZipCLDebandPlane3),
+                _ => nameof(IsVSZipCLDebandPlane0)
+            });
+            return;
+        }
+
+        switch (index)
+        {
+            case 0: SetProperty(ref _vszipclDebandPlane0, value, nameof(IsVSZipCLDebandPlane0)); break;
+            case 1: SetProperty(ref _vszipclDebandPlane1, value, nameof(IsVSZipCLDebandPlane1)); break;
+            case 2: SetProperty(ref _vszipclDebandPlane2, value, nameof(IsVSZipCLDebandPlane2)); break;
+            case 3: SetProperty(ref _vszipclDebandPlane3, value, nameof(IsVSZipCLDebandPlane3)); break;
+        }
+        OnPropertyChanged(nameof(VSZipCLDebandFilter));
+    }
+
+    private List<int> GetVSZipCLSelectedDebandPlanes()
+    {
+        List<int> planes = [];
+        if (_vszipclDebandPlane0) planes.Add(0);
+        if (IsVSZipCLDebandPlane1Available && _vszipclDebandPlane1) planes.Add(1);
+        if (IsVSZipCLDebandPlane2Available && _vszipclDebandPlane2) planes.Add(2);
+        if (IsVSZipCLDebandPlane3Available && _vszipclDebandPlane3) planes.Add(3);
+        return planes;
+    }
+
+    public int VSZipCLNLMeansTemporalRadius
+    {
+        get => _vszipclNLMeansTemporalRadius;
+        set
+        {
+            int clamped = Math.Clamp(value,
+                VSZipCLNLMeansTemporalRadiusMinimum, VSZipCLNLMeansTemporalRadiusMaximum);
+            if (!SetProperty(ref _vszipclNLMeansTemporalRadius, clamped)) return;
+            OnPropertyChanged(nameof(VSZipCLNLMeansFilter));
+        }
+    }
+
+    public int VSZipCLNLMeansSpatialRadius
+    {
+        get => _vszipclNLMeansSpatialRadius;
+        set
+        {
+            int clamped = Math.Clamp(value,
+                VSZipCLNLMeansSpatialRadiusMinimum, VSZipCLNLMeansSpatialRadiusMaximum);
+            if (!SetProperty(ref _vszipclNLMeansSpatialRadius, clamped)) return;
+            OnPropertyChanged(nameof(VSZipCLNLMeansFilter));
+        }
+    }
+
+    public int VSZipCLNLMeansPatchRadius
+    {
+        get => _vszipclNLMeansPatchRadius;
+        set
+        {
+            int clamped = Math.Clamp(value,
+                VSZipCLNLMeansPatchRadiusMinimum, VSZipCLNLMeansPatchRadiusMaximum);
+            if (!SetProperty(ref _vszipclNLMeansPatchRadius, clamped)) return;
+            OnPropertyChanged(nameof(VSZipCLNLMeansFilter));
+        }
+    }
+
+    public int VSZipCLNLMeansStrength
+    {
+        get => _vszipclNLMeansStrength;
+        set
+        {
+            int clamped = Math.Clamp(value,
+                VSZipCLNLMeansStrengthMinimumTick, VSZipCLNLMeansStrengthMaximumTick);
+            if (!SetProperty(ref _vszipclNLMeansStrength, clamped)) return;
+            OnPropertyChanged(nameof(VSZipCLNLMeansStrengthText));
+            OnPropertyChanged(nameof(VSZipCLNLMeansFilter));
+        }
+    }
+
+    public string VSZipCLNLMeansStrengthText =>
+        FormatTrimmedDecimal(VSZipCLNLMeansStrength * VSZipCLNLMeansFloatScale);
+
+    public int VSZipCLNLMeansWMode
+    {
+        get => _vszipclNLMeansWMode;
+        set
+        {
+            int clamped = Math.Clamp(value, VSZipCLNLMeansWModeMinimum, VSZipCLNLMeansWModeMaximum);
+            if (!SetProperty(ref _vszipclNLMeansWMode, clamped)) return;
+            OnPropertyChanged(nameof(VSZipCLNLMeansFilter));
+        }
+    }
+
+    public int VSZipCLNLMeansWRef
+    {
+        get => _vszipclNLMeansWRef;
+        set
+        {
+            int clamped = Math.Clamp(value,
+                VSZipCLNLMeansWRefMinimumTick, VSZipCLNLMeansWRefMaximumTick);
+            if (!SetProperty(ref _vszipclNLMeansWRef, clamped)) return;
+            OnPropertyChanged(nameof(VSZipCLNLMeansWRefText));
+            OnPropertyChanged(nameof(VSZipCLNLMeansFilter));
+        }
+    }
+
+    public string VSZipCLNLMeansWRefText =>
+        FormatTrimmedDecimal(VSZipCLNLMeansWRef * VSZipCLNLMeansFloatScale);
+
+    private bool VSZipCLUsesYuv => _sourceFormat.IsYuvName || _sourceFormat.IsPackedRgb;
+    private bool VSZipCLUsesYuv444 => _sourceFormat.IsPackedRgb
+        || (_sourceFormat.IsYuvName
+            && (_sourceFormat.Subsampling == PixelFormatSubsampling.Yuv444 || _sourceFormat.Has("444")));
+    private bool VSZipCLUsesPlanarRgb => _sourceFormat.LooksLikeRgb && !_sourceFormat.IsPackedRgb;
+    private bool VSZipCLUsesGray => _sourceFormat.LooksLikeGray;
+
+    public bool IsVSZipCLNLMeansChannelsYAvailable => VSZipCLUsesGray || VSZipCLUsesYuv;
+    public bool IsVSZipCLNLMeansChannelsUVAvailable => VSZipCLUsesYuv;
+    public bool IsVSZipCLNLMeansChannelsYUVAvailable => VSZipCLUsesYuv444;
+    public bool IsVSZipCLNLMeansChannelsRGBAvailable => VSZipCLUsesPlanarRgb;
+
+    private bool IsVSZipCLNLMeansChannelsValueAvailable(string value) => value switch
+    {
+        VSZipCLNLMeansChannelsAutoValue => true,
+        VSZipCLNLMeansChannelsYValue => IsVSZipCLNLMeansChannelsYAvailable,
+        VSZipCLNLMeansChannelsUVValue => IsVSZipCLNLMeansChannelsUVAvailable,
+        VSZipCLNLMeansChannelsYUVValue => IsVSZipCLNLMeansChannelsYUVAvailable,
+        VSZipCLNLMeansChannelsRgbValue => IsVSZipCLNLMeansChannelsRGBAvailable,
+        _ => false
+    };
+
+    public bool IsVSZipCLNLMeansChannelsAuto
+    {
+        get => _vszipclNLMeansChannels == VSZipCLNLMeansChannelsAutoValue;
+        set
+        {
+            if (value) SetVSZipCLNLMeansChannels(VSZipCLNLMeansChannelsAutoValue);
+            else RefreshVSZipCLNLMeansChannelsSelection();
+        }
+    }
+
+    public bool IsVSZipCLNLMeansChannelsY
+    {
+        get => _vszipclNLMeansChannels == VSZipCLNLMeansChannelsYValue;
+        set
+        {
+            if (value && IsVSZipCLNLMeansChannelsYAvailable)
+                SetVSZipCLNLMeansChannels(VSZipCLNLMeansChannelsYValue);
+            else
+                RefreshVSZipCLNLMeansChannelsSelection();
+        }
+    }
+
+    public bool IsVSZipCLNLMeansChannelsUV
+    {
+        get => _vszipclNLMeansChannels == VSZipCLNLMeansChannelsUVValue;
+        set
+        {
+            if (value && IsVSZipCLNLMeansChannelsUVAvailable)
+                SetVSZipCLNLMeansChannels(VSZipCLNLMeansChannelsUVValue);
+            else
+                RefreshVSZipCLNLMeansChannelsSelection();
+        }
+    }
+
+    public bool IsVSZipCLNLMeansChannelsYUV
+    {
+        get => _vszipclNLMeansChannels == VSZipCLNLMeansChannelsYUVValue;
+        set
+        {
+            if (value && IsVSZipCLNLMeansChannelsYUVAvailable)
+                SetVSZipCLNLMeansChannels(VSZipCLNLMeansChannelsYUVValue);
+            else
+                RefreshVSZipCLNLMeansChannelsSelection();
+        }
+    }
+
+    public bool IsVSZipCLNLMeansChannelsRGB
+    {
+        get => _vszipclNLMeansChannels == VSZipCLNLMeansChannelsRgbValue;
+        set
+        {
+            if (value && IsVSZipCLNLMeansChannelsRGBAvailable)
+                SetVSZipCLNLMeansChannels(VSZipCLNLMeansChannelsRgbValue);
+            else
+                RefreshVSZipCLNLMeansChannelsSelection();
+        }
+    }
+
+    private void SetVSZipCLNLMeansChannels(string value)
+    {
+        _vszipclNLMeansChannels = value;
+        RefreshVSZipCLNLMeansChannelsSelection();
+        OnPropertyChanged(nameof(VSZipCLNLMeansFilter));
+    }
+
+    private void RefreshVSZipCLNLMeansChannelsSelection() =>
+        NotifyProperties(
+            nameof(IsVSZipCLNLMeansChannelsAuto),
+            nameof(IsVSZipCLNLMeansChannelsY),
+            nameof(IsVSZipCLNLMeansChannelsUV),
+            nameof(IsVSZipCLNLMeansChannelsYUV),
+            nameof(IsVSZipCLNLMeansChannelsRGB));
+
+    private void NotifyVSZipCLNLMeansChannelsAvailability() =>
+        NotifyProperties(
+            nameof(IsVSZipCLNLMeansChannelsYAvailable),
+            nameof(IsVSZipCLNLMeansChannelsUVAvailable),
+            nameof(IsVSZipCLNLMeansChannelsYUVAvailable),
+            nameof(IsVSZipCLNLMeansChannelsRGBAvailable));
+
+    private void NotifyVSZipCLDebandPlanesAvailability() =>
+        NotifyProperties(
+            nameof(IsVSZipCLDebandPlane1Available),
+            nameof(IsVSZipCLDebandPlane2Available),
+            nameof(IsVSZipCLDebandPlane3Available));
+
+    private void RefreshVSZipCLSourceDependentProperties()
+    {
+        if (!IsVSZipCLNLMeansChannelsValueAvailable(_vszipclNLMeansChannels))
+            _vszipclNLMeansChannels = VSZipCLNLMeansChannelsAutoValue;
+        if (!_vszipclDebandDitherExplicit && _vszipclDebandDither != VSZipCLDebandDitherDefault)
+        {
+            _vszipclDebandDither = VSZipCLDebandDitherDefault;
+            OnPropertyChanged(nameof(VSZipCLDebandDither));
+        }
+        NotifyVSZipCLNLMeansChannelsAvailability();
+        RefreshVSZipCLNLMeansChannelsSelection();
+        NotifyVSZipCLDebandPlanesAvailability();
+        OnPropertyChanged(nameof(VSZipCLDebandFilter));
+        OnPropertyChanged(nameof(VSZipCLNLMeansFilter));
+        OnPropertyChanged(nameof(VSZipCLGaussBlurFilter));
+    }
+
+    public int VSZipCLGaussBlurSigma
+    {
+        get => _vszipclGaussBlurSigma;
+        set
+        {
+            int clamped = Math.Clamp(value,
+                VSZipCLGaussBlurSigmaMinimumTick, VSZipCLGaussBlurSigmaMaximumTick);
+            if (!SetProperty(ref _vszipclGaussBlurSigma, clamped)) return;
+            OnPropertyChanged(nameof(VSZipCLGaussBlurSigmaText));
+            OnPropertyChanged(nameof(VSZipCLGaussBlurFilter));
+        }
+    }
+
+    public string VSZipCLGaussBlurSigmaText =>
+        FormatTrimmedDecimal(VSZipCLGaussBlurSigma * VSZipCLGaussBlurSigmaScale);
+
+    public string VSZipCLDebandFilter
+    {
+        get
+        {
+            string dither = VSZipCLDebandDither == VSZipCLDebandDitherDefault
+                ? string.Empty
+                : $", dither={(VSZipCLDebandDither ? 1 : 0)}";
+            List<int> planes = GetVSZipCLSelectedDebandPlanes();
+            if (planes.Count == 0) planes.Add(0);
+            string planeList = string.Join(", ", planes);
+            return BuildVSZipCLFilter(
+                $"src = core.vszipcl.Deband(src, iterations={VSZipCLDebandIterations}, " +
+                $"threshold={VSZipCLDebandThresholdText}, radius={VSZipCLDebandRadiusText}, " +
+                $"grain={VSZipCLDebandGrainText}, planes=[{planeList}], " +
+                $"dither_algo={VSZipCLDebandDitherAlgo}{dither}, " +
+                $"device_id={VSZipCLDeviceIdValue}, num_streams={VSZipCLNumStreams})");
+        }
+    }
+
+    public string VSZipCLNLMeansFilter
+    {
+        get
+        {
+            string channels = IsVSZipCLNLMeansChannelsAuto
+                ? string.Empty
+                : $", channels=\"{_vszipclNLMeansChannels}\"";
+            return BuildVSZipCLFilter(
+                $"src = core.vszipcl.NLMeans(src, d={VSZipCLNLMeansTemporalRadius}, " +
+                $"a={VSZipCLNLMeansSpatialRadius}, s={VSZipCLNLMeansPatchRadius}, " +
+                $"h={VSZipCLNLMeansStrengthText}{channels}, wmode={VSZipCLNLMeansWMode}, " +
+                $"wref={VSZipCLNLMeansWRefText}, device_id={VSZipCLDeviceIdValue}, " +
+                $"num_streams={VSZipCLNumStreams})");
+        }
+    }
 
     public string VSZipCLGaussBlurFilter =>
-        BuildVSZipCLFilter($"src = core.vszipcl.GaussBlur(src, device_id={VSZipCLDeviceIdValue}, num_streams=2, sigma=0.5)");
+        BuildVSZipCLFilter(
+            $"src = core.vszipcl.GaussBlur(src, device_id={VSZipCLDeviceIdValue}, " +
+            $"num_streams={VSZipCLNumStreams}, sigma={VSZipCLGaussBlurSigmaText})");
 
     public ObservableCollection<AppConfItem> VSZipCLSettingsListing { get; } = [];
 
@@ -1232,16 +1866,19 @@ public class FilterScribeVM : BaseVM
         set
         {
             if (!SetProperty(ref _vszipclDeviceId, value)) return;
-            OnPropertyChanged(nameof(VSZipCLDebandFilter));
-            OnPropertyChanged(nameof(VSZipCLNLMeansFilter));
-            OnPropertyChanged(nameof(VSZipCLGaussBlurFilter));
+            NotifyVSZipCLFilterProperties();
         }
+    }
+
+    private void NotifyVSZipCLFilterProperties()
+    {
+        OnPropertyChanged(nameof(VSZipCLDebandFilter));
+        OnPropertyChanged(nameof(VSZipCLNLMeansFilter));
+        OnPropertyChanged(nameof(VSZipCLGaussBlurFilter));
     }
 
     public static string VSZipCLTitle =>
         FilterScribeModalLangProvider.Current["SrcScribe.VszipclTitle"];
-    public static string VSZipCLPreviewHint =>
-        FilterScribeModalLangProvider.Current["SrcScribe.VszipclPreviewHint"];
     public static string VSZipCLDeviceHint =>
         FilterScribeModalLangProvider.Current["SrcScribe.VszipclDeviceHint"];
     public bool VSZipCLHasFmtconv => GetVSZipCLTargetBitDepth(_sourceBitDepth) != 0;
@@ -3246,7 +3883,6 @@ public class FilterScribeVM : BaseVM
     public static string WindowTitle => FilterScribeModalLangProvider.WindowTitle;
 
     public static string ScribeDescription => FilterScribeModalLangProvider.Current["SrcScribe.Description"];
-    public static string NoteText => FilterScribeModalLangProvider.Current["SrcScribe.NoteText"];
     public static string TabAvs => LangProviderBase.AviSynth;
     public static string TabVpy => LangProviderBase.VapourSynth;
     public static string TabFFmpeg => LangProviderBase.FFmpeg;
@@ -3517,6 +4153,7 @@ public class FilterScribeVM : BaseVM
         OnPropertyChanged(nameof(VSZipCLFmtconvHint));
         OnPropertyChanged(nameof(VSZipCLHasPackedRgb));
         OnPropertyChanged(nameof(VSZipCLPackedRgbHint));
+        RefreshVSZipCLSourceDependentProperties();
         OnPropertyChanged(nameof(CanInsertVSZipCLFilter));
         OnPropertyChanged(nameof(VpyPrefix));
         NotifyUnsharpFilterProperties();
@@ -4284,7 +4921,6 @@ public class FilterScribeVM : BaseVM
         _baseVpyPrefix = FilterScribeModalLangProvider.Current["SrcScribe.VpyPrefix"];
 
         OnPropertyChanged(nameof(ScribeDescription));
-        OnPropertyChanged(nameof(NoteText));
         OnPropertyChanged(nameof(AvsPrefix));
         OnPropertyChanged(nameof(AvsSuffix));
         OnPropertyChanged(nameof(VpyPrefix));
@@ -4329,9 +4965,25 @@ public class FilterScribeVM : BaseVM
         OnPropertyChanged(nameof(FFmpegFpsColorScaleFilter));
         OnPropertyChanged(nameof(FFmpegFullChainFilter));
         OnPropertyChanged(nameof(VSZipCLTitle));
-        OnPropertyChanged(nameof(VSZipCLPreviewHint));
         OnPropertyChanged(nameof(VSZipCLDeviceHint));
         OnPropertyChanged(nameof(VSZipCLFmtconvHint));
+        OnPropertyChanged(nameof(VSZipCLPackedRgbHint));
+        OnPropertyChanged(nameof(VSZipCLNumStreamsLabel));
+        OnPropertyChanged(nameof(VSZipCLDebandIterationsLabel));
+        OnPropertyChanged(nameof(VSZipCLDebandThresholdLabel));
+        OnPropertyChanged(nameof(VSZipCLDebandRadiusLabel));
+        OnPropertyChanged(nameof(VSZipCLDebandGrainLabel));
+        OnPropertyChanged(nameof(VSZipCLDebandDitherLabel));
+        OnPropertyChanged(nameof(VSZipCLDebandDitherAlgoLabel));
+        OnPropertyChanged(nameof(VSZipCLDebandPlanesLabel));
+        OnPropertyChanged(nameof(VSZipCLNLMeansTemporalRadiusLabel));
+        OnPropertyChanged(nameof(VSZipCLNLMeansSpatialRadiusLabel));
+        OnPropertyChanged(nameof(VSZipCLNLMeansPatchRadiusLabel));
+        OnPropertyChanged(nameof(VSZipCLNLMeansStrengthLabel));
+        OnPropertyChanged(nameof(VSZipCLNLMeansWModeLabel));
+        OnPropertyChanged(nameof(VSZipCLNLMeansWRefLabel));
+        OnPropertyChanged(nameof(VSZipCLNLMeansChannelsLabel));
+        OnPropertyChanged(nameof(VSZipCLGaussBlurSigmaLabel));
         OnPropertyChanged(nameof(ColorSpaceConvertTitle));
         OnPropertyChanged(nameof(DenoiseTitle));
         OnPropertyChanged(nameof(ScaleHint));
