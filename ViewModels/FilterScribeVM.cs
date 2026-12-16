@@ -448,6 +448,13 @@ public class FilterScribeVM : BaseVM
             nameof(SelectedDoviSdrTo709ColorFilter),
             nameof(SelectedDoviHdrToSdrColorFilterDisplay),
             nameof(SelectedDoviHdrToSdrColorFilter),
+            nameof(IsLowToHighColorFilterVisible),
+            nameof(IsHighToLowColorFilterVisible),
+            nameof(IsHdrToSdrColorFilterVisible),
+            nameof(IsHighHdrToLowSdrColorFilterVisible),
+            nameof(IsHlgToSdrColorFilterVisible),
+            nameof(IsDoviSdrTo709ColorFilterVisible),
+            nameof(IsDoviHdrToSdrColorFilterVisible),
             nameof(CanClearFilters));
         ClearFiltersCommand?.OnCanExecuteChanged();
 
@@ -1008,6 +1015,28 @@ public class FilterScribeVM : BaseVM
     private static bool IsUsableColorSpaceFilter(string? filter) =>
         !string.IsNullOrWhiteSpace(filter)
         && !filter.Contains(LangProviderBase.NAText, StringComparison.Ordinal);
+
+    // Every strategy that does not apply to the source, including an unreadable CSP, is hidden
+    // instead of rendered as an N/A row: the heading hint names the source CSP so the section
+    // never looks like the feature itself is missing.
+    private bool IsColorSpaceRowVisible(ColorSpaceStrategy strategy) => IsColorSpaceStrategyShown(strategy);
+
+    // VapourSynth has no Bt601 preset, so the narrow-gamut row only exists on the other tabs.
+    public bool IsLowToHighColorFilterVisible =>
+        IsAvsOrFFmpegTabSelected && IsColorSpaceRowVisible(ColorSpaceStrategy.LowToHigh);
+    public bool IsHighToLowColorFilterVisible => IsColorSpaceRowVisible(ColorSpaceStrategy.HighToLow);
+    public bool IsHdrToSdrColorFilterVisible => IsColorSpaceRowVisible(ColorSpaceStrategy.HdrToSdr);
+    public bool IsHighHdrToLowSdrColorFilterVisible => IsColorSpaceRowVisible(ColorSpaceStrategy.HighHdrToSdr);
+    public bool IsHlgToSdrColorFilterVisible => IsColorSpaceRowVisible(ColorSpaceStrategy.HlgToSdr);
+    public bool IsDoviSdrTo709ColorFilterVisible => IsColorSpaceRowVisible(ColorSpaceStrategy.DoviSdrTo709);
+    public bool IsDoviHdrToSdrColorFilterVisible => IsColorSpaceRowVisible(ColorSpaceStrategy.DoviHdrToSdr);
+
+    /// <summary>
+    /// Detected source CSP shown under the section heading: it tells the user which metadata
+    /// drove the row list, so a hidden conversion never reads as a missing feature.
+    /// </summary>
+    public string ColorSpaceSourceHint =>
+        $"{_colorSpaceAnalysis.StrategyDisplayName} · {ColorSpaceConverter.DescribeColorMeta(_colorSpaceAnalysis)}";
 
     public string FFmpegResizeFilter =>
         ResolutionFilterChain is string filter
@@ -4110,6 +4139,14 @@ public class FilterScribeVM : BaseVM
         if (!FFProbePixelFormatRules.HasAlphaPlane(_sourceFormat))
             _unsharpAlphaEnabled = false;
         OnPropertyChanged(nameof(IsColorSpacePeakNitsVisible));
+        OnPropertyChanged(nameof(ColorSpaceSourceHint));
+        OnPropertyChanged(nameof(IsLowToHighColorFilterVisible));
+        OnPropertyChanged(nameof(IsHighToLowColorFilterVisible));
+        OnPropertyChanged(nameof(IsHdrToSdrColorFilterVisible));
+        OnPropertyChanged(nameof(IsHighHdrToLowSdrColorFilterVisible));
+        OnPropertyChanged(nameof(IsHlgToSdrColorFilterVisible));
+        OnPropertyChanged(nameof(IsDoviSdrTo709ColorFilterVisible));
+        OnPropertyChanged(nameof(IsDoviHdrToSdrColorFilterVisible));
         OnPropertyChanged(nameof(FFmpegLowToHighColorFilter));
         OnPropertyChanged(nameof(FFmpegLowToHighColorFilterDisplay));
         OnPropertyChanged(nameof(FFmpegHighToLowColorFilter));
@@ -4985,6 +5022,7 @@ public class FilterScribeVM : BaseVM
         OnPropertyChanged(nameof(VSZipCLNLMeansChannelsLabel));
         OnPropertyChanged(nameof(VSZipCLGaussBlurSigmaLabel));
         OnPropertyChanged(nameof(ColorSpaceConvertTitle));
+        OnPropertyChanged(nameof(ColorSpaceSourceHint));
         OnPropertyChanged(nameof(DenoiseTitle));
         OnPropertyChanged(nameof(ScaleHint));
         OnPropertyChanged(nameof(SubtitleBurnTitle));

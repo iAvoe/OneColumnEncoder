@@ -514,6 +514,21 @@ public static class ColorSpaceConverter
         return $"{classification}{filterLine}";
     }
 
+    /// <summary>
+    /// Colour metadata summary for the UI, e.g. "primaries=bt2020 transfer=smpte2084 ...".
+    /// It reuses the localized template, so the hint needs no translation of its own.
+    /// </summary>
+    public static string DescribeColorMeta(ColorSpaceAnalysisM analysis)
+    {
+        string def = FilterScribeModalLangProvider.Current["SrcScribe.ColorSpace.DefaultNullValue"];
+        return DescribeColorMeta(
+            analysis.ColorPrimaries ?? def,
+            analysis.ColorTransfer ?? def,
+            analysis.ColorMatrix ?? def,
+            analysis.ColorChromaLocation ?? def,
+            analysis.PixelFormat ?? def);
+    }
+
     private static string DescribeColorMeta(string primaries, string transfer, string matrix, string chromaLocation, string pixelFormat) =>
         string.Format(FilterScribeModalLangProvider.Current["SrcScribe.ColorSpace.DescribeColorMeta"], primaries, transfer, matrix, chromaLocation, pixelFormat);
 

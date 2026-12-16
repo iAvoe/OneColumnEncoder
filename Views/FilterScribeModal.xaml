@@ -602,6 +602,9 @@
                     <TextBlock Text="{Binding ColorSpaceConvertTitle}"
                                Style="{StaticResource H3}"
                                Margin="0 15 0 0" />
+                    <!-- Detected source CSP: it explains why a conversion row is not listed -->
+                    <comps:HintPanel Margin="0 2.5 0 0"
+                                     Text="{Binding ColorSpaceSourceHint}" />
                     <!-- Peak nits is shared by the AVS and VapourSynth tabs, and only needed when source is HDR -->
                     <Grid Visibility="{Binding IsScriptTabSelected, Converter={StaticResource BoolToVisibility}}">
                         <Grid.ColumnDefinitions>
@@ -624,7 +627,7 @@
                             Visibility="{Binding IsScriptTabSelected, Converter={StaticResource BoolToVisibility}}"
                             Style="{StaticResource FilterRowButton}" />
                     <!-- CSP to Bt.709 filters -->
-                    <Grid Visibility="{Binding IsAvsOrFFmpegTabSelected, Converter={StaticResource BoolToVisibility}}">
+                    <Grid Visibility="{Binding IsLowToHighColorFilterVisible, Converter={StaticResource BoolToVisibility}}">
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="62" />
                             <ColumnDefinition Width="*" />
@@ -639,7 +642,7 @@
                                 CommandParameter="{Binding SelectedLowToHighColorFilter}"
                                 Style="{StaticResource FilterRowButton}" />
                     </Grid>
-                    <Grid>
+                    <Grid Visibility="{Binding IsHighToLowColorFilterVisible, Converter={StaticResource BoolToVisibility}}">
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="62" />
                             <ColumnDefinition Width="*" />
@@ -654,7 +657,7 @@
                                 CommandParameter="{Binding SelectedHighToLowColorFilter}"
                                 Style="{StaticResource FilterRowButton}" />
                     </Grid>
-                    <Grid>
+                    <Grid Visibility="{Binding IsHdrToSdrColorFilterVisible, Converter={StaticResource BoolToVisibility}}">
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="62" />
                             <ColumnDefinition Width="*" />
@@ -669,7 +672,7 @@
                                 CommandParameter="{Binding SelectedHdrToSdrColorFilter}"
                                 Style="{StaticResource FilterRowButton}" />
                     </Grid>
-                    <Grid>
+                    <Grid Visibility="{Binding IsHighHdrToLowSdrColorFilterVisible, Converter={StaticResource BoolToVisibility}}">
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="62" />
                             <ColumnDefinition Width="*" />
@@ -685,7 +688,7 @@
                                 CommandParameter="{Binding SelectedHighHdrToLowSdrColorFilter}"
                                 Style="{StaticResource FilterRowButton}" />
                     </Grid>
-                    <Grid>
+                    <Grid Visibility="{Binding IsHlgToSdrColorFilterVisible, Converter={StaticResource BoolToVisibility}}">
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="62" />
                             <ColumnDefinition Width="*" />
@@ -700,7 +703,7 @@
                                 CommandParameter="{Binding SelectedHlgToSdrColorFilter}"
                                 Style="{StaticResource FilterRowButton}" />
                     </Grid>
-                    <Grid>
+                    <Grid Visibility="{Binding IsDoviSdrTo709ColorFilterVisible, Converter={StaticResource BoolToVisibility}}">
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="62" />
                             <ColumnDefinition Width="*" />
@@ -716,7 +719,7 @@
                                 CommandParameter="{Binding SelectedDoviSdrTo709ColorFilter}"
                                 Style="{StaticResource FilterRowButton}" />
                     </Grid>
-                    <Grid>
+                    <Grid Visibility="{Binding IsDoviHdrToSdrColorFilterVisible, Converter={StaticResource BoolToVisibility}}">
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="62" />
                             <ColumnDefinition Width="*" />

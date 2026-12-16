@@ -254,6 +254,8 @@ side_data_list  -> HasDolbyVision
 
 `IsColorSpaceStrategyShown` 的现有语义很重要：它同时检查源验证状态、`IsStrategyApplicable`，以及至少有一个后端能产生可用滤镜。不要只在 XAML 中写一个永远可点击的按钮。
 
+新增策略行时还要提供对应的 `Is...ColorFilterVisible`：CSP 区域只显示适用于当前源（和当前标签页）的行，不适用的策略包括 `Unknown` 与源验证失败一律隐藏，由标题下的 `ColorSpaceSourceHint`（复用现有 `DescribeColorMeta` 模板）说明检测到的源 CSP。不要把整个区域直接隐藏，也不要留下整排 N/A 行。
+
 当前内置策略包括：
 
 ```text
