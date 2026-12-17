@@ -32,16 +32,6 @@ public partial class FilterScribeModal : AdaptiveWindow
         e.Handled = true;
     }
 
-    // Zoom and pan state lives inside ImgPreviewer itself, only the resulting percentage is reported
-    // back to the preview view model, so these buttons stay view-only handlers (Docs/ButtonManagement.md 6.4)
-    private void ZoomFineOut_Click(object sender, RoutedEventArgs e) => PreviewViewer.ZoomFineOut();
-    private void ZoomOut_Click(object sender, RoutedEventArgs e) => PreviewViewer.ZoomOut();
-    private void ZoomIn_Click(object sender, RoutedEventArgs e) => PreviewViewer.ZoomIn();
-    private void ZoomFineIn_Click(object sender, RoutedEventArgs e) => PreviewViewer.ZoomFineIn();
-    private void ZoomFit_Click(object sender, RoutedEventArgs e) => PreviewViewer.Fit();
-    private void Zoom100_Click(object sender, RoutedEventArgs e) => PreviewViewer.SetActualSize();
-    private void Zoom200_Click(object sender, RoutedEventArgs e) => PreviewViewer.SetDoubleSize();
-
     private void ApplyTextBoxContextMenus()
     {
         foreach (TextBox textBox in EnumerateDescendants<TextBox>(this))

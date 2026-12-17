@@ -158,5 +158,68 @@
 
             </Grid>
         </Border>
+
+        <!--
+        Zoom control group, bottom-center over the preview. It lives inside the viewer so every
+        host window (FilterScribeModal, EncoderPreviewerPanel) shows the same single implementation
+        instead of duplicating the buttons and their Click handlers.
+        -->
+        <Border HorizontalAlignment="Center"
+                VerticalAlignment="Bottom"
+                Margin="0 0 10 10"
+                Background="{DynamicResource Background}"
+                BorderBrush="{DynamicResource GlobalTertiary}"
+                BorderThickness="1"
+                CornerRadius="5">
+            <StackPanel Orientation="Horizontal"
+                        Margin="5 4">
+                <Button Content="--"
+                        Width="30"
+                        Height="30"
+                        Style="{StaticResource NormalButton}"
+                        Click="ZoomFineOut_Click" />
+                <Button Content="-"
+                        Width="32.5"
+                        Height="30"
+                        Margin="2.5 0 0 0"
+                        Style="{StaticResource NormalButton}"
+                        Click="ZoomOut_Click" />
+                <TextBlock Text="{Binding ZoomPercent, StringFormat={}{0}%}"
+                           Width="30"
+                           FontSize="11"
+                           TextAlignment="Center"
+                           VerticalAlignment="Center"
+                           Foreground="{DynamicResource GlobalSecondary}" />
+                <Button Content="+"
+                        Width="30"
+                        Height="30"
+                        Style="{StaticResource NormalButton}"
+                        Click="ZoomIn_Click" />
+                <Button Content="++"
+                        Width="32.5"
+                        Height="30"
+                        Margin="2.5 0 0 0"
+                        Style="{StaticResource NormalButton}"
+                        Click="ZoomFineIn_Click" />
+                <Button Content="∈"
+                        Width="32.5"
+                        Height="30"
+                        Margin="2.5 0 0 0"
+                        Style="{StaticResource NormalButton}"
+                        Click="ZoomFit_Click" />
+                <Button Content="1x"
+                        Width="32.5"
+                        Height="30"
+                        Margin="2.5 0 0 0"
+                        Style="{StaticResource NormalButton}"
+                        Click="Zoom100_Click" />
+                <Button Content="2x"
+                        Width="32.5"
+                        Height="30"
+                        Margin="2.5 0 0 0"
+                        Style="{StaticResource NormalButton}"
+                        Click="Zoom200_Click" />
+            </StackPanel>
+        </Border>
     </Grid>
 </UserControl>

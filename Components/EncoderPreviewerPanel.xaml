@@ -7,8 +7,7 @@
              xmlns:ui="clr-namespace:OneColumnEncoder.UI"
              xmlns:vms="clr-namespace:OneColumnEncoder.ViewModels"
              d:DataContext="{d:DesignInstance Type=vms:ImgPreviewerVM}"
-             mc:Ignorable="d"
-             Loaded="OnLoaded">
+             mc:Ignorable="d">
     <Grid>
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
@@ -23,8 +22,6 @@
                 <ColumnDefinition Width="Auto" />
                 <ColumnDefinition Width="190" />
                 <ColumnDefinition Width="*" />
-                <ColumnDefinition Width="Auto" />
-                <ColumnDefinition Width="Auto" />
             </Grid.ColumnDefinitions>
 
             <TextBlock Grid.Column="0"
@@ -45,65 +42,9 @@
                        TextWrapping="Wrap"
                        VerticalAlignment="Center"
                        Margin="5 0 0 0" />
-
-            <StackPanel Grid.Column="3"
-                        Orientation="Horizontal"
-                        VerticalAlignment="Center"
-                        Margin="10 0">
-
-                <TextBlock Text="{Binding ZoomLabel}"
-                           FontSize="13"
-                           VerticalAlignment="Center"
-                           Foreground="{DynamicResource GlobalPrimary}" />
-
-                <Rectangle Width="10" />
-
-                <Button Content="--"
-                        Width="30"
-                        Height="30"
-                        Style="{StaticResource NormalButton}"
-                        Click="ZoomFineOut_Click" />
-
-                <Rectangle Width="5" />
-
-                <Button Content="-"
-                        Width="30"
-                        Height="30"
-                        Style="{StaticResource NormalButton}"
-                        Click="ZoomOut_Click" />
-
-                <TextBlock Text="{Binding ZoomPercent, StringFormat={}{0}%}"
-                           Width="55"
-                           FontSize="13"
-                           TextAlignment="Center"
-                           VerticalAlignment="Center"
-                           Foreground="{DynamicResource GlobalPrimary}" />
-
-                <Button Content="+"
-                        Width="30"
-                        Height="30"
-                        Style="{StaticResource NormalButton}"
-                        Click="ZoomIn_Click" />
-
-                <Rectangle Width="5" />
-
-                <Button Content="++"
-                        Width="30"
-                        Height="30"
-                        Style="{StaticResource NormalButton}"
-                        Click="ZoomFineIn_Click" />
-            </StackPanel>
-
-            <comps:ThreeButtonGroup Grid.Column="4"
-                                    DataContext="{Binding ZoomPresetButtons}"
-                                    ButtonHeight="30"
-                                    Width="330"
-                                    Button1Command="{Binding Cmd1}"
-                                    Button2Command="{Binding Cmd2}"
-                                    Button3Command="{Binding Cmd3}" />
         </Grid>
+        <!-- The zoom button group lives inside ImgPreviewer, bottom-center over the preview -->
         <comps:ImgPreviewer Grid.Row="1"
-                             x:Name="PreviewViewer"
                              Margin="0 10" />
         <comps:IntegerSlider Grid.Row="2"
                              Minimum="0"

@@ -10,7 +10,6 @@ public class ImgPreviewerLangProvider : LangProviderBase
         ["en"] = new()
         {
             ["EncoderLabel"] = "Encoder",
-            ["ZoomLabel"] = "Zoom",
             ["RawButtonText"] = "Raw",
             // A/B watermark words, kept uppercase English in every language, same style as CRF/QP
             ["WatermarkSource"] = "SOURCE",
@@ -45,7 +44,6 @@ public class ImgPreviewerLangProvider : LangProviderBase
         ["zh-cn"] = new()
         {
             ["EncoderLabel"] = "编码器",
-            ["ZoomLabel"] = "缩放",
             ["RawButtonText"] = "原始",
             ["Hint1Text"] = "由于有的编码器较慢，因此压缩操作仅在点击预览后运行",
             ["Hint2Text"] = "预览仅用 ffmpeg 以确保在未导入编码器时仍可预览",
@@ -77,7 +75,6 @@ public class ImgPreviewerLangProvider : LangProviderBase
         ["zh-tw"] = new()
         {
             ["EncoderLabel"] = "編碼器",
-            ["ZoomLabel"] = "縮放",
             ["RawButtonText"] = "原始",
             ["Hint1Text"] = "由於有的編碼器較慢，因此壓縮操作僅在點擊預覽後運行",
             ["Hint2Text"] = "預覽僅用 ffmpeg 以確保在未導入編碼器時仍可預覽",
@@ -113,7 +110,6 @@ public class ImgPreviewerLangProvider : LangProviderBase
         Data["fr"] = new(Data["en"])
         {
             ["EncoderLabel"] = "Encodeur",
-            ["ZoomLabel"] = "Zoom",
             ["RawButtonText"] = "Brut",
             ["Hint1Text"] = "La compression n'est effectuée qu'après avoir cliqué sur « Aperçu », en raison de la lenteur de certains encodeurs",
             ["Hint2Text"] = "L'aperçu est uniquement réalisé via ffmpeg afin de garantir la compatibilité même sans encodeur importé",
@@ -145,7 +141,6 @@ public class ImgPreviewerLangProvider : LangProviderBase
         Data["es"] = new(Data["en"])
         {
             ["EncoderLabel"] = "Codificador",
-            ["ZoomLabel"] = "Zoom",
             ["RawButtonText"] = "Crudo",
             ["Hint1Text"] = "La compresión solo se realiza después de hacer clic en Vista previa debido a la lentitud de algunos codificadores",
             ["Hint2Text"] = "La vista previa solo se realiza mediante ffmpeg para garantizar su usabilidad cuando no se importa ningún codificador",
@@ -177,7 +172,6 @@ public class ImgPreviewerLangProvider : LangProviderBase
         Data["ja"] = new(Data["en"])
         {
             ["EncoderLabel"] = "エンコーダ",
-            ["ZoomLabel"] = "ズーム",
             ["RawButtonText"] = "生",
             ["Hint1Text"] = "一部のエンコーダーの処理速度が遅いため、圧縮はプレビューをクリックした後にのみ実行されます",
             ["Hint2Text"] = "プレビューは、エンコーダーがインポートされていない場合でもプレビューが可能であることを確認するために、ffmpeg でのみ使用されます",
@@ -209,7 +203,6 @@ public class ImgPreviewerLangProvider : LangProviderBase
         Data["ru"] = new(Data["en"])
         {
             ["EncoderLabel"] = "Кодек",
-            ["ZoomLabel"] = "Масштаб",
             ["RawButtonText"] = "Сырой",
             ["Hint1Text"] = "Сжатие выполняется только после нажатия кнопки «Предварительный просмотр» из-за низкой скорости работы некоторых кодеков",
             ["Hint2Text"] = "Предварительный просмотр осуществляется только через ffmpeg для обеспечения удобства использования, если кодер не импортирован",
@@ -241,7 +234,6 @@ public class ImgPreviewerLangProvider : LangProviderBase
         Data["de"] = new(Data["en"])
         {
             ["EncoderLabel"] = "Encoder",
-            ["ZoomLabel"] = "Zoom",
             ["RawButtonText"] = "Roh",
             ["Hint1Text"] = "Komprimierung erfolgt erst nach Klick auf Vorschau aufgrund der Langsamkeit mancher Encoder",
             ["Hint2Text"] = "Vorschau nur via ffmpeg, um Nutzbarkeit ohne importierten Encoder sicherzustellen",
@@ -273,7 +265,6 @@ public class ImgPreviewerLangProvider : LangProviderBase
         Data["ko"] = new(Data["en"])
         {
             ["EncoderLabel"] = "엔코더",
-            ["ZoomLabel"] = "줌",
             ["RawButtonText"] = "원본",
             ["Hint1Text"] = "일부 엔코더가 느려서 압축은 미리보기 클릭 후에만 실행됩니다",
             ["Hint2Text"] = "엔코더가 가져와지지 않은 경우에도 사용성을 보장하기 위해 미리보기는 ffmpeg 로만 제공됩니다",
@@ -305,7 +296,6 @@ public class ImgPreviewerLangProvider : LangProviderBase
         Data["pt-br"] = new(Data["en"])
         {
             ["EncoderLabel"] = "Codificador",
-            ["ZoomLabel"] = "Zoom",
             ["RawButtonText"] = "Bruto",
             ["Hint1Text"] = "A compressão só é realizada após clicar em Visualizar devido à lentidão de alguns codificadores",
             ["Hint2Text"] = "A visualização é apenas via ffmpeg para garantir usabilidade quando nenhum codificador está importado",
@@ -337,7 +327,6 @@ public class ImgPreviewerLangProvider : LangProviderBase
     }
 
     public string EncoderLabel { get; }
-    public string ZoomLabel { get; }
     public string RawButtonText { get; }
     public string WatermarkSource { get; }
     public string WatermarkEncode { get; }
@@ -375,7 +364,6 @@ public class ImgPreviewerLangProvider : LangProviderBase
     {
         StatusNoFfmpeg = "!ffmpeg.exe";
         EncoderLabel = this["EncoderLabel"];
-        ZoomLabel = this["ZoomLabel"];
         RawButtonText = this["RawButtonText"];
         WatermarkSource = this["WatermarkSource"];
         WatermarkEncode = this["WatermarkEncode"];

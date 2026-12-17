@@ -1880,11 +1880,10 @@
 
             <!-- ImgPreviewer casts its DataContext to IPreviewViewModel, so it needs the preview view model itself -->
             <comps:ImgPreviewer Grid.Row="0"
-                                x:Name="PreviewViewer"
                                 DataContext="{Binding PreviewVM}" />
 
             <Grid Grid.Row="1"
-                  Margin="0 -5 0 0">
+                  Margin="0 15 0 0">
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="Auto" />
                     <ColumnDefinition Width="*" />
@@ -1913,21 +1912,16 @@
                     <ColumnDefinition Width="Auto" />
                     <ColumnDefinition Width="Auto" />
                     <ColumnDefinition Width="Auto" />
-                    <!-- Vertical line border -->
-                    <ColumnDefinition Width="Auto" />
-                    <!-- Zoom Toggles, with percentage text -->
-                    <ColumnDefinition Width="Auto" />
-                    <!-- Splits the row so the confirm buttons stay right aligned -->
-                    <ColumnDefinition Width="Auto" />
+                    <!-- Splits the row so the confirm buttons stay right aligned, the zoom buttons live inside ImgPreviewer -->
                     <ColumnDefinition Width="*" />
                     <!-- Right aligned ThreeButtonGroup -->
-                    <ColumnDefinition Width="Auto" />
-                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="*"
+                                      MinWidth="740"/>
                 </Grid.ColumnDefinitions>
                 <Button Grid.Column="0"
                         Command="{Binding PreviewVM.PreviewCommand}"
                         Height="30"
-                        Width="110"
+                        Width="120"
                         Style="{StaticResource PrimaryButton}">
                     <StackPanel Orientation="Horizontal"
                                 VerticalAlignment="Center"
@@ -1947,12 +1941,12 @@
                                    Foreground="{Binding RelativeSource={RelativeSource AncestorType=Button}, Path=Foreground}"
                                    VerticalAlignment="Center"
                                    FontWeight="Normal"
-                                   Margin="5 0 0 0" />
+                                   Margin="2.5 0 0 0" />
                     </StackPanel>
                 </Button>
                 <Button Grid.Column="1"
                         Height="30"
-                        MinWidth="100"
+                        Width="120"
                         Margin="2.5 0 0 0"
                         Style="{StaticResource SecondaryButton}"
                         Command="{Binding PreviewVM.InspectFrameDataCommand}">
@@ -1974,85 +1968,19 @@
                                    Foreground="{Binding RelativeSource={RelativeSource AncestorType=Button}, Path=Foreground}"
                                    VerticalAlignment="Center"
                                    FontWeight="Normal"
-                                   Margin="5 0 0 0" />
+                                   Margin="2.5 0 0 0" />
                     </StackPanel>
                 </Button>
                 <ComboBox Grid.Column="2"
                           Margin="5 0 0 0"
+                          MinWidth="130"
                           ItemsSource="{Binding PreviewVM.FrameServerTools}"
                           SelectedItem="{Binding PreviewVM.SelectedPreviewTool, Mode=TwoWay}"
                           DisplayMemberPath="Title"
                           Style="{StaticResource RoundedDropdownMenu}"
-                          ToolTip="{Binding SelectedItem.FullPath, RelativeSource={RelativeSource Self}}"
-                          MinWidth="150" />
-
-                <Border Grid.Column="3"
-                        Width="1"
-                        Background="{DynamicResource GlobalSecondary}"
-                        Opacity="0.35"
-                        Margin="5" />
-
-                <StackPanel Grid.Column="4"
-                            Orientation="Horizontal">
-                    <Button Content="--"
-                            Width="30"
-                            Height="30"
-                            Style="{StaticResource NormalButton}"
-                            Click="ZoomFineOut_Click" />
-                    <Button Content="-"
-                            Width="32.5"
-                            Height="30"
-                            Margin="2.5 0 0 0"
-                            Style="{StaticResource NormalButton}"
-                            Click="ZoomOut_Click" />
-
-                    <TextBlock Text="{Binding PreviewVM.ZoomPercent, StringFormat={}{0}%}"
-                               Width="30"
-                               FontSize="11"
-                               TextAlignment="Center"
-                               VerticalAlignment="Center"
-                               Foreground="{DynamicResource GlobalSecondary}" />
-
-                    <Button Content="+"
-                            Width="30"
-                            Height="30"
-                            Style="{StaticResource NormalButton}"
-                            Click="ZoomIn_Click" />
-                    <Button Content="++"
-                            Width="32.5"
-                            Height="30"
-                            Margin="2.5 0 0 0"
-                            Style="{StaticResource NormalButton}"
-                            Click="ZoomFineIn_Click" />
-
-                    <Button Content="∈"
-                            Width="32.5"
-                            Height="30"
-                            Margin="2.5 0 0 0"
-                            Style="{StaticResource NormalButton}"
-                            Click="ZoomFit_Click" />
-                    <Button Content="1x"
-                            Width="32.5"
-                            Height="30"
-                            Margin="2.5 0 0 0"
-                            Style="{StaticResource NormalButton}"
-                            Click="Zoom100_Click" />
-
-                    <Button Content="2x"
-                            Width="32.5"
-                            Height="30"
-                            Margin="2.5 0 0 0"
-                            Style="{StaticResource NormalButton}"
-                            Click="Zoom200_Click" />
-                </StackPanel>
-
-                <Border Grid.Column="5"
-                        Width="1"
-                        Background="{DynamicResource GlobalSecondary}"
-                        Opacity="0.35"
-                        Margin="5" />
-
-                <comps:ThreeButtonGroup Grid.Column="6"
+                          ToolTip="{Binding SelectedItem.FullPath, RelativeSource={RelativeSource Self}}"/>
+                <Rectangle Grid.Column="3" />
+                <comps:ThreeButtonGroup Grid.Column="4"
                                         ButtonHeight="30"
                                         DataContext="{Binding FinishScribeButtons}"
                                         Button1Command="{Binding Cmd1}"

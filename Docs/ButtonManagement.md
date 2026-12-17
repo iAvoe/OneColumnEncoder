@@ -280,10 +280,8 @@ ButtonGroupVM.CreateFiveButton(string b1Text, string b2Text, string b3Text,
 
 ```xml
 <!-- Bind DataContext to a ButtonGroupVM property, then map commands -->
-<comps:ThreeButtonGroup Grid.Column="4"
-                        DataContext="{Binding ZoomPresetButtons}"
+<comps:ThreeButtonGroup DataContext="{Binding FinishScribeButtons}"
                         ButtonHeight="30"
-                        Width="330"
                         Button1Command="{Binding Cmd1}"
                         Button2Command="{Binding Cmd2}"
                         Button3Command="{Binding Cmd3}" />

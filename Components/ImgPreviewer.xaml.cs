@@ -44,6 +44,16 @@ public partial class ImgPreviewer : UserControl
         SetZoom(2d, GetViewportCenter());
     }
 
+    // Click handlers for the bottom-center zoom button group in ImgPreviewer.xaml, the group is
+    // owned here so hosts never duplicate these handlers (Docs/ButtonManagement.md 6.4)
+    private void ZoomFineOut_Click(object sender, RoutedEventArgs e) => ZoomFineOut();
+    private void ZoomOut_Click(object sender, RoutedEventArgs e) => ZoomOut();
+    private void ZoomIn_Click(object sender, RoutedEventArgs e) => ZoomIn();
+    private void ZoomFineIn_Click(object sender, RoutedEventArgs e) => ZoomFineIn();
+    private void ZoomFit_Click(object sender, RoutedEventArgs e) => Fit();
+    private void Zoom100_Click(object sender, RoutedEventArgs e) => SetActualSize();
+    private void Zoom200_Click(object sender, RoutedEventArgs e) => SetDoubleSize();
+
     private IPreviewViewModel? ViewModel => DataContext as IPreviewViewModel;
 
     private void OnDataContextChanged(object sender, DependencyPropertyChangedEventArgs e)

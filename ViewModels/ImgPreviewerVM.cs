@@ -56,13 +56,11 @@ public class ImgPreviewerVM : BaseVM, IPreviewViewModel
     }
 
     public DropdownMenuVM EncoderDropdown { get; } = new();
-    public ButtonGroupVM ZoomPresetButtons { get; }
     public ButtonGroupVM DisplayModeButtons { get; }
     public ActionCmd PreviewCommand { get; }
     public ObservableCollection<string> PositionTickLabels { get; } = [];
 
     public string EncoderLabel => Lang.EncoderLabel;
-    public string ZoomLabel => Lang.ZoomLabel;
     public string PositionLabel => SampleClip.FormatAxisTimestamp(PreviewPositionSeconds);
     public string Hint1Text => Lang.Hint1Text;
     public string Hint2Text => Lang.Hint2Text;
@@ -176,8 +174,6 @@ public class ImgPreviewerVM : BaseVM, IPreviewViewModel
         _sourceVideoPath = sourceVideoPath;
         _previewSources = previewSources?.Where(source => !string.IsNullOrWhiteSpace(source.FilePath) && source.FrameCount > 0).ToArray() ?? [];
         _workDirectory = FrameServerPipeline.CreateWorkDirectory("1cenc-image-preview-");
-
-        ZoomPresetButtons = ButtonGroupVM.CreateThreeButton(Lang["Fit"], "100%", "200%");
 
         EncoderDropdown.Items.Add(new DropdownItemM("libx264") { Tag = PreviewEncoder.X264 });
         EncoderDropdown.Items.Add(new DropdownItemM("libx265") { Tag = PreviewEncoder.X265 });
@@ -644,13 +640,11 @@ public class ImgPreviewerVM : BaseVM, IPreviewViewModel
     private void OnLanguageChanged()
     {
         Lang = new ImgPreviewerLangProvider(UILangProvider.Current.LanguageCode);
-        ZoomPresetButtons.B3_1Text = Lang["Fit"]; // Use LangProviderBase extension
         DisplayModeButtons.B5_1Text = Lang.RawButtonText;
         if (!IsBusy)
             PreviewButtonText = Lang.PreviewButtonText;
         StatusText = BuildStatusText();
         OnPropertyChanged(nameof(EncoderLabel));
-        OnPropertyChanged(nameof(ZoomLabel));
         OnPropertyChanged(nameof(PositionLabel));
         OnPropertyChanged(nameof(Hint1Text));
         OnPropertyChanged(nameof(Hint2Text));

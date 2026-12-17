@@ -146,13 +146,13 @@
                 <comps:DropdownMenu MinWidth="150"
                                     Height="25"
                                     DataContext="{Binding X264HrdDropdown}"
-                                    IsEnabled="{Binding IsHrdDropdownEnabled}" />
+                                    IsEnabled="{Binding DataContext.IsHrdDropdownEnabled, RelativeSource={RelativeSource AncestorType=comps:AppConfItem}}" />
             </comps:AppConfItem>
             <comps:AppConfItem Text="{Binding X265HrdTitle, Mode=OneWay}">
                 <comps:DropdownMenu MinWidth="150"
                                     Height="25"
                                     DataContext="{Binding X265HrdDropdown}"
-                                    IsEnabled="{Binding IsHrdDropdownEnabled}" />
+                                    IsEnabled="{Binding DataContext.IsHrdDropdownEnabled, RelativeSource={RelativeSource AncestorType=comps:AppConfItem}}" />
             </comps:AppConfItem>
         </StackPanel>
 
