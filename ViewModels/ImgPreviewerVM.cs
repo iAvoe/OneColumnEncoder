@@ -70,6 +70,10 @@ public class ImgPreviewerVM : BaseVM, IPreviewViewModel
     public string SsimulacraScoreHint => Lang.SsimulacraScoreHint;
     public string ButteraugliScoreHint => Lang.ButteraugliScoreHint;
 
+    // Encoder A/B preview: source frame against the encoded frame
+    public string LeftWatermarkText => Lang.WatermarkSource;
+    public string RightWatermarkText => Lang.WatermarkEncode;
+
     private ImageSource? _sourceImage;
     public ImageSource? SourceImage
     {
@@ -653,6 +657,8 @@ public class ImgPreviewerVM : BaseVM, IPreviewViewModel
         OnPropertyChanged(nameof(Hint3Text));
         OnPropertyChanged(nameof(SsimulacraScoreHint));
         OnPropertyChanged(nameof(ButteraugliScoreHint));
+        OnPropertyChanged(nameof(LeftWatermarkText));
+        OnPropertyChanged(nameof(RightWatermarkText));
         RefreshSsimulacra2Status();
         RefreshButteraugliStatus();
     }

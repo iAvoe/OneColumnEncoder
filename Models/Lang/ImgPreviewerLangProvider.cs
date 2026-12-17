@@ -12,6 +12,9 @@ public class ImgPreviewerLangProvider : LangProviderBase
             ["EncoderLabel"] = "Encoder",
             ["ZoomLabel"] = "Zoom",
             ["RawButtonText"] = "Raw",
+            // A/B watermark words, kept uppercase English in every language, same style as CRF/QP
+            ["WatermarkSource"] = "SOURCE",
+            ["WatermarkEncode"] = "ENCODE",
             ["Hint1Text"] = "Compression is only performed after clicking Preview due to the slowness of some encoders",
             ["Hint2Text"] = "Preview is only via ffmpeg to ensure usability when no encoder is imported",
             ["Hint3Text"] = "Drag the separator line to compare; beware that you are comparing \u201Cpaused\u201D, not \u201Cmotion\u201D picture quality",
@@ -336,6 +339,8 @@ public class ImgPreviewerLangProvider : LangProviderBase
     public string EncoderLabel { get; }
     public string ZoomLabel { get; }
     public string RawButtonText { get; }
+    public string WatermarkSource { get; }
+    public string WatermarkEncode { get; }
     public string Hint1Text { get; }
     public string Hint2Text { get; }
     public string Hint3Text { get; }
@@ -372,6 +377,8 @@ public class ImgPreviewerLangProvider : LangProviderBase
         EncoderLabel = this["EncoderLabel"];
         ZoomLabel = this["ZoomLabel"];
         RawButtonText = this["RawButtonText"];
+        WatermarkSource = this["WatermarkSource"];
+        WatermarkEncode = this["WatermarkEncode"];
         Hint1Text = this["Hint1Text"];
         Hint2Text = this["Hint2Text"];
         Hint3Text = this["Hint3Text"];

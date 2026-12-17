@@ -26,6 +26,19 @@ public interface IPreviewViewModel : INotifyPropertyChanged
     /// </summary>
     int PreviewFrameHeight { get; }
 
+    /// <summary>
+    /// Watermark shown over the empty half of the A/B view, before the source frame is rendered.
+    /// Wording belongs to the host view model, ImgPreviewer never decides it itself, so a host
+    /// that compares something other than an encode can label it the way the user expects.
+    /// </summary>
+    string LeftWatermarkText { get; }
+
+    /// <summary>
+    /// Watermark shown over the empty half of the A/B view, before the compared frame is rendered,
+    /// "ENCODE" for an encoder preview, "RESULT" for a filter/frame server preview.
+    /// </summary>
+    string RightWatermarkText { get; }
+
     void SetFitMode(bool isFitMode);
     void SetZoomPercent(int percent);
 }

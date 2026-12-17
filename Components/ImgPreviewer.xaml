@@ -109,7 +109,8 @@
                             MouseMove="SplitHandle_MouseMove" />
                 </Canvas>
 
-                <TextBlock Text="SOURCE"
+                <!-- Watermark wording comes from the view model, this control only displays it -->
+                <TextBlock Text="{Binding LeftWatermarkText}"
                            FontSize="80"
                            Foreground="{DynamicResource PreviewWatermarkForeground}"
                            Opacity="0.75"
@@ -132,7 +133,7 @@
                     </TextBlock.Style>
                 </TextBlock>
 
-                <TextBlock Text="ENCODE"
+                <TextBlock Text="{Binding RightWatermarkText}"
                            FontSize="80"
                            Foreground="{DynamicResource PreviewWatermarkForeground}"
                            Opacity="0.75"
