@@ -936,7 +936,7 @@
                                 </Style>
                             </comps:IntegerSlider.Style>
                         </comps:IntegerSlider>
-                        <CheckBox Content="{Binding Hqdn3dLumaTmpTemporalEnabledLabel}"
+                        <CheckBox Content="{Binding Hqdn3dLumaTemporalEnabledLabel}"
                                   IsChecked="{Binding FFmpegHqdn3dLumaTmpEnabled, Mode=TwoWay}"
                                   Margin="0 5 0 0"
                                   Foreground="{DynamicResource GlobalSecondary}" />
@@ -964,7 +964,7 @@
                                 </Style>
                             </comps:IntegerSlider.Style>
                         </comps:IntegerSlider>
-                        <CheckBox Content="{Binding Hqdn3dChromaTmpTemporalEnabledLabel}"
+                        <CheckBox Content="{Binding Hqdn3dChromaTemporalEnabledLabel}"
                                   IsChecked="{Binding FFmpegHqdn3dChromaTmpEnabled, Mode=TwoWay}"
                                   Margin="0 5 0 0"
                                   Foreground="{DynamicResource GlobalSecondary}" />
@@ -1858,7 +1858,7 @@
                         Command="{Binding PreviewVM.PreviewCommand}"
                         Height="30"
                         Width="110"
-                        Style="{StaticResource QuaternaryButton}">
+                        Style="{StaticResource PrimaryButton}">
                     <StackPanel Orientation="Horizontal"
                                 VerticalAlignment="Center"
                                 HorizontalAlignment="Center">
@@ -1884,7 +1884,7 @@
                         Height="30"
                         MinWidth="100"
                         Margin="2.5 0 0 0"
-                        Style="{StaticResource QuaternaryButton}"
+                        Style="{StaticResource SecondaryButton}"
                         Command="{Binding PreviewVM.InspectFrameDataCommand}">
                     <StackPanel Orientation="Horizontal"
                                 VerticalAlignment="Center"

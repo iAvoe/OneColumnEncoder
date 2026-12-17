@@ -1253,27 +1253,27 @@ public class FilterScribeVM : BaseVM
     public static bool CanInsertVpyHFlipFilter => true;
     public static bool CanInsertVpyVFlipFilter => true;
 
-    public string Hqdn3dLumaSpatialLabel =>
+    public static string Hqdn3dLumaSpatialLabel =>
         FilterScribeModalLangProvider.Current["SrcScribe.Hqdn3dLumaSpatialLabel"];
-    public string Hqdn3dChromaSpatialEnabledLabel =>
+    public static string Hqdn3dChromaSpatialEnabledLabel =>
         FilterScribeModalLangProvider.Current["SrcScribe.Hqdn3dChromaSpatialEnabledLabel"];
-    public string Hqdn3dChromaSpatialLabel =>
+    public static string Hqdn3dChromaSpatialLabel =>
         FilterScribeModalLangProvider.Current["SrcScribe.Hqdn3dChromaSpatialLabel"];
-    public string Hqdn3dLumaTemporalEnabledLabel =>
+    public static string Hqdn3dLumaTemporalEnabledLabel =>
         FilterScribeModalLangProvider.Current["SrcScribe.Hqdn3dLumaTemporalEnabledLabel"];
-    public string Hqdn3dLumaTemporalLabel =>
+    public static string Hqdn3dLumaTemporalLabel =>
         FilterScribeModalLangProvider.Current["SrcScribe.Hqdn3dLumaTemporalLabel"];
-    public string Hqdn3dChromaTemporalEnabledLabel =>
+    public static string Hqdn3dChromaTemporalEnabledLabel =>
         FilterScribeModalLangProvider.Current["SrcScribe.Hqdn3dChromaTemporalEnabledLabel"];
-    public string Hqdn3dChromaTemporalLabel =>
+    public static string Hqdn3dChromaTemporalLabel =>
         FilterScribeModalLangProvider.Current["SrcScribe.Hqdn3dChromaTemporalLabel"];
 
-    public int Hqdn3dSpatialMinimum => Hqdn3dSpatialMinimumValue;
-    public int Hqdn3dSpatialMaximum => Hqdn3dSpatialMaximumValue;
-    public int Hqdn3dTemporalMinimum => Hqdn3dTemporalMinimumValue;
-    public int Hqdn3dTemporalMaximum => Hqdn3dTemporalMaximumValue;
-    public int Hqdn3dChromaTemporalMinimum => Hqdn3dHalfTickMinimumValue;
-    public int Hqdn3dChromaTemporalMaximum => Hqdn3dHalfTickMaximumValue;
+    public static int Hqdn3dSpatialMinimum => Hqdn3dSpatialMinimumValue;
+    public static int Hqdn3dSpatialMaximum => Hqdn3dSpatialMaximumValue;
+    public static int Hqdn3dTemporalMinimum => Hqdn3dTemporalMinimumValue;
+    public static int Hqdn3dTemporalMaximum => Hqdn3dTemporalMaximumValue;
+    public static int Hqdn3dChromaTemporalMinimum => Hqdn3dHalfTickMinimumValue;
+    public static int Hqdn3dChromaTemporalMaximum => Hqdn3dHalfTickMaximumValue;
 
     private static readonly List<int> Hqdn3dSpatialTickValuesList =
         GenerateTickValues(Hqdn3dSpatialMinimumValue, Hqdn3dSpatialMaximumValue, 5);
@@ -1289,12 +1289,12 @@ public class FilterScribeVM : BaseVM
     private static readonly List<string> Hqdn3dChromaTemporalTickLabelsList =
         [.. Hqdn3dChromaTemporalTickValuesList.Select(FormatHqdn3dHalfTick)];
 
-    public List<int> Hqdn3dSpatialTickValues => Hqdn3dSpatialTickValuesList;
-    public List<int> Hqdn3dTemporalTickValues => Hqdn3dTemporalTickValuesList;
-    public List<int> Hqdn3dChromaTemporalTickValues => Hqdn3dChromaTemporalTickValuesList;
-    public List<string> Hqdn3dSpatialTickLabels => Hqdn3dSpatialTickLabelsList;
-    public List<string> Hqdn3dTemporalTickLabels => Hqdn3dTemporalTickLabelsList;
-    public List<string> Hqdn3dChromaTemporalTickLabels => Hqdn3dChromaTemporalTickLabelsList;
+    public static List<int> Hqdn3dSpatialTickValues => Hqdn3dSpatialTickValuesList;
+    public static List<int> Hqdn3dTemporalTickValues => Hqdn3dTemporalTickValuesList;
+    public static List<int> Hqdn3dChromaTemporalTickValues => Hqdn3dChromaTemporalTickValuesList;
+    public static List<string> Hqdn3dSpatialTickLabels => Hqdn3dSpatialTickLabelsList;
+    public static List<string> Hqdn3dTemporalTickLabels => Hqdn3dTemporalTickLabelsList;
+    public static List<string> Hqdn3dChromaTemporalTickLabels => Hqdn3dChromaTemporalTickLabelsList;
 
     private static string FormatHqdn3dValue(int value) => FormatTrimmedDecimal(value);
     private static string FormatHqdn3dHalfTick(int tick) => FormatTrimmedDecimal(tick * Hqdn3dHalfTickScale);
