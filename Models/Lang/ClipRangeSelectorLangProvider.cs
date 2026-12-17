@@ -16,11 +16,9 @@ public class ClipRangeSelectorLangProvider : LangProviderBase
             ["StartTimeLabel"] = "Start Time",
             ["ClipDurationLabel"] = "Segment Duration",
             ["EndTimeLabel"] = "End Time",
-            ["TimeFormatText"] = "hh:mm:ss.sss",
             ["StartFrameLabel"] = "Start Frame/Field",
             ["ClipFrameCountLabel"] = "Frame/Field Duration",
             ["EndFrameLabel"] = "End Frame/Field",
-            ["FrameFormatText"] = "frames|fields",
             ["Note2Text"] = "Mismatched clip durations, time-bases prevents alignment, thus can't do quality metric benchmarks",
             ["ConfirmButtonText"] = "Encode Sample",
             ["SummaryDurationLabel"] = "Duration",
@@ -43,11 +41,9 @@ public class ClipRangeSelectorLangProvider : LangProviderBase
             ["StartTimeLabel"] = "起始时间",
             ["ClipDurationLabel"] = "片段时长",
             ["EndTimeLabel"] = "结束时间",
-            ["TimeFormatText"] = "hh:mm:ss.sss",
             ["StartFrameLabel"] = "起始帧数/场数",
             ["ClipFrameCountLabel"] = "帧数/场数时长",
             ["EndFrameLabel"] = "结束帧数/场数",
-            ["FrameFormatText"] = "frames|fields",
             ["Note2Text"] = "由于取段时长与源视频不同，且难以对齐，因此不适合进行画质跑分",
             ["ConfirmButtonText"] = "开始打样",
             ["SummaryDurationLabel"] = "总时长",
@@ -70,11 +66,9 @@ public class ClipRangeSelectorLangProvider : LangProviderBase
             ["StartTimeLabel"] = "起始時間",
             ["ClipDurationLabel"] = "片段時長",
             ["EndTimeLabel"] = "結束時間",
-            ["TimeFormatText"] = "hh:mm:ss.sss",
             ["StartFrameLabel"] = "起始幀數/場數",
             ["ClipFrameCountLabel"] = "幀數/場數時長",
             ["EndFrameLabel"] = "結束幀數/場數",
-            ["FrameFormatText"] = "frames|fields",
             ["Note2Text"] = "由於取段時長與源影片不同，且難以對齊，因此不適合進行畫質跑分",
             ["ConfirmButtonText"] = "開始打樣",
             ["SummaryDurationLabel"] = "總時長",
@@ -226,11 +220,9 @@ public class ClipRangeSelectorLangProvider : LangProviderBase
             ["StartTimeLabel"] = "시작 시간",
             ["ClipDurationLabel"] = "구간 길이",
             ["EndTimeLabel"] = "종료 시간",
-            ["TimeFormatText"] = "hh:mm:ss.sss",
             ["StartFrameLabel"] = "시작 프레임/필드",
             ["ClipFrameCountLabel"] = "프레임/필드 길이",
             ["EndFrameLabel"] = "종료 프레임/필드",
-            ["FrameFormatText"] = "frames|fields",
             ["Note2Text"] = "구간 길이나 시간 기준이 일치하지 않으면 정렬이 불가하여 품질 지표 비교가 불가합니다",
             ["ConfirmButtonText"] = "샘플 인코딩",
             ["SummaryDurationLabel"] = "길이",
@@ -279,11 +271,9 @@ public class ClipRangeSelectorLangProvider : LangProviderBase
     public string StartTimeLabel { get; }
     public string ClipDurationLabel { get; }
     public string EndTimeLabel { get; }
-    public string TimeFormatText { get; }
     public string StartFrameLabel { get; }
     public string ClipFrameCountLabel { get; }
     public string EndFrameLabel { get; }
-    public string FrameFormatText { get; }
     public string Note2Text { get; }
     public string CancelButtonText { get; }
     public string ConfirmButtonText { get; }
@@ -307,11 +297,9 @@ public class ClipRangeSelectorLangProvider : LangProviderBase
         StartTimeLabel = this["StartTimeLabel"];
         ClipDurationLabel = this["ClipDurationLabel"];
         EndTimeLabel = this["EndTimeLabel"];
-        TimeFormatText = this["TimeFormatText"];
         StartFrameLabel = this["StartFrameLabel"];
         ClipFrameCountLabel = this["ClipFrameCountLabel"];
         EndFrameLabel = this["EndFrameLabel"];
-        FrameFormatText = this["FrameFormatText"];
         Note2Text = this["Note2Text"];
         CancelButtonText = this["CancelButtonText"];
         ConfirmButtonText = this["ConfirmButtonText"];

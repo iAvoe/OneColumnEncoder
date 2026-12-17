@@ -14,15 +14,9 @@ public class EncoderConfLangProvider : LangProviderBase
             ["CustomParamsTitle"] = "Custom Parameters",
             ["CrfModeText"] = "CRF Mode",
             ["AbrModeText"] = "ABR Mode",
-            ["X264Text"] = "x264",
-            ["X265Text"] = "x265",
-            ["SvtAv1Text"] = "SVT-AV1",
             ["X264DefaultText"] = "(default 23)",
             ["X265DefaultText"] = "(default 28)",
             ["SvtAv1DefaultText"] = "(default 35)",
-            ["X264AbrValueText"] = "209",
-            ["X265AbrValueText"] = "200",
-            ["SvtAv1AbrValueText"] = "200",
             ["BasicParamsText"] = "Basic Parameters",
             ["KeyframeSecondsText"] = "Keyframe Interval (seconds)",
             ["ThirdPartyParamsText"] = "3rd Party Extended Parameters",
@@ -94,15 +88,9 @@ public class EncoderConfLangProvider : LangProviderBase
             ["CustomParamsTitle"] = "自定义参数",
             ["CrfModeText"] = "CRF 模式",
             ["AbrModeText"] = "ABR 模式",
-            ["X264Text"] = "x264",
-            ["X265Text"] = "x265",
-            ["SvtAv1Text"] = "SVT-AV1",
             ["X264DefaultText"] = "（默认 23）",
             ["X265DefaultText"] = "（默认 28）",
             ["SvtAv1DefaultText"] = "（默认 35）",
-            ["X264AbrValueText"] = "209",
-            ["X265AbrValueText"] = "200",
-            ["SvtAv1AbrValueText"] = "200",
             ["BasicParamsText"] = "基础参数",
             ["KeyframeSecondsText"] = "关键帧距离秒数",
             ["ThirdPartyParamsText"] = "第三方扩展参数（不支持或不确定则关）",
@@ -174,15 +162,9 @@ public class EncoderConfLangProvider : LangProviderBase
             ["CustomParamsTitle"] = "自定義參數",
             ["CrfModeText"] = "CRF 模式",
             ["AbrModeText"] = "ABR 模式",
-            ["X264Text"] = "x264",
-            ["X265Text"] = "x265",
-            ["SvtAv1Text"] = "SVT-AV1",
             ["X264DefaultText"] = "（預設 23）",
             ["X265DefaultText"] = "（預設 28）",
             ["SvtAv1DefaultText"] = "（預設 35）",
-            ["X264AbrValueText"] = "209",
-            ["X265AbrValueText"] = "200",
-            ["SvtAv1AbrValueText"] = "200",
             ["BasicParamsText"] = "基礎參數",
             ["KeyframeSecondsText"] = "關鍵幀距離秒數",
             ["ThirdPartyParamsText"] = "第三方擴展參數（不支持或不確定則關）",
@@ -258,6 +240,9 @@ public class EncoderConfLangProvider : LangProviderBase
             ["CustomParamsTitle"] = "Paramètres personnalisés",
             ["CrfModeText"] = "Mode CRF",
             ["AbrModeText"] = "Mode ABR",
+            ["X264DefaultText"] = "(défaut 23)",
+            ["X265DefaultText"] = "(défaut 28)",
+            ["SvtAv1DefaultText"] = "(défaut 35)",
             ["BasicParamsText"] = "Paramètres de base",
             ["KeyframeSecondsText"] = "Intervalle d'images clés (s)",
             ["ThirdPartyParamsText"] = "Paramètres étendus tiers",
@@ -329,6 +314,9 @@ public class EncoderConfLangProvider : LangProviderBase
             ["CustomParamsTitle"] = "Parámetros propios",
             ["CrfModeText"] = "Modo CRF",
             ["AbrModeText"] = "Modo ABR",
+            ["X264DefaultText"] = "(defecto 23)",
+            ["X265DefaultText"] = "(defecto 28)",
+            ["SvtAv1DefaultText"] = "(defecto 35)",
             ["BasicParamsText"] = "Parámetros básicos",
             ["KeyframeSecondsText"] = "Intervalo de keyframes (s)",
             ["ThirdPartyParamsText"] = "Parámetros extendidos de terceros",
@@ -400,6 +388,9 @@ public class EncoderConfLangProvider : LangProviderBase
             ["CustomParamsTitle"] = "カスタムパラメータ",
             ["CrfModeText"] = "CRF モード",
             ["AbrModeText"] = "ABR モード",
+            ["X264DefaultText"] = "(デフォルト 23)",
+            ["X265DefaultText"] = "(デフォルト 28)",
+            ["SvtAv1DefaultText"] = "(デフォルト 35)",
             ["BasicParamsText"] = "基本パラメータ",
             ["KeyframeSecondsText"] = "キーフレーム間隔 (秒)",
             ["ThirdPartyParamsText"] = "サードパーティ拡張パラメータ",
@@ -471,6 +462,9 @@ public class EncoderConfLangProvider : LangProviderBase
             ["CustomParamsTitle"] = "Свои параметры",
             ["CrfModeText"] = "Режим CRF",
             ["AbrModeText"] = "Режим ABR",
+            ["X264DefaultText"] = "(по умолчанию 23)",
+            ["X265DefaultText"] = "(по умолчанию 28)",
+            ["SvtAv1DefaultText"] = "(по умолчанию 35)",
             ["BasicParamsText"] = "Базовые параметры",
             ["KeyframeSecondsText"] = "Интервал ключевых кадров (с)",
             ["ThirdPartyParamsText"] = "Расширения сторонних сборок",
@@ -542,6 +536,9 @@ public class EncoderConfLangProvider : LangProviderBase
             ["CustomParamsTitle"] = "Benutzerparameter",
             ["CrfModeText"] = "CRF-Modus",
             ["AbrModeText"] = "ABR-Modus",
+            ["X264DefaultText"] = "(Standard 23)",
+            ["X265DefaultText"] = "(Standard 28)",
+            ["SvtAv1DefaultText"] = "(Standard 35)",
             ["BasicParamsText"] = "Basisparameter",
             ["KeyframeSecondsText"] = "Keyframe-Intervall (Sekunden)",
             ["ThirdPartyParamsText"] = "Drittanbieter-Erweiterungsparameter",
@@ -613,15 +610,9 @@ public class EncoderConfLangProvider : LangProviderBase
             ["CustomParamsTitle"] = "사용자 정의 파라미터",
             ["CrfModeText"] = "CRF 모드",
             ["AbrModeText"] = "ABR 모드",
-            ["X264Text"] = "x264",
-            ["X265Text"] = "x265",
-            ["SvtAv1Text"] = "SVT-AV1",
             ["X264DefaultText"] = "(기본값 23)",
             ["X265DefaultText"] = "(기본값 28)",
             ["SvtAv1DefaultText"] = "(기본값 35)",
-            ["X264AbrValueText"] = "209",
-            ["X265AbrValueText"] = "200",
-            ["SvtAv1AbrValueText"] = "200",
             ["BasicParamsText"] = "기본 파라미터",
             ["KeyframeSecondsText"] = "키프레임 간격 (초)",
             ["ThirdPartyParamsText"] = "서드파티 확장 파라미터",
@@ -693,6 +684,9 @@ public class EncoderConfLangProvider : LangProviderBase
             ["CustomParamsTitle"] = "Parâmetros personalizados",
             ["CrfModeText"] = "Modo CRF",
             ["AbrModeText"] = "Modo ABR",
+            ["X264DefaultText"] = "(padrão 23)",
+            ["X265DefaultText"] = "(padrão 28)",
+            ["SvtAv1DefaultText"] = "(padrão 35)",
             ["BasicParamsText"] = "Parâmetros básicos",
             ["KeyframeSecondsText"] = "Intervalo de quadros-chave (segundos)",
             ["ThirdPartyParamsText"] = "Parâmetros estendidos de terceiros",
@@ -766,15 +760,9 @@ public class EncoderConfLangProvider : LangProviderBase
     public string CustomParamsTitle { get; }
     public string CrfModeText { get; }
     public string AbrModeText { get; }
-    public string X264Text { get; }
-    public string X265Text { get; }
-    public string SvtAv1Text { get; }
     public string X264DefaultText { get; }
     public string X265DefaultText { get; }
     public string SvtAv1DefaultText { get; }
-    public string X264AbrValueText { get; }
-    public string X265AbrValueText { get; }
-    public string SvtAv1AbrValueText { get; }
     public string BasicParamsText { get; }
     public string KeyframeSecondsText { get; }
     public string ThirdPartyParamsText { get; }
@@ -857,15 +845,9 @@ public class EncoderConfLangProvider : LangProviderBase
         CustomParamsTitle = this["CustomParamsTitle"];
         CrfModeText = this["CrfModeText"];
         AbrModeText = this["AbrModeText"];
-        X264Text = this["X264Text"];
-        X265Text = this["X265Text"];
-        SvtAv1Text = this["SvtAv1Text"];
         X264DefaultText = this["X264DefaultText"];
         X265DefaultText = this["X265DefaultText"];
         SvtAv1DefaultText = this["SvtAv1DefaultText"];
-        X264AbrValueText = this["X264AbrValueText"];
-        X265AbrValueText = this["X265AbrValueText"];
-        SvtAv1AbrValueText = this["SvtAv1AbrValueText"];
         BasicParamsText = this["BasicParamsText"];
         KeyframeSecondsText = this["KeyframeSecondsText"];
         ThirdPartyParamsText = this["ThirdPartyParamsText"];
