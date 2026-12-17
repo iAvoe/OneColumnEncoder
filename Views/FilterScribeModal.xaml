@@ -1024,20 +1024,37 @@
                     <TextBlock Text="{Binding CropTitle}"
                                Style="{StaticResource H3}"
                                Margin="0 15 0 0" />
-                    <!-- Crop width slider -->
+                    <!-- Crop(left, top, right, bottom): one slider per edge, each holding the pixels removed there -->
                     <comps:IntegerSlider Margin="0 5 0 0"
-                                         Minimum="{Binding CropWidthMinimum}"
-                                         Maximum="{Binding CropWidthMaximum}"
-                                         Value="{Binding CropWidth}"
-                                         TickLabels="{Binding CropWidthTickLabels}"
+                                         Label="L"
+                                         Minimum="{Binding CropEdgeMinimum}"
+                                         Maximum="{Binding CropLeftMaximum}"
+                                         Value="{Binding CropLeft, Mode=TwoWay}"
+                                         TickLabels="{Binding CropLeftTickLabels}"
                                          TickCount="5"
                                          Step="{Binding CropWidthStep}" />
-                    <!-- Crop height slider -->
                     <comps:IntegerSlider Margin="0 5 0 0"
-                                         Minimum="{Binding CropHeightMinimum}"
-                                         Maximum="{Binding CropHeightMaximum}"
-                                         Value="{Binding CropHeight}"
-                                         TickLabels="{Binding CropHeightTickLabels}"
+                                         Label="T"
+                                         Minimum="{Binding CropEdgeMinimum}"
+                                         Maximum="{Binding CropTopMaximum}"
+                                         Value="{Binding CropTop, Mode=TwoWay}"
+                                         TickLabels="{Binding CropTopTickLabels}"
+                                         TickCount="5"
+                                         Step="{Binding CropHeightStep}" />
+                    <comps:IntegerSlider Margin="0 5 0 0"
+                                         Label="R"
+                                         Minimum="{Binding CropEdgeMinimum}"
+                                         Maximum="{Binding CropRightMaximum}"
+                                         Value="{Binding CropRight, Mode=TwoWay}"
+                                         TickLabels="{Binding CropRightTickLabels}"
+                                         TickCount="5"
+                                         Step="{Binding CropWidthStep}" />
+                    <comps:IntegerSlider Margin="0 5 0 0"
+                                         Label="B"
+                                         Minimum="{Binding CropEdgeMinimum}"
+                                         Maximum="{Binding CropBottomMaximum}"
+                                         Value="{Binding CropBottom, Mode=TwoWay}"
+                                         TickLabels="{Binding CropBottomTickLabels}"
                                          TickCount="5"
                                          Step="{Binding CropHeightStep}" />
 

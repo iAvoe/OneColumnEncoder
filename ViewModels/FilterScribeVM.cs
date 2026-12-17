@@ -257,7 +257,13 @@ public class FilterScribeVM : BaseVM
         set
         {
             if (SetProperty(ref _selectedTabIndex, value))
+            {
+                // The L / T / R / B sliders are the AviSynth Crop() parameters, so leaving that tab
+                // drops them instead of letting a hidden setting keep shrinking the other scripts.
+                if (value != 0)
+                    ResetCropEdges();
                 NotifyTabDependentProperties();
+            }
         }
     }
     public bool IsAvsTabSelected => _selectedTabIndex == 0;
@@ -448,6 +454,12 @@ public class FilterScribeVM : BaseVM
             nameof(SelectedRotateFilter),
             nameof(SelectedHFlipFilter),
             nameof(SelectedVFlipFilter),
+            nameof(IsCropEdgeApplicable),
+            nameof(HasCropFilter),
+            nameof(FFmpegCropFilter),
+            nameof(FFmpegCropFilterDisplay),
+            nameof(VapourSynthCropFilter),
+            nameof(AviSynthCropFilter),
             nameof(SelectedCropFilterDisplay),
             nameof(SelectedCropFilter),
             nameof(SelectedResizeFilterDisplay),
@@ -568,6 +580,14 @@ public class FilterScribeVM : BaseVM
             nameof(AviSynthCropFilter),
             nameof(SelectedCropFilterDisplay),
             nameof(SelectedCropFilter),
+            nameof(CropLeftMaximum),
+            nameof(CropRightMaximum),
+            nameof(CropTopMaximum),
+            nameof(CropBottomMaximum),
+            nameof(CropLeftTickLabels),
+            nameof(CropRightTickLabels),
+            nameof(CropTopTickLabels),
+            nameof(CropBottomTickLabels),
             nameof(CanInsertAviSynthCropFilter),
             nameof(CanInsertVapourSynthCropFilter),
             nameof(CanInsertFFmpegCropFilter));
@@ -750,60 +770,131 @@ public class FilterScribeVM : BaseVM
 
     public bool IsScaleApplicable => HasSource;
 
-    public bool IsCropSectionVisible => HasSource;
+    // Crop() is the only filter here with four parameters, so its section belongs to the AviSynth tab.
+    public bool IsCropSectionVisible => HasSource && IsAvsTabSelected;
 
-    private int _cropWidth;
-    public int CropWidth
+    // Crop is the four AviSynth parameters (left, top, right, bottom), each one the number of
+    // pixels removed from that edge, so the sliders are labelled L / T / R / B and need no text.
+    private int _cropLeft;
+    public int CropLeft
     {
-        get => _cropWidth;
+        get => _cropLeft;
         set
         {
-            // int mod = CropWidthStep;
-            int clamped = Math.Clamp(value, CropWidthMinimum, CropWidthMaximum);
-            if (SetProperty(ref _cropWidth, clamped))
-            {
-                NotifyCropFilterProperties();
-                ScheduleCropRefresh();
-            }
+            int clamped = Math.Clamp(value, CropEdgeMinimum, CropLeftMaximum);
+            if (SetProperty(ref _cropLeft, clamped))
+                OnCropEdgeChanged();
         }
     }
 
-    private int _cropHeight;
-    public int CropHeight
+    private int _cropTop;
+    public int CropTop
     {
-        get => _cropHeight;
+        get => _cropTop;
         set
         {
-            int clamped = Math.Clamp(value, CropHeightMinimum, CropHeightMaximum);
-            if (SetProperty(ref _cropHeight, clamped))
-            {
-                NotifyCropFilterProperties();
-                ScheduleCropRefresh();
-            }
+            int clamped = Math.Clamp(value, CropEdgeMinimum, CropTopMaximum);
+            if (SetProperty(ref _cropTop, clamped))
+                OnCropEdgeChanged();
         }
+    }
+
+    private int _cropRight;
+    public int CropRight
+    {
+        get => _cropRight;
+        set
+        {
+            int clamped = Math.Clamp(value, CropEdgeMinimum, CropRightMaximum);
+            if (SetProperty(ref _cropRight, clamped))
+                OnCropEdgeChanged();
+        }
+    }
+
+    private int _cropBottom;
+    public int CropBottom
+    {
+        get => _cropBottom;
+        set
+        {
+            int clamped = Math.Clamp(value, CropEdgeMinimum, CropBottomMaximum);
+            if (SetProperty(ref _cropBottom, clamped))
+                OnCropEdgeChanged();
+        }
+    }
+
+    private void OnCropEdgeChanged()
+    {
+        // The opposite edge of the same axis loses headroom, so keep it inside its own maximum.
+        _cropRight = Math.Clamp(_cropRight, CropEdgeMinimum, CropRightMaximum);
+        _cropLeft = Math.Clamp(_cropLeft, CropEdgeMinimum, CropLeftMaximum);
+        _cropBottom = Math.Clamp(_cropBottom, CropEdgeMinimum, CropBottomMaximum);
+        _cropTop = Math.Clamp(_cropTop, CropEdgeMinimum, CropTopMaximum);
+        OnPropertyChanged(nameof(CropLeft));
+        OnPropertyChanged(nameof(CropTop));
+        OnPropertyChanged(nameof(CropRight));
+        OnPropertyChanged(nameof(CropBottom));
+        NotifyCropFilterProperties();
+        ScheduleCropRefresh();
     }
 
     public static int CropWidthMinimum => 120; // Arbitrary but small enough, if user needs lower, just edit manually in textbox
-    public int CropWidthMaximum => HasSource ? SourceWidth : CropWidthMinimum;
+    public static int CropHeightMinimum => 120;  // Arbitrary but small enough
+    public static int CropEdgeMinimum => 0;
     public int CropWidthStep => CropCalculator.GetWidthMod(_sourceFormat);
+    public int CropHeightStep => CropCalculator.GetHeightMod(_sourceFormat, _sourceIsProgressive);
+
+    // Every edge stops short of the minimum remaining size on its axis, aligned to the same mod as
+    // the axis itself so the cropped planes stay chroma-aligned.
+    public int CropLeftMaximum => CropEdgeMaximum(CropWidthStep, SourceWidth, CropWidthMinimum, _cropRight);
+    public int CropRightMaximum => CropEdgeMaximum(CropWidthStep, SourceWidth, CropWidthMinimum, _cropLeft);
+    public int CropTopMaximum => CropEdgeMaximum(CropHeightStep, SourceHeight, CropHeightMinimum, _cropBottom);
+    public int CropBottomMaximum => CropEdgeMaximum(CropHeightStep, SourceHeight, CropHeightMinimum, _cropTop);
+
+    private static int CropEdgeMaximum(int step, int sourceSize, int minimumSize, int oppositeEdge)
+    {
+        if (sourceSize <= 0)
+            return CropEdgeMinimum;
+
+        int headroom = sourceSize - minimumSize - oppositeEdge;
+        if (headroom <= 0)
+            return CropEdgeMinimum;
+
+        return step <= 1 ? headroom : headroom / step * step;
+    }
 
     // Reusing the same list instance keeps WPF from regenerating every tick-label container
     // when only the value changed; the range is what actually defines the labels.
-    private (int Min, int Max, List<string> Labels)? _cropWidthTickLabelCache;
-    private (int Min, int Max, List<string> Labels)? _cropHeightTickLabelCache;
+    private (int Min, int Max, List<string> Labels)? _cropLeftTickLabelCache;
+    private (int Min, int Max, List<string> Labels)? _cropTopTickLabelCache;
+    private (int Min, int Max, List<string> Labels)? _cropRightTickLabelCache;
+    private (int Min, int Max, List<string> Labels)? _cropBottomTickLabelCache;
 
-    public List<string> CropWidthTickLabels =>
-        GetCachedTickLabels(ref _cropWidthTickLabelCache, CropWidthMinimum, CropWidthMaximum,
+    public List<string> CropLeftTickLabels =>
+        GetCachedTickLabels(ref _cropLeftTickLabelCache, CropEdgeMinimum, CropLeftMaximum,
             static (min, max) => GenerateCropTickLabels(min, max, 5));
 
-    public static int CropHeightMinimum => 120;  // Arbitrary but small enough
-    public int CropHeightMaximum => HasSource ? SourceHeight : CropHeightMinimum;
-    public int CropHeightStep => CropCalculator.GetHeightMod(_sourceFormat, _sourceIsProgressive);
-    public List<string> CropHeightTickLabels =>
-        GetCachedTickLabels(ref _cropHeightTickLabelCache, CropHeightMinimum, CropHeightMaximum,
+    public List<string> CropTopTickLabels =>
+        GetCachedTickLabels(ref _cropTopTickLabelCache, CropEdgeMinimum, CropTopMaximum,
             static (min, max) => GenerateCropTickLabels(min, max, 5));
 
-    public bool HasCropFilter => HasSource && (_cropWidth != SourceWidth || _cropHeight != SourceHeight);
+    public List<string> CropRightTickLabels =>
+        GetCachedTickLabels(ref _cropRightTickLabelCache, CropEdgeMinimum, CropRightMaximum,
+            static (min, max) => GenerateCropTickLabels(min, max, 5));
+
+    public List<string> CropBottomTickLabels =>
+        GetCachedTickLabels(ref _cropBottomTickLabelCache, CropEdgeMinimum, CropBottomMaximum,
+            static (min, max) => GenerateCropTickLabels(min, max, 5));
+
+    public int CropWidth => HasSource ? SourceWidth - _cropLeft - _cropRight : 0;
+    public int CropHeight => HasSource ? SourceHeight - _cropTop - _cropBottom : 0;
+
+    // Only AviSynth Crop() takes all four parameters; the ffmpeg and VapourSynth rows are written
+    // from the resulting size and keep their offsets at 0, so their sliders stay hidden.
+    public bool IsCropEdgeApplicable => IsAvsTabSelected;
+
+    public bool HasCropFilter => HasSource
+        && (_cropLeft != 0 || _cropTop != 0 || _cropRight != 0 || _cropBottom != 0);
 
     public string CropTargetDisplay => !HasSource ? "--" : $"{CropWidth}x{CropHeight}";
 
@@ -1038,6 +1129,8 @@ public class FilterScribeVM : BaseVM
         ? GetColorSpaceStrategyFilterChain(_colorSpaceAnalysis.Strategy)
         : null;
 
+    // The L / T / R / B sliders are AviSynth-only, so the other frame servers keep the 0:0 offsets
+    // and only take the resulting size.
     private string? CropFilterChain => HasCropFilter ? $"crop={CropWidth}:{CropHeight}:0:0" : null;
 
     private bool IsColorSpaceStrategyShown(ColorSpaceStrategy strategy) =>
@@ -4114,7 +4207,9 @@ public class FilterScribeVM : BaseVM
 
     public string AviSynthCropFilter =>
         HasCropFilter
-            ? $"Crop(0, 0, {CropWidth}, {CropHeight})"
+            // AviSynth Crop(left, top, right, bottom) counts a negative right or bottom from the far
+            // edge, which is exactly the L / T / R / B pixel counts the sliders hold.
+            ? $"Crop({CropLeft}, {CropTop}, -{CropRight}, -{CropBottom})"
             : LangProviderBase.NAText;
 
     public bool CanInsertAviSynthResizeFilter => HasScaleFilter;
@@ -4164,19 +4259,41 @@ public class FilterScribeVM : BaseVM
         NotifyScaleFilterProperties();
     }
 
+    private void ResetCropEdges()
+    {
+        _cropLeft = 0;
+        _cropTop = 0;
+        _cropRight = 0;
+        _cropBottom = 0;
+        OnPropertyChanged(nameof(CropLeft));
+        OnPropertyChanged(nameof(CropTop));
+        OnPropertyChanged(nameof(CropRight));
+        OnPropertyChanged(nameof(CropBottom));
+        OnPropertyChanged(nameof(CropWidth));
+        OnPropertyChanged(nameof(CropHeight));
+    }
+
     private void RecomputeCrop()
     {
-        OnPropertyChanged(nameof(CropWidthMinimum));
-        OnPropertyChanged(nameof(CropWidthMaximum));
         OnPropertyChanged(nameof(CropWidthStep));
-        OnPropertyChanged(nameof(CropWidthTickLabels));
-        OnPropertyChanged(nameof(CropHeightMinimum));
-        OnPropertyChanged(nameof(CropHeightMaximum));
         OnPropertyChanged(nameof(CropHeightStep));
-        OnPropertyChanged(nameof(CropHeightTickLabels));
+        OnPropertyChanged(nameof(CropLeftMaximum));
+        OnPropertyChanged(nameof(CropRightMaximum));
+        OnPropertyChanged(nameof(CropTopMaximum));
+        OnPropertyChanged(nameof(CropBottomMaximum));
+        OnPropertyChanged(nameof(CropLeftTickLabels));
+        OnPropertyChanged(nameof(CropRightTickLabels));
+        OnPropertyChanged(nameof(CropTopTickLabels));
+        OnPropertyChanged(nameof(CropBottomTickLabels));
 
-        _cropWidth = SourceWidth;
-        _cropHeight = SourceHeight;
+        _cropLeft = 0;
+        _cropTop = 0;
+        _cropRight = 0;
+        _cropBottom = 0;
+        OnPropertyChanged(nameof(CropLeft));
+        OnPropertyChanged(nameof(CropTop));
+        OnPropertyChanged(nameof(CropRight));
+        OnPropertyChanged(nameof(CropBottom));
         OnPropertyChanged(nameof(CropWidth));
         OnPropertyChanged(nameof(CropHeight));
         NotifyCropFilterProperties();
@@ -5615,12 +5732,16 @@ public class FilterScribeVM : BaseVM
         OnPropertyChanged(nameof(FFmpegCropFilter));
         OnPropertyChanged(nameof(VapourSynthCropFilter));
         OnPropertyChanged(nameof(AviSynthCropFilter));
-        OnPropertyChanged(nameof(CropWidthMinimum));
-        OnPropertyChanged(nameof(CropWidthMaximum));
-        OnPropertyChanged(nameof(CropHeightMinimum));
-        OnPropertyChanged(nameof(CropHeightMaximum));
-        OnPropertyChanged(nameof(CropWidthTickLabels));
-        OnPropertyChanged(nameof(CropHeightTickLabels));
+        OnPropertyChanged(nameof(CropWidthStep));
+        OnPropertyChanged(nameof(CropHeightStep));
+        OnPropertyChanged(nameof(CropLeftMaximum));
+        OnPropertyChanged(nameof(CropRightMaximum));
+        OnPropertyChanged(nameof(CropTopMaximum));
+        OnPropertyChanged(nameof(CropBottomMaximum));
+        OnPropertyChanged(nameof(CropLeftTickLabels));
+        OnPropertyChanged(nameof(CropRightTickLabels));
+        OnPropertyChanged(nameof(CropTopTickLabels));
+        OnPropertyChanged(nameof(CropBottomTickLabels));
         OnPropertyChanged(nameof(ResizeTitle));
         OnPropertyChanged(nameof(Downscale));
         OnPropertyChanged(nameof(ResolutionModeLabel));

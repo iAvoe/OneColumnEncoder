@@ -43,8 +43,8 @@ A next-gen smart video encoding utility based on .NET 9/WPF, focused on tool/enc
     - AviSynth only: Y / U / V plane flags
   - Denoise (nlmeans_vulkan, ffmpeg)
     - Plugin options list, research radius
-  - Crop
-    - Crop width, crop height
+  - Crop (AviSynth only, its four parameters)
+    - Pixels removed from each edge: L / T / R / B
   - Resize (unified `libplacebo` resolution filter)
     - Target width, target height
     - Upscale / downscale strategy switch, aspect-ratio lock
