@@ -147,6 +147,19 @@ public class FilterScribeVM : BaseVM
     private const int UnsharpBlurStrengthMaximumTick = -3;
     private const int UnsharpBlurStrengthDefaultTick = -10;
     private const double UnsharpStrengthScale = 0.1;
+    // hqdn3d strengths are emitted as floats; temporal chroma uses half-unit ticks so its 4.5 default is exact.
+    private const int Hqdn3dSpatialMinimumValue = 1;
+    private const int Hqdn3dSpatialMaximumValue = 20;
+    private const int Hqdn3dSpatialDefaultLuma = 4;
+    private const int Hqdn3dSpatialDefaultChroma = 3;
+    private const int Hqdn3dTemporalMinimumValue = 1;
+    private const int Hqdn3dTemporalMaximumValue = 30;
+    private const int Hqdn3dTemporalDefaultLuma = 6;
+    private const double Hqdn3dHalfTickScale = 0.5;
+    private const int Hqdn3dHalfTickMinimumValue = 2;
+    private const int Hqdn3dHalfTickMaximumValue = 60;
+    // 6.0 * 3.0 / 4.0 = 4.5, represented as 9 half-unit ticks.
+    private const int Hqdn3dChromaTemporalDefaultTick = 9;
     private ColorSpaceAnalysisM _colorSpaceAnalysis = ColorSpaceConverter.Analyze(null);
     private PixelFormatDescriptor _sourceFormat = PixelFormatDescriptor.Empty;
     private int _sourceBitDepth;
@@ -202,6 +215,23 @@ public class FilterScribeVM : BaseVM
     private bool _unsharpReuseAlphaWidth = true;
     private int _unsharpAlphaStrength = UnsharpStrengthDefaultTick;
     private bool _unsharpAlphaUseAsBlur;
+    private int _avsHqdn3dLumaSpatial = Hqdn3dSpatialDefaultLuma;
+    private bool _avsHqdn3dChromaSpatialEnabled;
+    private int _avsHqdn3dChromaSpatial = Hqdn3dSpatialDefaultChroma;
+    private bool _avsHqdn3dLumaTemporalEnabled;
+    private int _avsHqdn3dLumaTemporal = Hqdn3dTemporalDefaultLuma;
+    private bool _avsHqdn3dChromaTemporalEnabled;
+    private int _avsHqdn3dChromaTemporalTicks = Hqdn3dChromaTemporalDefaultTick;
+    private bool _avsHqdn3dApplyY = true;
+    private bool _avsHqdn3dApplyU = true;
+    private bool _avsHqdn3dApplyV = true;
+    private int _ffmpegHqdn3dLumaSpatial = Hqdn3dSpatialDefaultLuma;
+    private bool _ffmpegHqdn3dChromaSpatialEnabled;
+    private int _ffmpegHqdn3dChromaSpatial = Hqdn3dSpatialDefaultChroma;
+    private bool _ffmpegHqdn3dLumaTmpEnabled;
+    private int _ffmpegHqdn3dLumaTmp = Hqdn3dTemporalDefaultLuma;
+    private bool _ffmpegHqdn3dChromaTmpEnabled;
+    private int _ffmpegHqdn3dChromaTmpTicks = Hqdn3dChromaTemporalDefaultTick;
     private bool _blurUseAsSharpen;
     private int _blurRadius = BlurNormalRadiusDefault;
     private (int Min, int Max, List<string> Labels)? _blurRadiusTickLabelCache;
@@ -582,13 +612,14 @@ public class FilterScribeVM : BaseVM
                 int fpsden = _isFrameRateVariable && _avsEnableFpsParams ? _frameRateDen : 0;
                 string[] paths = GetDisplayConcatFilePaths();
                 return paths.Length > 1
-                    ? ScriptTemplate.BuildConcatAvsSourceHeader(paths, fpsnum, fpsden)
+                    ? ScriptTemplate.BuildConcatAvsSourceHeader(paths, fpsnum, fpsden, AvsSourceFormat)
                     : string.Empty;
             }
             string sourceLine = _isFrameRateVariable && _avsEnableFpsParams && _frameRateNum > 0 && _frameRateDen > 0
                 ? $"LWLibavVideoSource(\"video file path\", fpsnum={_frameRateNum}, fpsden={_frameRateDen})"
                 : _baseAvsPrefix;
-            return LsmashPluginPathProvider.WithAvsLoadPlugin(sourceLine);
+            return LsmashPluginPathProvider.WithAvsLoadPlugin(
+                AppendSourceFormat(sourceLine, AvsSourceFormat));
         }
     }
     public static string AvsPrefix2 => FilterScribeModalLangProvider.Current["SrcScribe.AvsPrefix2"];
@@ -622,7 +653,7 @@ public class FilterScribeVM : BaseVM
                 ? $"import vapoursynth as vs\r\ncore = vs.core\r\nsrc = core.lsmas.LWLibavSource(source=r\"video file path\", fpsnum={_frameRateNum}, fpsden={_frameRateDen})"
                 : _baseVpyPrefix;
             return LsmashPluginPathProvider.WithVpyLoadPlugin(
-                AppendVpySourceFormat(sourcePrefix, VpySourceFormat));
+                AppendSourceFormat(sourcePrefix, VpySourceFormat));
         }
     }
 
@@ -636,7 +667,17 @@ public class FilterScribeVM : BaseVM
             _sourceFormat,
             _sourceBitDepth);
 
-    private static string AppendVpySourceFormat(string sourceLine, string? sourceFormat)
+    /// <summary>
+    /// AviSynth has no implicit packed/planar RGB conversion in LWLibavVideoSource,
+    /// and filters such as hqdn3d only accept YUV input, so all RGB sources are
+    /// decoded straight to YUV444 at the matching bit depth.
+    /// </summary>
+    private string? AvsSourceFormat =>
+        FFProbePixelFormatRules.GetAvsSourceFormat(
+            _sourceFormat,
+            _sourceBitDepth);
+
+    private static string AppendSourceFormat(string sourceLine, string? sourceFormat)
     {
         if (string.IsNullOrWhiteSpace(sourceFormat)) return sourceLine;
 
@@ -1212,8 +1253,215 @@ public class FilterScribeVM : BaseVM
     public static bool CanInsertVpyHFlipFilter => true;
     public static bool CanInsertVpyVFlipFilter => true;
 
-    public static string AviSynthHqdn3dDsnoiseFilterDisplay => BuildPluginLoadDisplay(AviSynthHqdn3dDenoiseFilter);
-    public static string AviSynthHqdn3dDenoiseFilter
+    public string Hqdn3dLumaSpatialLabel =>
+        FilterScribeModalLangProvider.Current["SrcScribe.Hqdn3dLumaSpatialLabel"];
+    public string Hqdn3dChromaSpatialEnabledLabel =>
+        FilterScribeModalLangProvider.Current["SrcScribe.Hqdn3dChromaSpatialEnabledLabel"];
+    public string Hqdn3dChromaSpatialLabel =>
+        FilterScribeModalLangProvider.Current["SrcScribe.Hqdn3dChromaSpatialLabel"];
+    public string Hqdn3dLumaTemporalEnabledLabel =>
+        FilterScribeModalLangProvider.Current["SrcScribe.Hqdn3dLumaTemporalEnabledLabel"];
+    public string Hqdn3dLumaTemporalLabel =>
+        FilterScribeModalLangProvider.Current["SrcScribe.Hqdn3dLumaTemporalLabel"];
+    public string Hqdn3dChromaTemporalEnabledLabel =>
+        FilterScribeModalLangProvider.Current["SrcScribe.Hqdn3dChromaTemporalEnabledLabel"];
+    public string Hqdn3dChromaTemporalLabel =>
+        FilterScribeModalLangProvider.Current["SrcScribe.Hqdn3dChromaTemporalLabel"];
+
+    public int Hqdn3dSpatialMinimum => Hqdn3dSpatialMinimumValue;
+    public int Hqdn3dSpatialMaximum => Hqdn3dSpatialMaximumValue;
+    public int Hqdn3dTemporalMinimum => Hqdn3dTemporalMinimumValue;
+    public int Hqdn3dTemporalMaximum => Hqdn3dTemporalMaximumValue;
+    public int Hqdn3dChromaTemporalMinimum => Hqdn3dHalfTickMinimumValue;
+    public int Hqdn3dChromaTemporalMaximum => Hqdn3dHalfTickMaximumValue;
+
+    private static readonly List<int> Hqdn3dSpatialTickValuesList =
+        GenerateTickValues(Hqdn3dSpatialMinimumValue, Hqdn3dSpatialMaximumValue, 5);
+    private static readonly List<int> Hqdn3dTemporalTickValuesList =
+        GenerateTickValues(Hqdn3dTemporalMinimumValue, Hqdn3dTemporalMaximumValue, 5);
+    // Even half-unit ticks map 1.0..30.0 onto 2..60 so labels stay on whole values.
+    private static readonly List<int> Hqdn3dChromaTemporalTickValuesList =
+        [.. GenerateTickValues(1, Hqdn3dTemporalMaximumValue, 5).Select(value => value * 2)];
+    private static readonly List<string> Hqdn3dSpatialTickLabelsList =
+        [.. Hqdn3dSpatialTickValuesList.Select(FormatHqdn3dValue)];
+    private static readonly List<string> Hqdn3dTemporalTickLabelsList =
+        [.. Hqdn3dTemporalTickValuesList.Select(FormatHqdn3dValue)];
+    private static readonly List<string> Hqdn3dChromaTemporalTickLabelsList =
+        [.. Hqdn3dChromaTemporalTickValuesList.Select(FormatHqdn3dHalfTick)];
+
+    public List<int> Hqdn3dSpatialTickValues => Hqdn3dSpatialTickValuesList;
+    public List<int> Hqdn3dTemporalTickValues => Hqdn3dTemporalTickValuesList;
+    public List<int> Hqdn3dChromaTemporalTickValues => Hqdn3dChromaTemporalTickValuesList;
+    public List<string> Hqdn3dSpatialTickLabels => Hqdn3dSpatialTickLabelsList;
+    public List<string> Hqdn3dTemporalTickLabels => Hqdn3dTemporalTickLabelsList;
+    public List<string> Hqdn3dChromaTemporalTickLabels => Hqdn3dChromaTemporalTickLabelsList;
+
+    private static string FormatHqdn3dValue(int value) => FormatTrimmedDecimal(value);
+    private static string FormatHqdn3dHalfTick(int tick) => FormatTrimmedDecimal(tick * Hqdn3dHalfTickScale);
+
+    public int AvsHqdn3dLumaSpatial
+    {
+        get => _avsHqdn3dLumaSpatial;
+        set
+        {
+            int clamped = Math.Clamp(value, Hqdn3dSpatialMinimumValue, Hqdn3dSpatialMaximumValue);
+            if (!SetProperty(ref _avsHqdn3dLumaSpatial, clamped)) return;
+            NotifyAvsHqdn3dProperties();
+        }
+    }
+
+    // Only ls is written unconditionally: hqdn3d derives cs/lt/ct from it, so each stays a
+    // manual override that the checkbox reveals, seeded with the derived value.
+    public bool AvsHqdn3dChromaSpatialEnabled
+    {
+        get => _avsHqdn3dChromaSpatialEnabled;
+        set
+        {
+            if (!SetProperty(ref _avsHqdn3dChromaSpatialEnabled, value)) return;
+            if (value)
+                SetProperty(ref _avsHqdn3dChromaSpatial, GetHqdn3dChromaSpatialDefault(AvsHqdn3dLumaSpatial),
+                    nameof(AvsHqdn3dChromaSpatial));
+            NotifyAvsHqdn3dProperties();
+        }
+    }
+
+    public int AvsHqdn3dChromaSpatial
+    {
+        get => _avsHqdn3dChromaSpatial;
+        set
+        {
+            int clamped = Math.Clamp(value, Hqdn3dSpatialMinimumValue, Hqdn3dSpatialMaximumValue);
+            if (!SetProperty(ref _avsHqdn3dChromaSpatial, clamped)) return;
+            NotifyAvsHqdn3dProperties();
+        }
+    }
+
+    public bool AvsHqdn3dLumaTemporalEnabled
+    {
+        get => _avsHqdn3dLumaTemporalEnabled;
+        set
+        {
+            if (!SetProperty(ref _avsHqdn3dLumaTemporalEnabled, value)) return;
+            if (value)
+                SetProperty(ref _avsHqdn3dLumaTemporal, GetHqdn3dLumaTemporalDefault(AvsHqdn3dLumaSpatial),
+                    nameof(AvsHqdn3dLumaTemporal));
+            NotifyAvsHqdn3dProperties();
+        }
+    }
+
+    public int AvsHqdn3dLumaTemporal
+    {
+        get => _avsHqdn3dLumaTemporal;
+        set
+        {
+            int clamped = Math.Clamp(value, Hqdn3dTemporalMinimumValue, Hqdn3dTemporalMaximumValue);
+            if (!SetProperty(ref _avsHqdn3dLumaTemporal, clamped)) return;
+            NotifyAvsHqdn3dProperties();
+        }
+    }
+
+    public bool AvsHqdn3dChromaTemporalEnabled
+    {
+        get => _avsHqdn3dChromaTemporalEnabled;
+        set
+        {
+            if (!SetProperty(ref _avsHqdn3dChromaTemporalEnabled, value)) return;
+            if (value)
+                SetProperty(ref _avsHqdn3dChromaTemporalTicks, GetAvsHqdn3dChromaTemporalDefaultTicks(),
+                    nameof(AvsHqdn3dChromaTemporalTicks));
+            NotifyAvsHqdn3dProperties();
+        }
+    }
+
+    /// <summary>Half-unit slider ticks for ct: 2..60 maps to 1.0..30.0 in 0.5 steps.</summary>
+    public int AvsHqdn3dChromaTemporalTicks
+    {
+        get => _avsHqdn3dChromaTemporalTicks;
+        set
+        {
+            int clamped = Math.Clamp(value, Hqdn3dHalfTickMinimumValue, Hqdn3dHalfTickMaximumValue);
+            if (!SetProperty(ref _avsHqdn3dChromaTemporalTicks, clamped)) return;
+            NotifyAvsHqdn3dProperties();
+        }
+    }
+
+    public bool AvsHqdn3dApplyY
+    {
+        get => _avsHqdn3dApplyY;
+        set
+        {
+            if (!SetProperty(ref _avsHqdn3dApplyY, value)) return;
+            NotifyAvsHqdn3dProperties();
+        }
+    }
+
+    public bool AvsHqdn3dApplyU
+    {
+        get => _avsHqdn3dApplyU;
+        set
+        {
+            if (!SetProperty(ref _avsHqdn3dApplyU, value)) return;
+            NotifyAvsHqdn3dProperties();
+        }
+    }
+
+    public bool AvsHqdn3dApplyV
+    {
+        get => _avsHqdn3dApplyV;
+        set
+        {
+            if (!SetProperty(ref _avsHqdn3dApplyV, value)) return;
+            NotifyAvsHqdn3dProperties();
+        }
+    }
+
+    public string AvsHqdn3dLumaSpatialText => FormatHqdn3dValue(AvsHqdn3dLumaSpatial);
+    public string AvsHqdn3dChromaSpatialText => FormatHqdn3dValue(AvsHqdn3dChromaSpatial);
+    public string AvsHqdn3dLumaTemporalText => FormatHqdn3dValue(AvsHqdn3dLumaTemporal);
+    public string AvsHqdn3dChromaTemporalText => FormatHqdn3dHalfTick(AvsHqdn3dChromaTemporalTicks);
+
+    private string AviSynthHqdn3dChain
+    {
+        get
+        {
+            string chain = $"hqdn3d(ls={AvsHqdn3dLumaSpatialText}";
+            if (AvsHqdn3dChromaSpatialEnabled)
+                chain += $", cs={AvsHqdn3dChromaSpatialText}";
+            if (AvsHqdn3dLumaTemporalEnabled)
+                chain += $", lt={AvsHqdn3dLumaTemporalText}";
+            if (AvsHqdn3dChromaTemporalEnabled)
+                chain += $", ct={AvsHqdn3dChromaTemporalText}";
+            return chain +
+                $", y={(AvsHqdn3dApplyY ? 3 : 2)}, u={(AvsHqdn3dApplyU ? 3 : 2)}, v={(AvsHqdn3dApplyV ? 3 : 2)})";
+        }
+    }
+
+    private static int GetHqdn3dChromaSpatialDefault(int lumaSpatial) =>
+        Math.Clamp((int)Math.Round(3.0 * lumaSpatial / 4.0, MidpointRounding.AwayFromZero),
+            Hqdn3dSpatialMinimumValue, Hqdn3dSpatialMaximumValue);
+
+    private static int GetHqdn3dLumaTemporalDefault(int lumaSpatial) =>
+        Math.Clamp((int)Math.Round(6.0 * lumaSpatial / 4.0, MidpointRounding.AwayFromZero),
+            Hqdn3dTemporalMinimumValue, Hqdn3dTemporalMaximumValue);
+
+    private static int GetHqdn3dChromaTemporalDefaultTicks(int lumaSpatial, int chromaSpatial, int lumaTemporal) =>
+        Math.Clamp((int)Math.Round(lumaTemporal * (double)chromaSpatial / lumaSpatial / Hqdn3dHalfTickScale,
+                MidpointRounding.AwayFromZero),
+            Hqdn3dHalfTickMinimumValue, Hqdn3dHalfTickMaximumValue);
+
+    private int GetAvsHqdn3dChromaTemporalDefaultTicks()
+    {
+        int chromaSpatial = AvsHqdn3dChromaSpatialEnabled
+            ? AvsHqdn3dChromaSpatial
+            : GetHqdn3dChromaSpatialDefault(AvsHqdn3dLumaSpatial);
+        int lumaTemporal = AvsHqdn3dLumaTemporalEnabled
+            ? AvsHqdn3dLumaTemporal
+            : GetHqdn3dLumaTemporalDefault(AvsHqdn3dLumaSpatial);
+        return GetHqdn3dChromaTemporalDefaultTicks(AvsHqdn3dLumaSpatial, chromaSpatial, lumaTemporal);
+    }
+
+    public string AviSynthHqdn3dDsnoiseFilterDisplay => BuildPluginLoadDisplay(AviSynthHqdn3dDenoiseFilter);
+    public string AviSynthHqdn3dDenoiseFilter
     {
         get
         {
@@ -1221,13 +1469,173 @@ public class FilterScribeVM : BaseVM
                 ? BundledToolPathResolver.ResolveFolder("x64-AVS-VS-plugins")
                 : BundledToolPathResolver.ResolveFolder("x86-AVS-VS-plugins");
             string hqdn3dPath = Path.Combine(pluginsDir, "hqdn3d.dll");
-            return $"LoadPlugin(\"{hqdn3dPath}\")\r\nhqdn3d(ls=4.0, cs=3.0, lt=6.0, ct=4.5, restart=7, y=3, u=3, v=3)";
+            return $"LoadPlugin(\"{hqdn3dPath}\")\r\n{AviSynthHqdn3dChain}";
         }
     }
-    public static string FFmpegHqdn3dDenoiseFilter =>
-        "-filter:v \"hqdn3d=luma_spatial=4.00:chroma_spatial=3.00:luma_tmp=6.00:chroma_tmp=4.5\"";
-    public static string FFmpegHqdn3dDenoiseFilterDisplay
-        => "hqdn3d=luma_spatial=4.00:chroma_spatial=3.00:luma_tmp=6.00:chroma_tmp=4.5";
+
+    public int FFmpegHqdn3dLumaSpatial
+    {
+        get => _ffmpegHqdn3dLumaSpatial;
+        set
+        {
+            int clamped = Math.Clamp(value, Hqdn3dSpatialMinimumValue, Hqdn3dSpatialMaximumValue);
+            if (!SetProperty(ref _ffmpegHqdn3dLumaSpatial, clamped)) return;
+            NotifyFFmpegHqdn3dProperties();
+        }
+    }
+
+    public bool FFmpegHqdn3dChromaSpatialEnabled
+    {
+        get => _ffmpegHqdn3dChromaSpatialEnabled;
+        set
+        {
+            if (!SetProperty(ref _ffmpegHqdn3dChromaSpatialEnabled, value)) return;
+            if (value)
+                SetProperty(ref _ffmpegHqdn3dChromaSpatial, GetHqdn3dChromaSpatialDefault(FFmpegHqdn3dLumaSpatial),
+                    nameof(FFmpegHqdn3dChromaSpatial));
+            NotifyFFmpegHqdn3dProperties();
+        }
+    }
+
+    public int FFmpegHqdn3dChromaSpatial
+    {
+        get => _ffmpegHqdn3dChromaSpatial;
+        set
+        {
+            int clamped = Math.Clamp(value, Hqdn3dSpatialMinimumValue, Hqdn3dSpatialMaximumValue);
+            if (!SetProperty(ref _ffmpegHqdn3dChromaSpatial, clamped)) return;
+            NotifyFFmpegHqdn3dProperties();
+        }
+    }
+
+    public bool FFmpegHqdn3dLumaTmpEnabled
+    {
+        get => _ffmpegHqdn3dLumaTmpEnabled;
+        set
+        {
+            if (!SetProperty(ref _ffmpegHqdn3dLumaTmpEnabled, value)) return;
+            if (value)
+                SetProperty(ref _ffmpegHqdn3dLumaTmp, GetHqdn3dLumaTemporalDefault(FFmpegHqdn3dLumaSpatial),
+                    nameof(FFmpegHqdn3dLumaTmp));
+            NotifyFFmpegHqdn3dProperties();
+        }
+    }
+
+    public int FFmpegHqdn3dLumaTmp
+    {
+        get => _ffmpegHqdn3dLumaTmp;
+        set
+        {
+            int clamped = Math.Clamp(value, Hqdn3dTemporalMinimumValue, Hqdn3dTemporalMaximumValue);
+            if (!SetProperty(ref _ffmpegHqdn3dLumaTmp, clamped)) return;
+            NotifyFFmpegHqdn3dProperties();
+        }
+    }
+
+    public bool FFmpegHqdn3dChromaTmpEnabled
+    {
+        get => _ffmpegHqdn3dChromaTmpEnabled;
+        set
+        {
+            if (!SetProperty(ref _ffmpegHqdn3dChromaTmpEnabled, value)) return;
+            if (value)
+            {
+                SetProperty(ref _ffmpegHqdn3dChromaTmpTicks, GetFFmpegHqdn3dChromaTmpDefaultTicks(),
+                    nameof(FFmpegHqdn3dChromaTmpTicks));
+            }
+            NotifyFFmpegHqdn3dProperties();
+        }
+    }
+
+    /// <summary>Half-unit slider ticks for chroma_tmp: 2..60 maps to 1.0..30.0 in 0.5 steps.</summary>
+    public int FFmpegHqdn3dChromaTmpTicks
+    {
+        get => _ffmpegHqdn3dChromaTmpTicks;
+        set
+        {
+            int clamped = Math.Clamp(value, Hqdn3dHalfTickMinimumValue, Hqdn3dHalfTickMaximumValue);
+            if (!SetProperty(ref _ffmpegHqdn3dChromaTmpTicks, clamped)) return;
+            NotifyFFmpegHqdn3dProperties();
+        }
+    }
+
+    public string FFmpegHqdn3dLumaSpatialText => FormatHqdn3dValue(FFmpegHqdn3dLumaSpatial);
+    public string FFmpegHqdn3dChromaSpatialText => FormatHqdn3dValue(FFmpegHqdn3dChromaSpatial);
+    public string FFmpegHqdn3dLumaTmpText => FormatHqdn3dValue(FFmpegHqdn3dLumaTmp);
+    public string FFmpegHqdn3dChromaTmpText => FormatHqdn3dHalfTick(FFmpegHqdn3dChromaTmpTicks);
+
+    private int GetFFmpegHqdn3dChromaTmpDefaultTicks()
+    {
+        int chromaSpatial = FFmpegHqdn3dChromaSpatialEnabled
+            ? FFmpegHqdn3dChromaSpatial
+            : GetHqdn3dChromaSpatialDefault(FFmpegHqdn3dLumaSpatial);
+        int lumaTmp = FFmpegHqdn3dLumaTmpEnabled
+            ? FFmpegHqdn3dLumaTmp
+            : GetHqdn3dLumaTemporalDefault(FFmpegHqdn3dLumaSpatial);
+        return GetHqdn3dChromaTemporalDefaultTicks(FFmpegHqdn3dLumaSpatial, chromaSpatial, lumaTmp);
+    }
+
+    private string FFmpegHqdn3dFilterChain
+    {
+        get
+        {
+            string chain = $"hqdn3d=luma_spatial={FFmpegHqdn3dLumaSpatialText}";
+            if (FFmpegHqdn3dChromaSpatialEnabled)
+                chain += $":chroma_spatial={FFmpegHqdn3dChromaSpatialText}";
+            if (FFmpegHqdn3dLumaTmpEnabled)
+                chain += $":luma_tmp={FFmpegHqdn3dLumaTmpText}";
+            if (FFmpegHqdn3dChromaTmpEnabled)
+                chain += $":chroma_tmp={FFmpegHqdn3dChromaTmpText}";
+            return chain;
+        }
+    }
+
+    public string FFmpegHqdn3dDenoiseFilter => $"-filter:v \"{FFmpegHqdn3dFilterChain}\"";
+    public string FFmpegHqdn3dDenoiseFilterDisplay => FFmpegHqdn3dFilterChain;
+
+    private void NotifyAvsHqdn3dProperties()
+    {
+        NotifyProperties(
+            nameof(AvsHqdn3dLumaSpatial),
+            nameof(AvsHqdn3dChromaSpatialEnabled),
+            nameof(AvsHqdn3dChromaSpatial),
+            nameof(AvsHqdn3dLumaTemporalEnabled),
+            nameof(AvsHqdn3dLumaTemporal),
+            nameof(AvsHqdn3dChromaTemporalEnabled),
+            nameof(AvsHqdn3dChromaTemporalTicks),
+            nameof(AvsHqdn3dApplyY),
+            nameof(AvsHqdn3dApplyU),
+            nameof(AvsHqdn3dApplyV),
+            nameof(AvsHqdn3dLumaSpatialText),
+            nameof(AvsHqdn3dChromaSpatialText),
+            nameof(AvsHqdn3dLumaTemporalText),
+            nameof(AvsHqdn3dChromaTemporalText),
+            nameof(AviSynthHqdn3dDenoiseFilter),
+            nameof(AviSynthHqdn3dDsnoiseFilterDisplay),
+            nameof(SelectedDenoiseFilter),
+            nameof(SelectedDenoiseFilterDisplay));
+    }
+
+    private void NotifyFFmpegHqdn3dProperties()
+    {
+        NotifyProperties(
+            nameof(FFmpegHqdn3dLumaSpatial),
+            nameof(FFmpegHqdn3dChromaSpatialEnabled),
+            nameof(FFmpegHqdn3dChromaSpatial),
+            nameof(FFmpegHqdn3dLumaTmpEnabled),
+            nameof(FFmpegHqdn3dLumaTmp),
+            nameof(FFmpegHqdn3dChromaTmpEnabled),
+            nameof(FFmpegHqdn3dChromaTmpTicks),
+            nameof(FFmpegHqdn3dLumaSpatialText),
+            nameof(FFmpegHqdn3dChromaSpatialText),
+            nameof(FFmpegHqdn3dLumaTmpText),
+            nameof(FFmpegHqdn3dChromaTmpText),
+            nameof(FFmpegHqdn3dDenoiseFilter),
+            nameof(FFmpegHqdn3dDenoiseFilterDisplay),
+            nameof(FFmpegHqdn3dFullChainFilter),
+            nameof(SelectedDenoiseFilter),
+            nameof(SelectedDenoiseFilterDisplay));
+    }
     public string AviSynthAssRenderFilter =>
         "SupTitle(\"x:\\path\\to\\DVD_BDMV.sup\", forcedOnly=false)\r\n" +
         "assrender(\"x:\\path\\to\\subtitle.ass\", scale=1.0, frame_width=" +
@@ -3192,7 +3600,7 @@ public class FilterScribeVM : BaseVM
             string? fps = FpsFilterChain;
             string? scale = ResolutionFilterChain;
             if (sar == null || color == null || fps == null || scale == null) return LangProviderBase.NAText;
-            return BuildFFmpegFilterArgs(includeSwsFlags: false, includeCsp709Flags: color != null, "hqdn3d", fps, sar, color, scale);
+            return BuildFFmpegFilterArgs(includeSwsFlags: false, includeCsp709Flags: color != null, FFmpegHqdn3dFilterChain, fps, sar, color, scale);
         }
     }
 
@@ -4179,6 +4587,8 @@ public class FilterScribeVM : BaseVM
         OnPropertyChanged(nameof(CanInsertFFmpegHighHdrToLowSdrColorFilter));
         OnPropertyChanged(nameof(FFmpegFpsColorScaleFilter));
         OnPropertyChanged(nameof(FFmpegFullChainFilter));
+        OnPropertyChanged(nameof(FFmpegHqdn3dFullChainFilter));
+        OnPropertyChanged(nameof(AvsPrefix));
         OnPropertyChanged(nameof(VSZipCLLoadFilter));
         OnPropertyChanged(nameof(VSZipCLLoadFilterDisplay));
         OnPropertyChanged(nameof(VSZipCLBitDepthInFilter));
@@ -4375,6 +4785,11 @@ public class FilterScribeVM : BaseVM
         OnPropertyChanged(nameof(FFmpegFpsScaleFilter));
         OnPropertyChanged(nameof(FFmpegFpsColorScaleFilter));
         OnPropertyChanged(nameof(FFmpegFullChainFilter));
+        OnPropertyChanged(nameof(FFmpegHqdn3dDenoiseFilter));
+        OnPropertyChanged(nameof(FFmpegHqdn3dDenoiseFilterDisplay));
+        OnPropertyChanged(nameof(FFmpegHqdn3dFullChainFilter));
+        OnPropertyChanged(nameof(SelectedDenoiseFilter));
+        OnPropertyChanged(nameof(SelectedDenoiseFilterDisplay));
         OnPropertyChanged(nameof(FFmpegCropFilter));
         OnPropertyChanged(nameof(CanInsertFFmpegFpsFilter));
         OnPropertyChanged(nameof(CanInsertFFmpegSarRepairFilter));
@@ -4417,6 +4832,7 @@ public class FilterScribeVM : BaseVM
         OnPropertyChanged(nameof(FFmpegFpsScaleFilter));
         OnPropertyChanged(nameof(FFmpegFpsColorScaleFilter));
         OnPropertyChanged(nameof(FFmpegFullChainFilter));
+        OnPropertyChanged(nameof(FFmpegHqdn3dFullChainFilter));
     }
 
     private void BuildButtonGroups()
@@ -4481,7 +4897,8 @@ public class FilterScribeVM : BaseVM
                 string vpyPath = Path.Combine(directory, baseName + ".vpy");
 
                 File.WriteAllText(avsPath, ScriptTemplate.BuildAvsExportScript(
-                    srcPath, AvsPrefix2, AvsSuffix, AvsUserInput, avsFpsnum, avsFpsden));
+                    srcPath, AvsPrefix2, AvsSuffix, AvsUserInput, avsFpsnum, avsFpsden,
+                    sourceFormat: AvsSourceFormat));
                 File.WriteAllText(vpyPath, ScriptTemplate.BuildVpyExportScript(
                     srcPath, VpyPrefix2, VpySuffix, VpyUserInput, vpyFpsnum, vpyFpsden));
                 savedPaths.Add(avsPath);
@@ -4547,7 +4964,8 @@ public class FilterScribeVM : BaseVM
         string srcPath = _getsrcPath();
         string avsScript = ScriptTemplate.BuildAvsExportScript(
             srcPath, AvsPrefix2, AvsSuffix, AvsUserInput,
-            _avsEnableFpsParams ? _frameRateNum : 0, _avsEnableFpsParams ? _frameRateDen : 0);
+            _avsEnableFpsParams ? _frameRateNum : 0, _avsEnableFpsParams ? _frameRateDen : 0,
+            sourceFormat: AvsSourceFormat);
         string vpyScript = ScriptTemplate.BuildVpyExportScript(
             srcPath, VpyPrefix2, VpySuffix, VpyUserInput,
             _vpyEnableFpsParams ? _frameRateNum : 0, _vpyEnableFpsParams ? _frameRateDen : 0,
@@ -4606,7 +5024,8 @@ public class FilterScribeVM : BaseVM
             AvsSuffix,
             AvsUserInput,
             avsFpsnum,
-            avsFpsden);
+            avsFpsden,
+            sourceFormat: AvsSourceFormat);
         string vpyScript = ScriptTemplate.BuildConcatVpyExportScript(
             concatPaths,
             VpyPrefix2,
@@ -4849,12 +5268,14 @@ public class FilterScribeVM : BaseVM
         string srcPath = GetPreviewSourcePath();
         int fpsnum = _isFrameRateVariable && _avsEnableFpsParams ? _frameRateNum : 0;
         int fpsden = _isFrameRateVariable && _avsEnableFpsParams ? _frameRateDen : 0;
-        string script = ScriptTemplate.BuildAvsPreviewScript(srcPath, AvsUserInput, fpsnum, fpsden);
+        string script = ScriptTemplate.BuildAvsPreviewScript(srcPath, AvsUserInput, fpsnum, fpsden, AvsSourceFormat);
         long total = _getTotalFrames?.Invoke() ?? 0;
         int frameCount = (int)Math.Min(total > 0 ? total : 1, int.MaxValue);
         string[] previewSourcePaths = GetPreviewSourcePaths();
-        string buildScript(string path) => ScriptTemplate.BuildAvsPreviewScript(path, AvsUserInput, fpsnum, fpsden);
-        string buildSourceScript(string path) => ScriptTemplate.BuildAvsSourceLine(path, fpsnum, fpsden);
+        string buildScript(string path) =>
+            ScriptTemplate.BuildAvsPreviewScript(path, AvsUserInput, fpsnum, fpsden, AvsSourceFormat);
+        string buildSourceScript(string path) =>
+            ScriptTemplate.BuildAvsSourceLine(path, fpsnum, fpsden, AvsSourceFormat);
 
         return new FrameServerPreviewRequest(
             new AvsFrameServerRunner(toolPath, script, buildScript, buildSourceScript),
@@ -5024,6 +5445,16 @@ public class FilterScribeVM : BaseVM
         OnPropertyChanged(nameof(ColorSpaceConvertTitle));
         OnPropertyChanged(nameof(ColorSpaceSourceHint));
         OnPropertyChanged(nameof(DenoiseTitle));
+        OnPropertyChanged(nameof(Hqdn3dLumaSpatialLabel));
+        OnPropertyChanged(nameof(Hqdn3dChromaSpatialEnabledLabel));
+        OnPropertyChanged(nameof(Hqdn3dChromaSpatialLabel));
+        OnPropertyChanged(nameof(Hqdn3dLumaTemporalEnabledLabel));
+        OnPropertyChanged(nameof(Hqdn3dLumaTemporalLabel));
+        OnPropertyChanged(nameof(Hqdn3dChromaTemporalEnabledLabel));
+        OnPropertyChanged(nameof(Hqdn3dChromaTemporalLabel));
+        OnPropertyChanged(nameof(FFmpegHqdn3dDenoiseFilterDisplay));
+        OnPropertyChanged(nameof(SelectedDenoiseFilterDisplay));
+        OnPropertyChanged(nameof(SelectedDenoiseFilter));
         OnPropertyChanged(nameof(ScaleHint));
         OnPropertyChanged(nameof(SubtitleBurnTitle));
         OnPropertyChanged(nameof(MultiFilterAssemblyTitle));

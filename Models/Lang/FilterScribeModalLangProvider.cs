@@ -130,6 +130,13 @@ public class FilterScribeModalLangProvider(string languageCode) : LangProviderBa
             ["SrcScribe.UnsharpReuseAlphaWidthLabel"] = "Reuse alpha matrix width",
             ["SrcScribe.UnsharpAlphaStrengthLabel"] = "Alpha strength",
             ["SrcScribe.UnsharpUseAsBlurLabel"] = "Use as blur",
+            ["SrcScribe.Hqdn3dLumaSpatialLabel"] = "Spatial luma strength",
+            ["SrcScribe.Hqdn3dChromaSpatialEnabledLabel"] = "Override cs",
+            ["SrcScribe.Hqdn3dChromaSpatialLabel"] = "Spatial chroma strength",
+            ["SrcScribe.Hqdn3dLumaTemporalEnabledLabel"] = "Override lt",
+            ["SrcScribe.Hqdn3dLumaTemporalLabel"] = "Temporal luma strength",
+            ["SrcScribe.Hqdn3dChromaTemporalEnabledLabel"] = "Override ct",
+            ["SrcScribe.Hqdn3dChromaTemporalLabel"] = "Temporal chroma strength",
         },
         ["zh-cn"] = new()
         {
@@ -252,6 +259,13 @@ public class FilterScribeModalLangProvider(string languageCode) : LangProviderBa
             ["SrcScribe.UnsharpReuseAlphaWidthLabel"] = "复用透明度矩阵宽",
             ["SrcScribe.UnsharpAlphaStrengthLabel"] = "透明度强度",
             ["SrcScribe.UnsharpUseAsBlurLabel"] = "用作模糊",
+            ["SrcScribe.Hqdn3dLumaSpatialLabel"] = "空间亮度强度",
+            ["SrcScribe.Hqdn3dChromaSpatialEnabledLabel"] = "覆盖 cs",
+            ["SrcScribe.Hqdn3dChromaSpatialLabel"] = "空间色度强度",
+            ["SrcScribe.Hqdn3dLumaTemporalEnabledLabel"] = "覆盖 lt",
+            ["SrcScribe.Hqdn3dLumaTemporalLabel"] = "时域亮度强度",
+            ["SrcScribe.Hqdn3dChromaTemporalEnabledLabel"] = "覆盖 ct",
+            ["SrcScribe.Hqdn3dChromaTemporalLabel"] = "时域色度强度",
         },
         ["zh-tw"] = new()
         {
@@ -374,6 +388,13 @@ public class FilterScribeModalLangProvider(string languageCode) : LangProviderBa
             ["SrcScribe.UnsharpReuseAlphaWidthLabel"] = "復用透明度矩陣寬",
             ["SrcScribe.UnsharpAlphaStrengthLabel"] = "透明度強度",
             ["SrcScribe.UnsharpUseAsBlurLabel"] = "用作模糊",
+            ["SrcScribe.Hqdn3dLumaSpatialLabel"] = "空間亮度強度",
+            ["SrcScribe.Hqdn3dChromaSpatialEnabledLabel"] = "覆蓋 cs",
+            ["SrcScribe.Hqdn3dChromaSpatialLabel"] = "空間色度強度",
+            ["SrcScribe.Hqdn3dLumaTemporalEnabledLabel"] = "覆蓋 lt",
+            ["SrcScribe.Hqdn3dLumaTemporalLabel"] = "時域亮度強度",
+            ["SrcScribe.Hqdn3dChromaTemporalEnabledLabel"] = "覆蓋 ct",
+            ["SrcScribe.Hqdn3dChromaTemporalLabel"] = "時域色度強度",
         },
     };
 
@@ -488,6 +509,13 @@ public class FilterScribeModalLangProvider(string languageCode) : LangProviderBa
             ["SrcScribe.UnsharpReuseAlphaWidthLabel"] = "Réutil. largeur matrice alpha",
             ["SrcScribe.UnsharpAlphaStrengthLabel"] = "Intensité alpha",
             ["SrcScribe.UnsharpUseAsBlurLabel"] = "Utiliser comme flou",
+            ["SrcScribe.Hqdn3dLumaSpatialLabel"] = "Intensité luma spatiale",
+            ["SrcScribe.Hqdn3dChromaSpatialEnabledLabel"] = "Remplacer cs",
+            ["SrcScribe.Hqdn3dChromaSpatialLabel"] = "Intensité chroma spatiale",
+            ["SrcScribe.Hqdn3dLumaTemporalEnabledLabel"] = "Remplacer lt",
+            ["SrcScribe.Hqdn3dLumaTemporalLabel"] = "Intensité luma temporelle",
+            ["SrcScribe.Hqdn3dChromaTemporalEnabledLabel"] = "Remplacer ct",
+            ["SrcScribe.Hqdn3dChromaTemporalLabel"] = "Intensité chroma temporelle",
         };
         Data["es"] = new(Data["en"])
         {
@@ -598,6 +626,13 @@ public class FilterScribeModalLangProvider(string languageCode) : LangProviderBa
             ["SrcScribe.UnsharpReuseAlphaWidthLabel"] = "Reutilizar An. matriz alfa",
             ["SrcScribe.UnsharpAlphaStrengthLabel"] = "Intensidad alfa",
             ["SrcScribe.UnsharpUseAsBlurLabel"] = "Usar como desenfoque",
+            ["SrcScribe.Hqdn3dLumaSpatialLabel"] = "Intensidad luma espacial",
+            ["SrcScribe.Hqdn3dChromaSpatialEnabledLabel"] = "Anular cs",
+            ["SrcScribe.Hqdn3dChromaSpatialLabel"] = "Intensidad croma espacial",
+            ["SrcScribe.Hqdn3dLumaTemporalEnabledLabel"] = "Anular lt",
+            ["SrcScribe.Hqdn3dLumaTemporalLabel"] = "Intensidad luma temporal",
+            ["SrcScribe.Hqdn3dChromaTemporalEnabledLabel"] = "Anular ct",
+            ["SrcScribe.Hqdn3dChromaTemporalLabel"] = "Intensidad croma temporal",
         };
         Data["ja"] = new(Data["en"])
         {
@@ -708,6 +743,13 @@ public class FilterScribeModalLangProvider(string languageCode) : LangProviderBa
             ["SrcScribe.UnsharpReuseAlphaWidthLabel"] = "アルファマトリクス幅を再利用",
             ["SrcScribe.UnsharpAlphaStrengthLabel"] = "アルファ強度",
             ["SrcScribe.UnsharpUseAsBlurLabel"] = "ぼかしとして使用",
+            ["SrcScribe.Hqdn3dLumaSpatialLabel"] = "空間輝度強度",
+            ["SrcScribe.Hqdn3dChromaSpatialEnabledLabel"] = "cs を上書き",
+            ["SrcScribe.Hqdn3dChromaSpatialLabel"] = "空間色度強度",
+            ["SrcScribe.Hqdn3dLumaTemporalEnabledLabel"] = "lt を上書き",
+            ["SrcScribe.Hqdn3dLumaTemporalLabel"] = "時間輝度強度",
+            ["SrcScribe.Hqdn3dChromaTemporalEnabledLabel"] = "ct を上書き",
+            ["SrcScribe.Hqdn3dChromaTemporalLabel"] = "時間色度強度",
         };
         Data["ru"] = new(Data["en"])
         {
@@ -818,6 +860,13 @@ public class FilterScribeModalLangProvider(string languageCode) : LangProviderBa
             ["SrcScribe.UnsharpReuseAlphaWidthLabel"] = "Повторно исп. шир. альфа-матрицы",
             ["SrcScribe.UnsharpAlphaStrengthLabel"] = "Сила альфа",
             ["SrcScribe.UnsharpUseAsBlurLabel"] = "Использовать как размытие",
+            ["SrcScribe.Hqdn3dLumaSpatialLabel"] = "Пространств. сила яркости",
+            ["SrcScribe.Hqdn3dChromaSpatialEnabledLabel"] = "Заменить cs",
+            ["SrcScribe.Hqdn3dChromaSpatialLabel"] = "Пространств. сила цветности",
+            ["SrcScribe.Hqdn3dLumaTemporalEnabledLabel"] = "Заменить lt",
+            ["SrcScribe.Hqdn3dLumaTemporalLabel"] = "Врем. сила яркости",
+            ["SrcScribe.Hqdn3dChromaTemporalEnabledLabel"] = "Заменить ct",
+            ["SrcScribe.Hqdn3dChromaTemporalLabel"] = "Врем. сила цветности",
         };
         Data["de"] = new(Data["en"])
         {
@@ -928,6 +977,13 @@ public class FilterScribeModalLangProvider(string languageCode) : LangProviderBa
             ["SrcScribe.UnsharpReuseAlphaWidthLabel"] = "Alpha-Matrix-Breite wiederverwenden",
             ["SrcScribe.UnsharpAlphaStrengthLabel"] = "Alpha-Stärke",
             ["SrcScribe.UnsharpUseAsBlurLabel"] = "Als Unschärfe verwenden",
+            ["SrcScribe.Hqdn3dLumaSpatialLabel"] = "Räumliche Luma-Stärke",
+            ["SrcScribe.Hqdn3dChromaSpatialEnabledLabel"] = "cs überschreiben",
+            ["SrcScribe.Hqdn3dChromaSpatialLabel"] = "Räumliche Chroma-Stärke",
+            ["SrcScribe.Hqdn3dLumaTemporalEnabledLabel"] = "lt überschreiben",
+            ["SrcScribe.Hqdn3dLumaTemporalLabel"] = "Zeitliche Luma-Stärke",
+            ["SrcScribe.Hqdn3dChromaTemporalEnabledLabel"] = "ct überschreiben",
+            ["SrcScribe.Hqdn3dChromaTemporalLabel"] = "Zeitliche Chroma-Stärke",
         };
         Data["ko"] = new(Data["en"])
         {
@@ -1039,6 +1095,13 @@ public class FilterScribeModalLangProvider(string languageCode) : LangProviderBa
             ["SrcScribe.UnsharpReuseAlphaWidthLabel"] = "알파 매트릭스 폭 재사용",
             ["SrcScribe.UnsharpAlphaStrengthLabel"] = "알파 강도",
             ["SrcScribe.UnsharpUseAsBlurLabel"] = "블러로 사용",
+            ["SrcScribe.Hqdn3dLumaSpatialLabel"] = "공간 휘도 강도",
+            ["SrcScribe.Hqdn3dChromaSpatialEnabledLabel"] = "cs 재정의",
+            ["SrcScribe.Hqdn3dChromaSpatialLabel"] = "공간 채도 강도",
+            ["SrcScribe.Hqdn3dLumaTemporalEnabledLabel"] = "lt 재정의",
+            ["SrcScribe.Hqdn3dLumaTemporalLabel"] = "시간 휘도 강도",
+            ["SrcScribe.Hqdn3dChromaTemporalEnabledLabel"] = "ct 재정의",
+            ["SrcScribe.Hqdn3dChromaTemporalLabel"] = "시간 채도 강도",
         };
         Data["pt-br"] = new(Data["en"])
         {
@@ -1149,6 +1212,13 @@ public class FilterScribeModalLangProvider(string languageCode) : LangProviderBa
             ["SrcScribe.UnsharpReuseAlphaWidthLabel"] = "Reutilizar Larg. matriz alfa",
             ["SrcScribe.UnsharpAlphaStrengthLabel"] = "Intensidade alfa",
             ["SrcScribe.UnsharpUseAsBlurLabel"] = "Usar como desfoque",
+            ["SrcScribe.Hqdn3dLumaSpatialLabel"] = "Força de luma espacial",
+            ["SrcScribe.Hqdn3dChromaSpatialEnabledLabel"] = "Substituir cs",
+            ["SrcScribe.Hqdn3dChromaSpatialLabel"] = "Força de croma espacial",
+            ["SrcScribe.Hqdn3dLumaTemporalEnabledLabel"] = "Substituir lt",
+            ["SrcScribe.Hqdn3dLumaTemporalLabel"] = "Força de luma temporal",
+            ["SrcScribe.Hqdn3dChromaTemporalEnabledLabel"] = "Substituir ct",
+            ["SrcScribe.Hqdn3dChromaTemporalLabel"] = "Força de croma temporal",
         };
     }
 

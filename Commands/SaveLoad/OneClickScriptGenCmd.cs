@@ -69,15 +69,17 @@ public class OneClickScriptGenCmd(
         }
 
         string srcPath = _getsrcPath();
+        string? sourceFfprobeJson = _getSourceFfprobeJson?.Invoke();
         string avsScript = ScriptTemplate.BuildAvsExportScript(
             srcPath,
             FilterScribeVM.AvsPrefix2,
-            FilterScribeVM.AvsSuffix); // No user input (extra filter lines) in one click gen
+            FilterScribeVM.AvsSuffix,
+            sourceFormat: FFProbeSrcVal.ReadAvsSourceFormat(sourceFfprobeJson)); // No user input (extra filter lines) in one click gen
         string vpyScript = ScriptTemplate.BuildVpyExportScript(
             srcPath,
             FilterScribeVM.VpyPrefix2,
             FilterScribeVM.VpySuffix,
-            sourceFormat: FFProbeSrcVal.ReadPackedRgbSourceFormat(_getSourceFfprobeJson?.Invoke()));
+            sourceFormat: FFProbeSrcVal.ReadPackedRgbSourceFormat(sourceFfprobeJson));
 
         SaveFileDialog dialog = new()
         {
@@ -146,9 +148,12 @@ public class OneClickScriptGenCmd(
         if (srcPaths.Length == 0) return;
 
         string baseName = BrowseSrcQueueCmd.FormatConcatFileName(srcPaths);
+        string? avsSourceFormat = FFProbeSrcVal.ReadAvsSourceFormat(_getSourceFfprobeJson?.Invoke());
         string avsScript = srcPaths.Length == 1
-            ? ScriptTemplate.BuildAvsExportScript(srcPaths[0], FilterScribeVM.AvsPrefix2, FilterScribeVM.AvsSuffix)
-            : ScriptTemplate.BuildConcatAvsExportScript(srcPaths, FilterScribeVM.AvsPrefix2, FilterScribeVM.AvsSuffix);
+            ? ScriptTemplate.BuildAvsExportScript(srcPaths[0], FilterScribeVM.AvsPrefix2, FilterScribeVM.AvsSuffix,
+                sourceFormat: avsSourceFormat)
+            : ScriptTemplate.BuildConcatAvsExportScript(srcPaths, FilterScribeVM.AvsPrefix2, FilterScribeVM.AvsSuffix,
+                sourceFormat: avsSourceFormat);
         string vpyScript = srcPaths.Length == 1
             ? ScriptTemplate.BuildVpyExportScript(srcPaths[0], FilterScribeVM.VpyPrefix2, FilterScribeVM.VpySuffix)
             : ScriptTemplate.BuildConcatVpyExportScript(srcPaths, FilterScribeVM.VpyPrefix2, FilterScribeVM.VpySuffix);

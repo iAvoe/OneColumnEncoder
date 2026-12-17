@@ -18,11 +18,13 @@ public static class ScriptTemplate
             : $", cachedir=r\"{cacheDirectory}\"";
     }
 
-    public static string BuildAvsSourceLine(string srcPath, int fpsnum = 0, int fpsden = 0)
+    public static string BuildAvsSourceLine(string srcPath, int fpsnum = 0, int fpsden = 0, string? sourceFormat = null)
     {
         string arguments = $"\"{srcPath}\"{BuildAvsCacheDirArgument()}";
         if (fpsnum > 0 && fpsden > 0)
             arguments += $", fpsnum={fpsnum}, fpsden={fpsden}";
+        if (!string.IsNullOrWhiteSpace(sourceFormat))
+            arguments += $", format=\"{sourceFormat}\"";
         return LsmashPluginPathProvider.WithAvsLoadPlugin($"LWLibavVideoSource({arguments})");
     }
 
@@ -36,12 +38,12 @@ public static class ScriptTemplate
         return $"import vapoursynth as vs\r\ncore = vs.core\r\n{LsmashPluginPathProvider.BuildVpyLoadPluginSection()}src = core.lsmas.LWLibavSource({arguments})";
     }
 
-    public static string BuildAvsExportScript(string srcPath, string avsPrefix2, string avsSuffix, string userInput = "", int fpsnum = 0, int fpsden = 0)
+    public static string BuildAvsExportScript(string srcPath, string avsPrefix2, string avsSuffix, string userInput = "", int fpsnum = 0, int fpsden = 0, string? sourceFormat = null)
     {
         string content = string.IsNullOrEmpty(userInput)
             ? $"{avsPrefix2}\r\n\r\n{avsSuffix}"
             : $"{avsPrefix2}\r\n{userInput}\r\n{avsSuffix}";
-        return $"{BuildAvsSourceLine(srcPath, fpsnum, fpsden)}\r\n{content}";
+        return $"{BuildAvsSourceLine(srcPath, fpsnum, fpsden, sourceFormat)}\r\n{content}";
     }
 
     public static string BuildVpyExportScript(string srcPath, string vpyPrefix2, string vpySuffix, string userInput = "", int fpsnum = 0, int fpsden = 0, string? sourceFormat = null)
@@ -52,19 +54,19 @@ public static class ScriptTemplate
         return $"{BuildVpySourceHeader(srcPath, fpsnum, fpsden, sourceFormat)}{content}";
     }
 
-    public static string BuildAvsInOutSection(string srcPath, string avsPrefix2, string avsSuffix, int fpsnum = 0, int fpsden = 0)
-        => $"{BuildAvsSourceLine(srcPath, fpsnum, fpsden)}\r\n{avsPrefix2}\r\n\r\n{avsSuffix}";
+    public static string BuildAvsInOutSection(string srcPath, string avsPrefix2, string avsSuffix, int fpsnum = 0, int fpsden = 0, string? sourceFormat = null)
+        => $"{BuildAvsSourceLine(srcPath, fpsnum, fpsden, sourceFormat)}\r\n{avsPrefix2}\r\n\r\n{avsSuffix}";
 
     public static string BuildVpyInOutSection(string srcPath, string vpyPrefix2, string vpySuffix, int fpsnum = 0, int fpsden = 0, string? sourceFormat = null)
         => $"{BuildVpySourceHeader(srcPath, fpsnum, fpsden, sourceFormat)}\r\n{vpyPrefix2}\r\n\r\n{vpySuffix}";
 
-    public static string BuildAvsEditorScript(string srcPath, string avsPrefix2, string userInput, int fpsnum = 0, int fpsden = 0)
-        => $"{BuildAvsSourceLine(srcPath, fpsnum, fpsden)}\r\n{avsPrefix2}\r\n{userInput}";
+    public static string BuildAvsEditorScript(string srcPath, string avsPrefix2, string userInput, int fpsnum = 0, int fpsden = 0, string? sourceFormat = null)
+        => $"{BuildAvsSourceLine(srcPath, fpsnum, fpsden, sourceFormat)}\r\n{avsPrefix2}\r\n{userInput}";
 
     public static string BuildVpyEditorScript(string srcPath, string vpyPrefix2, string vpySuffix, string userInput, int fpsnum = 0, int fpsden = 0, string? sourceFormat = null)
         => $"{BuildVpySourceHeader(srcPath, fpsnum, fpsden, sourceFormat)}\r\n{vpyPrefix2}\r\n{userInput}\r\n{vpySuffix}";
 
-    public static string BuildConcatAvsSourceHeader(string[] filePaths, int fpsnum = 0, int fpsden = 0)
+    public static string BuildConcatAvsSourceHeader(string[] filePaths, int fpsnum = 0, int fpsden = 0, string? sourceFormat = null)
     {
         if (filePaths.Length < 2)
             throw new ArgumentException("Concat script generation requires at least two source paths.", nameof(filePaths));
@@ -75,6 +77,8 @@ public static class ScriptTemplate
             string arguments = $"\"{path.Replace("\"", "\"\"")}\"{BuildAvsCacheDirArgument()}";
             if (fpsnum > 0 && fpsden > 0)
                 arguments += $", fpsnum={fpsnum}, fpsden={fpsden}";
+            if (!string.IsNullOrWhiteSpace(sourceFormat))
+                arguments += $", format=\"{sourceFormat}\"";
             return $"LWLibavVideoSource({arguments})";
         }
 
@@ -126,13 +130,13 @@ public static class ScriptTemplate
     public static string BuildConcatFfmpegFileList(string[] filePaths) =>
         OneColumnEncoder.ConcatManagement.ConcatFileListGenerator.BuildFileListContent(filePaths);
 
-    public static string BuildConcatAvsExportScript(string[] filePaths, string avsPrefix2, string avsSuffix, string userInput = "", int fpsnum = 0, int fpsden = 0)
+    public static string BuildConcatAvsExportScript(string[] filePaths, string avsPrefix2, string avsSuffix, string userInput = "", int fpsnum = 0, int fpsden = 0, string? sourceFormat = null)
     {
         // Reuse the concat AviSynth source header, then append the user script body.
         string content = string.IsNullOrEmpty(userInput)
             ? $"{avsPrefix2}\r\n\r\n{avsSuffix}"
             : $"{avsPrefix2}\r\n{userInput}\r\n{avsSuffix}";
-        return $"{BuildConcatAvsSourceHeader(filePaths, fpsnum, fpsden)}\r\n{content}";
+        return $"{BuildConcatAvsSourceHeader(filePaths, fpsnum, fpsden, sourceFormat)}\r\n{content}";
     }
 
     public static string BuildConcatVpyExportScript(string[] filePaths, string vpyPrefix2, string vpySuffix, string userInput = "", int fpsnum = 0, int fpsden = 0)
@@ -156,9 +160,9 @@ public static class ScriptTemplate
         return $"{header}{content}";
     }
 
-    public static string BuildAvsPreviewScript(string srcPath, string userInput, int fpsnum = 0, int fpsden = 0)
+    public static string BuildAvsPreviewScript(string srcPath, string userInput, int fpsnum = 0, int fpsden = 0, string? sourceFormat = null)
     {
-        string source = BuildAvsSourceLine(srcPath, fpsnum, fpsden);
+        string source = BuildAvsSourceLine(srcPath, fpsnum, fpsden, sourceFormat);
         return string.IsNullOrWhiteSpace(userInput)
             ? $"{source}\r\n# (no user filters)"
             : $"{source}\r\n{userInput.Trim()}";

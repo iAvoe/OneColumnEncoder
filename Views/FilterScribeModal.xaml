@@ -779,6 +779,222 @@
                     <TextBlock Text="{Binding DenoiseTitle}"
                                Style="{StaticResource H3}"
                                Margin="0 15 0 0" />
+                    <!-- Unchecked cs/lt/ct are omitted from the script, and hqdn3d derives them from ls itself -->
+                    <comps:HintPanel Margin="0 2.5 0 0"
+                                     Text="cs=3.0×ls / 4.0; lt=6.0×ls / 4.0; ct=lt×cs/ls" />
+
+                    <!-- AviSynth hqdn3d -->
+                    <StackPanel Visibility="{Binding IsAvsTabSelected, Converter={StaticResource BoolToVisibility}}">
+                        <comps:IntegerSlider Margin="0 5 0 0"
+                                             Label="{Binding Hqdn3dLumaSpatialLabel}"
+                                             Minimum="{Binding Hqdn3dSpatialMinimum}"
+                                             Maximum="{Binding Hqdn3dSpatialMaximum}"
+                                             Value="{Binding AvsHqdn3dLumaSpatial, Mode=TwoWay}"
+                                             ValueText="{Binding AvsHqdn3dLumaSpatialText, Mode=OneWay}"
+                                             TickLabels="{Binding Hqdn3dSpatialTickLabels}"
+                                             TickLabelValues="{Binding Hqdn3dSpatialTickValues}"
+                                             TickCount="5"
+                                             Step="1" />
+                        <CheckBox Content="{Binding Hqdn3dChromaSpatialEnabledLabel}"
+                                  IsChecked="{Binding AvsHqdn3dChromaSpatialEnabled, Mode=TwoWay}"
+                                  Margin="0 5 0 0"
+                                  Foreground="{DynamicResource GlobalSecondary}" />
+                        <comps:IntegerSlider Margin="0 5 0 0"
+                                             Label="{Binding Hqdn3dChromaSpatialLabel}"
+                                             Minimum="{Binding Hqdn3dSpatialMinimum}"
+                                             Maximum="{Binding Hqdn3dSpatialMaximum}"
+                                             Value="{Binding AvsHqdn3dChromaSpatial, Mode=TwoWay}"
+                                             ValueText="{Binding AvsHqdn3dChromaSpatialText, Mode=OneWay}"
+                                             TickLabels="{Binding Hqdn3dSpatialTickLabels}"
+                                             TickLabelValues="{Binding Hqdn3dSpatialTickValues}"
+                                             TickCount="5"
+                                             Step="1">
+                            <comps:IntegerSlider.Style>
+                                <Style TargetType="comps:IntegerSlider">
+                                    <Setter Property="Visibility"
+                                            Value="Collapsed" />
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding AvsHqdn3dChromaSpatialEnabled}"
+                                                     Value="True">
+                                            <Setter Property="Visibility"
+                                                    Value="Visible" />
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </comps:IntegerSlider.Style>
+                        </comps:IntegerSlider>
+                        <CheckBox Content="{Binding Hqdn3dLumaTemporalEnabledLabel}"
+                                  IsChecked="{Binding AvsHqdn3dLumaTemporalEnabled, Mode=TwoWay}"
+                                  Margin="0 5 0 0"
+                                  Foreground="{DynamicResource GlobalSecondary}" />
+                        <comps:IntegerSlider Margin="0 5 0 0"
+                                             Label="{Binding Hqdn3dLumaTemporalLabel}"
+                                             Minimum="{Binding Hqdn3dTemporalMinimum}"
+                                             Maximum="{Binding Hqdn3dTemporalMaximum}"
+                                             Value="{Binding AvsHqdn3dLumaTemporal, Mode=TwoWay}"
+                                             ValueText="{Binding AvsHqdn3dLumaTemporalText, Mode=OneWay}"
+                                             TickLabels="{Binding Hqdn3dTemporalTickLabels}"
+                                             TickLabelValues="{Binding Hqdn3dTemporalTickValues}"
+                                             TickCount="5"
+                                             Step="1">
+                            <comps:IntegerSlider.Style>
+                                <Style TargetType="comps:IntegerSlider">
+                                    <Setter Property="Visibility"
+                                            Value="Collapsed" />
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding AvsHqdn3dLumaTemporalEnabled}"
+                                                     Value="True">
+                                            <Setter Property="Visibility"
+                                                    Value="Visible" />
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </comps:IntegerSlider.Style>
+                        </comps:IntegerSlider>
+                        <CheckBox Content="{Binding Hqdn3dChromaTemporalEnabledLabel}"
+                                  IsChecked="{Binding AvsHqdn3dChromaTemporalEnabled, Mode=TwoWay}"
+                                  Margin="0 5 0 0"
+                                  Foreground="{DynamicResource GlobalSecondary}" />
+                        <!-- ct uses half-unit ticks so every value from 1.0 to 30.0 in 0.5 steps is reachable -->
+                        <comps:IntegerSlider Margin="0 5 0 0"
+                                             Label="{Binding Hqdn3dChromaTemporalLabel}"
+                                             Minimum="{Binding Hqdn3dChromaTemporalMinimum}"
+                                             Maximum="{Binding Hqdn3dChromaTemporalMaximum}"
+                                             Value="{Binding AvsHqdn3dChromaTemporalTicks, Mode=TwoWay}"
+                                             ValueText="{Binding AvsHqdn3dChromaTemporalText, Mode=OneWay}"
+                                             TickLabels="{Binding Hqdn3dChromaTemporalTickLabels}"
+                                             TickLabelValues="{Binding Hqdn3dChromaTemporalTickValues}"
+                                             TickCount="5"
+                                             Step="1">
+                            <comps:IntegerSlider.Style>
+                                <Style TargetType="comps:IntegerSlider">
+                                    <Setter Property="Visibility"
+                                            Value="Collapsed" />
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding AvsHqdn3dChromaTemporalEnabled}"
+                                                     Value="True">
+                                            <Setter Property="Visibility"
+                                                    Value="Visible" />
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </comps:IntegerSlider.Style>
+                        </comps:IntegerSlider>
+                        <StackPanel Orientation="Horizontal"
+                                    Margin="1 5 0 0">
+                            <CheckBox Content="Y"
+                                      IsChecked="{Binding AvsHqdn3dApplyY, Mode=TwoWay}"
+                                      Margin="0 0 15 0"
+                                      Foreground="{DynamicResource GlobalSecondary}" />
+                            <CheckBox Content="U"
+                                      IsChecked="{Binding AvsHqdn3dApplyU, Mode=TwoWay}"
+                                      Margin="0 0 15 0"
+                                      Foreground="{DynamicResource GlobalSecondary}" />
+                            <CheckBox Content="V"
+                                      IsChecked="{Binding AvsHqdn3dApplyV, Mode=TwoWay}"
+                                      Foreground="{DynamicResource GlobalSecondary}" />
+                        </StackPanel>
+                    </StackPanel>
+
+                    <!-- FFmpeg hqdn3d -->
+                    <StackPanel Visibility="{Binding IsFFmpegTabSelected, Converter={StaticResource BoolToVisibility}}">
+                        <comps:IntegerSlider Margin="0 5 0 0"
+                                             Label="{Binding Hqdn3dLumaSpatialLabel}"
+                                             Minimum="{Binding Hqdn3dSpatialMinimum}"
+                                             Maximum="{Binding Hqdn3dSpatialMaximum}"
+                                             Value="{Binding FFmpegHqdn3dLumaSpatial, Mode=TwoWay}"
+                                             ValueText="{Binding FFmpegHqdn3dLumaSpatialText, Mode=OneWay}"
+                                             TickLabels="{Binding Hqdn3dSpatialTickLabels}"
+                                             TickLabelValues="{Binding Hqdn3dSpatialTickValues}"
+                                             TickCount="5"
+                                             Step="1" />
+                        <CheckBox Content="{Binding Hqdn3dChromaSpatialEnabledLabel}"
+                                  IsChecked="{Binding FFmpegHqdn3dChromaSpatialEnabled, Mode=TwoWay}"
+                                  Margin="0 5 0 0"
+                                  Foreground="{DynamicResource GlobalSecondary}" />
+                        <comps:IntegerSlider Margin="0 5 0 0"
+                                             Label="{Binding Hqdn3dChromaSpatialLabel}"
+                                             Minimum="{Binding Hqdn3dSpatialMinimum}"
+                                             Maximum="{Binding Hqdn3dSpatialMaximum}"
+                                             Value="{Binding FFmpegHqdn3dChromaSpatial, Mode=TwoWay}"
+                                             ValueText="{Binding FFmpegHqdn3dChromaSpatialText, Mode=OneWay}"
+                                             TickLabels="{Binding Hqdn3dSpatialTickLabels}"
+                                             TickLabelValues="{Binding Hqdn3dSpatialTickValues}"
+                                             TickCount="5"
+                                             Step="1">
+                            <comps:IntegerSlider.Style>
+                                <Style TargetType="comps:IntegerSlider">
+                                    <Setter Property="Visibility"
+                                            Value="Collapsed" />
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding FFmpegHqdn3dChromaSpatialEnabled}"
+                                                     Value="True">
+                                            <Setter Property="Visibility"
+                                                    Value="Visible" />
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </comps:IntegerSlider.Style>
+                        </comps:IntegerSlider>
+                        <CheckBox Content="{Binding Hqdn3dLumaTmpTemporalEnabledLabel}"
+                                  IsChecked="{Binding FFmpegHqdn3dLumaTmpEnabled, Mode=TwoWay}"
+                                  Margin="0 5 0 0"
+                                  Foreground="{DynamicResource GlobalSecondary}" />
+                        <comps:IntegerSlider Margin="0 5 0 0"
+                                             Label="{Binding Hqdn3dLumaTemporalLabel}"
+                                             Minimum="{Binding Hqdn3dTemporalMinimum}"
+                                             Maximum="{Binding Hqdn3dTemporalMaximum}"
+                                             Value="{Binding FFmpegHqdn3dLumaTmp, Mode=TwoWay}"
+                                             ValueText="{Binding FFmpegHqdn3dLumaTmpText, Mode=OneWay}"
+                                             TickLabels="{Binding Hqdn3dTemporalTickLabels}"
+                                             TickLabelValues="{Binding Hqdn3dTemporalTickValues}"
+                                             TickCount="5"
+                                             Step="1">
+                            <comps:IntegerSlider.Style>
+                                <Style TargetType="comps:IntegerSlider">
+                                    <Setter Property="Visibility"
+                                            Value="Collapsed" />
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding FFmpegHqdn3dLumaTmpEnabled}"
+                                                     Value="True">
+                                            <Setter Property="Visibility"
+                                                    Value="Visible" />
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </comps:IntegerSlider.Style>
+                        </comps:IntegerSlider>
+                        <CheckBox Content="{Binding Hqdn3dChromaTmpTemporalEnabledLabel}"
+                                  IsChecked="{Binding FFmpegHqdn3dChromaTmpEnabled, Mode=TwoWay}"
+                                  Margin="0 5 0 0"
+                                  Foreground="{DynamicResource GlobalSecondary}" />
+                        <!-- chroma_tmp uses half-unit ticks so every value from 1.0 to 30.0 in 0.5 steps is reachable -->
+                        <comps:IntegerSlider Margin="0 5 0 0"
+                                             Label="{Binding Hqdn3dChromaTemporalLabel}"
+                                             Minimum="{Binding Hqdn3dChromaTemporalMinimum}"
+                                             Maximum="{Binding Hqdn3dChromaTemporalMaximum}"
+                                             Value="{Binding FFmpegHqdn3dChromaTmpTicks, Mode=TwoWay}"
+                                             ValueText="{Binding FFmpegHqdn3dChromaTmpText, Mode=OneWay}"
+                                             TickLabels="{Binding Hqdn3dChromaTemporalTickLabels}"
+                                             TickLabelValues="{Binding Hqdn3dChromaTemporalTickValues}"
+                                             TickCount="5"
+                                             Step="1">
+                            <comps:IntegerSlider.Style>
+                                <Style TargetType="comps:IntegerSlider">
+                                    <Setter Property="Visibility"
+                                            Value="Collapsed" />
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding FFmpegHqdn3dChromaTmpEnabled}"
+                                                     Value="True">
+                                            <Setter Property="Visibility"
+                                                    Value="Visible" />
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </comps:IntegerSlider.Style>
+                        </comps:IntegerSlider>
+                    </StackPanel>
+
                     <Button Content="{Binding SelectedDenoiseFilterDisplay}"
                             Command="{Binding InsertSelectedFilterCommand}"
                             CommandParameter="{Binding SelectedDenoiseFilter}"

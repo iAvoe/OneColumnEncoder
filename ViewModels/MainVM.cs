@@ -3199,9 +3199,12 @@ public class MainVM : BaseVM
                  || upstreamExeName.Equals("avs2pipemod.exe", StringComparison.OrdinalIgnoreCase))
         {
             inputPath = Path.ChangeExtension(fileListPath, ".avs");
+            string? avsSourceFormat = FFProbeSrcVal.ReadAvsSourceFormat(_srcVideoAnalysis.RawJson);
             string script = srcPaths.Length == 1
-                ? ScriptTemplate.BuildAvsExportScript(srcPaths[0], FilterScribeVM.AvsPrefix2, FilterScribeVM.AvsSuffix, _repartAvsFilterInput)
-                : ScriptTemplate.BuildConcatAvsExportScript(srcPaths, FilterScribeVM.AvsPrefix2, FilterScribeVM.AvsSuffix, _repartAvsFilterInput);
+                ? ScriptTemplate.BuildAvsExportScript(srcPaths[0], FilterScribeVM.AvsPrefix2, FilterScribeVM.AvsSuffix, _repartAvsFilterInput,
+                    sourceFormat: avsSourceFormat)
+                : ScriptTemplate.BuildConcatAvsExportScript(srcPaths, FilterScribeVM.AvsPrefix2, FilterScribeVM.AvsSuffix, _repartAvsFilterInput,
+                    sourceFormat: avsSourceFormat);
             File.WriteAllText(inputPath, script);
         }
         else

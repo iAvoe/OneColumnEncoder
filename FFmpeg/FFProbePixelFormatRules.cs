@@ -74,11 +74,31 @@ public static class FFProbePixelFormatRules
     {
         if (!format.IsPackedRgb) return null;
 
-        // ffprobe does not always expose bits_per_raw_sample for packed RGB, so the
-        // depth encoded in the format name (bgr48, rgb30, x2rgb10, ...) is the floor.
-        int depth = Math.Max(bitDepth, GetPackedRgbBitDepthFromName(format));
-
         // Convert packed RGB directly to YUV444 at source level to avoid vspipe Y4M limitation.
+        return GetRgbYuv444SourceFormat(format, bitDepth);
+    }
+
+    /// <summary>
+    /// Returns the LSMASH output format name (the <c>format</c> argument of
+    /// LWLibavVideoSource) that decodes any RGB source (packed or planar) to
+    /// planar YUV444, or null when the source is not RGB. AviSynth filters such
+    /// as hqdn3d reject RGB input, so their source line converts RGB at load time.
+    /// </summary>
+    public static string? GetAvsSourceFormat(string? pixelFormat, int bitDepth) =>
+        GetAvsSourceFormat(PixelFormatDescriptor.Create(pixelFormat), bitDepth);
+
+    public static string? GetAvsSourceFormat(PixelFormatDescriptor format, int bitDepth)
+    {
+        if (!format.LooksLikeRgb) return null;
+
+        return GetRgbYuv444SourceFormat(format, bitDepth);
+    }
+
+    private static string GetRgbYuv444SourceFormat(PixelFormatDescriptor format, int bitDepth)
+    {
+        // ffprobe does not always expose bits_per_raw_sample for RGB, so the
+        // depth encoded in the format name (bgr48, rgb30, x2rgb10, gbrp10le, ...) is the floor.
+        int depth = Math.Max(bitDepth, GetRgbBitDepthFromName(format));
         return depth switch
         {
             > 10 => "YUV444P16",
@@ -87,7 +107,7 @@ public static class FFProbePixelFormatRules
         };
     }
 
-    private static int GetPackedRgbBitDepthFromName(PixelFormatDescriptor format)
+    private static int GetRgbBitDepthFromName(PixelFormatDescriptor format)
     {
         if (format.Has("64") || format.Has("48") || format.Has("16"))
             return 16;

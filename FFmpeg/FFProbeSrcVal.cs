@@ -52,7 +52,20 @@ public static class FFProbeSrcVal
     /// Returns the LSMASH planar RGB format name needed for a packed RGB source,
     /// or null when the source is not packed RGB (or cannot be analysed).
     /// </summary>
-    public static string? ReadPackedRgbSourceFormat(string? rawJson)
+    public static string? ReadPackedRgbSourceFormat(string? rawJson) =>
+        ReadSourceFormat(rawJson, FFProbePixelFormatRules.GetPackedRgbSourceFormat);
+
+    /// <summary>
+    /// Returns the LSMASH YUV444 format name needed for any RGB source consumed by
+    /// AviSynth (hqdn3d rejects RGB), or null when the source is not RGB or cannot
+    /// be analysed.
+    /// </summary>
+    public static string? ReadAvsSourceFormat(string? rawJson) =>
+        ReadSourceFormat(rawJson, FFProbePixelFormatRules.GetAvsSourceFormat);
+
+    private static string? ReadSourceFormat(
+        string? rawJson,
+        Func<string?, int, string?> getFormat)
     {
         if (string.IsNullOrWhiteSpace(rawJson)) return null;
 
@@ -62,7 +75,7 @@ public static class FFProbeSrcVal
             if (!FrameRate.TryGetFirstVideoStream(document.RootElement, out JsonElement stream))
                 return null;
 
-            return FFProbePixelFormatRules.GetPackedRgbSourceFormat(
+            return getFormat(
                 TryGetString(stream, "pix_fmt"),
                 FFProbePixelFormatRules.GetBitDepth(stream));
         }
