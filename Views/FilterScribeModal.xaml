@@ -1116,7 +1116,7 @@
                 <!--
                         Blur / sharpen: one section shared by all three tabs. The section itself is always
                         visible and every filter block inside carries its own Tab trigger, so switching tabs
-                        only swaps the filter blocks (script Blur & ASharp, ffmpeg cas).
+                        only swaps the filter blocks (script Blur & ASharp, and cas on every tab).
                         -->
                 <StackPanel>
                     <TextBlock Text="{Binding BlurSharpenTitle}"
@@ -1205,9 +1205,14 @@
                                 Style="{StaticResource FilterRowButton}" />
                     </StackPanel>
 
-                    <!-- ffmpeg cas, the ffmpeg counterpart of ASharp -->
-                    <StackPanel Visibility="{Binding IsFFmpegTabSelected, Converter={StaticResource BoolToVisibility}}">
-                        <!-- cas strength: integer ticks scaled by 0.1 -->
+                    <!--
+                        cas, the ffmpeg counterpart of ASharp, and its AviSynth (CAS_avs.dll) and
+                        VapourSynth (cas_vs.dll) equivalents. Only the plane controls differ per tab:
+                        ffmpeg takes a plane bit field slider, VapourSynth takes a plane index list as
+                        checkboxes, and AviSynth takes its hqdn3d-style y/u/v flags.
+                        -->
+                    <StackPanel>
+                        <!-- cas sharpness: shared by all three tabs, integer ticks scaled by 0.1 -->
                         <comps:IntegerSlider Margin="0 5 0 0"
                                              Label="{Binding CasStrengthLabel}"
                                              Minimum="{Binding CasStrengthMinimum}"
@@ -1218,7 +1223,7 @@
                                              TickLabelValues="{Binding CasStrengthTickValuesList}"
                                              TickCount="5"
                                              Step="1" />
-                        <!-- cas planes: integer tick value is emitted as-is -->
+                        <!-- ffmpeg cas planes: integer tick value is emitted as-is -->
                         <comps:IntegerSlider Margin="0 5 0 0"
                                              Label="{Binding CasPlanesLabel}"
                                              Minimum="{Binding CasPlanesMinimum}"
@@ -1228,10 +1233,58 @@
                                              TickLabels="{Binding CasPlanesTickLabels}"
                                              TickLabelValues="{Binding CasPlanesTickValuesList}"
                                              TickCount="15"
-                                             Step="1" />
-                        <Button Content="{Binding CasFilterDisplay}"
+                                             Step="1"
+                                             Visibility="{Binding IsFFmpegTabSelected, Converter={StaticResource BoolToVisibility}}" />
+                        <!-- AviSynth CAS y/u/v plane flags, same flags as AviSynth hqdn3d -->
+                        <StackPanel Orientation="Horizontal"
+                                    Margin="1 5 0 0"
+                                    Visibility="{Binding IsAvsTabSelected, Converter={StaticResource BoolToVisibility}}">
+                            <CheckBox Content="Y"
+                                      IsChecked="{Binding AvsCasApplyY, Mode=TwoWay}"
+                                      Margin="0 0 15 0"
+                                      Foreground="{DynamicResource GlobalSecondary}" />
+                            <CheckBox Content="U"
+                                      IsChecked="{Binding AvsCasApplyU, Mode=TwoWay}"
+                                      Margin="0 0 15 0"
+                                      Foreground="{DynamicResource GlobalSecondary}" />
+                            <CheckBox Content="V"
+                                      IsChecked="{Binding AvsCasApplyV, Mode=TwoWay}"
+                                      Foreground="{DynamicResource GlobalSecondary}" />
+                        </StackPanel>
+                        <!-- VapourSynth CAS planes, one checkbox per plane index like vs-zipcl Deband -->
+                        <StackPanel Orientation="Horizontal"
+                                    Margin="1 5 0 0"
+                                    Visibility="{Binding IsVpyTabSelected, Converter={StaticResource BoolToVisibility}}">
+                            <TextBlock Text="{Binding CasPlanesLabel}"
+                                       Foreground="{DynamicResource GlobalSecondary}"
+                                       VerticalAlignment="Center"
+                                       Margin="0 0 10 0" />
+                            <CheckBox Content="0"
+                                      IsChecked="{Binding IsCasPlane0, Mode=TwoWay}"
+                                      Foreground="{DynamicResource GlobalSecondary}"
+                                      VerticalAlignment="Center"
+                                      Margin="0 0 10 0" />
+                            <CheckBox Content="1"
+                                      IsChecked="{Binding IsCasPlane1, Mode=TwoWay}"
+                                      Foreground="{DynamicResource GlobalSecondary}"
+                                      VerticalAlignment="Center"
+                                      Margin="0 0 10 0"
+                                      Visibility="{Binding IsCasPlane1Available, Converter={StaticResource BoolToVisibility}}" />
+                            <CheckBox Content="2"
+                                      IsChecked="{Binding IsCasPlane2, Mode=TwoWay}"
+                                      Foreground="{DynamicResource GlobalSecondary}"
+                                      VerticalAlignment="Center"
+                                      Margin="0 0 10 0"
+                                      Visibility="{Binding IsCasPlane2Available, Converter={StaticResource BoolToVisibility}}" />
+                            <CheckBox Content="3"
+                                      IsChecked="{Binding IsCasPlane3, Mode=TwoWay}"
+                                      Foreground="{DynamicResource GlobalSecondary}"
+                                      VerticalAlignment="Center"
+                                      Visibility="{Binding IsCasPlane3Available, Converter={StaticResource BoolToVisibility}}" />
+                        </StackPanel>
+                        <Button Content="{Binding SelectedCasFilterDisplay}"
                                 Command="{Binding InsertSelectedFilterCommand}"
-                                CommandParameter="{Binding CasFilter}"
+                                CommandParameter="{Binding SelectedCasFilter}"
                                 ToolTip="Contrast adaptive sharpen"
                                 Style="{StaticResource FilterRowButton}" />
                     </StackPanel>

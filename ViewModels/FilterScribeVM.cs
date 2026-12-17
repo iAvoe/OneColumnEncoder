@@ -198,6 +198,9 @@ public class FilterScribeVM : BaseVM
     private string _histeqAntibanding = HisteqAntibandingNoneValue;
     private int _casStrength = CasStrengthDefault;
     private int _casPlanes = CasPlanesDefault;
+    private bool _avsCasApplyY = true;
+    private bool _avsCasApplyU = true;
+    private bool _avsCasApplyV = true;
     private int _unsharpLx = UnsharpMatrixSizeDefault;
     private int _unsharpLy = UnsharpMatrixSizeDefault;
     private bool _unsharpReuseLumaWidth = true;
@@ -456,6 +459,8 @@ public class FilterScribeVM : BaseVM
             nameof(SelectedBlurFilterDisplay),
             nameof(SelectedAsharpFilterDisplay),
             nameof(SelectedAsharpFilter),
+            nameof(SelectedCasFilterDisplay),
+            nameof(SelectedCasFilter),
             nameof(SelectedDenoiseFilterDisplay),
             nameof(SelectedDenoiseFilter),
             nameof(SelectedSubtitleFilterDisplay),
@@ -1962,21 +1967,26 @@ public class FilterScribeVM : BaseVM
         set => SetVSZipCLDebandPlane(3, value);
     }
 
-    public bool IsVSZipCLDebandPlane1Available => VSZipCLSourcePlaneCount >= 2;
-    public bool IsVSZipCLDebandPlane2Available => VSZipCLSourcePlaneCount >= 3;
-    public bool IsVSZipCLDebandPlane3Available => VSZipCLSourcePlaneCount >= 4;
+    public bool IsVSZipCLDebandPlane1Available => SourcePlaneCount >= 2;
+    public bool IsVSZipCLDebandPlane2Available => SourcePlaneCount >= 3;
+    public bool IsVSZipCLDebandPlane3Available => SourcePlaneCount >= 4;
 
-    private int VSZipCLSourcePlaneCount
+    /// <summary>
+    /// Plane count of the frame server output, shared by every plane picker (vs-zipcl Deband, CAS).
+    /// </summary>
+    private int SourcePlaneCount
     {
         get
         {
             if (string.IsNullOrEmpty(_sourceFormat.Raw)) return 3;
             // Packed RGB is converted to YUV444 at the source filter, dropping alpha.
             if (_sourceFormat.IsPackedRgb) return 3;
-            if (VSZipCLUsesGray) return _sourceFormat.HasAlpha ? 2 : 1;
+            if (_sourceFormat.LooksLikeGray) return _sourceFormat.HasAlpha ? 2 : 1;
             return _sourceFormat.HasAlpha ? 4 : 3;
         }
     }
+
+    private int VSZipCLSourcePlaneCount => SourcePlaneCount;
 
     private bool IsVSZipCLDebandPlaneAvailable(int index) => index switch
     {
@@ -2516,11 +2526,16 @@ public class FilterScribeVM : BaseVM
         get
         {
             string title = FilterScribeModalLangProvider.Current["SrcScribe.BlurSharpenTitle"];
-            return IsFFmpegTabSelected
-                ? $"{title} ({CasTitle}, {UnsharpTitle})"
-                : title;
+            // Every tab lists the sharpen filters it offers, so the cas slider is findable on all of them.
+            string filters = IsFFmpegTabSelected
+                ? $"{CasTitle}, {UnsharpTitle}"
+                : $"{AsharpTitle}, {CasTitle}";
+            return $"{title} ({filters})";
         }
     }
+
+    public static string AsharpTitle =>
+        FilterScribeModalLangProvider.Current["SrcScribe.ASharpTitle"];
     public static string AsharpMaxStrengthLabel =>
         FilterScribeModalLangProvider.Current["SrcScribe.ASharpMaxStrengthLabel"];
     public static string AsharpSensitivityLabel =>
@@ -2921,6 +2936,154 @@ public class FilterScribeVM : BaseVM
     public string CasFilter => $"-filter:v \"{CasFilterChain}\"";
     public string CasFilterDisplay => CasFilterChain;
 
+    /// <summary>
+    /// AviSynth CAS (CAS_avs.dll). sharpness is shared with the ffmpeg cas slider, and the
+    /// y/u/v flags use the same 3 = process / 2 = skip values as the AviSynth hqdn3d checkboxes.
+    /// </summary>
+    public string AviSynthCasFilter
+    {
+        get
+        {
+            string casPath = Path.Combine(CasPluginDirectory, "CAS_avs.dll");
+            return $"LoadPlugin(\"{casPath}\")\r\n" +
+                $"CAS(sharpness={CasStrengthText}, y={(AvsCasApplyY ? 3 : 2)}, u={(AvsCasApplyU ? 3 : 2)}, v={(AvsCasApplyV ? 3 : 2)})";
+        }
+    }
+
+    public string AviSynthCasFilterDisplay => BuildPluginLoadDisplay(AviSynthCasFilter);
+
+    /// <summary>
+    /// VapourSynth CAS (cas_vs.dll). planes is the plane index list behind the shared
+    /// <see cref="CasPlanes"/> value, written the same way as the vs-zipcl Deband planes.
+    /// </summary>
+    public string VapourSynthCasFilter
+    {
+        get
+        {
+            string casPath = Path.Combine(CasPluginDirectory, "cas_vs.dll");
+            string planes = string.Join(", ", GetSelectedCasPlanes());
+            return $"core.std.LoadPlugin(r\"{casPath}\")\r\n" +
+                   $"src = core.cas.CAS(src, {CasStrengthText}, planes=[{planes}])";
+        }
+    }
+
+    public string VapourSynthCasFilterDisplay => BuildPluginLoadDisplay(VapourSynthCasFilter);
+
+    public string SelectedCasFilterDisplay =>
+        GetSelectedTabFilter(AviSynthCasFilterDisplay, VapourSynthCasFilterDisplay, CasFilterDisplay);
+    public string SelectedCasFilter =>
+        GetSelectedTabFilter(AviSynthCasFilter, VapourSynthCasFilter, CasFilter);
+
+    public bool AvsCasApplyY
+    {
+        get => _avsCasApplyY;
+        set
+        {
+            if (!SetProperty(ref _avsCasApplyY, value)) return;
+            NotifyCasFilterProperties();
+        }
+    }
+
+    public bool AvsCasApplyU
+    {
+        get => _avsCasApplyU;
+        set
+        {
+            if (!SetProperty(ref _avsCasApplyU, value)) return;
+            NotifyCasFilterProperties();
+        }
+    }
+
+    public bool AvsCasApplyV
+    {
+        get => _avsCasApplyV;
+        set
+        {
+            if (!SetProperty(ref _avsCasApplyV, value)) return;
+            NotifyCasFilterProperties();
+        }
+    }
+
+    /// <summary>
+    /// VapourSynth plane checkboxes over the ffmpeg <see cref="CasPlanes"/> bit field:
+    /// bit 0 is plane 0, bit 1 plane 1, and so on, so the three tabs keep one plane selection.
+    /// </summary>
+    public bool IsCasPlane0
+    {
+        get => (CasPlanes & CasPlaneBit(0)) != 0;
+        set => SetCasPlane(0, value);
+    }
+
+    public bool IsCasPlane1
+    {
+        get => (CasPlanes & CasPlaneBit(1)) != 0;
+        set => SetCasPlane(1, value);
+    }
+
+    public bool IsCasPlane2
+    {
+        get => (CasPlanes & CasPlaneBit(2)) != 0;
+        set => SetCasPlane(2, value);
+    }
+
+    public bool IsCasPlane3
+    {
+        get => (CasPlanes & CasPlaneBit(3)) != 0;
+        set => SetCasPlane(3, value);
+    }
+
+    public bool IsCasPlane1Available => SourcePlaneCount >= 2;
+    public bool IsCasPlane2Available => SourcePlaneCount >= 3;
+    public bool IsCasPlane3Available => SourcePlaneCount >= 4;
+
+    private static int CasPlaneBit(int index) => 1 << index;
+
+    private bool IsCasPlaneAvailable(int index) => index switch
+    {
+        0 => true,
+        1 => IsCasPlane1Available,
+        2 => IsCasPlane2Available,
+        3 => IsCasPlane3Available,
+        _ => false,
+    };
+
+    private void SetCasPlane(int index, bool value)
+    {
+        if (!IsCasPlaneAvailable(index))
+        {
+            NotifyCasPlaneProperties();
+            return;
+        }
+
+        int next = value ? CasPlanes | CasPlaneBit(index) : CasPlanes & ~CasPlaneBit(index);
+        // Keep at least one plane selected so CAS never emits an empty planes list.
+        if (next < CasPlanesMinimumValue)
+        {
+            NotifyCasPlaneProperties();
+            return;
+        }
+
+        CasPlanes = next;
+    }
+
+    private List<int> GetSelectedCasPlanes()
+    {
+        List<int> planes = [];
+        for (int index = 0; index <= 3; index++)
+        {
+            if (IsCasPlaneAvailable(index) && (CasPlanes & CasPlaneBit(index)) != 0)
+                planes.Add(index);
+        }
+
+        // The ffmpeg planes slider can offer planes this source does not carry.
+        if (planes.Count == 0) planes.Add(0);
+        return planes;
+    }
+
+    private static string CasPluginDirectory => Environment.Is64BitProcess
+        ? BundledToolPathResolver.ResolveFolder("x64-AVS-VS-plugins")
+        : BundledToolPathResolver.ResolveFolder("x86-AVS-VS-plugins");
+
     private static List<int> GenerateTickValues(int min, int max, int count)
     {
         List<int> values = [];
@@ -2961,7 +3124,39 @@ public class FilterScribeVM : BaseVM
             nameof(CasStrengthText),
             nameof(CasPlanesText),
             nameof(CasFilter),
-            nameof(CasFilterDisplay));
+            nameof(CasFilterDisplay),
+            nameof(AvsCasApplyY),
+            nameof(AvsCasApplyU),
+            nameof(AvsCasApplyV),
+            nameof(AviSynthCasFilter),
+            nameof(AviSynthCasFilterDisplay),
+            nameof(VapourSynthCasFilter),
+            nameof(VapourSynthCasFilterDisplay),
+            nameof(SelectedCasFilter),
+            nameof(SelectedCasFilterDisplay));
+        NotifyCasPlaneProperties();
+    }
+
+    private void NotifyCasPlaneProperties()
+    {
+        NotifyProperties(
+            nameof(IsCasPlane0),
+            nameof(IsCasPlane1),
+            nameof(IsCasPlane2),
+            nameof(IsCasPlane3));
+    }
+
+    private void NotifyCasPlanesAvailability()
+    {
+        NotifyProperties(
+            nameof(IsCasPlane1Available),
+            nameof(IsCasPlane2Available),
+            nameof(IsCasPlane3Available));
+        NotifyCasPlaneProperties();
+        OnPropertyChanged(nameof(VapourSynthCasFilter));
+        OnPropertyChanged(nameof(VapourSynthCasFilterDisplay));
+        OnPropertyChanged(nameof(SelectedCasFilter));
+        OnPropertyChanged(nameof(SelectedCasFilterDisplay));
     }
 
     public static string UnsharpTitle =>
@@ -4602,6 +4797,7 @@ public class FilterScribeVM : BaseVM
         OnPropertyChanged(nameof(VSZipCLPackedRgbHint));
         RefreshVSZipCLSourceDependentProperties();
         OnPropertyChanged(nameof(CanInsertVSZipCLFilter));
+        NotifyCasPlanesAvailability();
         OnPropertyChanged(nameof(VpyPrefix));
         NotifyUnsharpFilterProperties();
         RecomputeCrop();

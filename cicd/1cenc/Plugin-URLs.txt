@@ -1,9 +1,9 @@
 fmtconv r31 (AVS+VS, x86-64)
 - https://gitlab.com/EleonoreMizo/fmtconv
 
-ASharp (x86-64)
-- AVS: https://github.com/Asd-g/AviSynth-ASharp
-- VS: https://github.com/dubhatervapoursynth/vapoursynth-asharp
+ASharp (AVS+VS, x86-64)
+- https://github.com/Asd-g/AviSynth-ASharp
+- https://github.com/dubhatervapoursynth/vapoursynth-asharp
 
 libvs_placebo (VS, x64)
 - https://pypi.org/project/vs-placebo/#files
@@ -13,3 +13,7 @@ libplacebo_Render (AVS, x64)
 
 AviSynth-hqdn3d (AVS, x86-64)
 - https://github.com/Asd-g/AviSynth-hqdn3d
+
+CAS (AVS x86, VS x86-64)
+- https://github.com/Asd-g/AviSynth-CAS
+- https://github.com/HolyWu/VapourSynth-CAS
