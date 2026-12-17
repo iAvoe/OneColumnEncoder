@@ -5454,6 +5454,20 @@ public class FilterScribeVM : BaseVM
         return string.IsNullOrWhiteSpace(srcPath) ? [] : [srcPath];
     }
 
+    /// <summary>
+    /// Concat sources the frame server has to splice for the preview, null when the preview is a single
+    /// file. The frame slider of concat mode spans the concat total frame count, so a preview built from
+    /// one segment only would report a frame index beyond that clip's end.
+    /// </summary>
+    private string[]? GetPreviewConcatSourcePaths()
+    {
+        // Queue mode is one preview per file, only the concat route is one spliced timeline.
+        if (!IsConcatMode) return null;
+
+        string[] paths = GetCurrentConcatFilePaths();
+        return paths.Length >= 2 ? paths : null;
+    }
+
     #endregion
 
     #region AviSynth Preview
@@ -5464,14 +5478,21 @@ public class FilterScribeVM : BaseVM
         string srcPath = GetPreviewSourcePath();
         int fpsnum = _isFrameRateVariable && _avsEnableFpsParams ? _frameRateNum : 0;
         int fpsden = _isFrameRateVariable && _avsEnableFpsParams ? _frameRateDen : 0;
-        string script = ScriptTemplate.BuildAvsPreviewScript(srcPath, AvsUserInput, fpsnum, fpsden, AvsSourceFormat);
+        string[]? concatPaths = GetPreviewConcatSourcePaths();
+        string script = concatPaths != null
+            ? ScriptTemplate.BuildConcatAvsPreviewScript(concatPaths, AvsUserInput, fpsnum, fpsden, AvsSourceFormat)
+            : ScriptTemplate.BuildAvsPreviewScript(srcPath, AvsUserInput, fpsnum, fpsden, AvsSourceFormat);
         long total = _getTotalFrames?.Invoke() ?? 0;
         int frameCount = (int)Math.Min(total > 0 ? total : 1, int.MaxValue);
         string[] previewSourcePaths = GetPreviewSourcePaths();
-        string buildScript(string path) =>
-            ScriptTemplate.BuildAvsPreviewScript(path, AvsUserInput, fpsnum, fpsden, AvsSourceFormat);
-        string buildSourceScript(string path) =>
-            ScriptTemplate.BuildAvsSourceLine(path, fpsnum, fpsden, AvsSourceFormat);
+        // A concat script already carries every segment, so picking one of them cannot replace it, and
+        // the frame slider keeps addressing the spliced timeline.
+        string buildScript(string path) => concatPaths != null
+            ? script
+            : ScriptTemplate.BuildAvsPreviewScript(path, AvsUserInput, fpsnum, fpsden, AvsSourceFormat);
+        string buildSourceScript(string path) => concatPaths != null
+            ? ScriptTemplate.BuildConcatAvsSourceHeader(concatPaths, fpsnum, fpsden, AvsSourceFormat)
+            : ScriptTemplate.BuildAvsSourceLine(path, fpsnum, fpsden, AvsSourceFormat);
 
         return new FrameServerPreviewRequest(
             new AvsFrameServerRunner(toolPath, script, buildScript, buildSourceScript),
@@ -5495,7 +5516,7 @@ public class FilterScribeVM : BaseVM
         string[] previewSourcePaths = GetPreviewSourcePaths();
 
         return new FrameServerPreviewRequest(
-            new FFmpegFrameServerRunner(toolPath, () => FFmpegFreeText, _sourceFfprobeJson),
+            new FFmpegFrameServerRunner(toolPath, () => FFmpegFreeText, _sourceFfprobeJson, GetPreviewConcatSourcePaths()),
             srcPath,
             frameCount,
             previewSourcePaths);
@@ -5539,18 +5560,25 @@ public class FilterScribeVM : BaseVM
 
         int fpsnum = _isFrameRateVariable && _vpyEnableFpsParams ? _frameRateNum : 0;
         int fpsden = _isFrameRateVariable && _vpyEnableFpsParams ? _frameRateDen : 0;
-        string script = ScriptTemplate.BuildVpyPreviewScript(srcPath, VpyUserInput, fpsnum, fpsden, VpySourceFormat);
+        string[]? concatPaths = GetPreviewConcatSourcePaths();
+        string script = concatPaths != null
+            ? ScriptTemplate.BuildConcatVpyPreviewScript(concatPaths, VpyUserInput, fpsnum, fpsden)
+            : ScriptTemplate.BuildVpyPreviewScript(srcPath, VpyUserInput, fpsnum, fpsden, VpySourceFormat);
 
         long total = _getTotalFrames?.Invoke() ?? 0;
         int frameCount = (int)Math.Min(total > 0 ? total : 1, int.MaxValue);
 
         string[] previewSourcePaths = GetPreviewSourcePaths();
-        string buildPreviewScript(string path) => ScriptTemplate.BuildVpyPreviewScript(
-            path,
-            VpyUserInput,
-            fpsnum,
-            fpsden,
-            string.Equals(path, srcPath, StringComparison.OrdinalIgnoreCase) ? VpySourceFormat : null);
+        // A concat script already splices every segment, so picking one of them cannot replace it, and
+        // the frame slider keeps addressing the spliced timeline.
+        string buildPreviewScript(string path) => concatPaths != null
+            ? script
+            : ScriptTemplate.BuildVpyPreviewScript(
+                path,
+                VpyUserInput,
+                fpsnum,
+                fpsden,
+                string.Equals(path, srcPath, StringComparison.OrdinalIgnoreCase) ? VpySourceFormat : null);
 
         (int previewFrameWidth, int previewFrameHeight) = GetPreviewOutputResolution();
 

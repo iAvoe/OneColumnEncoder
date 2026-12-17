@@ -41,7 +41,8 @@ public static partial class FrameServerPipeline
         string srcPath,
         TimeSpan previewPosition,
         string? videoFilter = null,
-        string? globalArgs = null)
+        string? globalArgs = null,
+        string[]? inputFormatArgs = null)
     {
         List<string> args =
         [
@@ -53,6 +54,11 @@ public static partial class FrameServerPipeline
 
         if (!string.IsNullOrWhiteSpace(globalArgs))
             args.AddRange(globalArgs.Split(' ', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries));
+
+        // Concat demuxer options belong to the input, and the seek is then taken from the concatenated
+        // timeline instead of one file.
+        if (inputFormatArgs is { Length: > 0 })
+            args.AddRange(inputFormatArgs);
 
         args.AddRange(["-ss", EncodingPipeline.FormatTimestamp(previewPosition), "-i", srcPath]);
 

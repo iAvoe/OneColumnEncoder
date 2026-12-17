@@ -1,3 +1,4 @@
+using OneColumnEncoder.ConcatManagement;
 using System.IO;
 using System.Windows.Media;
 
@@ -211,16 +212,22 @@ public sealed class AvsFrameServerRunner(
 
 /// <summary>
 /// FFmpeg preview: ffmpeg pipes one bmp frame to stdout, twice, with and without the filter chain.
-/// No frame server script is involved, so no work directory is needed.
+/// No frame server script is involved, only a concat file list when previewing concatenated sources.
 /// </summary>
 public sealed class FFmpegFrameServerRunner(
     string ffmpegPath,
     Func<string?> getFilterArgs,
-    string? sourceFfprobeJson = null) : IFrameServerPreviewRunner
+    string? sourceFfprobeJson = null,
+    string[]? concatFilePaths = null) : IFrameServerPreviewRunner
 {
     private readonly FFProbeSrcStats _sourceStats = FFProbeSourceStatsReader.Read(sourceFfprobeJson ?? string.Empty);
 
+    /// <summary>Segments to feed through the concat demuxer, empty when the preview has one source.</summary>
+    private readonly string[] _concatFilePaths = concatFilePaths ?? [];
+
+    private string? _workDirectory;
     private string? _sourcePath;
+    private bool _isConcatInput;
 
     public FrameServerKind Kind => FrameServerKind.FFmpeg;
     public int FrameWidth => _sourceStats.Width;
@@ -234,7 +241,23 @@ public sealed class FFmpegFrameServerRunner(
                 ? "!source"
                 : null;
 
-    public void RefreshScripts(string sourcePath) => _sourcePath = sourcePath;
+    public void RefreshScripts(string sourcePath)
+    {
+        if (_concatFilePaths.Length < 2)
+        {
+            _isConcatInput = false;
+            _sourcePath = sourcePath;
+            return;
+        }
+
+        // The frame index of concat mode addresses the spliced timeline, so ffmpeg has to read the
+        // same timeline through its concat demuxer instead of only the first segment.
+        _workDirectory ??= FrameServerPipeline.CreateWorkDirectory("1cenc-fs-preview-ffm-");
+        _sourcePath = ConcatFileListGenerator.GenerateFileList(
+            _concatFilePaths,
+            Path.Combine(_workDirectory, "concat.txt"));
+        _isConcatInput = true;
+    }
 
     public async Task<FrameServerPreviewResult> RenderAsync(int frame, Action<string> logSink, CancellationToken token)
     {
@@ -249,8 +272,10 @@ public sealed class FFmpegFrameServerRunner(
             ? chain
             : null;
 
-        ImageSource sourceImage = await RunAsync(sourcePath, position, null, null, token);
-        ImageSource encodedImage = await RunAsync(sourcePath, position, filter, globalArgs, token);
+        string[]? concatInputArgs = _isConcatInput ? ["-f", "concat", "-safe", "0"] : null;
+
+        ImageSource sourceImage = await RunAsync(sourcePath, position, null, null, concatInputArgs, token);
+        ImageSource encodedImage = await RunAsync(sourcePath, position, filter, globalArgs, concatInputArgs, token);
 
         return new FrameServerPreviewResult(sourceImage, encodedImage);
     }
@@ -260,9 +285,10 @@ public sealed class FFmpegFrameServerRunner(
         TimeSpan position,
         string? filter,
         string? globalArgs,
+        string[]? concatInputArgs,
         CancellationToken token)
     {
-        string[] args = FrameServerPipeline.BuildFFmpegBitmapPipeArgs(sourcePath, position, filter, globalArgs);
+        string[] args = FrameServerPipeline.BuildFFmpegBitmapPipeArgs(sourcePath, position, filter, globalArgs, concatInputArgs);
         FFmpegProcessResultWithOutput result = await FFmpegProcessRunner
             .RunAsyncWithOutput(ffmpegPath, args, TimeSpan.FromMinutes(1), token)
             .ConfigureAwait(false);
@@ -286,10 +312,21 @@ public sealed class FFmpegFrameServerRunner(
     public void AppendDebugInfo(StringBuilder builder)
     {
         builder.AppendLine($"ffmpeg path: {ffmpegPath}");
+        if (_concatFilePaths.Length >= 2)
+        {
+            builder.AppendLine($"concat sources: {_concatFilePaths.Length}");
+            foreach (string path in _concatFilePaths)
+                builder.AppendLine($"  {path}");
+        }
         builder.AppendLine();
         builder.AppendLine("FFmpeg filter args:");
         builder.AppendLine(getFilterArgs() ?? string.Empty);
     }
 
-    public void Dispose() => GC.SuppressFinalize(this);
+    public void Dispose()
+    {
+        if (_workDirectory != null)
+            FrameServerPipeline.DeleteDirectoryQuietly(_workDirectory);
+        GC.SuppressFinalize(this);
+    }
 }

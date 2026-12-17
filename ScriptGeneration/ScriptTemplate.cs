@@ -148,8 +148,18 @@ public static class ScriptTemplate
     }
 
     public static string BuildVpyPreviewScript(string srcPath, string userInput, int fpsnum = 0, int fpsden = 0, string? sourceFormat = null)
+        => BuildVpyPreviewScriptBody(BuildVpySourceHeader(srcPath, fpsnum, fpsden, sourceFormat), userInput);
+
+    /// <summary>
+    /// Concat preview counterpart of <see cref="BuildVpyPreviewScript"/>: the whole spliced clip is the
+    /// preview source, so a frame index taken from the concat total frame count stays inside the clip
+    /// instead of falling off the end of the first segment.
+    /// </summary>
+    public static string BuildConcatVpyPreviewScript(string[] filePaths, string userInput, int fpsnum = 0, int fpsden = 0)
+        => BuildVpyPreviewScriptBody(BuildConcatVpySourceHeader(filePaths, fpsnum, fpsden), userInput);
+
+    private static string BuildVpyPreviewScriptBody(string header, string userInput)
     {
-        string header = BuildVpySourceHeader(srcPath, fpsnum, fpsden, sourceFormat);
         string previewInsert = "\r\nref = src\r\nsrc.set_output(0)";
         string suffix = "\r\n# ...force src as the B preview output, so A/B preview can display output 1...\r\nsrc.set_output(1)";
 
@@ -161,8 +171,17 @@ public static class ScriptTemplate
     }
 
     public static string BuildAvsPreviewScript(string srcPath, string userInput, int fpsnum = 0, int fpsden = 0, string? sourceFormat = null)
+        => BuildAvsPreviewScriptBody(BuildAvsSourceLine(srcPath, fpsnum, fpsden, sourceFormat), userInput);
+
+    /// <summary>
+    /// Concat preview counterpart of <see cref="BuildAvsPreviewScript"/>, splicing every segment so the
+    /// frame index of the concat timeline resolves.
+    /// </summary>
+    public static string BuildConcatAvsPreviewScript(string[] filePaths, string userInput, int fpsnum = 0, int fpsden = 0, string? sourceFormat = null)
+        => BuildAvsPreviewScriptBody(BuildConcatAvsSourceHeader(filePaths, fpsnum, fpsden, sourceFormat), userInput);
+
+    private static string BuildAvsPreviewScriptBody(string source, string userInput)
     {
-        string source = BuildAvsSourceLine(srcPath, fpsnum, fpsden, sourceFormat);
         return string.IsNullOrWhiteSpace(userInput)
             ? $"{source}\r\n# (no user filters)"
             : $"{source}\r\n{userInput.Trim()}";
