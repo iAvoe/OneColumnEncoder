@@ -23,20 +23,55 @@ A next-gen smart video encoding utility based on .NET 9/WPF, focused on tool/enc
 - FFMPEG-VS-AVS filter editor
 - Auto-generate basic AviSynth & VapourSynth scripts (Decode→Y4M)
 - Auto-generate filters for FFMPEG-VS-AVS:
-  - VFR→CFR
-  - HDR→SDR (WCG)
-  - Color space conversion
-  - SAR restoration
-  - Resize (Separated upscale-downscale strategy)
-  - Deband
+  - VFR→CFR (ffmpeg)
+  - SAR restoration (ffmpeg, `libplacebo=reset_sar`)
+  - Deband (ffmpeg `libplacebo`, all its options stay directly after the SAR repair row)
   - Rotate
+    - Rotate mode: 0 / 90° / 180° / 270°
   - Flip
+    - Horizontal flip, vertical flip (ffmpeg checkboxes; AviSynth and VapourSynth get separate filter rows)
+  - Color space conversion
+    - Detected source color space hint (explains why a row is not listed)
+    - HDR peak light level in nits (shared by the AviSynth and VapourSynth tabs)
+    - Frame server plugin load command
+    - NCG→709, WCG→709, HDR→SDR, HDR WCG→SDR 709, HLG→SDR
+    - Dolby Vision SDR→709, Dolby Vision HDR→SDR
+  - Chroma subsampling
+    - →422, →420
+  - Denoise (hqdn3d, AviSynth and ffmpeg)
+    - Luma spatial strength, chroma spatial strength, luma temporal strength, chroma temporal strength (each with its own enable checkbox; unchecked values are omitted, and ffmpeg derives cs/lt/ct from ls)
+    - AviSynth only: Y / U / V plane flags
+  - Denoise (nlmeans_vulkan, ffmpeg)
+    - Plugin options list, research radius
   - Crop
-  - Blur
-  - Sharpen
-- Additional OpenCL filters for VapourSynth:
-  - Denoise
-  - Gaussian Blur
+    - Crop width, crop height
+  - Resize (unified `libplacebo` resolution filter)
+    - Target width, target height
+    - Upscale / downscale strategy switch, aspect-ratio lock
+  - Blur (AviSynth, VapourSynth)
+    - Blur radius, negative-radius-as-sharpen switch
+  - Sharpen (ASharp, AviSynth and VapourSynth)
+    - Max strength, sensitivity
+    - Blocky source mitigation and its block edge suppression strength
+  - Sharpen (cas / CAS_avs / cas_vs, every tab)
+    - Strength
+    - Planes: ffmpeg bit-field slider, VapourSynth plane index checkboxes, AviSynth Y / U / V flags
+  - Sharpen (unsharp, ffmpeg)
+    - Luma matrix width / height (with reuse switch), luma strength, blur-mode switch
+    - Chroma planes: proportional sizing switch, matrix width / height, strength, blur-mode switch
+    - Alpha planes: matrix width / height (with reuse switch), strength, blur-mode switch
+  - Histogram equalization (histeq, ffmpeg)
+    - Strength, intensity, antibanding level (none / weak / strong)
+  - Subtitle burn-in
+  - Multi-filter assembly example (ffmpeg)
+- Additional OpenCL filters for VapourSynth (vs-zipcl):
+  - OpenCL device id, plugin load row, fmtconv bit-depth in/out rows, shared `num_streams`
+  - Deband
+    - Iterations, threshold, radius, grain, dither algorithm and dither switch, planes 0-3
+  - Non-local means denoise
+    - Temporal radius, spatial radius, patch radius, strength, weight mode and weight reference, channels (auto / Y / UV / YUV / RGB)
+  - Gaussian blur
+    - Sigma
 - AviSynth A-B previewer
 - VapourSynth A/B previewer
 

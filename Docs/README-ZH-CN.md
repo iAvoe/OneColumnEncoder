@@ -22,20 +22,55 @@
 - 提供 FFMPEG-VS-AVS 滤镜编辑器
 - 自动编写基本的 AviSynth、VapourSynth 脚本（解码→Y4M）
 - 为 FFMPEG-VS-AVS 生成多种滤镜：
-  - VFR→CFR
-  - HDR→SDR（WCG）
-  - 色彩空间转换
-  - SAR 修复
-  - 缩放（上采样与下采样采用不同策略）
-  - 去色带
+  - VFR→CFR（仅 ffmpeg）
+  - SAR 修复（仅 ffmpeg，`libplacebo=reset_sar`）
+  - 去色带（ffmpeg `libplacebo`，其全部参数紧跟在 SAR 修复之后）
   - 旋转
+    - 旋转模式：0 / 90° / 180° / 270°
   - 翻转
+    - 水平翻转、垂直翻转（ffmpeg 用复选框；AviSynth 与 VapourSynth 各为独立滤镜行）
+  - 色彩空间转换
+    - 已识别的源色彩空间提示（用来说明某一行为何未列出）
+    - HDR 峰值亮度（nits，AviSynth 与 VapourSynth 标签页共用）
+    - 帧服务器插件加载命令
+    - NCG→709、WCG→709、HDR→SDR、HDR WCG→SDR 709、HLG→SDR
+    - Dolby Vision SDR→709、Dolby Vision HDR→SDR
+  - 色度二次采样
+    - →422、→420
+  - 降噪（hqdn3d，AviSynth 与 ffmpeg）
+    - 亮度空间强度、色度空间强度、亮度时间强度、色度时间强度（各自带启用复选框，未勾选的参数不会写入脚本，ffmpeg 会由 ls 自行推导 cs/lt/ct）
+    - 仅 AviSynth：Y / U / V 平面开关
+  - 降噪（nlmeans_vulkan，仅 ffmpeg）
+    - 插件参数列表、搜索半径
   - 裁切
-  - 模糊
-  - 锐化
-- 为 VapourSynth 提供额外的 OpenCL 滤镜：
-  - 降噪
+    - 裁切宽度、裁切高度
+  - 缩放（统一的 `libplacebo` 分辨率滤镜，上采样与下采样采用不同策略）
+    - 目标宽度、目标高度
+    - 上采样/下采样策略开关、锁定宽高比开关
+  - 模糊（AviSynth、VapourSynth）
+    - 模糊半径、负半径转锐化开关
+  - 锐化（ASharp，AviSynth 与 VapourSynth）
+    - 最大强度、敏感度
+    - 压缩块状伪影抑制，以及其块边缘抑制强度
+  - 锐化（cas / CAS_avs / cas_vs，三种标签页均可用）
+    - 强度
+    - 处理平面：ffmpeg 为位域滑杆，VapourSynth 为平面序号复选框，AviSynth 为 Y / U / V 开关
+  - 锐化（unsharp，仅 ffmpeg）
+    - 亮度矩阵宽/高（带复用开关）、亮度强度、转模糊开关
+    - 色度平面：按比例联动开关、矩阵宽/高、强度、转模糊开关
+    - Alpha 平面：矩阵宽/高（带复用开关）、强度、转模糊开关
+  - 直方图均衡（histeq，仅 ffmpeg）
+    - 强度、力度、去带状等级（none / weak / strong）
+  - 字幕烧录
+  - 多滤镜串联示例（仅 ffmpeg）
+- 为 VapourSynth 提供额外的 OpenCL 滤镜（vs-zipcl）：
+  - OpenCL 设备序号、插件加载行、fmtconv 位深转换进/出行、所有滤镜共用的 `num_streams`
+  - 去色带
+    - 迭代次数、阈值、半径、颗粒、抖动算法与抖动开关、平面 0-3
+  - 非局部均值降噪
+    - 时间半径、空间半径、匹配块半径、强度、权重模式与权重参考、通道（auto / Y / UV / YUV / RGB）
   - 高斯模糊
+    - 高斯 sigma
 - 提供单图 AviSynth A-B 预览器
 - 提供单图 VapourSynth A-B 预览器
 
