@@ -15,9 +15,9 @@
                    Background="{DynamicResource Background}">
     <Grid Margin="15">
         <Grid.ColumnDefinitions>
-            <ColumnDefinition Width="500" />
+            <ColumnDefinition Width="21*" />
             <ColumnDefinition Width="15" />
-            <ColumnDefinition Width="*" />
+            <ColumnDefinition Width="56*" />
         </Grid.ColumnDefinitions>
 
         <Grid Grid.Column="0">
@@ -29,6 +29,7 @@
             <ScrollViewer Grid.Row="0"
                           IsEnabled="{Binding IsConfigUiEnabled}"
                           Padding="0 0 5 0"
+                          Margin="0 0 -7.5 0"
                           VerticalScrollBarVisibility="Auto"
                           HorizontalScrollBarVisibility="Disabled">
                 <StackPanel>

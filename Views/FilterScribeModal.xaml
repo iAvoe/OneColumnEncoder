@@ -186,9 +186,9 @@
     </ui:AdaptiveWindow.Resources>
     <Grid Margin="15 10 15 12.5">
         <Grid.ColumnDefinitions>
-            <ColumnDefinition Width="510" />
+            <ColumnDefinition Width="22*" />
             <ColumnDefinition Width="15" />
-            <ColumnDefinition Width="*" />
+            <ColumnDefinition Width="56*" />
         </Grid.ColumnDefinitions>
 
         <!--
@@ -198,7 +198,7 @@
         -->
         <ScrollViewer Grid.Column="0"
                       Padding="0 0 5 0"
-                      Margin="0 0 -5 0"
+                      Margin="0 0 -7.5 0"
                       VerticalScrollBarVisibility="Auto"
                       HorizontalScrollBarVisibility="Disabled">
             <StackPanel>

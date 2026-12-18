@@ -336,7 +336,6 @@ public class FilterScribeVM : BaseVM
     public ObservableCollection<AppConfItem> SettingsListing { get; } = [];
     public bool IsConcatMode => _isConcatRoute?.Invoke() == true || IsRepartMode;
     public bool IsRepartMode => _isRepartRoute?.Invoke() == true;
-    public bool HasSourceAnalysis => _hasSourceAnalysis;
     // 0: AVS, 1: VS, 2: ffmpeg
     private int _selectedTabIndex;
     public int SelectedTabIndex
@@ -679,15 +678,6 @@ public class FilterScribeVM : BaseVM
             nameof(CanInsertAviSynthCropFilter),
             nameof(CanInsertVapourSynthCropFilter),
             nameof(CanInsertFFmpegCropFilter));
-    }
-
-    private void NotifyUpscaleFilterProperties()
-    {
-        NotifyProperties(
-            nameof(UpscaleTargetDisplay),
-            nameof(FFmpegUpscaleFilter),
-            nameof(FFmpegUpscaleFilterDisplay),
-            nameof(CanInsertFFmpegUpscaleFilter));
     }
 
     private void NotifyScaleFilterProperties()
@@ -1066,7 +1056,6 @@ public class FilterScribeVM : BaseVM
     public int ResolutionHeightMinimum => ResolutionMinimum(ScaleSourceHeight);
     public int ResolutionHeightMaximum => ResolutionMaximum(ScaleSourceHeight);
     public int ResolutionStep => FFProbePixelFormatRules.GetResolutionScaleStep(_sourceFormat);
-    public int ScaleStep => ResolutionStep;
 
     public List<string> ResolutionWidthTickLabels =>
         GetCachedTickLabels(ref _resolutionWidthTickLabelCache, ResolutionWidthMinimum, ResolutionWidthMaximum,
@@ -1074,7 +1063,6 @@ public class FilterScribeVM : BaseVM
     public List<string> ResolutionHeightTickLabels =>
         GetCachedTickLabels(ref _resolutionHeightTickLabelCache, ResolutionHeightMinimum, ResolutionHeightMaximum,
             static (min, max) => ResolutionScale.GenerateHeightTickLabels(min, max, 5));
-    public List<string> ScaleTickLabels => ResolutionHeightTickLabels;
 
     private (int Min, int Max, List<string> Labels)? _resolutionWidthTickLabelCache;
     private (int Min, int Max, List<string> Labels)? _resolutionHeightTickLabelCache;
@@ -1130,13 +1118,6 @@ public class FilterScribeVM : BaseVM
     public int TargetWidth => ResolutionWidth;
     public int TargetHeight => ResolutionHeight;
     public string TargetDisplay => ResolutionTargetDisplay;
-
-    public void CommitScale()
-    {
-        if (!IsScaleApplicable) return;
-        RecomputeTarget();
-        NotifyScaleFilterProperties();
-    }
 
     private void ResetResolutionTarget()
     {
@@ -1426,18 +1407,12 @@ public class FilterScribeVM : BaseVM
         }
     }
 
-    public static bool CanInsertFFmpegDebandFilter => DebandEnabled;
     public bool CanInsertFFmpegRotateFilter => RotateMode > 0;
     public bool CanInsertFFmpegUpscaleFilter => HasUpscaleOutput;
     public bool CanInsertFFmpegFlipFilter => HorizontalFlipEnabled || VerticalFlipEnabled;
 
     public bool CanInsertAvsRotateFilter => RotateMode > 0;
     public bool CanInsertVpyRotateFilter => RotateMode > 0;
-
-    public static bool CanInsertAvsHFlipFilter => true;
-    public static bool CanInsertAvsVFlipFilter => true;
-    public static bool CanInsertVpyHFlipFilter => true;
-    public static bool CanInsertVpyVFlipFilter => true;
 
     public static string Hqdn3dLumaSpatialLabel =>
         FilterScribeModalLangProvider.Current["SrcScribe.Hqdn3dLumaSpatialLabel"];
@@ -2182,8 +2157,6 @@ public class FilterScribeVM : BaseVM
             return _sourceFormat.HasAlpha ? 4 : 3;
         }
     }
-
-    private int VSZipCLSourcePlaneCount => SourcePlaneCount;
 
     private bool IsVSZipCLDebandPlaneAvailable(int index) => index switch
     {
@@ -5452,9 +5425,6 @@ public class FilterScribeVM : BaseVM
         NotifyCropFilterProperties();
     }
 
-    private static string DescribeCropMod(int mod) =>
-        mod <= 1 ? FilterScribeModalLangProvider.Current["SrcScribe.CropNoRestriction"] : $"mod-{mod}";
-
     private static List<string> GenerateCropTickLabels(int min, int max, int count)
     {
         List<string> labels = [];
@@ -5845,8 +5815,6 @@ public class FilterScribeVM : BaseVM
     public static string SubtitleBurnTitle => FilterScribeModalLangProvider.Current["SrcScribe.SubtitleBurnTitle"];
     public static string MultiFilterAssemblyTitle => FilterScribeModalLangProvider.Current["SrcScribe.MultiFilterAssemblyTitle"];
     public static string CropTitle => FilterScribeModalLangProvider.Current["SrcScribe.CropTitle"];
-    public static string CropNoRestriction => FilterScribeModalLangProvider.Current["SrcScribe.CropNoRestriction"];
-    public static string ColorSpacePeakNitsHint => FilterScribeModalLangProvider.Current["SrcScribe.ColorSpacePeakNitsHint"];
     #endregion
 
     public ButtonGroupVM FinishScribeButtons { get; private set; } = null!;
@@ -7034,7 +7002,6 @@ public class FilterScribeVM : BaseVM
         OnPropertyChanged(nameof(UnsharpReuseAlphaWidthLabel));
         OnPropertyChanged(nameof(UnsharpAlphaStrengthLabel));
         OnPropertyChanged(nameof(UnsharpUseAsBlurLabel));
-        OnPropertyChanged(nameof(ColorSpacePeakNitsHint));
         OnPropertyChanged(nameof(FFmpegLowToHighColorFilter));
         OnPropertyChanged(nameof(FFmpegHighToLowColorFilter));
         OnPropertyChanged(nameof(FFmpegHdrToSdrColorFilter));
