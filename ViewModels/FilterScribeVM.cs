@@ -159,6 +159,11 @@ public class FilterScribeVM : BaseVM
     private const int EqGammaWeightTickMaximum = 10;
     private const int EqGammaWeightTickDefault = 10;
     private const double EqGammaWeightScale = 0.1;
+    // ffmpeg colorbalance: tick 1..10 scaled by 0.1; the invert checkbox flips the sign.
+    private const int ColorBalanceTickMinimum = 1;
+    private const int ColorBalanceTickMaximum = 10;
+    private const int ColorBalanceTickDefault = 1;
+    private const double ColorBalanceScale = 0.1;
     // ffmpeg unsharp matrix sizes are odd integers stepped by two.
     private const int UnsharpMatrixSizeMinimumValue = 3;
     private const int UnsharpMatrixSizeMaximumValue = 23;
@@ -247,6 +252,43 @@ public class FilterScribeVM : BaseVM
     private bool _eqContrastEnabled = true;
     private bool _eqSaturationEnabled = true;
     private bool _eqGammaEnabled = true;
+    private bool _colorBalanceAdvanced;
+    private bool _colorBalanceREnabled = true;
+    private bool _colorBalanceRNegative;
+    private int _colorBalanceRTick = ColorBalanceTickDefault;
+    private bool _colorBalanceGEnabled = true;
+    private bool _colorBalanceGNegative;
+    private int _colorBalanceGTick = ColorBalanceTickDefault;
+    private bool _colorBalanceBEnabled = true;
+    private bool _colorBalanceBNegative;
+    private int _colorBalanceBTick = ColorBalanceTickDefault;
+    private bool _colorBalanceRmEnabled = true;
+    private bool _colorBalanceRmNegative;
+    private int _colorBalanceRmTick = ColorBalanceTickDefault;
+    private bool _colorBalanceGmEnabled = true;
+    private bool _colorBalanceGmNegative;
+    private int _colorBalanceGmTick = ColorBalanceTickDefault;
+    private bool _colorBalanceBmEnabled = true;
+    private bool _colorBalanceBmNegative;
+    private int _colorBalanceBmTick = ColorBalanceTickDefault;
+    private bool _colorBalanceRsEnabled = true;
+    private bool _colorBalanceRsNegative;
+    private int _colorBalanceRsTick = ColorBalanceTickDefault;
+    private bool _colorBalanceGsEnabled = true;
+    private bool _colorBalanceGsNegative;
+    private int _colorBalanceGsTick = ColorBalanceTickDefault;
+    private bool _colorBalanceBsEnabled = true;
+    private bool _colorBalanceBsNegative;
+    private int _colorBalanceBsTick = ColorBalanceTickDefault;
+    private bool _colorBalanceRhEnabled = true;
+    private bool _colorBalanceRhNegative;
+    private int _colorBalanceRhTick = ColorBalanceTickDefault;
+    private bool _colorBalanceGhEnabled = true;
+    private bool _colorBalanceGhNegative;
+    private int _colorBalanceGhTick = ColorBalanceTickDefault;
+    private bool _colorBalanceBhEnabled = true;
+    private bool _colorBalanceBhNegative;
+    private int _colorBalanceBhTick = ColorBalanceTickDefault;
     private int _unsharpLx = UnsharpMatrixSizeDefault;
     private int _unsharpLy = UnsharpMatrixSizeDefault;
     private bool _unsharpReuseLumaWidth = true;
@@ -3353,19 +3395,19 @@ public class FilterScribeVM : BaseVM
     private static readonly List<int> EqGammaWeightTickValues =
         GenerateTickValues(EqGammaWeightTickMinimum, EqGammaWeightTickMaximum, 5);
 
-    public List<int> EqBrightnessTickValuesList => EqBrightnessTickValues;
-    public List<int> EqContrastTickValuesList => EqContrastTickValues;
-    public List<int> EqSaturationTickValuesList => EqSaturationTickValues;
-    public List<int> EqGammaWeightTickValuesList => EqGammaWeightTickValues;
+    public static List<int> EqBrightnessTickValuesList => EqBrightnessTickValues;
+    public static List<int> EqContrastTickValuesList => EqContrastTickValues;
+    public static List<int> EqSaturationTickValuesList => EqSaturationTickValues;
+    public static List<int> EqGammaWeightTickValuesList => EqGammaWeightTickValues;
 
     // Sign checkbox mirrors the tick labels so the track still reads left-to-right as magnitude.
     public List<string> EqBrightnessTickLabels =>
         GenerateScaledTickLabels(EqBrightnessTickValues, EqBrightnessScale * (EqBrightnessNegative ? -1 : 1));
     public List<string> EqContrastTickLabels =>
         GenerateScaledTickLabels(EqContrastTickValues, EqContrastScale * (EqContrastNegative ? -1 : 1));
-    public List<string> EqSaturationTickLabels =>
+    public static List<string> EqSaturationTickLabels =>
         GenerateScaledTickLabels(EqSaturationTickValues, EqSaturationScale);
-    public List<string> EqGammaWeightTickLabels =>
+    public static List<string> EqGammaWeightTickLabels =>
         [.. EqGammaWeightTickValues.Select(value => $"{value * 10}%")];
 
     // Gamma tick range follows the blacken checkbox, shared by the unified gamma and each RGB channel.
@@ -3399,8 +3441,8 @@ public class FilterScribeVM : BaseVM
         }
     }
 
-    public int EqBrightnessMinimum => EqBrightnessTickMinimum;
-    public int EqBrightnessMaximum => EqBrightnessTickMaximum;
+    public static int EqBrightnessMinimum => EqBrightnessTickMinimum;
+    public static int EqBrightnessMaximum => EqBrightnessTickMaximum;
     public string EqBrightnessText =>
         FormatTrimmedDecimal(EqBrightnessTick * EqBrightnessScale * (EqBrightnessNegative ? -1 : 1));
 
@@ -3425,8 +3467,8 @@ public class FilterScribeVM : BaseVM
         }
     }
 
-    public int EqContrastMinimum => EqContrastTickMinimum;
-    public int EqContrastMaximum => EqContrastTickMaximum;
+    public static int EqContrastMinimum => EqContrastTickMinimum;
+    public static int EqContrastMaximum => EqContrastTickMaximum;
     public string EqContrastText =>
         FormatTrimmedDecimal(EqContrastTick * EqContrastScale * (EqContrastNegative ? -1 : 1));
 
@@ -3441,8 +3483,8 @@ public class FilterScribeVM : BaseVM
         }
     }
 
-    public int EqSaturationMinimum => EqSaturationTickMinimum;
-    public int EqSaturationMaximum => EqSaturationTickMaximum;
+    public static int EqSaturationMinimum => EqSaturationTickMinimum;
+    public static int EqSaturationMaximum => EqSaturationTickMaximum;
     public string EqSaturationText => FormatTrimmedDecimal(EqSaturationTick * EqSaturationScale);
 
     public bool EqGammaUseRgb
@@ -3581,8 +3623,8 @@ public class FilterScribeVM : BaseVM
         }
     }
 
-    public int EqGammaWeightMinimum => EqGammaWeightTickMinimum;
-    public int EqGammaWeightMaximum => EqGammaWeightTickMaximum;
+    public static int EqGammaWeightMinimum => EqGammaWeightTickMinimum;
+    public static int EqGammaWeightMaximum => EqGammaWeightTickMaximum;
     public string EqGammaWeightText => $"{EqGammaWeightTick * 10}%";
     private string EqGammaWeightValue => FormatTrimmedDecimal(EqGammaWeightTick * EqGammaWeightScale);
 
@@ -3727,6 +3769,636 @@ public class FilterScribeVM : BaseVM
             nameof(EqGammaWeightTickLabels),
             nameof(EqFilter),
             nameof(EqFilterDisplay));
+    }
+
+    #endregion
+
+    #region FFmpeg colorbalance filter
+
+    public static string ColorBalanceTitle => FilterScribeModalLangProvider.Current["SrcScribe.ColorBalanceTitle"];
+    public static string ColorBalanceHint => FilterScribeModalLangProvider.Current["SrcScribe.ColorBalanceHint"];
+    public static string ColorBalanceAdvancedLabel => Lang.Advanced;
+    public static string ColorBalanceEnabledLabel => Lang.Enable;
+    public static string ColorBalanceInvertLabel => Lang.Invert;
+    public static string ColorBalanceRLabel => $"R ({Lang.Red} {Lang.Tone})";
+    public static string ColorBalanceGLabel => $"G ({Lang.Green} {Lang.Tone})";
+    public static string ColorBalanceBLabel => $"B ({Lang.Blue} {Lang.Tone})";
+    public static string ColorBalanceRmLabel => $"{Lang.Midtones} R";
+    public static string ColorBalanceGmLabel => $"{Lang.Midtones} G";
+    public static string ColorBalanceBmLabel => $"{Lang.Midtones} B";
+    public static string ColorBalanceRsLabel => $"{Lang.Shadows} R";
+    public static string ColorBalanceGsLabel => $"{Lang.Shadows} G";
+    public static string ColorBalanceBsLabel => $"{Lang.Shadows} B";
+    public static string ColorBalanceRhLabel => $"{Lang.Highlights} R";
+    public static string ColorBalanceGhLabel => $"{Lang.Highlights} G";
+    public static string ColorBalanceBhLabel => $"{Lang.Highlights} B";
+
+    private static readonly List<int> ColorBalanceTickValuesList =
+        [.. Enumerable.Range(ColorBalanceTickMinimum, ColorBalanceTickMaximum - ColorBalanceTickMinimum + 1)];
+    private static readonly List<string> ColorBalancePositiveTickLabelsList =
+        GenerateScaledTickLabels(ColorBalanceTickValuesList, ColorBalanceScale);
+    private static readonly List<string> ColorBalanceNegativeTickLabelsList =
+        GenerateScaledTickLabels(ColorBalanceTickValuesList, -ColorBalanceScale);
+
+    public static int ColorBalanceMinimum => ColorBalanceTickMinimum;
+    public static int ColorBalanceMaximum => ColorBalanceTickMaximum;
+    public static List<int> ColorBalanceTickValues => ColorBalanceTickValuesList;
+
+    /// <summary>
+    /// Format tick values into -1.0 to 1.0 range
+    /// </summary>
+    /// <param name="tick">Original tick value</param>
+    /// <param name="negative">Whether the tick value is negative</param>
+    /// <returns>Formatted tick values with trailing zeros trimmed</returns>
+    private static string FormatColorBalanceValue(int tick, bool negative) =>
+        FormatTrimmedDecimal(tick * ColorBalanceScale * (negative ? -1 : 1));
+
+    /// <summary>
+    /// Customize the tick value to a min-max range, maybe should become a generic helper in future.
+    /// </summary>
+    /// <param name="field">Where to set the clamped value</param>
+    /// <param name="value">Value to clamp for</param>
+    /// <returns>Clamped value set to field provieded</returns>
+    private static bool SetColorBalanceTick(ref int field, int value)
+    {
+        int clamped = Math.Clamp(value, ColorBalanceTickMinimum, ColorBalanceTickMaximum);
+        if (field == clamped) return false;
+        field = clamped;
+        return true;
+    }
+
+    public bool ColorBalanceAdvanced
+    {
+        get => _colorBalanceAdvanced;
+        set
+        {
+            if (!SetProperty(ref _colorBalanceAdvanced, value)) return;
+            NotifyColorBalanceFilterProperties();
+        }
+    }
+
+    public bool IsColorBalanceBasicVisible => !_colorBalanceAdvanced;
+    public bool IsColorBalanceAdvancedVisible => _colorBalanceAdvanced;
+
+    public bool ColorBalanceREnabled
+    {
+        get => _colorBalanceREnabled;
+        set
+        {
+            if (!SetColorBalanceBasicEnabled(ref _colorBalanceREnabled, value)) return;
+            NotifyColorBalanceFilterProperties();
+        }
+    }
+
+    public bool ColorBalanceRNegative
+    {
+        get => _colorBalanceRNegative;
+        set
+        {
+            if (!SetProperty(ref _colorBalanceRNegative, value)) return;
+            NotifyColorBalanceFilterProperties();
+        }
+    }
+
+    public int ColorBalanceRTick
+    {
+        get => _colorBalanceRTick;
+        set
+        {
+            if (!SetColorBalanceTick(ref _colorBalanceRTick, value)) return;
+            NotifyColorBalanceFilterProperties();
+        }
+    }
+
+    public string ColorBalanceRText => FormatColorBalanceValue(_colorBalanceRTick, _colorBalanceRNegative);
+    public List<string> ColorBalanceRTickLabels =>
+        _colorBalanceRNegative ? ColorBalanceNegativeTickLabelsList : ColorBalancePositiveTickLabelsList;
+
+    public bool ColorBalanceGEnabled
+    {
+        get => _colorBalanceGEnabled;
+        set
+        {
+            if (!SetColorBalanceBasicEnabled(ref _colorBalanceGEnabled, value)) return;
+            NotifyColorBalanceFilterProperties();
+        }
+    }
+
+    public bool ColorBalanceGNegative
+    {
+        get => _colorBalanceGNegative;
+        set
+        {
+            if (!SetProperty(ref _colorBalanceGNegative, value)) return;
+            NotifyColorBalanceFilterProperties();
+        }
+    }
+
+    public int ColorBalanceGTick
+    {
+        get => _colorBalanceGTick;
+        set
+        {
+            if (!SetColorBalanceTick(ref _colorBalanceGTick, value)) return;
+            NotifyColorBalanceFilterProperties();
+        }
+    }
+
+    public string ColorBalanceGText => FormatColorBalanceValue(_colorBalanceGTick, _colorBalanceGNegative);
+    public List<string> ColorBalanceGTickLabels =>
+        _colorBalanceGNegative ? ColorBalanceNegativeTickLabelsList : ColorBalancePositiveTickLabelsList;
+
+    public bool ColorBalanceBEnabled
+    {
+        get => _colorBalanceBEnabled;
+        set
+        {
+            if (!SetColorBalanceBasicEnabled(ref _colorBalanceBEnabled, value)) return;
+            NotifyColorBalanceFilterProperties();
+        }
+    }
+
+    public bool ColorBalanceBNegative
+    {
+        get => _colorBalanceBNegative;
+        set
+        {
+            if (!SetProperty(ref _colorBalanceBNegative, value)) return;
+            NotifyColorBalanceFilterProperties();
+        }
+    }
+
+    public int ColorBalanceBTick
+    {
+        get => _colorBalanceBTick;
+        set
+        {
+            if (!SetColorBalanceTick(ref _colorBalanceBTick, value)) return;
+            NotifyColorBalanceFilterProperties();
+        }
+    }
+
+    public string ColorBalanceBText => FormatColorBalanceValue(_colorBalanceBTick, _colorBalanceBNegative);
+    public List<string> ColorBalanceBTickLabels =>
+        _colorBalanceBNegative ? ColorBalanceNegativeTickLabelsList : ColorBalancePositiveTickLabelsList;
+
+    public bool ColorBalanceRmEnabled
+    {
+        get => _colorBalanceRmEnabled;
+        set
+        {
+            if (!SetColorBalanceAdvancedEnabled(ref _colorBalanceRmEnabled, value)) return;
+            NotifyColorBalanceFilterProperties();
+        }
+    }
+
+    public bool ColorBalanceRmNegative
+    {
+        get => _colorBalanceRmNegative;
+        set
+        {
+            if (!SetProperty(ref _colorBalanceRmNegative, value)) return;
+            NotifyColorBalanceFilterProperties();
+        }
+    }
+
+    public int ColorBalanceRmTick
+    {
+        get => _colorBalanceRmTick;
+        set
+        {
+            if (!SetColorBalanceTick(ref _colorBalanceRmTick, value)) return;
+            NotifyColorBalanceFilterProperties();
+        }
+    }
+
+    public string ColorBalanceRmText => FormatColorBalanceValue(_colorBalanceRmTick, _colorBalanceRmNegative);
+    public List<string> ColorBalanceRmTickLabels =>
+        _colorBalanceRmNegative ? ColorBalanceNegativeTickLabelsList : ColorBalancePositiveTickLabelsList;
+
+    public bool ColorBalanceGmEnabled
+    {
+        get => _colorBalanceGmEnabled;
+        set
+        {
+            if (!SetColorBalanceAdvancedEnabled(ref _colorBalanceGmEnabled, value)) return;
+            NotifyColorBalanceFilterProperties();
+        }
+    }
+
+    public bool ColorBalanceGmNegative
+    {
+        get => _colorBalanceGmNegative;
+        set
+        {
+            if (!SetProperty(ref _colorBalanceGmNegative, value)) return;
+            NotifyColorBalanceFilterProperties();
+        }
+    }
+
+    public int ColorBalanceGmTick
+    {
+        get => _colorBalanceGmTick;
+        set
+        {
+            if (!SetColorBalanceTick(ref _colorBalanceGmTick, value)) return;
+            NotifyColorBalanceFilterProperties();
+        }
+    }
+
+    public string ColorBalanceGmText => FormatColorBalanceValue(_colorBalanceGmTick, _colorBalanceGmNegative);
+    public List<string> ColorBalanceGmTickLabels =>
+        _colorBalanceGmNegative ? ColorBalanceNegativeTickLabelsList : ColorBalancePositiveTickLabelsList;
+
+    public bool ColorBalanceBmEnabled
+    {
+        get => _colorBalanceBmEnabled;
+        set
+        {
+            if (!SetColorBalanceAdvancedEnabled(ref _colorBalanceBmEnabled, value)) return;
+            NotifyColorBalanceFilterProperties();
+        }
+    }
+
+    public bool ColorBalanceBmNegative
+    {
+        get => _colorBalanceBmNegative;
+        set
+        {
+            if (!SetProperty(ref _colorBalanceBmNegative, value)) return;
+            NotifyColorBalanceFilterProperties();
+        }
+    }
+
+    public int ColorBalanceBmTick
+    {
+        get => _colorBalanceBmTick;
+        set
+        {
+            if (!SetColorBalanceTick(ref _colorBalanceBmTick, value)) return;
+            NotifyColorBalanceFilterProperties();
+        }
+    }
+
+    public string ColorBalanceBmText => FormatColorBalanceValue(_colorBalanceBmTick, _colorBalanceBmNegative);
+    public List<string> ColorBalanceBmTickLabels =>
+        _colorBalanceBmNegative ? ColorBalanceNegativeTickLabelsList : ColorBalancePositiveTickLabelsList;
+
+    public bool ColorBalanceRsEnabled
+    {
+        get => _colorBalanceRsEnabled;
+        set
+        {
+            if (!SetColorBalanceAdvancedEnabled(ref _colorBalanceRsEnabled, value)) return;
+            NotifyColorBalanceFilterProperties();
+        }
+    }
+
+    public bool ColorBalanceRsNegative
+    {
+        get => _colorBalanceRsNegative;
+        set
+        {
+            if (!SetProperty(ref _colorBalanceRsNegative, value)) return;
+            NotifyColorBalanceFilterProperties();
+        }
+    }
+
+    public int ColorBalanceRsTick
+    {
+        get => _colorBalanceRsTick;
+        set
+        {
+            if (!SetColorBalanceTick(ref _colorBalanceRsTick, value)) return;
+            NotifyColorBalanceFilterProperties();
+        }
+    }
+
+    public string ColorBalanceRsText => FormatColorBalanceValue(_colorBalanceRsTick, _colorBalanceRsNegative);
+    public List<string> ColorBalanceRsTickLabels =>
+        _colorBalanceRsNegative ? ColorBalanceNegativeTickLabelsList : ColorBalancePositiveTickLabelsList;
+
+    public bool ColorBalanceGsEnabled
+    {
+        get => _colorBalanceGsEnabled;
+        set
+        {
+            if (!SetColorBalanceAdvancedEnabled(ref _colorBalanceGsEnabled, value)) return;
+            NotifyColorBalanceFilterProperties();
+        }
+    }
+
+    public bool ColorBalanceGsNegative
+    {
+        get => _colorBalanceGsNegative;
+        set
+        {
+            if (!SetProperty(ref _colorBalanceGsNegative, value)) return;
+            NotifyColorBalanceFilterProperties();
+        }
+    }
+
+    public int ColorBalanceGsTick
+    {
+        get => _colorBalanceGsTick;
+        set
+        {
+            if (!SetColorBalanceTick(ref _colorBalanceGsTick, value)) return;
+            NotifyColorBalanceFilterProperties();
+        }
+    }
+
+    public string ColorBalanceGsText => FormatColorBalanceValue(_colorBalanceGsTick, _colorBalanceGsNegative);
+    public List<string> ColorBalanceGsTickLabels =>
+        _colorBalanceGsNegative ? ColorBalanceNegativeTickLabelsList : ColorBalancePositiveTickLabelsList;
+
+    public bool ColorBalanceBsEnabled
+    {
+        get => _colorBalanceBsEnabled;
+        set
+        {
+            if (!SetColorBalanceAdvancedEnabled(ref _colorBalanceBsEnabled, value)) return;
+            NotifyColorBalanceFilterProperties();
+        }
+    }
+
+    public bool ColorBalanceBsNegative
+    {
+        get => _colorBalanceBsNegative;
+        set
+        {
+            if (!SetProperty(ref _colorBalanceBsNegative, value)) return;
+            NotifyColorBalanceFilterProperties();
+        }
+    }
+
+    public int ColorBalanceBsTick
+    {
+        get => _colorBalanceBsTick;
+        set
+        {
+            if (!SetColorBalanceTick(ref _colorBalanceBsTick, value)) return;
+            NotifyColorBalanceFilterProperties();
+        }
+    }
+
+    public string ColorBalanceBsText => FormatColorBalanceValue(_colorBalanceBsTick, _colorBalanceBsNegative);
+    public List<string> ColorBalanceBsTickLabels =>
+        _colorBalanceBsNegative ? ColorBalanceNegativeTickLabelsList : ColorBalancePositiveTickLabelsList;
+
+    public bool ColorBalanceRhEnabled
+    {
+        get => _colorBalanceRhEnabled;
+        set
+        {
+            if (!SetColorBalanceAdvancedEnabled(ref _colorBalanceRhEnabled, value)) return;
+            NotifyColorBalanceFilterProperties();
+        }
+    }
+
+    public bool ColorBalanceRhNegative
+    {
+        get => _colorBalanceRhNegative;
+        set
+        {
+            if (!SetProperty(ref _colorBalanceRhNegative, value)) return;
+            NotifyColorBalanceFilterProperties();
+        }
+    }
+
+    public int ColorBalanceRhTick
+    {
+        get => _colorBalanceRhTick;
+        set
+        {
+            if (!SetColorBalanceTick(ref _colorBalanceRhTick, value)) return;
+            NotifyColorBalanceFilterProperties();
+        }
+    }
+
+    public string ColorBalanceRhText => FormatColorBalanceValue(_colorBalanceRhTick, _colorBalanceRhNegative);
+    public List<string> ColorBalanceRhTickLabels =>
+        _colorBalanceRhNegative ? ColorBalanceNegativeTickLabelsList : ColorBalancePositiveTickLabelsList;
+
+    public bool ColorBalanceGhEnabled
+    {
+        get => _colorBalanceGhEnabled;
+        set
+        {
+            if (!SetColorBalanceAdvancedEnabled(ref _colorBalanceGhEnabled, value)) return;
+            NotifyColorBalanceFilterProperties();
+        }
+    }
+
+    public bool ColorBalanceGhNegative
+    {
+        get => _colorBalanceGhNegative;
+        set
+        {
+            if (!SetProperty(ref _colorBalanceGhNegative, value)) return;
+            NotifyColorBalanceFilterProperties();
+        }
+    }
+
+    public int ColorBalanceGhTick
+    {
+        get => _colorBalanceGhTick;
+        set
+        {
+            if (!SetColorBalanceTick(ref _colorBalanceGhTick, value)) return;
+            NotifyColorBalanceFilterProperties();
+        }
+    }
+
+    public string ColorBalanceGhText => FormatColorBalanceValue(_colorBalanceGhTick, _colorBalanceGhNegative);
+    public List<string> ColorBalanceGhTickLabels =>
+        _colorBalanceGhNegative ? ColorBalanceNegativeTickLabelsList : ColorBalancePositiveTickLabelsList;
+
+    public bool ColorBalanceBhEnabled
+    {
+        get => _colorBalanceBhEnabled;
+        set
+        {
+            if (!SetColorBalanceAdvancedEnabled(ref _colorBalanceBhEnabled, value)) return;
+            NotifyColorBalanceFilterProperties();
+        }
+    }
+
+    public bool ColorBalanceBhNegative
+    {
+        get => _colorBalanceBhNegative;
+        set
+        {
+            if (!SetProperty(ref _colorBalanceBhNegative, value)) return;
+            NotifyColorBalanceFilterProperties();
+        }
+    }
+
+    public int ColorBalanceBhTick
+    {
+        get => _colorBalanceBhTick;
+        set
+        {
+            if (!SetColorBalanceTick(ref _colorBalanceBhTick, value)) return;
+            NotifyColorBalanceFilterProperties();
+        }
+    }
+
+    public string ColorBalanceBhText => FormatColorBalanceValue(_colorBalanceBhTick, _colorBalanceBhNegative);
+    public List<string> ColorBalanceBhTickLabels =>
+        _colorBalanceBhNegative ? ColorBalanceNegativeTickLabelsList : ColorBalancePositiveTickLabelsList;
+
+    // Basic mode keeps at least one of R/G/B enabled; advanced keeps at least one of the nine params.
+    private bool SetColorBalanceBasicEnabled(ref bool field, bool value, [CallerMemberName] string? propertyName = null)
+    {
+        if (field == value) return false;
+        if (!value && ColorBalanceBasicEnabledCount <= 1)
+        {
+            OnPropertyChanged(propertyName);
+            return false;
+        }
+        field = value;
+        return true;
+    }
+
+    private bool SetColorBalanceAdvancedEnabled(ref bool field, bool value, [CallerMemberName] string? propertyName = null)
+    {
+        if (field == value) return false;
+        if (!value && ColorBalanceAdvancedEnabledCount <= 1)
+        {
+            OnPropertyChanged(propertyName);
+            return false;
+        }
+        field = value;
+        return true;
+    }
+
+    private int ColorBalanceBasicEnabledCount =>
+        (_colorBalanceREnabled ? 1 : 0) +
+        (_colorBalanceGEnabled ? 1 : 0) +
+        (_colorBalanceBEnabled ? 1 : 0);
+
+    private int ColorBalanceAdvancedEnabledCount =>
+        (_colorBalanceRmEnabled ? 1 : 0) +
+        (_colorBalanceGmEnabled ? 1 : 0) +
+        (_colorBalanceBmEnabled ? 1 : 0) +
+        (_colorBalanceRsEnabled ? 1 : 0) +
+        (_colorBalanceGsEnabled ? 1 : 0) +
+        (_colorBalanceBsEnabled ? 1 : 0) +
+        (_colorBalanceRhEnabled ? 1 : 0) +
+        (_colorBalanceGhEnabled ? 1 : 0) +
+        (_colorBalanceBhEnabled ? 1 : 0);
+
+    private static void AddColorBalancePart(List<string> parts, string name, bool enabled, string value)
+    {
+        if (enabled)
+            parts.Add($"{name}={value}");
+    }
+
+    private string ColorBalanceFilterChain
+    {
+        get
+        {
+            List<string> parts = [];
+            if (_colorBalanceAdvanced)
+            {
+                AddColorBalancePart(parts, "rs", _colorBalanceRsEnabled, ColorBalanceRsText);
+                AddColorBalancePart(parts, "gs", _colorBalanceGsEnabled, ColorBalanceGsText);
+                AddColorBalancePart(parts, "bs", _colorBalanceBsEnabled, ColorBalanceBsText);
+                AddColorBalancePart(parts, "rm", _colorBalanceRmEnabled, ColorBalanceRmText);
+                AddColorBalancePart(parts, "gm", _colorBalanceGmEnabled, ColorBalanceGmText);
+                AddColorBalancePart(parts, "bm", _colorBalanceBmEnabled, ColorBalanceBmText);
+                AddColorBalancePart(parts, "rh", _colorBalanceRhEnabled, ColorBalanceRhText);
+                AddColorBalancePart(parts, "gh", _colorBalanceGhEnabled, ColorBalanceGhText);
+                AddColorBalancePart(parts, "bh", _colorBalanceBhEnabled, ColorBalanceBhText);
+            }
+            else
+            {
+                AddColorBalancePart(parts, "rs", _colorBalanceREnabled, ColorBalanceRText);
+                AddColorBalancePart(parts, "gs", _colorBalanceGEnabled, ColorBalanceGText);
+                AddColorBalancePart(parts, "bs", _colorBalanceBEnabled, ColorBalanceBText);
+                AddColorBalancePart(parts, "rm", _colorBalanceREnabled, ColorBalanceRText);
+                AddColorBalancePart(parts, "gm", _colorBalanceGEnabled, ColorBalanceGText);
+                AddColorBalancePart(parts, "bm", _colorBalanceBEnabled, ColorBalanceBText);
+                AddColorBalancePart(parts, "rh", _colorBalanceREnabled, ColorBalanceRText);
+                AddColorBalancePart(parts, "gh", _colorBalanceGEnabled, ColorBalanceGText);
+                AddColorBalancePart(parts, "bh", _colorBalanceBEnabled, ColorBalanceBText);
+            }
+            return parts.Count == 0 ? "colorbalance" : "colorbalance=" + string.Join(":", parts);
+        }
+    }
+
+    public string ColorBalanceFilter => $"-filter:v \"{ColorBalanceFilterChain}\"";
+    public string ColorBalanceFilterDisplay => ColorBalanceFilterChain;
+
+    private void NotifyColorBalanceFilterProperties()
+    {
+        NotifyProperties(
+            nameof(ColorBalanceAdvanced),
+            nameof(IsColorBalanceBasicVisible),
+            nameof(IsColorBalanceAdvancedVisible),
+            nameof(ColorBalanceREnabled),
+            nameof(ColorBalanceRNegative),
+            nameof(ColorBalanceRTick),
+            nameof(ColorBalanceRText),
+            nameof(ColorBalanceRTickLabels),
+            nameof(ColorBalanceGEnabled),
+            nameof(ColorBalanceGNegative),
+            nameof(ColorBalanceGTick),
+            nameof(ColorBalanceGText),
+            nameof(ColorBalanceGTickLabels),
+            nameof(ColorBalanceBEnabled),
+            nameof(ColorBalanceBNegative),
+            nameof(ColorBalanceBTick),
+            nameof(ColorBalanceBText),
+            nameof(ColorBalanceBTickLabels),
+            nameof(ColorBalanceRmEnabled),
+            nameof(ColorBalanceRmNegative),
+            nameof(ColorBalanceRmTick),
+            nameof(ColorBalanceRmText),
+            nameof(ColorBalanceRmTickLabels),
+            nameof(ColorBalanceGmEnabled),
+            nameof(ColorBalanceGmNegative),
+            nameof(ColorBalanceGmTick),
+            nameof(ColorBalanceGmText),
+            nameof(ColorBalanceGmTickLabels),
+            nameof(ColorBalanceBmEnabled),
+            nameof(ColorBalanceBmNegative),
+            nameof(ColorBalanceBmTick),
+            nameof(ColorBalanceBmText),
+            nameof(ColorBalanceBmTickLabels),
+            nameof(ColorBalanceRsEnabled),
+            nameof(ColorBalanceRsNegative),
+            nameof(ColorBalanceRsTick),
+            nameof(ColorBalanceRsText),
+            nameof(ColorBalanceRsTickLabels),
+            nameof(ColorBalanceGsEnabled),
+            nameof(ColorBalanceGsNegative),
+            nameof(ColorBalanceGsTick),
+            nameof(ColorBalanceGsText),
+            nameof(ColorBalanceGsTickLabels),
+            nameof(ColorBalanceBsEnabled),
+            nameof(ColorBalanceBsNegative),
+            nameof(ColorBalanceBsTick),
+            nameof(ColorBalanceBsText),
+            nameof(ColorBalanceBsTickLabels),
+            nameof(ColorBalanceRhEnabled),
+            nameof(ColorBalanceRhNegative),
+            nameof(ColorBalanceRhTick),
+            nameof(ColorBalanceRhText),
+            nameof(ColorBalanceRhTickLabels),
+            nameof(ColorBalanceGhEnabled),
+            nameof(ColorBalanceGhNegative),
+            nameof(ColorBalanceGhTick),
+            nameof(ColorBalanceGhText),
+            nameof(ColorBalanceGhTickLabels),
+            nameof(ColorBalanceBhEnabled),
+            nameof(ColorBalanceBhNegative),
+            nameof(ColorBalanceBhTick),
+            nameof(ColorBalanceBhText),
+            nameof(ColorBalanceBhTickLabels),
+            nameof(ColorBalanceFilter),
+            nameof(ColorBalanceFilterDisplay));
     }
 
     #endregion
