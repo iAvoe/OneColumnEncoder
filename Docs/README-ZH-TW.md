@@ -16,69 +16,20 @@
 
 **編碼器壓制參數配置**
 - 提供方便的 UI 控制項來配置影片壓製參數
-- 提供單圖壓制 A/B 對比預覽器
+- A/B 對比預覽器
 
 **影片濾鏡配置**
-- 提供 FFMPEG-VS-AVS 濾鏡編輯器
-- 自動編寫基本的 AviSynth、VapourSynth 腳本（解碼→Y4M）
-- 為 FFMPEG-VS-AVS 生成多種濾鏡：
-  - VFR→CFR（僅 ffmpeg）
-  - SAR 修復（僅 ffmpeg，`libplacebo=reset_sar`）
-  - 去色帶（ffmpeg `libplacebo`，其全部參數緊跟在 SAR 修復之後）
-  - 旋轉
-    - 旋轉模式：0 / 90° / 180° / 270°
-  - 翻轉
-    - 水平翻轉、垂直翻轉（ffmpeg 用核取方塊；AviSynth 與 VapourSynth 各為獨立濾鏡行）
-  - 色彩空間轉換
-    - 已識別的源色彩空間提示（用來說明某一行為何未列出）
-    - HDR 峰值亮度（nits，AviSynth 與 VapourSynth 分頁共用）
-    - 幀伺服器插件載入命令
-    - NCG→709、WCG→709、HDR→SDR、HDR WCG→SDR 709、HLG→SDR
-    - Dolby Vision SDR→709、Dolby Vision HDR→SDR
-  - 色度二次採樣
-    - →422、→420
-  - 降噪（hqdn3d，AviSynth 與 ffmpeg）
-    - 亮度空間強度、色度空間強度、亮度時間強度、色度時間強度（各自帶啟用核取方塊，未勾選的參數不會寫入腳本，ffmpeg 會由 ls 自行推導 cs/lt/ct）
-    - 僅 AviSynth：Y / U / V 平面開關
-  - 降噪（nlmeans_vulkan，僅 ffmpeg）
-    - 插件參數列表、搜索半徑
-  - 裁切
-    - 裁切寬度、裁切高度
-  - 縮放（統一的 `libplacebo` 解析度濾鏡，上採樣與下採樣採用不同策略）
-    - 目標寬度、目標高度
-    - 上採樣/下採樣策略開關、鎖定寬高比開關
-  - 模糊（AviSynth、VapourSynth）
-    - 模糊半徑、負半徑轉銳化開關
-  - 銳化（ASharp，AviSynth 與 VapourSynth）
-    - 最大強度、敏感度
-    - 壓縮塊狀偽影抑制，以及其塊邊緣抑制強度
-  - 銳化（cas / CAS_avs / cas_vs，三種分頁均可用）
-    - 強度
-    - 處理平面：ffmpeg 為位域滑桿，VapourSynth 為平面序號核取方塊，AviSynth 為 Y / U / V 開關
-  - 銳化（unsharp，僅 ffmpeg）
-    - 亮度矩陣寬/高（帶復用開關）、亮度強度、轉模糊開關
-    - 色度平面：按比例聯動開關、矩陣寬/高、強度、轉模糊開關
-    - Alpha 平面：矩陣寬/高（帶復用開關）、強度、轉模糊開關
-  - 直方圖均衡（histeq，僅 ffmpeg）
-    - 強度、力度、去帶狀等級（none / weak / strong）
-  - 亮度/對比度/飽和度/gamma（eq，僅 ffmpeg）
-    - 亮度、對比度、飽和度與 gamma 各自帶啟用核取方塊，未勾選的參數不會寫入腳本
-    - 亮度、對比度與 gamma 帶使用負值開關；gamma 帶黑化開關，可拆分為 gamma_r / gamma_g / gamma_b 三通道，另有 gamma 權重
-  - 色彩平衡（colorbalance，僅 ffmpeg）
-    - 簡單模式：R / G / B 色調，各帶啟用與反相核取方塊；單一色調同步調整陰影、中間調與高光
-    - 進階模式：各通道的陰影/中間調/高光（rs / rm / rh、gs / gm / gh、bs / bm / bh）獨立控制，各帶啟用與反相核取方塊
-  - 字幕燒錄
-  - 多濾鏡串聯範例（僅 ffmpeg）
-- 為 VapourSynth 提供額外的 OpenCL 濾鏡（vs-zipcl）：
-  - OpenCL 設備序號、插件載入行、fmtconv 位深轉換進/出行、所有濾鏡共用的 `num_streams`
-  - 去色帶
-    - 迭代次數、閾值、半徑、顆粒、抖動算法與抖動開關、平面 0-3
-  - 非局部均值降噪
-    - 時間半徑、空間半徑、匹配塊半徑、強度、權重模式與權重參考、通道（auto / Y / UV / YUV / RGB）
-  - 高斯模糊
-    - 高斯 sigma
-- 提供單圖 AviSynth A-B 預覽器
-- 提供單圖 VapourSynth A-B 預覽器
+- A/B 對比預覽器
+- 輔助生成與整理 AviSynth、VapourSynth 和 FFmpeg 濾鏡鏈：
+
+| 功能分類        | 概述                                                                                          |
+|-------------|---------------------------------------------------------------------------------------------|
+| **畫面構圖與尺寸** | 裁切、旋轉、翻轉、縮放（自動選擇上採樣/下採樣策略並支持鎖定寬高比）與寬高比修正。                                                   |
+| **色彩與影調**   | 色彩空間轉換（支持 SDR、HDR、HLG 與杜比視界，並結合自動源色彩空間識別）、色度抽樣、亮度、對比度、飽和度、Gamma、色彩平衡與直方圖均衡。僅將已啟用的調整項寫入生成腳本。 |
+| **修復與降噪**   | 去色帶、降噪（含空域/時域降噪與非局部均值降噪）、可變幀率轉恆定幀率（VFR→CFR），以及塊狀偽影抑制。                                       |
+| **銳化與模糊**   | 多種銳化與模糊效果（含高斯模糊）。                                                                           |
+| **疊加處理**    | 字幕燒錄。                                                                                       |
+| **硬體加速**    | 支持為部分 VapourSynth 濾鏡（如去色帶、降噪與高斯模糊）啟用 OpenCL GPU 加速，並自動處理插件載入與位深轉換。                          |
 
 **可控自動化**
 - 自動生成影片壓製參數，並生成音訊壓製命令
@@ -411,12 +362,12 @@
 
 所有持久化配置數據以 **JSON 文件** 形式儲存在 `{應用程式基目錄}\1cenc\` 下：
 
-| 文件 | 內容 |
-|------|------|
-| `appconfig.json` | 應用設定（覆蓋保護配置、語言選擇） |
-| `appdata.json` | 工具路徑/版本/大小、源影片路徑、輸出目錄 |
-| `encodingconfig.json` | 編碼器參數（CRF/ABR、關鍵影格、預設、x264/x265/SVT-AV1 自訂參數） |
-| `parallelismconfig.json` | 並行設置（NUMA 節點 ID、CPU 偏好、執行緒數） |
+| 文件                       | 內容                                            |
+|--------------------------|-----------------------------------------------|
+| `appconfig.json`         | 應用設定（覆蓋保護配置、語言選擇）                             |
+| `appdata.json`           | 工具路徑/版本/大小、源影片路徑、輸出目錄                         |
+| `encodingconfig.json`    | 編碼器參數（CRF/ABR、關鍵影格、預設、x264/x265/SVT-AV1 自訂參數） |
+| `parallelismconfig.json` | 並行設置（NUMA 節點 ID、CPU 偏好、執行緒數）                  |
 
 **持久化基類別：**`Persistence\SaveLoadBase.cs` 的配置模型繼承自 `SaveLoadBase<T>`，通過 `Save()` / `Load()` 提供 JSON 序列化/反序列化。
 
@@ -480,3 +431,5 @@
 - i7 14700K 和無引導新手 UX 測試驗證：[Whithost](http://272960162.qzone.qq.com)
 - Windows 11 25H2 驗證：[Lofu](https://github.com/Ronifue)
 - 項目結構和版本規範化建議、UX 測試驗證：[dtlnor](https://github.com/dtlnor)
+- 部分 ZH-TW 繁簡轉換：[Processed by 繁化姬](https://zhconvert.org)
+- Markdown 表格整理：[Markdown Table Formatter by alanwsmith](http://markdowntable.com/)

@@ -17,69 +17,20 @@ A next-gen smart video encoding utility based on .NET 9/WPF, focused on tool/enc
 
 **Encode Parameter Setting**
 - Customize via tuned UI controls
-- Encoder A/B comparison previewer
+- A/B comparison previewer
 
 **Video Filtering**
-- FFMPEG-VS-AVS filter editor
-- Auto-generate basic AviSynth & VapourSynth scripts (Decode→Y4M)
-- Auto-generate filters for FFMPEG-VS-AVS:
-  - VFR→CFR (ffmpeg)
-  - SAR restoration (ffmpeg, `libplacebo=reset_sar`)
-  - Deband (ffmpeg `libplacebo`, all its options stay directly after the SAR repair row)
-  - Rotate
-    - Mode: 0 / 90° / 180° / 270°
-  - Flip
-    - Horizontal flip, vertical flip (ffmpeg checkboxes; AviSynth and VapourSynth get separate filter rows)
-  - Color space conversion
-    - Detected source color space hint (explains why a row is not listed)
-    - HDR peak light level in nits (shared by the AviSynth and VapourSynth tabs)
-    - Frame server plugin load command
-    - NCG→709, WCG→709, HDR→SDR, HDR WCG→SDR 709, HLG→SDR
-    - Dolby Vision SDR→709, Dolby Vision HDR→SDR
-  - Chroma subsampling
-    - →422, →420
-  - Denoise (hqdn3d, AviSynth and ffmpeg)
-    - Luma spatial strength, chroma spatial strength, luma temporal strength, chroma temporal strength (each with its own enable checkbox; unchecked values are omitted, and ffmpeg derives cs/lt/ct from ls)
-    - AviSynth only: Y / U / V plane flags
-  - Denoise (nlmeans_vulkan, ffmpeg)
-    - Plugin options list, research radius
-  - Crop (AviSynth only, its four parameters)
-    - Pixels removed from each edge: L / T / R / B
-  - Resize (unified `libplacebo` resolution filter)
-    - Target width, target height
-    - Upscale / downscale strategy switch, aspect-ratio lock
-  - Blur (AviSynth, VapourSynth)
-    - Blur radius, negative-radius-as-sharpen switch
-  - Sharpen (ASharp, AviSynth and VapourSynth)
-    - Max strength, sensitivity
-    - Blocky source mitigation and its block edge suppression strength
-  - Sharpen (cas / CAS_avs / cas_vs, every tab)
-    - Strength
-    - Planes: ffmpeg bit-field slider, VapourSynth plane index checkboxes, AviSynth Y / U / V flags
-  - Sharpen (unsharp, ffmpeg)
-    - Luma matrix width / height (with reuse switch), luma strength, blur-mode switch
-    - Chroma planes: proportional sizing switch, matrix width / height, strength, blur-mode switch
-    - Alpha planes: matrix width / height (with reuse switch), strength, blur-mode switch
-  - Histogram equalization (histeq, ffmpeg)
-    - Strength, intensity, antibanding level (none / weak / strong)
-  - Brightness / contrast / saturation / gamma (eq, ffmpeg)
-    - Brightness, contrast, saturation and gamma, each with its own enable checkbox (unchecked values are omitted)
-    - Negative-value switch for brightness, contrast and gamma; gamma blacken switch; gamma split into per-channel gamma_r / gamma_g / gamma_b; gamma weight
-  - Color balance (colorbalance, ffmpeg)
-    - Simple mode: R / G / B tone, each with enable and invert checkboxes; one tone adjusts shadows, midtones and highlights together
-    - Advanced mode: per-channel shadows / midtones / highlights (rs / rm / rh, gs / gm / gh, bs / bm / bh), each with enable and invert checkboxes
-  - Subtitle burn-in
-  - Multi-filter assembly example (ffmpeg)
-- Additional OpenCL filters for VapourSynth (vs-zipcl):
-  - OpenCL device ID, plugin load row, fmtconv bit-depth in/out rows, shared `num_streams`
-  - Deband
-    - Iterations, threshold, radius, grain, dither algorithm and dither switch, planes 0-3
-  - Non-local means denoise
-    - Temporal radius, spatial radius, patch radius, strength, weight mode and weight reference, channels (auto / Y / UV / YUV / RGB)
-  - Gaussian blur
-    - Sigma
-- AviSynth A-B previewer
-- VapourSynth A/B previewer
+- A/B comparison previewer
+- Assisted filter-chain generation and organization for AviSynth, VapourSynth & FFmpeg:
+
+| Category                  | Overview                                                                                                                                                                                                                                                              |
+|---------------------------|-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| **Geometry & Framing**    | Crop, rotate, flip, resize (with automatic upscale/downscale strategy selection and aspect-ratio locking), and aspect-ratio correction.                                                                                                                               |
+| **Color & Tone**          | Color space conversion (SDR, HDR, HLG, and Dolby Vision, guided by automatic source detection), chroma subsampling, brightness, contrast, saturation, gamma, color balance, and histogram equalization. Only enabled adjustments are written to the generated script. |
+| **Cleanup & Restoration** | Debanding, denoising (including spatial/temporal and non-local means), frame-rate normalization (VFR to CFR), and blockiness reduction.                                                                                                                               |
+| **Detail & Blur**         | Multiple sharpening and blur effects (including Gaussian blur).                                                                                                                                                                                                       |
+| **Overlays**              | Subtitle burn-in.                                                                                                                                                                                                                                                     |
+| **Hardware Acceleration** | Optional OpenCL GPU acceleration for supported VapourSynth filters (such as debanding, denoising, and Gaussian blur), with automatic plugin loading and bit-depth conversion.                                                                                         |
 
 **Managed Automation**
 - Auto-generate video & audio encoding commandlines
@@ -409,12 +360,12 @@ Implementation failed due to excessive complexity and encoding time addition
 
 All persistent configuration data is stored as **JSON files** under `{Application Base Directory}\1cenc\`:
 
-| File | Contents |
-|------|----------|
-| `appconfig.json` | App settings (overwrite config, language selection) |
-| `appdata.json` | Tool paths/versions/sizes, source video paths, output directory |
-| `encodingconfig.json` | Encoder parameters (CRF/ABR, keyframe, presets, custom params for x264/x265/SVT-AV1) |
-| `parallelismconfig.json` | Parallelism settings (NUMA node IDs, CPU preferences, thread count) |
+| File                     | Contents                                                                             |
+|--------------------------|--------------------------------------------------------------------------------------|
+| `appconfig.json`         | App settings (overwrite config, language selection)                                  |
+| `appdata.json`           | Tool paths/versions/sizes, source video paths, output directory                      |
+| `encodingconfig.json`    | Encoder parameters (CRF/ABR, keyframe, presets, custom params for x264/x265/SVT-AV1) |
+| `parallelismconfig.json` | Parallelism settings (NUMA node IDs, CPU preferences, thread count)                  |
 
 **Persistence base class:** `Persistence\SaveLoadBase.cs` - all configuration models inherit from `SaveLoadBase<T>` which provides JSON serialization/deserialization via `Save()` / `Load()`.
 
@@ -479,3 +430,5 @@ In summary, the best approach for other platforms is to reimplement the project'
 - i7 14700K 和無引導新手 UX 測試驗證：[Whithost](http://272960162.qzone.qq.com)
 - Windows 11 25H2 驗證：[Lofu](https://github.com/Ronifue)
 - 項目結構和版本規範化建議、UX 測試驗證：[dtlnor](https://github.com/dtlnor)
+- Occasional zh-TW conversions from zh-CN：[Processed by 繁化姬](https://zhconvert.org)
+- Markdown table formatting: [Markdown Table Formatter by alanwsmith](http://markdowntable.com/)
