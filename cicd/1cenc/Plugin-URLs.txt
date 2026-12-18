@@ -17,3 +17,7 @@ AviSynth-hqdn3d (AVS, x86-64)
 CAS (AVS x86, VS x86-64)
 - https://github.com/Asd-g/AviSynth-CAS
 - https://github.com/HolyWu/VapourSynth-CAS
+
+ColorBalance_avs (AVS, x64)
+- Original 8bit prototype: Gavino / Mikeytown2 (2008) for AviSynth 2.5 (non-plus)
+- Heavily modified, repository TBA

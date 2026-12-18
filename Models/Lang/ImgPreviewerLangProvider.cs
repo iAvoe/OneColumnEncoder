@@ -11,9 +11,6 @@ public class ImgPreviewerLangProvider : LangProviderBase
         {
             ["EncoderLabel"] = "Encoder",
             ["RawButtonText"] = "Raw",
-            // A/B watermark words, kept uppercase English in every language, same style as CRF/QP
-            ["WatermarkSource"] = "SOURCE",
-            ["WatermarkEncode"] = "ENCODE",
             ["PreviewHintText"] = "Due to the slowness of some encoders, compression only runs after clicking Preview, and the preview uses ffmpeg alone to stay usable when no encoder is imported. Drag the separator line to compare \u201Cpaused\u201D, not \u201Cmotion\u201D picture quality",
             ["StatusReady"] = "Ready",
             ["StatusExtracting"] = "Extracting source frame...",
@@ -308,8 +305,6 @@ public class ImgPreviewerLangProvider : LangProviderBase
 
     public string EncoderLabel { get; }
     public string RawButtonText { get; }
-    public string WatermarkSource { get; }
-    public string WatermarkEncode { get; }
     public string PreviewHintText { get; }
     public string PreviewButtonText { get; }
     public string CancelButtonText { get; }
@@ -343,8 +338,6 @@ public class ImgPreviewerLangProvider : LangProviderBase
         StatusNoFfmpeg = "!ffmpeg.exe";
         EncoderLabel = this["EncoderLabel"];
         RawButtonText = this["RawButtonText"];
-        WatermarkSource = this["WatermarkSource"];
-        WatermarkEncode = this["WatermarkEncode"];
         PreviewHintText = this["PreviewHintText"];
         PreviewButtonText = this["PreviewButtonText"];
         CancelButtonText = this["CancelButtonText"];

@@ -298,9 +298,12 @@ public class FrameServerPreviewerVM : BaseVM, IPreviewViewModel
     public int PreviewFrameHeight => _runner?.FrameHeight ?? 0;
 
     // Frame server preview: source frame against the filtered result frame, no encode involved,
-    // so the right watermark says RESULT instead of the encoder preview's ENCODE
-    public string LeftWatermarkText => Lang.WatermarkSource;
-    public string RightWatermarkText => Lang.WatermarkResult;
+    // so the right watermark says RESULT instead of the encoder preview's ENCODE.
+    // Watermark words are constants, uppercase English in every language, never translated
+    public const string WatermarkSourceText = "SOURCE";
+    public const string WatermarkResultText = "RESULT";
+    public string LeftWatermarkText => WatermarkSourceText;
+    public string RightWatermarkText => WatermarkResultText;
 
     public FrameServerPreviewerVM(
         ModalNavS modalNavS,
@@ -611,8 +614,6 @@ public class FrameServerPreviewerVM : BaseVM, IPreviewViewModel
     {
         Lang = new FrameServerPreviewerLangProvider(UILangProvider.Current.LanguageCode);
         UpdatePreviewButtonText();
-        OnPropertyChanged(nameof(LeftWatermarkText));
-        OnPropertyChanged(nameof(RightWatermarkText));
         RunOnUi(() =>
         {
             StatusText = BuildStatusText();

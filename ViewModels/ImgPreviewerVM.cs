@@ -66,9 +66,12 @@ public class ImgPreviewerVM : BaseVM, IPreviewViewModel
     public string SsimulacraScoreHint => Lang.SsimulacraScoreHint;
     public string ButteraugliScoreHint => Lang.ButteraugliScoreHint;
 
-    // Encoder A/B preview: source frame against the encoded frame
-    public string LeftWatermarkText => Lang.WatermarkSource;
-    public string RightWatermarkText => Lang.WatermarkEncode;
+    // Encoder A/B preview: source frame against the encoded frame.
+    // Watermark words are constants, uppercase English in every language, never translated
+    public const string WatermarkSourceText = "SOURCE";
+    public const string WatermarkEncodeText = "ENCODE";
+    public string LeftWatermarkText => WatermarkSourceText;
+    public string RightWatermarkText => WatermarkEncodeText;
 
     private ImageSource? _sourceImage;
     public ImageSource? SourceImage
@@ -647,8 +650,6 @@ public class ImgPreviewerVM : BaseVM, IPreviewViewModel
         OnPropertyChanged(nameof(PreviewHintText));
         OnPropertyChanged(nameof(SsimulacraScoreHint));
         OnPropertyChanged(nameof(ButteraugliScoreHint));
-        OnPropertyChanged(nameof(LeftWatermarkText));
-        OnPropertyChanged(nameof(RightWatermarkText));
         RefreshSsimulacra2Status();
         RefreshButteraugliStatus();
     }

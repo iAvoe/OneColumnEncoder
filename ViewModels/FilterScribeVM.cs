@@ -164,6 +164,14 @@ public class FilterScribeVM : BaseVM
     private const int ColorBalanceTickMaximum = 10;
     private const int ColorBalanceTickDefault = 1;
     private const double ColorBalanceScale = 0.1;
+    // ColorBalance_avs.dll dither: 0 none, 1 ordered, 2 Floyd-Steinberg (plugin default 1).
+    private const int AvsColorBalanceDitherNoneValue = 0;
+    private const int AvsColorBalanceDitherOrderedValue = 1;
+    private const int AvsColorBalanceDitherFloydSteinbergValue = 2;
+    // ColorBalance_avs.dll rs..bh: integer values 1..100; the invert checkbox flips the sign.
+    private const int AvsColorBalanceTickMinimum = 1;
+    private const int AvsColorBalanceTickMaximum = 100;
+    private const int AvsColorBalanceTickDefault = 1;
     // ffmpeg unsharp matrix sizes are odd integers stepped by two.
     private const int UnsharpMatrixSizeMinimumValue = 3;
     private const int UnsharpMatrixSizeMaximumValue = 23;
@@ -289,6 +297,48 @@ public class FilterScribeVM : BaseVM
     private bool _colorBalanceBhEnabled = true;
     private bool _colorBalanceBhNegative;
     private int _colorBalanceBhTick = ColorBalanceTickDefault;
+    // AviSynth ColorBalance_avs.dll state; the rs..bh fields mirror the ffmpeg colorbalance
+    // layout (basic mode drives one channel across all three tones, advanced mode is independent),
+    // keep_luma / curve_mode / dither follow the plugin defaults.
+    private bool _avsColorBalanceAdvanced;
+    private bool _avsColorBalanceREnabled = true;
+    private bool _avsColorBalanceRNegative;
+    private int _avsColorBalanceRTick = AvsColorBalanceTickDefault;
+    private bool _avsColorBalanceGEnabled = true;
+    private bool _avsColorBalanceGNegative;
+    private int _avsColorBalanceGTick = AvsColorBalanceTickDefault;
+    private bool _avsColorBalanceBEnabled = true;
+    private bool _avsColorBalanceBNegative;
+    private int _avsColorBalanceBTick = AvsColorBalanceTickDefault;
+    private bool _avsColorBalanceRsEnabled = true;
+    private bool _avsColorBalanceRsNegative;
+    private int _avsColorBalanceRsTick = AvsColorBalanceTickDefault;
+    private bool _avsColorBalanceGsEnabled = true;
+    private bool _avsColorBalanceGsNegative;
+    private int _avsColorBalanceGsTick = AvsColorBalanceTickDefault;
+    private bool _avsColorBalanceBsEnabled = true;
+    private bool _avsColorBalanceBsNegative;
+    private int _avsColorBalanceBsTick = AvsColorBalanceTickDefault;
+    private bool _avsColorBalanceRmEnabled = true;
+    private bool _avsColorBalanceRmNegative;
+    private int _avsColorBalanceRmTick = AvsColorBalanceTickDefault;
+    private bool _avsColorBalanceGmEnabled = true;
+    private bool _avsColorBalanceGmNegative;
+    private int _avsColorBalanceGmTick = AvsColorBalanceTickDefault;
+    private bool _avsColorBalanceBmEnabled = true;
+    private bool _avsColorBalanceBmNegative;
+    private int _avsColorBalanceBmTick = AvsColorBalanceTickDefault;
+    private bool _avsColorBalanceRhEnabled = true;
+    private bool _avsColorBalanceRhNegative;
+    private int _avsColorBalanceRhTick = AvsColorBalanceTickDefault;
+    private bool _avsColorBalanceGhEnabled = true;
+    private bool _avsColorBalanceGhNegative;
+    private int _avsColorBalanceGhTick = AvsColorBalanceTickDefault;
+    private bool _avsColorBalanceBhEnabled = true;
+    private bool _avsColorBalanceBhNegative;
+    private int _avsColorBalanceBhTick = AvsColorBalanceTickDefault;
+    private bool _avsColorBalanceKeepLuma = true;
+    private int _avsColorBalanceDither = AvsColorBalanceDitherOrderedValue;
     private int _unsharpLx = UnsharpMatrixSizeDefault;
     private int _unsharpLy = UnsharpMatrixSizeDefault;
     private bool _unsharpReuseLumaWidth = true;
@@ -4376,6 +4426,695 @@ public class FilterScribeVM : BaseVM
 
     #endregion
 
+    #region AviSynth ColorBalance filter (ColorBalance_avs.dll)
+
+    // Section title is shared with the ffmpeg colorbalance section (ColorBalanceTitle).
+    public static string AvsColorBalanceHint => FilterScribeModalLangProvider.Current["SrcScribe.AvsColorBalanceHint"];
+    public static string AvsColorBalanceKeepLumaLabel => FilterScribeModalLangProvider.Current["SrcScribe.AvsColorBalanceKeepLumaLabel"];
+    public static string AvsColorBalanceCurveModeLabel => FilterScribeModalLangProvider.Current["SrcScribe.AvsColorBalanceCurveModeLabel"];
+    public static string AvsColorBalanceDitherLabel => Lang.Dither;
+    public static string AvsColorBalanceDitherNoneLabel => Lang.None;
+    public static string AvsColorBalanceDitherOrderedLabel => Lang.Ordered;
+
+    /// <summary>curve_mode picker; display labels carry the raw plugin values "gimp" / "cinepaint" in Tag.</summary>
+    public DropdownMenuVM AvsColorBalanceCurveDropdown { get; } = new();
+
+    public bool AvsColorBalanceAdvanced
+    {
+        get => _avsColorBalanceAdvanced;
+        set
+        {
+            if (!SetProperty(ref _avsColorBalanceAdvanced, value)) return;
+            NotifyAvsColorBalanceFilterProperties();
+        }
+    }
+
+    public bool IsAvsColorBalanceBasicVisible => !_avsColorBalanceAdvanced;
+    public bool IsAvsColorBalanceAdvancedVisible => _avsColorBalanceAdvanced;
+
+    // Integer values 1..100 emitted as-is; five evenly spaced labels keep the axis readable,
+    // the value popup above the thumb spells out the exact current value.
+    private static readonly List<int> AvsColorBalanceTickValuesList =
+        GenerateTickValues(AvsColorBalanceTickMinimum, AvsColorBalanceTickMaximum, 5);
+    private static readonly List<string> AvsColorBalancePositiveTickLabelsList =
+        [.. AvsColorBalanceTickValuesList.Select(value => value.ToString(CultureInfo.InvariantCulture))];
+    private static readonly List<string> AvsColorBalanceNegativeTickLabelsList =
+        [.. AvsColorBalanceTickValuesList.Select(value => (-value).ToString(CultureInfo.InvariantCulture))];
+
+    public static int AvsColorBalanceMinimum => AvsColorBalanceTickMinimum;
+    public static int AvsColorBalanceMaximum => AvsColorBalanceTickMaximum;
+    public static List<int> AvsColorBalanceTickValues => AvsColorBalanceTickValuesList;
+
+    private static string FormatAvsColorBalanceValue(int tick, bool negative) =>
+        (negative ? -tick : tick).ToString(CultureInfo.InvariantCulture);
+
+    private static bool SetAvsColorBalanceTick(ref int field, int value)
+    {
+        int clamped = Math.Clamp(value, AvsColorBalanceTickMinimum, AvsColorBalanceTickMaximum);
+        if (field == clamped) return false;
+        field = clamped;
+        return true;
+    }
+
+    // Basic mode keeps at least one of R/G/B enabled; advanced keeps at least one of the nine params.
+    private bool SetAvsColorBalanceBasicEnabled(ref bool field, bool value, [CallerMemberName] string? propertyName = null)
+    {
+        if (field == value) return false;
+        if (!value && AvsColorBalanceBasicEnabledCount <= 1)
+        {
+            OnPropertyChanged(propertyName);
+            return false;
+        }
+        field = value;
+        return true;
+    }
+
+    private bool SetAvsColorBalanceAdvancedEnabled(ref bool field, bool value, [CallerMemberName] string? propertyName = null)
+    {
+        if (field == value) return false;
+        if (!value && AvsColorBalanceAdvancedEnabledCount <= 1)
+        {
+            OnPropertyChanged(propertyName);
+            return false;
+        }
+        field = value;
+        return true;
+    }
+
+    private int AvsColorBalanceBasicEnabledCount =>
+        (_avsColorBalanceREnabled ? 1 : 0) +
+        (_avsColorBalanceGEnabled ? 1 : 0) +
+        (_avsColorBalanceBEnabled ? 1 : 0);
+
+    private int AvsColorBalanceAdvancedEnabledCount =>
+        (_avsColorBalanceRmEnabled ? 1 : 0) +
+        (_avsColorBalanceGmEnabled ? 1 : 0) +
+        (_avsColorBalanceBmEnabled ? 1 : 0) +
+        (_avsColorBalanceRsEnabled ? 1 : 0) +
+        (_avsColorBalanceGsEnabled ? 1 : 0) +
+        (_avsColorBalanceBsEnabled ? 1 : 0) +
+        (_avsColorBalanceRhEnabled ? 1 : 0) +
+        (_avsColorBalanceGhEnabled ? 1 : 0) +
+        (_avsColorBalanceBhEnabled ? 1 : 0);
+
+    public bool AvsColorBalanceREnabled
+    {
+        get => _avsColorBalanceREnabled;
+        set
+        {
+            if (!SetAvsColorBalanceBasicEnabled(ref _avsColorBalanceREnabled, value)) return;
+            NotifyAvsColorBalanceFilterProperties();
+        }
+    }
+
+    public bool AvsColorBalanceRNegative
+    {
+        get => _avsColorBalanceRNegative;
+        set
+        {
+            if (!SetProperty(ref _avsColorBalanceRNegative, value)) return;
+            NotifyAvsColorBalanceFilterProperties();
+        }
+    }
+
+    public int AvsColorBalanceRTick
+    {
+        get => _avsColorBalanceRTick;
+        set
+        {
+            if (!SetAvsColorBalanceTick(ref _avsColorBalanceRTick, value)) return;
+            NotifyAvsColorBalanceFilterProperties();
+        }
+    }
+
+    public string AvsColorBalanceRText => FormatAvsColorBalanceValue(_avsColorBalanceRTick, _avsColorBalanceRNegative);
+    public List<string> AvsColorBalanceRTickLabels =>
+        _avsColorBalanceRNegative ? AvsColorBalanceNegativeTickLabelsList : AvsColorBalancePositiveTickLabelsList;
+
+    public bool AvsColorBalanceGEnabled
+    {
+        get => _avsColorBalanceGEnabled;
+        set
+        {
+            if (!SetAvsColorBalanceBasicEnabled(ref _avsColorBalanceGEnabled, value)) return;
+            NotifyAvsColorBalanceFilterProperties();
+        }
+    }
+
+    public bool AvsColorBalanceGNegative
+    {
+        get => _avsColorBalanceGNegative;
+        set
+        {
+            if (!SetProperty(ref _avsColorBalanceGNegative, value)) return;
+            NotifyAvsColorBalanceFilterProperties();
+        }
+    }
+
+    public int AvsColorBalanceGTick
+    {
+        get => _avsColorBalanceGTick;
+        set
+        {
+            if (!SetAvsColorBalanceTick(ref _avsColorBalanceGTick, value)) return;
+            NotifyAvsColorBalanceFilterProperties();
+        }
+    }
+
+    public string AvsColorBalanceGText => FormatAvsColorBalanceValue(_avsColorBalanceGTick, _avsColorBalanceGNegative);
+    public List<string> AvsColorBalanceGTickLabels =>
+        _avsColorBalanceGNegative ? AvsColorBalanceNegativeTickLabelsList : AvsColorBalancePositiveTickLabelsList;
+
+    public bool AvsColorBalanceBEnabled
+    {
+        get => _avsColorBalanceBEnabled;
+        set
+        {
+            if (!SetAvsColorBalanceBasicEnabled(ref _avsColorBalanceBEnabled, value)) return;
+            NotifyAvsColorBalanceFilterProperties();
+        }
+    }
+
+    public bool AvsColorBalanceBNegative
+    {
+        get => _avsColorBalanceBNegative;
+        set
+        {
+            if (!SetProperty(ref _avsColorBalanceBNegative, value)) return;
+            NotifyAvsColorBalanceFilterProperties();
+        }
+    }
+
+    public int AvsColorBalanceBTick
+    {
+        get => _avsColorBalanceBTick;
+        set
+        {
+            if (!SetAvsColorBalanceTick(ref _avsColorBalanceBTick, value)) return;
+            NotifyAvsColorBalanceFilterProperties();
+        }
+    }
+
+    public string AvsColorBalanceBText => FormatAvsColorBalanceValue(_avsColorBalanceBTick, _avsColorBalanceBNegative);
+    public List<string> AvsColorBalanceBTickLabels =>
+        _avsColorBalanceBNegative ? AvsColorBalanceNegativeTickLabelsList : AvsColorBalancePositiveTickLabelsList;
+
+    public bool AvsColorBalanceKeepLuma
+    {
+        get => _avsColorBalanceKeepLuma;
+        set
+        {
+            if (!SetProperty(ref _avsColorBalanceKeepLuma, value)) return;
+            NotifyAvsColorBalanceFilterProperties();
+        }
+    }
+
+    public bool IsAvsColorBalanceDitherNone
+    {
+        get => _avsColorBalanceDither == AvsColorBalanceDitherNoneValue;
+        set
+        {
+            if (value) SetAvsColorBalanceDither(AvsColorBalanceDitherNoneValue);
+            else RefreshAvsColorBalanceDitherSelection();
+        }
+    }
+
+    public bool IsAvsColorBalanceDitherOrdered
+    {
+        get => _avsColorBalanceDither == AvsColorBalanceDitherOrderedValue;
+        set
+        {
+            if (value) SetAvsColorBalanceDither(AvsColorBalanceDitherOrderedValue);
+            else RefreshAvsColorBalanceDitherSelection();
+        }
+    }
+
+    public bool IsAvsColorBalanceDitherFloydSteinberg
+    {
+        get => _avsColorBalanceDither == AvsColorBalanceDitherFloydSteinbergValue;
+        set
+        {
+            if (value) SetAvsColorBalanceDither(AvsColorBalanceDitherFloydSteinbergValue);
+            else RefreshAvsColorBalanceDitherSelection();
+        }
+    }
+
+    private void SetAvsColorBalanceDither(int value)
+    {
+        _avsColorBalanceDither = value;
+        // Always refresh the group so clicking the already-selected checkbox snaps back on.
+        RefreshAvsColorBalanceDitherSelection();
+    }
+
+    private void RefreshAvsColorBalanceDitherSelection()
+    {
+        NotifyProperties(
+            nameof(IsAvsColorBalanceDitherNone),
+            nameof(IsAvsColorBalanceDitherOrdered),
+            nameof(IsAvsColorBalanceDitherFloydSteinberg),
+            nameof(AviSynthColorBalanceFilter),
+            nameof(AviSynthColorBalanceFilterDisplay));
+    }
+
+    public bool AvsColorBalanceRsEnabled
+    {
+        get => _avsColorBalanceRsEnabled;
+        set
+        {
+            if (!SetProperty(ref _avsColorBalanceRsEnabled, value)) return;
+            NotifyAvsColorBalanceFilterProperties();
+        }
+    }
+
+    public bool AvsColorBalanceRsNegative
+    {
+        get => _avsColorBalanceRsNegative;
+        set
+        {
+            if (!SetProperty(ref _avsColorBalanceRsNegative, value)) return;
+            NotifyAvsColorBalanceFilterProperties();
+        }
+    }
+
+    public int AvsColorBalanceRsTick
+    {
+        get => _avsColorBalanceRsTick;
+        set
+        {
+            if (!SetAvsColorBalanceTick(ref _avsColorBalanceRsTick, value)) return;
+            NotifyAvsColorBalanceFilterProperties();
+        }
+    }
+
+    public string AvsColorBalanceRsText => FormatAvsColorBalanceValue(_avsColorBalanceRsTick, _avsColorBalanceRsNegative);
+    public List<string> AvsColorBalanceRsTickLabels =>
+        _avsColorBalanceRsNegative ? AvsColorBalanceNegativeTickLabelsList : AvsColorBalancePositiveTickLabelsList;
+
+    public bool AvsColorBalanceGsEnabled
+    {
+        get => _avsColorBalanceGsEnabled;
+        set
+        {
+            if (!SetProperty(ref _avsColorBalanceGsEnabled, value)) return;
+            NotifyAvsColorBalanceFilterProperties();
+        }
+    }
+
+    public bool AvsColorBalanceGsNegative
+    {
+        get => _avsColorBalanceGsNegative;
+        set
+        {
+            if (!SetProperty(ref _avsColorBalanceGsNegative, value)) return;
+            NotifyAvsColorBalanceFilterProperties();
+        }
+    }
+
+    public int AvsColorBalanceGsTick
+    {
+        get => _avsColorBalanceGsTick;
+        set
+        {
+            if (!SetAvsColorBalanceTick(ref _avsColorBalanceGsTick, value)) return;
+            NotifyAvsColorBalanceFilterProperties();
+        }
+    }
+
+    public string AvsColorBalanceGsText => FormatAvsColorBalanceValue(_avsColorBalanceGsTick, _avsColorBalanceGsNegative);
+    public List<string> AvsColorBalanceGsTickLabels =>
+        _avsColorBalanceGsNegative ? AvsColorBalanceNegativeTickLabelsList : AvsColorBalancePositiveTickLabelsList;
+
+    public bool AvsColorBalanceBsEnabled
+    {
+        get => _avsColorBalanceBsEnabled;
+        set
+        {
+            if (!SetProperty(ref _avsColorBalanceBsEnabled, value)) return;
+            NotifyAvsColorBalanceFilterProperties();
+        }
+    }
+
+    public bool AvsColorBalanceBsNegative
+    {
+        get => _avsColorBalanceBsNegative;
+        set
+        {
+            if (!SetProperty(ref _avsColorBalanceBsNegative, value)) return;
+            NotifyAvsColorBalanceFilterProperties();
+        }
+    }
+
+    public int AvsColorBalanceBsTick
+    {
+        get => _avsColorBalanceBsTick;
+        set
+        {
+            if (!SetAvsColorBalanceTick(ref _avsColorBalanceBsTick, value)) return;
+            NotifyAvsColorBalanceFilterProperties();
+        }
+    }
+
+    public string AvsColorBalanceBsText => FormatAvsColorBalanceValue(_avsColorBalanceBsTick, _avsColorBalanceBsNegative);
+    public List<string> AvsColorBalanceBsTickLabels =>
+        _avsColorBalanceBsNegative ? AvsColorBalanceNegativeTickLabelsList : AvsColorBalancePositiveTickLabelsList;
+
+    public bool AvsColorBalanceRmEnabled
+    {
+        get => _avsColorBalanceRmEnabled;
+        set
+        {
+            if (!SetProperty(ref _avsColorBalanceRmEnabled, value)) return;
+            NotifyAvsColorBalanceFilterProperties();
+        }
+    }
+
+    public bool AvsColorBalanceRmNegative
+    {
+        get => _avsColorBalanceRmNegative;
+        set
+        {
+            if (!SetProperty(ref _avsColorBalanceRmNegative, value)) return;
+            NotifyAvsColorBalanceFilterProperties();
+        }
+    }
+
+    public int AvsColorBalanceRmTick
+    {
+        get => _avsColorBalanceRmTick;
+        set
+        {
+            if (!SetAvsColorBalanceTick(ref _avsColorBalanceRmTick, value)) return;
+            NotifyAvsColorBalanceFilterProperties();
+        }
+    }
+
+    public string AvsColorBalanceRmText => FormatAvsColorBalanceValue(_avsColorBalanceRmTick, _avsColorBalanceRmNegative);
+    public List<string> AvsColorBalanceRmTickLabels =>
+        _avsColorBalanceRmNegative ? AvsColorBalanceNegativeTickLabelsList : AvsColorBalancePositiveTickLabelsList;
+
+    public bool AvsColorBalanceGmEnabled
+    {
+        get => _avsColorBalanceGmEnabled;
+        set
+        {
+            if (!SetProperty(ref _avsColorBalanceGmEnabled, value)) return;
+            NotifyAvsColorBalanceFilterProperties();
+        }
+    }
+
+    public bool AvsColorBalanceGmNegative
+    {
+        get => _avsColorBalanceGmNegative;
+        set
+        {
+            if (!SetProperty(ref _avsColorBalanceGmNegative, value)) return;
+            NotifyAvsColorBalanceFilterProperties();
+        }
+    }
+
+    public int AvsColorBalanceGmTick
+    {
+        get => _avsColorBalanceGmTick;
+        set
+        {
+            if (!SetAvsColorBalanceTick(ref _avsColorBalanceGmTick, value)) return;
+            NotifyAvsColorBalanceFilterProperties();
+        }
+    }
+
+    public string AvsColorBalanceGmText => FormatAvsColorBalanceValue(_avsColorBalanceGmTick, _avsColorBalanceGmNegative);
+    public List<string> AvsColorBalanceGmTickLabels =>
+        _avsColorBalanceGmNegative ? AvsColorBalanceNegativeTickLabelsList : AvsColorBalancePositiveTickLabelsList;
+
+    public bool AvsColorBalanceBmEnabled
+    {
+        get => _avsColorBalanceBmEnabled;
+        set
+        {
+            if (!SetProperty(ref _avsColorBalanceBmEnabled, value)) return;
+            NotifyAvsColorBalanceFilterProperties();
+        }
+    }
+
+    public bool AvsColorBalanceBmNegative
+    {
+        get => _avsColorBalanceBmNegative;
+        set
+        {
+            if (!SetProperty(ref _avsColorBalanceBmNegative, value)) return;
+            NotifyAvsColorBalanceFilterProperties();
+        }
+    }
+
+    public int AvsColorBalanceBmTick
+    {
+        get => _avsColorBalanceBmTick;
+        set
+        {
+            if (!SetAvsColorBalanceTick(ref _avsColorBalanceBmTick, value)) return;
+            NotifyAvsColorBalanceFilterProperties();
+        }
+    }
+
+    public string AvsColorBalanceBmText => FormatAvsColorBalanceValue(_avsColorBalanceBmTick, _avsColorBalanceBmNegative);
+    public List<string> AvsColorBalanceBmTickLabels =>
+        _avsColorBalanceBmNegative ? AvsColorBalanceNegativeTickLabelsList : AvsColorBalancePositiveTickLabelsList;
+
+    public bool AvsColorBalanceRhEnabled
+    {
+        get => _avsColorBalanceRhEnabled;
+        set
+        {
+            if (!SetProperty(ref _avsColorBalanceRhEnabled, value)) return;
+            NotifyAvsColorBalanceFilterProperties();
+        }
+    }
+
+    public bool AvsColorBalanceRhNegative
+    {
+        get => _avsColorBalanceRhNegative;
+        set
+        {
+            if (!SetProperty(ref _avsColorBalanceRhNegative, value)) return;
+            NotifyAvsColorBalanceFilterProperties();
+        }
+    }
+
+    public int AvsColorBalanceRhTick
+    {
+        get => _avsColorBalanceRhTick;
+        set
+        {
+            if (!SetAvsColorBalanceTick(ref _avsColorBalanceRhTick, value)) return;
+            NotifyAvsColorBalanceFilterProperties();
+        }
+    }
+
+    public string AvsColorBalanceRhText => FormatAvsColorBalanceValue(_avsColorBalanceRhTick, _avsColorBalanceRhNegative);
+    public List<string> AvsColorBalanceRhTickLabels =>
+        _avsColorBalanceRhNegative ? AvsColorBalanceNegativeTickLabelsList : AvsColorBalancePositiveTickLabelsList;
+
+    public bool AvsColorBalanceGhEnabled
+    {
+        get => _avsColorBalanceGhEnabled;
+        set
+        {
+            if (!SetProperty(ref _avsColorBalanceGhEnabled, value)) return;
+            NotifyAvsColorBalanceFilterProperties();
+        }
+    }
+
+    public bool AvsColorBalanceGhNegative
+    {
+        get => _avsColorBalanceGhNegative;
+        set
+        {
+            if (!SetProperty(ref _avsColorBalanceGhNegative, value)) return;
+            NotifyAvsColorBalanceFilterProperties();
+        }
+    }
+
+    public int AvsColorBalanceGhTick
+    {
+        get => _avsColorBalanceGhTick;
+        set
+        {
+            if (!SetAvsColorBalanceTick(ref _avsColorBalanceGhTick, value)) return;
+            NotifyAvsColorBalanceFilterProperties();
+        }
+    }
+
+    public string AvsColorBalanceGhText => FormatAvsColorBalanceValue(_avsColorBalanceGhTick, _avsColorBalanceGhNegative);
+    public List<string> AvsColorBalanceGhTickLabels =>
+        _avsColorBalanceGhNegative ? AvsColorBalanceNegativeTickLabelsList : AvsColorBalancePositiveTickLabelsList;
+
+    public bool AvsColorBalanceBhEnabled
+    {
+        get => _avsColorBalanceBhEnabled;
+        set
+        {
+            if (!SetProperty(ref _avsColorBalanceBhEnabled, value)) return;
+            NotifyAvsColorBalanceFilterProperties();
+        }
+    }
+
+    public bool AvsColorBalanceBhNegative
+    {
+        get => _avsColorBalanceBhNegative;
+        set
+        {
+            if (!SetProperty(ref _avsColorBalanceBhNegative, value)) return;
+            NotifyAvsColorBalanceFilterProperties();
+        }
+    }
+
+    public int AvsColorBalanceBhTick
+    {
+        get => _avsColorBalanceBhTick;
+        set
+        {
+            if (!SetAvsColorBalanceTick(ref _avsColorBalanceBhTick, value)) return;
+            NotifyAvsColorBalanceFilterProperties();
+        }
+    }
+
+    public string AvsColorBalanceBhText => FormatAvsColorBalanceValue(_avsColorBalanceBhTick, _avsColorBalanceBhNegative);
+    public List<string> AvsColorBalanceBhTickLabels =>
+        _avsColorBalanceBhNegative ? AvsColorBalanceNegativeTickLabelsList : AvsColorBalancePositiveTickLabelsList;
+
+    private string AvsColorBalanceCurveModeValue =>
+        AvsColorBalanceCurveDropdown.SelectedItem?.Tag as string ?? "gimp";
+
+    /// <summary>
+    /// ColorBalance_avs.dll call. Basic mode writes each channel value to its rs/rm/rh group,
+    /// advanced mode emits the nine checked rs..bh parameters; unchecked parameters are omitted
+    /// so the plugin keeps its 0.0 defaults. coring, matrix and outSixteenBit are deliberately
+    /// not exposed and stay at the plugin defaults.
+    /// </summary>
+    private string AvsColorBalanceFilterChain
+    {
+        get
+        {
+            List<string> parts = [];
+            if (_avsColorBalanceAdvanced)
+            {
+                AddColorBalancePart(parts, "rs", _avsColorBalanceRsEnabled, AvsColorBalanceRsText);
+                AddColorBalancePart(parts, "gs", _avsColorBalanceGsEnabled, AvsColorBalanceGsText);
+                AddColorBalancePart(parts, "bs", _avsColorBalanceBsEnabled, AvsColorBalanceBsText);
+                AddColorBalancePart(parts, "rm", _avsColorBalanceRmEnabled, AvsColorBalanceRmText);
+                AddColorBalancePart(parts, "gm", _avsColorBalanceGmEnabled, AvsColorBalanceGmText);
+                AddColorBalancePart(parts, "bm", _avsColorBalanceBmEnabled, AvsColorBalanceBmText);
+                AddColorBalancePart(parts, "rh", _avsColorBalanceRhEnabled, AvsColorBalanceRhText);
+                AddColorBalancePart(parts, "gh", _avsColorBalanceGhEnabled, AvsColorBalanceGhText);
+                AddColorBalancePart(parts, "bh", _avsColorBalanceBhEnabled, AvsColorBalanceBhText);
+            }
+            else
+            {
+                AddColorBalancePart(parts, "rs", _avsColorBalanceREnabled, AvsColorBalanceRText);
+                AddColorBalancePart(parts, "gs", _avsColorBalanceGEnabled, AvsColorBalanceGText);
+                AddColorBalancePart(parts, "bs", _avsColorBalanceBEnabled, AvsColorBalanceBText);
+                AddColorBalancePart(parts, "rm", _avsColorBalanceREnabled, AvsColorBalanceRText);
+                AddColorBalancePart(parts, "gm", _avsColorBalanceGEnabled, AvsColorBalanceGText);
+                AddColorBalancePart(parts, "bm", _avsColorBalanceBEnabled, AvsColorBalanceBText);
+                AddColorBalancePart(parts, "rh", _avsColorBalanceREnabled, AvsColorBalanceRText);
+                AddColorBalancePart(parts, "gh", _avsColorBalanceGEnabled, AvsColorBalanceGText);
+                AddColorBalancePart(parts, "bh", _avsColorBalanceBEnabled, AvsColorBalanceBText);
+            }
+            parts.Add($"keep_luma={(_avsColorBalanceKeepLuma ? "true" : "false")}");
+            parts.Add($"curve_mode=\"{AvsColorBalanceCurveModeValue}\"");
+            parts.Add($"dither={_avsColorBalanceDither}");
+            return "ColorBalance(" + string.Join(", ", parts) + ")";
+        }
+    }
+
+    public string AviSynthColorBalanceFilter
+    {
+        get
+        {
+            string colorBalancePath = Path.Combine(ColorBalancePluginDirectory, "ColorBalance_avs.dll");
+            return $"LoadPlugin(\"{colorBalancePath}\")\r\n{AvsColorBalanceFilterChain}";
+        }
+    }
+
+    public string AviSynthColorBalanceFilterDisplay => BuildPluginLoadDisplay(AviSynthColorBalanceFilter);
+
+    // ColorBalance_avs.dll is an x64-only experimental plugin in the bundled folder.
+    private static string ColorBalancePluginDirectory =>
+        BundledToolPathResolver.ResolveFolder("x64-AVS-VS-plugins");
+
+    private void NotifyAvsColorBalanceFilterProperties()
+    {
+        NotifyProperties(
+            nameof(AvsColorBalanceAdvanced),
+            nameof(IsAvsColorBalanceBasicVisible),
+            nameof(IsAvsColorBalanceAdvancedVisible),
+            nameof(AvsColorBalanceREnabled),
+            nameof(AvsColorBalanceRNegative),
+            nameof(AvsColorBalanceRTick),
+            nameof(AvsColorBalanceRText),
+            nameof(AvsColorBalanceRTickLabels),
+            nameof(AvsColorBalanceGEnabled),
+            nameof(AvsColorBalanceGNegative),
+            nameof(AvsColorBalanceGTick),
+            nameof(AvsColorBalanceGText),
+            nameof(AvsColorBalanceGTickLabels),
+            nameof(AvsColorBalanceBEnabled),
+            nameof(AvsColorBalanceBNegative),
+            nameof(AvsColorBalanceBTick),
+            nameof(AvsColorBalanceBText),
+            nameof(AvsColorBalanceBTickLabels),
+            nameof(AvsColorBalanceKeepLuma),
+            nameof(AvsColorBalanceRsEnabled),
+            nameof(AvsColorBalanceRsNegative),
+            nameof(AvsColorBalanceRsTick),
+            nameof(AvsColorBalanceRsText),
+            nameof(AvsColorBalanceRsTickLabels),
+            nameof(AvsColorBalanceGsEnabled),
+            nameof(AvsColorBalanceGsNegative),
+            nameof(AvsColorBalanceGsTick),
+            nameof(AvsColorBalanceGsText),
+            nameof(AvsColorBalanceGsTickLabels),
+            nameof(AvsColorBalanceBsEnabled),
+            nameof(AvsColorBalanceBsNegative),
+            nameof(AvsColorBalanceBsTick),
+            nameof(AvsColorBalanceBsText),
+            nameof(AvsColorBalanceBsTickLabels),
+            nameof(AvsColorBalanceRmEnabled),
+            nameof(AvsColorBalanceRmNegative),
+            nameof(AvsColorBalanceRmTick),
+            nameof(AvsColorBalanceRmText),
+            nameof(AvsColorBalanceRmTickLabels),
+            nameof(AvsColorBalanceGmEnabled),
+            nameof(AvsColorBalanceGmNegative),
+            nameof(AvsColorBalanceGmTick),
+            nameof(AvsColorBalanceGmText),
+            nameof(AvsColorBalanceGmTickLabels),
+            nameof(AvsColorBalanceBmEnabled),
+            nameof(AvsColorBalanceBmNegative),
+            nameof(AvsColorBalanceBmTick),
+            nameof(AvsColorBalanceBmText),
+            nameof(AvsColorBalanceBmTickLabels),
+            nameof(AvsColorBalanceRhEnabled),
+            nameof(AvsColorBalanceRhNegative),
+            nameof(AvsColorBalanceRhTick),
+            nameof(AvsColorBalanceRhText),
+            nameof(AvsColorBalanceRhTickLabels),
+            nameof(AvsColorBalanceGhEnabled),
+            nameof(AvsColorBalanceGhNegative),
+            nameof(AvsColorBalanceGhTick),
+            nameof(AvsColorBalanceGhText),
+            nameof(AvsColorBalanceGhTickLabels),
+            nameof(AvsColorBalanceBhEnabled),
+            nameof(AvsColorBalanceBhNegative),
+            nameof(AvsColorBalanceBhTick),
+            nameof(AvsColorBalanceBhText),
+            nameof(AvsColorBalanceBhTickLabels),
+            nameof(AviSynthColorBalanceFilter),
+            nameof(AviSynthColorBalanceFilterDisplay));
+    }
+
+    #endregion
+
     public static string UnsharpTitle =>
         FilterScribeModalLangProvider.Current["SrcScribe.UnsharpTitle"];
     public static string UnsharpLumaMatrixWidthLabel =>
@@ -5959,6 +6698,11 @@ public class FilterScribeVM : BaseVM
         BuildColorSpaceSettingsListing();
         BuildVSZipCLSettingsListing();
         BuildNlmVulkanSettingsListing();
+        // ColorBalance_avs.dll curve_mode picker: display labels, Tag carries the raw plugin value.
+        AvsColorBalanceCurveDropdown.Items.Add(new DropdownItemM(Lang["SrcScribe.AvsColorBalanceCurveGimp"]) { Tag = "gimp" });
+        AvsColorBalanceCurveDropdown.Items.Add(new DropdownItemM(Lang["SrcScribe.AvsColorBalanceCurveCinepaint"]) { Tag = "cinepaint" });
+        AvsColorBalanceCurveDropdown.SelectedItem = AvsColorBalanceCurveDropdown.Items[0];
+        AvsColorBalanceCurveDropdown.SelectionChangedCommand = new ActionCmd(_ => NotifyAvsColorBalanceFilterProperties());
         InsertSelectedFilterCommand = new ActionCmd(filter => AppendSelectedFilter(filter as string), CanInsertFilter);
         InsertFFmpegFlipFilterCommand = new ActionCmd(filter => AppendFFmpegNativeFilter(filter as string), CanInsertFilter);
         ClearFiltersCommand = new ActionCmd(_ => ClearFilters(), _ => CanClearFilters);

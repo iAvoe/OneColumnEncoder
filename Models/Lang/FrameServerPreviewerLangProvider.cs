@@ -26,10 +26,6 @@ public class FrameServerPreviewerLangProvider(string languageCode) : LangProvide
             ["FrameServer.DebugTotalFrames"] = "TotalFrames: {0}",
             ["FrameServer.DebugMaxPositionSeconds"] = "MaxPositionSeconds: {0}",
             ["FrameServer.InspectButtonText"] = "Inspect",
-            // A/B watermark words, kept uppercase English in every language, the right half is the
-            // filtered result of the frame server script, not an encode
-            ["FrameServer.WatermarkSource"] = "SOURCE",
-            ["FrameServer.WatermarkResult"] = "RESULT",
         },
         ["zh-cn"] = new()
         {
@@ -226,6 +222,4 @@ public class FrameServerPreviewerLangProvider(string languageCode) : LangProvide
     public string DebugTotalFrames => this["FrameServer.DebugTotalFrames"];
     public string DebugMaxPositionSeconds => this["FrameServer.DebugMaxPositionSeconds"];
     public string InspectButtonText => this["FrameServer.InspectButtonText"];
-    public string WatermarkSource => this["FrameServer.WatermarkSource"];
-    public string WatermarkResult => this["FrameServer.WatermarkResult"];
 }
