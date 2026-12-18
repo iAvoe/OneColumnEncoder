@@ -27,7 +27,7 @@ A next-gen smart video encoding utility based on .NET 9/WPF, focused on tool/enc
   - SAR restoration (ffmpeg, `libplacebo=reset_sar`)
   - Deband (ffmpeg `libplacebo`, all its options stay directly after the SAR repair row)
   - Rotate
-    - Rotate mode: 0 / 90° / 180° / 270°
+    - Mode: 0 / 90° / 180° / 270°
   - Flip
     - Horizontal flip, vertical flip (ffmpeg checkboxes; AviSynth and VapourSynth get separate filter rows)
   - Color space conversion
@@ -62,6 +62,12 @@ A next-gen smart video encoding utility based on .NET 9/WPF, focused on tool/enc
     - Alpha planes: matrix width / height (with reuse switch), strength, blur-mode switch
   - Histogram equalization (histeq, ffmpeg)
     - Strength, intensity, antibanding level (none / weak / strong)
+  - Brightness / contrast / saturation / gamma (eq, ffmpeg)
+    - Brightness, contrast, saturation and gamma, each with its own enable checkbox (unchecked values are omitted)
+    - Negative-value switch for brightness, contrast and gamma; gamma blacken switch; gamma split into per-channel gamma_r / gamma_g / gamma_b; gamma weight
+  - Color balance (colorbalance, ffmpeg)
+    - Simple mode: R / G / B tone, each with enable and invert checkboxes; one tone adjusts shadows, midtones and highlights together
+    - Advanced mode: per-channel shadows / midtones / highlights (rs / rm / rh, gs / gm / gh, bs / bm / bh), each with enable and invert checkboxes
   - Subtitle burn-in
   - Multi-filter assembly example (ffmpeg)
 - Additional OpenCL filters for VapourSynth (vs-zipcl):

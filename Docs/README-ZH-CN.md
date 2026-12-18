@@ -61,6 +61,12 @@
     - Alpha 平面：矩阵宽/高（带复用开关）、强度、转模糊开关
   - 直方图均衡（histeq，仅 ffmpeg）
     - 强度、力度、去带状等级（none / weak / strong）
+  - 亮度/对比度/饱和度/gamma（eq，仅 ffmpeg）
+    - 亮度、对比度、饱和度与 gamma 各自带启用复选框，未勾选的参数不会写入脚本
+    - 亮度、对比度与 gamma 带使用负值开关；gamma 带黑化开关，可拆分为 gamma_r / gamma_g / gamma_b 三通道，另有 gamma 权重
+  - 色彩平衡（colorbalance，仅 ffmpeg）
+    - 简单模式：R / G / B 色调，各带启用与反相复选框；单一色调同步调整阴影、中间调与高光
+    - 高级模式：各通道的阴影/中间调/高光（rs / rm / rh、gs / gm / gh、bs / bm / bh）独立控制，各带启用与反相复选框
   - 字幕烧录
   - 多滤镜串联示例（仅 ffmpeg）
 - 为 VapourSynth 提供额外的 OpenCL 滤镜（vs-zipcl）：
