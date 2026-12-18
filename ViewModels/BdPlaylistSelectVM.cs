@@ -1,6 +1,5 @@
 using System.Collections.Specialized;
 using System.Runtime.InteropServices;
-using System.Threading;
 
 namespace OneColumnEncoder.ViewModels;
 

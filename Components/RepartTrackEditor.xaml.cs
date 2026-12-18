@@ -1,9 +1,3 @@
-using OneColumnEncoder.Models;
-using OneColumnEncoder.ViewModels;
-using System.Windows;
-using System.Windows.Controls;
-using System.Windows.Input;
-
 namespace OneColumnEncoder.Components;
 
 public partial class RepartTrackEditor : UserControl

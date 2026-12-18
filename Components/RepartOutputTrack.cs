@@ -1,12 +1,5 @@
-using OneColumnEncoder.Models;
-using OneColumnEncoder.Models.Lang;
 using OneColumnEncoder.RepartManagement;
-using OneColumnEncoder.ViewModels;
-using System.Windows;
-using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
-using System.Windows.Input;
-using System.Windows.Media;
 
 namespace OneColumnEncoder.Components;
 

@@ -1,9 +1,3 @@
-using OneColumnEncoder.Pipeline;
-using OneColumnEncoder.ViewModels;
-using System.ComponentModel;
-using System.Windows;
-using System.Windows.Media;
-
 namespace OneColumnEncoder.Components;
 
 /// <summary>
@@ -24,7 +18,7 @@ public abstract class RepartTrackControlBase : FrameworkElement
         UseLayoutRounding = true;
         Focusable = false;
         TextOptions.SetTextFormattingMode(this, TextFormattingMode.Display);
-        
+
         DataContextChanged += (_, _) =>
         {
             UpdateSubscription();

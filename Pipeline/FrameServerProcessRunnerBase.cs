@@ -1,5 +1,4 @@
 using System.IO;
-using System.Windows.Media;
 
 namespace OneColumnEncoder.Pipeline;
 
