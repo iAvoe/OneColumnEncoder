@@ -6,7 +6,7 @@ namespace OneColumnEncoder.Models.Lang;
 /// To add a new language, follow the following table:
 /// | File | Keys Translated |
 /// |------|----------------|
-/// | `LangProviderBase.cs` (this file) | 26 common UI terms + shared encoding mode labels(Confirm, Cancel, Add, Delete, Clear, Enable, Disable, On, Off, Collapse, Expand, etc.) |
+/// | `LangProviderBase.cs` (this file) | 30 common UI terms + shared encoding mode labels(Confirm, Cancel, Add, Delete, Clear, Enable, Disable, On, Off, Collapse, Expand, etc.) |
 /// | `AnalyzeSrcVideoCmdLangProvider.cs` | 9 keys |
 /// | `AppUsageLangProvider.cs` | 38 keys |
 /// | `AppConfLangProvider.cs` | 31 keys |
@@ -25,7 +25,7 @@ namespace OneColumnEncoder.Models.Lang;
 /// | `ParallelismConfLangProvider.cs` | 23 keys |
 /// | `ImgPreviewerLangProvider.cs` | 39 keys |
 /// | `FrameServerPreviewerLangProvider.cs` | 16 keys |
-/// | `FilterScribeModalLangProvider.cs` | 74 keys |
+/// | `FilterScribeModalLangProvider.cs` | 70 keys |
 /// | `FilenameScribeModalLangProvider.cs` | 22 keys |
 /// | `FFProbeVideoAnalysisLangProvider.cs` | 5 keys |
 /// | `FFProbeSrcRevisionLangProvider.cs` | 6 keys |
@@ -120,6 +120,10 @@ public abstract class LangProviderBase
     public string PasteText => this["Paste"];
     public string DeleteText => this["Delete"];
     public string SelectAllText => this["Select All"];
+    public string Brightness => this["Brightness"];
+    public string Contrast => this["Contrast"];
+    public string Saturation => this["Saturation"];
+    public string Gamma => this["Gamma"];
 
     private static readonly Dictionary<string, string> SvtAv1PresetTune = new()
     {
@@ -179,6 +183,10 @@ public abstract class LangProviderBase
             ["Transfer"] = "Transfer",
             ["Primaries"] = "Primaries",
             ["HDR"] = "HDR",
+            ["Brightness"] = "Brightness",
+            ["Contrast"] = "Contrast",
+            ["Saturation"] = "Saturation",
+            ["Gamma"] = "Gamma",
             ["Resize"] = "Resize",
             ["Downscale"] = "Downscale",
             ["Upscale"] = "Upscale",
@@ -248,6 +256,10 @@ public abstract class LangProviderBase
             ["Transfer"] = "传递函数",
             ["Primaries"] = "原色",
             ["HDR"] = "HDR",
+            ["Brightness"] = "亮度",
+            ["Contrast"] = "对比度",
+            ["Saturation"] = "饱和度",
+            ["Gamma"] = "gamma",
             ["Resize"] = "缩放",
             ["Downscale"] = "缩小",
             ["Upscale"] = "放大",
@@ -317,6 +329,10 @@ public abstract class LangProviderBase
             ["Transfer"] = "傳遞函數",
             ["Primaries"] = "原色",
             ["HDR"] = "HDR",
+            ["Brightness"] = "亮度",
+            ["Contrast"] = "對比度",
+            ["Saturation"] = "飽和度",
+            ["Gamma"] = "gamma",
             ["Resize"] = "縮放",
             ["Downscale"] = "縮小",
             ["Upscale"] = "放大",
@@ -386,6 +402,10 @@ public abstract class LangProviderBase
             ["Transfer"] = "Transfert",
             ["Primaries"] = "Primaires",
             ["HDR"] = "HDR",
+            ["Brightness"] = "Luminosité",
+            ["Contrast"] = "Contraste",
+            ["Saturation"] = "Saturation",
+            ["Gamma"] = "Gamma",
             ["Resize"] = "Redimensionner",
             ["Downscale"] = "Réduction",
             ["Upscale"] = "Agrandissement",
@@ -455,6 +475,10 @@ public abstract class LangProviderBase
             ["Transfer"] = "Transferencia",
             ["Primaries"] = "Primarias",
             ["HDR"] = "HDR",
+            ["Brightness"] = "Brillo",
+            ["Contrast"] = "Contraste",
+            ["Saturation"] = "Saturación",
+            ["Gamma"] = "Gamma",
             ["Resize"] = "Cambiar tamaño",
             ["Downscale"] = "Reducción",
             ["Upscale"] = "Ampliación",
@@ -524,6 +548,10 @@ public abstract class LangProviderBase
             ["Transfer"] = "伝達特性",
             ["Primaries"] = "原色",
             ["HDR"] = "HDR",
+            ["Brightness"] = "輝度",
+            ["Contrast"] = "コントラスト",
+            ["Saturation"] = "彩度",
+            ["Gamma"] = "gamma",
             ["Resize"] = "リサイズ",
             ["Downscale"] = "縮小",
             ["Upscale"] = "拡大",
@@ -593,6 +621,10 @@ public abstract class LangProviderBase
             ["Transfer"] = "Передаточная функция",
             ["Primaries"] = "Первичные цвета",
             ["HDR"] = "HDR",
+            ["Brightness"] = "Яркость",
+            ["Contrast"] = "Контраст",
+            ["Saturation"] = "Насыщенность",
+            ["Gamma"] = "Gamma",
             ["Resize"] = "Изменить размер",
             ["Downscale"] = "Уменьшение",
             ["Upscale"] = "Увеличение",
@@ -662,6 +694,10 @@ public abstract class LangProviderBase
             ["Transfer"] = "Übertragungsfunktion",
             ["Primaries"] = "Primärfarben",
             ["HDR"] = "HDR",
+            ["Brightness"] = "Helligkeit",
+            ["Contrast"] = "Kontrast",
+            ["Saturation"] = "Sättigung",
+            ["Gamma"] = "Gamma",
             ["Resize"] = "Größe ändern",
             ["Downscale"] = "Verkleinerung",
             ["Upscale"] = "Vergrößerung",
@@ -731,6 +767,10 @@ public abstract class LangProviderBase
             ["Transfer"] = "전달 함수",
             ["Primaries"] = "원색",
             ["HDR"] = "HDR",
+            ["Brightness"] = "밝기",
+            ["Contrast"] = "대비",
+            ["Saturation"] = "포화도",
+            ["Gamma"] = "gamma",
             ["Resize"] = "크기 조절",
             ["Downscale"] = "축소",
             ["Upscale"] = "확대",
@@ -800,6 +840,10 @@ public abstract class LangProviderBase
             ["Transfer"] = "Transferência",
             ["Primaries"] = "Primárias",
             ["HDR"] = "HDR",
+            ["Brightness"] = "Brilho",
+            ["Contrast"] = "Contraste",
+            ["Saturation"] = "Saturação",
+            ["Gamma"] = "Gamma",
             ["Resize"] = "Redimensionar",
             ["Downscale"] = "Redução",
             ["Upscale"] = "Ampliação",

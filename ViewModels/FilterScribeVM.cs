@@ -2,6 +2,7 @@ using OneColumnEncoder.Components;
 using OneColumnEncoder.Models.Analysis;
 using OneColumnEncoder.ScriptGeneration;
 using System.IO;
+using System.Runtime.CompilerServices;
 
 namespace OneColumnEncoder.ViewModels;
 
@@ -133,6 +134,31 @@ public class FilterScribeVM : BaseVM
     private const int CasPlanesMinimumValue = 1;
     private const int CasPlanesMaximumValue = 15;
     private const int CasPlanesDefault = 7;
+    // ffmpeg eq: brightness/contrast use a magnitude slider plus a "negative" sign checkbox;
+    // gamma/gamma_weight use integer ticks. Blackening gamma maps to 0.1..0.9, whitening to 1.0..2.5.
+    private const int EqBrightnessTickMinimum = 1;
+    private const int EqBrightnessTickMaximum = 10;
+    private const int EqBrightnessTickDefault = 1;
+    private const double EqBrightnessScale = 0.1;
+    private const int EqContrastTickMinimum = 1;
+    private const int EqContrastTickMaximum = 400;
+    private const int EqContrastTickDefault = 1;
+    private const double EqContrastScale = 1.0;
+    private const int EqSaturationTickMinimum = 0;
+    private const int EqSaturationTickMaximum = 30;
+    private const int EqSaturationTickDefault = 10;
+    private const double EqSaturationScale = 0.1;
+    private const int EqGammaWhitenTickMinimum = 10;
+    private const int EqGammaWhitenTickMaximum = 25;
+    private const int EqGammaWhitenTickDefault = 10;
+    private const int EqGammaBlackenTickMinimum = 1;
+    private const int EqGammaBlackenTickMaximum = 9;
+    private const int EqGammaBlackenTickDefault = 9;
+    private const double EqGammaScale = 0.1;
+    private const int EqGammaWeightTickMinimum = 1;
+    private const int EqGammaWeightTickMaximum = 10;
+    private const int EqGammaWeightTickDefault = 10;
+    private const double EqGammaWeightScale = 0.1;
     // ffmpeg unsharp matrix sizes are odd integers stepped by two.
     private const int UnsharpMatrixSizeMinimumValue = 3;
     private const int UnsharpMatrixSizeMaximumValue = 23;
@@ -201,6 +227,26 @@ public class FilterScribeVM : BaseVM
     private bool _avsCasApplyY = true;
     private bool _avsCasApplyU = true;
     private bool _avsCasApplyV = true;
+    private bool _eqBrightnessNegative;
+    private int _eqBrightnessTick = EqBrightnessTickDefault;
+    private bool _eqContrastNegative;
+    private int _eqContrastTick = EqContrastTickDefault;
+    private int _eqSaturationTick = EqSaturationTickDefault;
+    private bool _eqGammaUseRgb;
+    private bool _eqGammaBlacken;
+    private int _eqGammaTick = EqGammaWhitenTickDefault;
+    private bool _eqGammaRBlacken;
+    private int _eqGammaRTick = EqGammaWhitenTickDefault;
+    private bool _eqGammaGBlacken;
+    private int _eqGammaGTick = EqGammaWhitenTickDefault;
+    private bool _eqGammaBBlacken;
+    private int _eqGammaBTick = EqGammaWhitenTickDefault;
+    private int _eqGammaWeightTick = EqGammaWeightTickDefault;
+    // Unwritten eq params mean "no change", so each can be toggled off; at least one must stay on.
+    private bool _eqBrightnessEnabled = true;
+    private bool _eqContrastEnabled = true;
+    private bool _eqSaturationEnabled = true;
+    private bool _eqGammaEnabled = true;
     private int _unsharpLx = UnsharpMatrixSizeDefault;
     private int _unsharpLy = UnsharpMatrixSizeDefault;
     private bool _unsharpReuseLumaWidth = true;
@@ -325,7 +371,7 @@ public class FilterScribeVM : BaseVM
         GetSelectedTabFilter(AviSynthHqdn3dDenoiseFilter, LangProviderBase.NAText, FFmpegHqdn3dDenoiseFilter);
 
     public string SelectedSubtitleFilterDisplay =>
-        GetSelectedTabFilter(AviSynthAssRenderFilter, VapourSynthSubtitleFilter, FFmpegSubtitleFilter);
+        GetSelectedTabFilter(AviSynthAssRenderFilter, VapourSynthSubtitleFilter, FFmpegSubtitleFilterDisplay);
 
     public string SelectedPlaceboLoadCommandDisplay =>
         GetSelectedTabFilter(AviSynthPlaceboLoadCommandDisplay, VapourSynthPlaceboLoadCommandDisplay, LangProviderBase.NAText);
@@ -3284,6 +3330,407 @@ public class FilterScribeVM : BaseVM
         OnPropertyChanged(nameof(SelectedCasFilterDisplay));
     }
 
+    #region FFmpeg eq filter
+
+    public static string EqTitle => FilterScribeModalLangProvider.Current["SrcScribe.EqTitle"];
+    public static string EqBrightnessLabel => FilterScribeModalLangProvider.Current.Brightness;
+    public static string EqContrastLabel => FilterScribeModalLangProvider.Current.Contrast;
+    public static string EqSaturationLabel => FilterScribeModalLangProvider.Current.Saturation;
+    public static string EqGammaLabel => FilterScribeModalLangProvider.Current.Gamma;
+    public static string EqGammaWeightLabel => FilterScribeModalLangProvider.Current["SrcScribe.EqGammaWeightLabel"];
+    public static string EqNegativeLabel => FilterScribeModalLangProvider.Current["SrcScribe.EqNegativeLabel"];
+    public static string EqBlackenLabel => FilterScribeModalLangProvider.Current["SrcScribe.EqBlackenLabel"];
+    public static string EqEnabledLabel => FilterScribeModalLangProvider.Current["SrcScribe.EqEnabledLabel"];
+    public static string EqRgbLabel => FilterScribeModalLangProvider.Current["SrcScribe.EqRgbLabel"];
+    public static string EqHint => FilterScribeModalLangProvider.Current["SrcScribe.EqHint"];
+
+    private static readonly List<int> EqBrightnessTickValues =
+        GenerateTickValues(EqBrightnessTickMinimum, EqBrightnessTickMaximum, 5);
+    private static readonly List<int> EqContrastTickValues =
+        GenerateTickValues(EqContrastTickMinimum, EqContrastTickMaximum, 5);
+    private static readonly List<int> EqSaturationTickValues =
+        GenerateTickValues(EqSaturationTickMinimum, EqSaturationTickMaximum, 5);
+    private static readonly List<int> EqGammaWeightTickValues =
+        GenerateTickValues(EqGammaWeightTickMinimum, EqGammaWeightTickMaximum, 5);
+
+    public List<int> EqBrightnessTickValuesList => EqBrightnessTickValues;
+    public List<int> EqContrastTickValuesList => EqContrastTickValues;
+    public List<int> EqSaturationTickValuesList => EqSaturationTickValues;
+    public List<int> EqGammaWeightTickValuesList => EqGammaWeightTickValues;
+
+    // Sign checkbox mirrors the tick labels so the track still reads left-to-right as magnitude.
+    public List<string> EqBrightnessTickLabels =>
+        GenerateScaledTickLabels(EqBrightnessTickValues, EqBrightnessScale * (EqBrightnessNegative ? -1 : 1));
+    public List<string> EqContrastTickLabels =>
+        GenerateScaledTickLabels(EqContrastTickValues, EqContrastScale * (EqContrastNegative ? -1 : 1));
+    public List<string> EqSaturationTickLabels =>
+        GenerateScaledTickLabels(EqSaturationTickValues, EqSaturationScale);
+    public List<string> EqGammaWeightTickLabels =>
+        [.. EqGammaWeightTickValues.Select(value => $"{value * 10}%")];
+
+    // Gamma tick range follows the blacken checkbox, shared by the unified gamma and each RGB channel.
+    public List<int> EqGammaTickValuesList => GenerateTickValues(EqGammaMinimum, EqGammaMaximum, 5);
+    public List<string> EqGammaTickLabels => GenerateScaledTickLabels(EqGammaTickValuesList, EqGammaScale);
+    public List<int> EqGammaRTickValuesList => GenerateTickValues(EqGammaRMinimum, EqGammaRMaximum, 5);
+    public List<string> EqGammaRTickLabels => GenerateScaledTickLabels(EqGammaRTickValuesList, EqGammaScale);
+    public List<int> EqGammaGTickValuesList => GenerateTickValues(EqGammaGMinimum, EqGammaGMaximum, 5);
+    public List<string> EqGammaGTickLabels => GenerateScaledTickLabels(EqGammaGTickValuesList, EqGammaScale);
+    public List<int> EqGammaBTickValuesList => GenerateTickValues(EqGammaBMinimum, EqGammaBMaximum, 5);
+    public List<string> EqGammaBTickLabels => GenerateScaledTickLabels(EqGammaBTickValuesList, EqGammaScale);
+
+    public bool EqBrightnessNegative
+    {
+        get => _eqBrightnessNegative;
+        set
+        {
+            if (!SetProperty(ref _eqBrightnessNegative, value)) return;
+            NotifyEqProperties();
+        }
+    }
+
+    public int EqBrightnessTick
+    {
+        get => _eqBrightnessTick;
+        set
+        {
+            int clamped = Math.Clamp(value, EqBrightnessTickMinimum, EqBrightnessTickMaximum);
+            if (!SetProperty(ref _eqBrightnessTick, clamped)) return;
+            NotifyEqProperties();
+        }
+    }
+
+    public int EqBrightnessMinimum => EqBrightnessTickMinimum;
+    public int EqBrightnessMaximum => EqBrightnessTickMaximum;
+    public string EqBrightnessText =>
+        FormatTrimmedDecimal(EqBrightnessTick * EqBrightnessScale * (EqBrightnessNegative ? -1 : 1));
+
+    public bool EqContrastNegative
+    {
+        get => _eqContrastNegative;
+        set
+        {
+            if (!SetProperty(ref _eqContrastNegative, value)) return;
+            NotifyEqProperties();
+        }
+    }
+
+    public int EqContrastTick
+    {
+        get => _eqContrastTick;
+        set
+        {
+            int clamped = Math.Clamp(value, EqContrastTickMinimum, EqContrastTickMaximum);
+            if (!SetProperty(ref _eqContrastTick, clamped)) return;
+            NotifyEqProperties();
+        }
+    }
+
+    public int EqContrastMinimum => EqContrastTickMinimum;
+    public int EqContrastMaximum => EqContrastTickMaximum;
+    public string EqContrastText =>
+        FormatTrimmedDecimal(EqContrastTick * EqContrastScale * (EqContrastNegative ? -1 : 1));
+
+    public int EqSaturationTick
+    {
+        get => _eqSaturationTick;
+        set
+        {
+            int clamped = Math.Clamp(value, EqSaturationTickMinimum, EqSaturationTickMaximum);
+            if (!SetProperty(ref _eqSaturationTick, clamped)) return;
+            NotifyEqProperties();
+        }
+    }
+
+    public int EqSaturationMinimum => EqSaturationTickMinimum;
+    public int EqSaturationMaximum => EqSaturationTickMaximum;
+    public string EqSaturationText => FormatTrimmedDecimal(EqSaturationTick * EqSaturationScale);
+
+    public bool EqGammaUseRgb
+    {
+        get => _eqGammaUseRgb;
+        set
+        {
+            if (!SetProperty(ref _eqGammaUseRgb, value)) return;
+            NotifyProperties(
+                nameof(IsEqUnifiedGammaVisible),
+                nameof(IsEqRgbGammaVisible),
+                nameof(EqFilter),
+                nameof(EqFilterDisplay));
+        }
+    }
+
+    public bool IsEqUnifiedGammaVisible => !_eqGammaUseRgb;
+    public bool IsEqRgbGammaVisible => _eqGammaUseRgb;
+
+    public bool EqGammaBlacken
+    {
+        get => _eqGammaBlacken;
+        set
+        {
+            if (_eqGammaBlacken == value) return;
+            _eqGammaBlacken = value;
+            _eqGammaTick = value ? EqGammaBlackenTickDefault : EqGammaWhitenTickDefault;
+            NotifyEqProperties();
+        }
+    }
+
+    public int EqGammaTick
+    {
+        get => _eqGammaTick;
+        set
+        {
+            int clamped = Math.Clamp(value, EqGammaMinimum, EqGammaMaximum);
+            if (!SetProperty(ref _eqGammaTick, clamped)) return;
+            NotifyEqProperties();
+        }
+    }
+
+    public int EqGammaMinimum => _eqGammaBlacken ? EqGammaBlackenTickMinimum : EqGammaWhitenTickMinimum;
+    public int EqGammaMaximum => _eqGammaBlacken ? EqGammaBlackenTickMaximum : EqGammaWhitenTickMaximum;
+    public string EqGammaText => FormatTrimmedDecimal(EqGammaTick * EqGammaScale);
+
+    public bool EqGammaRBlacken
+    {
+        get => _eqGammaRBlacken;
+        set
+        {
+            if (_eqGammaRBlacken == value) return;
+            _eqGammaRBlacken = value;
+            _eqGammaRTick = value ? EqGammaBlackenTickDefault : EqGammaWhitenTickDefault;
+            NotifyEqProperties();
+        }
+    }
+
+    public int EqGammaRTick
+    {
+        get => _eqGammaRTick;
+        set
+        {
+            int clamped = Math.Clamp(value, EqGammaRMinimum, EqGammaRMaximum);
+            if (!SetProperty(ref _eqGammaRTick, clamped)) return;
+            NotifyEqProperties();
+        }
+    }
+
+    public int EqGammaRMinimum => _eqGammaRBlacken ? EqGammaBlackenTickMinimum : EqGammaWhitenTickMinimum;
+    public int EqGammaRMaximum => _eqGammaRBlacken ? EqGammaBlackenTickMaximum : EqGammaWhitenTickMaximum;
+    public string EqGammaRText => FormatTrimmedDecimal(EqGammaRTick * EqGammaScale);
+
+    public bool EqGammaGBlacken
+    {
+        get => _eqGammaGBlacken;
+        set
+        {
+            if (_eqGammaGBlacken == value) return;
+            _eqGammaGBlacken = value;
+            _eqGammaGTick = value ? EqGammaBlackenTickDefault : EqGammaWhitenTickDefault;
+            NotifyEqProperties();
+        }
+    }
+
+    public int EqGammaGTick
+    {
+        get => _eqGammaGTick;
+        set
+        {
+            int clamped = Math.Clamp(value, EqGammaGMinimum, EqGammaGMaximum);
+            if (!SetProperty(ref _eqGammaGTick, clamped)) return;
+            NotifyEqProperties();
+        }
+    }
+
+    public int EqGammaGMinimum => _eqGammaGBlacken ? EqGammaBlackenTickMinimum : EqGammaWhitenTickMinimum;
+    public int EqGammaGMaximum => _eqGammaGBlacken ? EqGammaBlackenTickMaximum : EqGammaWhitenTickMaximum;
+    public string EqGammaGText => FormatTrimmedDecimal(EqGammaGTick * EqGammaScale);
+
+    public bool EqGammaBBlacken
+    {
+        get => _eqGammaBBlacken;
+        set
+        {
+            if (_eqGammaBBlacken == value) return;
+            _eqGammaBBlacken = value;
+            _eqGammaBTick = value ? EqGammaBlackenTickDefault : EqGammaWhitenTickDefault;
+            NotifyEqProperties();
+        }
+    }
+
+    public int EqGammaBTick
+    {
+        get => _eqGammaBTick;
+        set
+        {
+            int clamped = Math.Clamp(value, EqGammaBMinimum, EqGammaBMaximum);
+            if (!SetProperty(ref _eqGammaBTick, clamped)) return;
+            NotifyEqProperties();
+        }
+    }
+
+    public int EqGammaBMinimum => _eqGammaBBlacken ? EqGammaBlackenTickMinimum : EqGammaWhitenTickMinimum;
+    public int EqGammaBMaximum => _eqGammaBBlacken ? EqGammaBlackenTickMaximum : EqGammaWhitenTickMaximum;
+    public string EqGammaBText => FormatTrimmedDecimal(EqGammaBTick * EqGammaScale);
+
+    public int EqGammaWeightTick
+    {
+        get => _eqGammaWeightTick;
+        set
+        {
+            int clamped = Math.Clamp(value, EqGammaWeightTickMinimum, EqGammaWeightTickMaximum);
+            if (!SetProperty(ref _eqGammaWeightTick, clamped)) return;
+            NotifyEqProperties();
+        }
+    }
+
+    public int EqGammaWeightMinimum => EqGammaWeightTickMinimum;
+    public int EqGammaWeightMaximum => EqGammaWeightTickMaximum;
+    public string EqGammaWeightText => $"{EqGammaWeightTick * 10}%";
+    private string EqGammaWeightValue => FormatTrimmedDecimal(EqGammaWeightTick * EqGammaWeightScale);
+
+    // Each eq param can be toggled off (unwritten = no change); the guard keeps at least one on.
+    public bool EqBrightnessEnabled
+    {
+        get => _eqBrightnessEnabled;
+        set
+        {
+            if (!SetEqEnabled(ref _eqBrightnessEnabled, value)) return;
+            NotifyEqProperties();
+        }
+    }
+
+    public bool EqContrastEnabled
+    {
+        get => _eqContrastEnabled;
+        set
+        {
+            if (!SetEqEnabled(ref _eqContrastEnabled, value)) return;
+            NotifyEqProperties();
+        }
+    }
+
+    public bool EqSaturationEnabled
+    {
+        get => _eqSaturationEnabled;
+        set
+        {
+            if (!SetEqEnabled(ref _eqSaturationEnabled, value)) return;
+            NotifyEqProperties();
+        }
+    }
+
+    public bool EqGammaEnabled
+    {
+        get => _eqGammaEnabled;
+        set
+        {
+            if (!SetEqEnabled(ref _eqGammaEnabled, value)) return;
+            NotifyEqProperties();
+        }
+    }
+
+    private bool SetEqEnabled(ref bool field, bool value, [CallerMemberName] string? propertyName = null)
+    {
+        if (field == value) return false;
+        // Disabling the last active param would make eq a no-op, so keep one on;
+        // re-notify the property so a rejected checkbox snaps back to checked.
+        if (!value && EqEnabledCount <= 1)
+        {
+            OnPropertyChanged(propertyName);
+            return false;
+        }
+        field = value;
+        return true;
+    }
+
+    private int EqEnabledCount =>
+        (_eqBrightnessEnabled ? 1 : 0) +
+        (_eqContrastEnabled ? 1 : 0) +
+        (_eqSaturationEnabled ? 1 : 0) +
+        (_eqGammaEnabled ? 1 : 0);
+
+    private string EqFilterChain
+    {
+        get
+        {
+            List<string> parts = [];
+            if (_eqBrightnessEnabled) parts.Add($"brightness={EqBrightnessText}");
+            if (_eqContrastEnabled) parts.Add($"contrast={EqContrastText}");
+            if (_eqSaturationEnabled) parts.Add($"saturation={EqSaturationText}");
+            if (_eqGammaEnabled)
+            {
+                if (_eqGammaUseRgb)
+                {
+                    parts.Add($"gamma_r={EqGammaRText}");
+                    parts.Add($"gamma_g={EqGammaGText}");
+                    parts.Add($"gamma_b={EqGammaBText}");
+                }
+                else
+                {
+                    parts.Add($"gamma={EqGammaText}");
+                }
+            }
+            parts.Add($"gamma_weight={EqGammaWeightValue}");
+            return parts.Count == 0 ? "eq" : "eq=" + string.Join(":", parts);
+        }
+    }
+
+    public string EqFilter => $"-filter:v \"{EqFilterChain}\"";
+    public string EqFilterDisplay => EqFilterChain;
+
+    private void NotifyEqProperties()
+    {
+        NotifyProperties(
+            nameof(EqBrightnessEnabled),
+            nameof(EqContrastEnabled),
+            nameof(EqSaturationEnabled),
+            nameof(EqGammaEnabled),
+            nameof(EqBrightnessNegative),
+            nameof(EqBrightnessTick),
+            nameof(EqBrightnessText),
+            nameof(EqBrightnessTickLabels),
+            nameof(EqContrastNegative),
+            nameof(EqContrastTick),
+            nameof(EqContrastText),
+            nameof(EqContrastTickLabels),
+            nameof(EqSaturationTick),
+            nameof(EqSaturationText),
+            nameof(EqSaturationTickLabels),
+            nameof(EqGammaBlacken),
+            nameof(EqGammaTick),
+            nameof(EqGammaMinimum),
+            nameof(EqGammaMaximum),
+            nameof(EqGammaText),
+            nameof(EqGammaTickValuesList),
+            nameof(EqGammaTickLabels),
+            nameof(EqGammaRBlacken),
+            nameof(EqGammaRTick),
+            nameof(EqGammaRMinimum),
+            nameof(EqGammaRMaximum),
+            nameof(EqGammaRText),
+            nameof(EqGammaRTickValuesList),
+            nameof(EqGammaRTickLabels),
+            nameof(EqGammaGBlacken),
+            nameof(EqGammaGTick),
+            nameof(EqGammaGMinimum),
+            nameof(EqGammaGMaximum),
+            nameof(EqGammaGText),
+            nameof(EqGammaGTickValuesList),
+            nameof(EqGammaGTickLabels),
+            nameof(EqGammaBBlacken),
+            nameof(EqGammaBTick),
+            nameof(EqGammaBMinimum),
+            nameof(EqGammaBMaximum),
+            nameof(EqGammaBText),
+            nameof(EqGammaBTickValuesList),
+            nameof(EqGammaBTickLabels),
+            nameof(EqGammaWeightTick),
+            nameof(EqGammaWeightText),
+            nameof(EqGammaWeightTickLabels),
+            nameof(EqFilter),
+            nameof(EqFilterDisplay));
+    }
+
+    #endregion
+
     public static string UnsharpTitle =>
         FilterScribeModalLangProvider.Current["SrcScribe.UnsharpTitle"];
     public static string UnsharpLumaMatrixWidthLabel =>
@@ -3682,6 +4129,8 @@ public class FilterScribeVM : BaseVM
 
     public static string FFmpegSubtitleFilter =>
         "-filter_complex \"ass='X\\:/path/to/subtitle.ass':fontsdir='Y\\:/dir/of/fonts'\"";
+    public static string FFmpegSubtitleFilterDisplay =>
+        "\"ass='X\\:/path/to/subtitle.ass':fontsdir='Y\\:/dir/of/fonts'\"";
 
     private static string FormatAviSynthAssRenderDimension(int value, string name) =>
         value > 0 ? value.ToString() : $"<ffprobe {name}>";
@@ -5883,6 +6332,17 @@ public class FilterScribeVM : BaseVM
         OnPropertyChanged(nameof(HisteqIntensityLabel));
         OnPropertyChanged(nameof(HisteqAntibandingLabel));
         OnPropertyChanged(nameof(HisteqHint));
+        OnPropertyChanged(nameof(EqTitle));
+        OnPropertyChanged(nameof(EqBrightnessLabel));
+        OnPropertyChanged(nameof(EqContrastLabel));
+        OnPropertyChanged(nameof(EqSaturationLabel));
+        OnPropertyChanged(nameof(EqGammaLabel));
+        OnPropertyChanged(nameof(EqGammaWeightLabel));
+        OnPropertyChanged(nameof(EqNegativeLabel));
+        OnPropertyChanged(nameof(EqBlackenLabel));
+        OnPropertyChanged(nameof(EqEnabledLabel));
+        OnPropertyChanged(nameof(EqRgbLabel));
+        OnPropertyChanged(nameof(EqHint));
         OnPropertyChanged(nameof(CasTitle));
         OnPropertyChanged(nameof(CasStrengthLabel));
         OnPropertyChanged(nameof(CasPlanesLabel));
