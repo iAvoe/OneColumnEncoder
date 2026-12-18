@@ -62,9 +62,7 @@ public class ImgPreviewerVM : BaseVM, IPreviewViewModel
 
     public string EncoderLabel => Lang.EncoderLabel;
     public string PositionLabel => SampleClip.FormatAxisTimestamp(PreviewPositionSeconds);
-    public string Hint1Text => Lang.Hint1Text;
-    public string Hint2Text => Lang.Hint2Text;
-    public string Hint3Text => Lang.Hint3Text;
+    public string PreviewHintText => Lang.PreviewHintText;
     public string SsimulacraScoreHint => Lang.SsimulacraScoreHint;
     public string ButteraugliScoreHint => Lang.ButteraugliScoreHint;
 
@@ -646,9 +644,7 @@ public class ImgPreviewerVM : BaseVM, IPreviewViewModel
         StatusText = BuildStatusText();
         OnPropertyChanged(nameof(EncoderLabel));
         OnPropertyChanged(nameof(PositionLabel));
-        OnPropertyChanged(nameof(Hint1Text));
-        OnPropertyChanged(nameof(Hint2Text));
-        OnPropertyChanged(nameof(Hint3Text));
+        OnPropertyChanged(nameof(PreviewHintText));
         OnPropertyChanged(nameof(SsimulacraScoreHint));
         OnPropertyChanged(nameof(ButteraugliScoreHint));
         OnPropertyChanged(nameof(LeftWatermarkText));

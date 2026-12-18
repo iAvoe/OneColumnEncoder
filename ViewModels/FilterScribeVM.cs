@@ -292,7 +292,7 @@ public class FilterScribeVM : BaseVM
         GetSelectedTabFilter(AviSynthCropFilter, VapourSynthCropFilter, FFmpegCropFilter);
 
     public string SelectedResizeFilterDisplay =>
-        GetSelectedTabFilter(AviSynthResizeFilter, VapourSynthResizeFilter, FFmpegResizeFilterDisplay);
+        GetSelectedTabFilter(BuildPluginLoadDisplay(AviSynthResizeFilterWithImport), BuildPluginLoadDisplay(VapourSynthResizeFilterWithImport), FFmpegResizeFilterDisplay);
 
     public string SelectedResizeFilter =>
         GetSelectedTabFilter(AviSynthResizeFilterWithImport, VapourSynthResizeFilterWithImport, FFmpegResizeFilter);
@@ -935,7 +935,7 @@ public class FilterScribeVM : BaseVM
         get => _resolutionWidth;
         set
         {
-            int clamped = Math.Clamp(value, ResolutionWidthMinimum, ResolutionWidthMaximum);
+            int clamped = ResolutionScale.EnsureEven(Math.Clamp(value, ResolutionWidthMinimum, ResolutionWidthMaximum));
             if (!SetProperty(ref _resolutionWidth, clamped)) return;
             if (IsResolutionAspectLocked)
                 SetResolutionHeightFromWidth(clamped);
@@ -952,7 +952,7 @@ public class FilterScribeVM : BaseVM
 
     private void SetResolutionHeight(int value)
     {
-        int clamped = Math.Clamp(value, ResolutionHeightMinimum, ResolutionHeightMaximum);
+        int clamped = ResolutionScale.EnsureEven(Math.Clamp(value, ResolutionHeightMinimum, ResolutionHeightMaximum));
         if (!SetProperty(ref _resolutionHeight, clamped)) return;
         if (IsResolutionAspectLocked)
             SetResolutionWidthFromHeight(clamped);
@@ -1779,22 +1779,34 @@ public class FilterScribeVM : BaseVM
         return unavailable.Length > 0 ? unavailable : filter;
     }
 
+    // fmtconv load with the hasattr guard, only when the source needs a bit depth wrapper.
+    private string BuildVSZipCLFmtConvLoad()
+    {
+        if (GetVSZipCLTargetBitDepth(_sourceBitDepth) == 0)
+            return string.Empty;
+
+        string pluginsDir = BundledToolPathResolver.ResolveFolder("x64-AVS-VS-plugins");
+        string fmtconvDllPath = Path.Combine(pluginsDir, "fmtconv.dll");
+        return $"if not hasattr(core, 'fmtc'):\r\n    core.std.LoadPlugin(r\"{fmtconvDllPath}\")";
+    }
+
     private string BuildVSZipCLLoadFilter()
     {
         string pluginsDir = BundledToolPathResolver.ResolveFolder("x64-AVS-VS-plugins");
         string loadVszipcl = $"core.std.LoadPlugin(r\"{Path.Combine(pluginsDir, "vszipcl.dll")}\")";
-
-        if (GetVSZipCLTargetBitDepth(_sourceBitDepth) == 0)
-            return loadVszipcl;
-
-        string fmtconvDllPath = Path.Combine(pluginsDir, "fmtconv.dll");
-        return $"{loadVszipcl}\r\nif not hasattr(core, 'fmtc'):\r\n    core.std.LoadPlugin(r\"{fmtconvDllPath}\")";
+        string fmtconvLoad = BuildVSZipCLFmtConvLoad();
+        return fmtconvLoad.Length == 0 ? loadVszipcl : $"{loadVszipcl}\r\n{fmtconvLoad}";
     }
 
-    // Each VS-zipcl row inserts one line of the script so the filters can be picked individually.
-    // The load row covers vszipcl and, when a bit depth wrapper is needed, fmtconv.
-    public string VSZipCLLoadFilter => BuildVSZipCLFilter(BuildVSZipCLLoadFilter());
-    public string VSZipCLLoadFilterDisplay => BuildPluginLoadDisplay(VSZipCLLoadFilter);
+    // Each VS-zipcl row carries its own plugin load lines so the filters can be picked
+    // individually without a separate load row; AppendScriptFilter drops any load line
+    // the script already contains.
+    private string BuildVSZipCLFilterWithLoad(string filter)
+    {
+        string unavailable = VSZipCLUnavailableFilter;
+        if (unavailable.Length > 0) return unavailable;
+        return $"{BuildVSZipCLLoadFilter()}\r\n{filter}";
+    }
 
     public string VSZipCLBitDepthInFilter
     {
@@ -1803,9 +1815,11 @@ public class FilterScribeVM : BaseVM
             int targetBpp = GetVSZipCLTargetBitDepth(_sourceBitDepth);
             return BuildVSZipCLFilter(targetBpp == 0
                 ? LangProviderBase.NAText
-                : $"src = core.fmtc.bitdepth(src, bits={targetBpp})");
+                : $"{BuildVSZipCLFmtConvLoad()}\r\nsrc = core.fmtc.bitdepth(src, bits={targetBpp})");
         }
     }
+
+    public string VSZipCLBitDepthInFilterDisplay => BuildPluginLoadDisplay(VSZipCLBitDepthInFilter);
 
     public string VSZipCLBitDepthOutFilter
     {
@@ -1813,11 +1827,13 @@ public class FilterScribeVM : BaseVM
         {
             int targetBpp = GetVSZipCLTargetBitDepth(_sourceBitDepth);
             string filter = targetBpp != 0 && _sourceBitDepth > 0 && _sourceBitDepth != targetBpp
-                ? $"src = core.fmtc.bitdepth(src, bits={_sourceBitDepth})"
+                ? $"{BuildVSZipCLFmtConvLoad()}\r\nsrc = core.fmtc.bitdepth(src, bits={_sourceBitDepth})"
                 : LangProviderBase.NAText;
             return BuildVSZipCLFilter(filter);
         }
     }
+
+    public string VSZipCLBitDepthOutFilterDisplay => BuildPluginLoadDisplay(VSZipCLBitDepthOutFilter);
 
     private static readonly List<int> VSZipCLNumStreamsTickValuesList =
         GenerateTickValues(VSZipCLNumStreamsMinimum, VSZipCLNumStreamsMaximum, 5);
@@ -1953,7 +1969,7 @@ public class FilterScribeVM : BaseVM
         {
             int clamped = Math.Clamp(value, VSZipCLDebandIterationsMinimum, VSZipCLDebandIterationsMaximum);
             if (!SetProperty(ref _vszipclDebandIterations, clamped)) return;
-            OnPropertyChanged(nameof(VSZipCLDebandFilter));
+            NotifyVSZipCLFilter(nameof(VSZipCLDebandFilter));
         }
     }
 
@@ -1965,7 +1981,7 @@ public class FilterScribeVM : BaseVM
             int clamped = Math.Clamp(value, VSZipCLDebandThresholdMinimumTick, VSZipCLDebandThresholdMaximumTick);
             if (!SetProperty(ref _vszipclDebandThreshold, clamped)) return;
             OnPropertyChanged(nameof(VSZipCLDebandThresholdText));
-            OnPropertyChanged(nameof(VSZipCLDebandFilter));
+            NotifyVSZipCLFilter(nameof(VSZipCLDebandFilter));
         }
     }
 
@@ -1980,7 +1996,7 @@ public class FilterScribeVM : BaseVM
             int clamped = Math.Clamp(value, VSZipCLDebandRadiusMinimumTick, VSZipCLDebandRadiusMaximumTick);
             if (!SetProperty(ref _vszipclDebandRadius, clamped)) return;
             OnPropertyChanged(nameof(VSZipCLDebandRadiusText));
-            OnPropertyChanged(nameof(VSZipCLDebandFilter));
+            NotifyVSZipCLFilter(nameof(VSZipCLDebandFilter));
         }
     }
 
@@ -1995,7 +2011,7 @@ public class FilterScribeVM : BaseVM
             int clamped = Math.Clamp(value, VSZipCLDebandGrainMinimumTick, VSZipCLDebandGrainMaximumTick);
             if (!SetProperty(ref _vszipclDebandGrain, clamped)) return;
             OnPropertyChanged(nameof(VSZipCLDebandGrainText));
-            OnPropertyChanged(nameof(VSZipCLDebandFilter));
+            NotifyVSZipCLFilter(nameof(VSZipCLDebandFilter));
         }
     }
 
@@ -2009,7 +2025,7 @@ public class FilterScribeVM : BaseVM
         {
             int clamped = Math.Clamp(value, VSZipCLDebandDitherAlgoMinimum, VSZipCLDebandDitherAlgoMaximum);
             if (!SetProperty(ref _vszipclDebandDitherAlgo, clamped)) return;
-            OnPropertyChanged(nameof(VSZipCLDebandFilter));
+            NotifyVSZipCLFilter(nameof(VSZipCLDebandFilter));
         }
     }
 
@@ -2020,7 +2036,7 @@ public class FilterScribeVM : BaseVM
         {
             if (!SetProperty(ref _vszipclDebandDither, value)) return;
             _vszipclDebandDitherExplicit = value != VSZipCLDebandDitherDefault;
-            OnPropertyChanged(nameof(VSZipCLDebandFilter));
+            NotifyVSZipCLFilter(nameof(VSZipCLDebandFilter));
         }
     }
 
@@ -2125,7 +2141,7 @@ public class FilterScribeVM : BaseVM
             case 2: SetProperty(ref _vszipclDebandPlane2, value, nameof(IsVSZipCLDebandPlane2)); break;
             case 3: SetProperty(ref _vszipclDebandPlane3, value, nameof(IsVSZipCLDebandPlane3)); break;
         }
-        OnPropertyChanged(nameof(VSZipCLDebandFilter));
+        NotifyVSZipCLFilter(nameof(VSZipCLDebandFilter));
     }
 
     private List<int> GetVSZipCLSelectedDebandPlanes()
@@ -2146,7 +2162,7 @@ public class FilterScribeVM : BaseVM
             int clamped = Math.Clamp(value,
                 VSZipCLNLMeansTemporalRadiusMinimum, VSZipCLNLMeansTemporalRadiusMaximum);
             if (!SetProperty(ref _vszipclNLMeansTemporalRadius, clamped)) return;
-            OnPropertyChanged(nameof(VSZipCLNLMeansFilter));
+            NotifyVSZipCLFilter(nameof(VSZipCLNLMeansFilter));
         }
     }
 
@@ -2158,7 +2174,7 @@ public class FilterScribeVM : BaseVM
             int clamped = Math.Clamp(value,
                 VSZipCLNLMeansSpatialRadiusMinimum, VSZipCLNLMeansSpatialRadiusMaximum);
             if (!SetProperty(ref _vszipclNLMeansSpatialRadius, clamped)) return;
-            OnPropertyChanged(nameof(VSZipCLNLMeansFilter));
+            NotifyVSZipCLFilter(nameof(VSZipCLNLMeansFilter));
         }
     }
 
@@ -2170,7 +2186,7 @@ public class FilterScribeVM : BaseVM
             int clamped = Math.Clamp(value,
                 VSZipCLNLMeansPatchRadiusMinimum, VSZipCLNLMeansPatchRadiusMaximum);
             if (!SetProperty(ref _vszipclNLMeansPatchRadius, clamped)) return;
-            OnPropertyChanged(nameof(VSZipCLNLMeansFilter));
+            NotifyVSZipCLFilter(nameof(VSZipCLNLMeansFilter));
         }
     }
 
@@ -2183,7 +2199,7 @@ public class FilterScribeVM : BaseVM
                 VSZipCLNLMeansStrengthMinimumTick, VSZipCLNLMeansStrengthMaximumTick);
             if (!SetProperty(ref _vszipclNLMeansStrength, clamped)) return;
             OnPropertyChanged(nameof(VSZipCLNLMeansStrengthText));
-            OnPropertyChanged(nameof(VSZipCLNLMeansFilter));
+            NotifyVSZipCLFilter(nameof(VSZipCLNLMeansFilter));
         }
     }
 
@@ -2197,7 +2213,7 @@ public class FilterScribeVM : BaseVM
         {
             int clamped = Math.Clamp(value, VSZipCLNLMeansWModeMinimum, VSZipCLNLMeansWModeMaximum);
             if (!SetProperty(ref _vszipclNLMeansWMode, clamped)) return;
-            OnPropertyChanged(nameof(VSZipCLNLMeansFilter));
+            NotifyVSZipCLFilter(nameof(VSZipCLNLMeansFilter));
         }
     }
 
@@ -2210,7 +2226,7 @@ public class FilterScribeVM : BaseVM
                 VSZipCLNLMeansWRefMinimumTick, VSZipCLNLMeansWRefMaximumTick);
             if (!SetProperty(ref _vszipclNLMeansWRef, clamped)) return;
             OnPropertyChanged(nameof(VSZipCLNLMeansWRefText));
-            OnPropertyChanged(nameof(VSZipCLNLMeansFilter));
+            NotifyVSZipCLFilter(nameof(VSZipCLNLMeansFilter));
         }
     }
 
@@ -2301,7 +2317,7 @@ public class FilterScribeVM : BaseVM
     {
         _vszipclNLMeansChannels = value;
         RefreshVSZipCLNLMeansChannelsSelection();
-        OnPropertyChanged(nameof(VSZipCLNLMeansFilter));
+        NotifyVSZipCLFilter(nameof(VSZipCLNLMeansFilter));
     }
 
     private void RefreshVSZipCLNLMeansChannelsSelection() =>
@@ -2337,9 +2353,9 @@ public class FilterScribeVM : BaseVM
         NotifyVSZipCLNLMeansChannelsAvailability();
         RefreshVSZipCLNLMeansChannelsSelection();
         NotifyVSZipCLDebandPlanesAvailability();
-        OnPropertyChanged(nameof(VSZipCLDebandFilter));
-        OnPropertyChanged(nameof(VSZipCLNLMeansFilter));
-        OnPropertyChanged(nameof(VSZipCLGaussBlurFilter));
+        NotifyVSZipCLFilter(nameof(VSZipCLDebandFilter));
+        NotifyVSZipCLFilter(nameof(VSZipCLNLMeansFilter));
+        NotifyVSZipCLFilter(nameof(VSZipCLGaussBlurFilter));
     }
 
     public int VSZipCLGaussBlurSigma
@@ -2351,7 +2367,7 @@ public class FilterScribeVM : BaseVM
                 VSZipCLGaussBlurSigmaMinimumTick, VSZipCLGaussBlurSigmaMaximumTick);
             if (!SetProperty(ref _vszipclGaussBlurSigma, clamped)) return;
             OnPropertyChanged(nameof(VSZipCLGaussBlurSigmaText));
-            OnPropertyChanged(nameof(VSZipCLGaussBlurFilter));
+            NotifyVSZipCLFilter(nameof(VSZipCLGaussBlurFilter));
         }
     }
 
@@ -2368,7 +2384,7 @@ public class FilterScribeVM : BaseVM
             List<int> planes = GetVSZipCLSelectedDebandPlanes();
             if (planes.Count == 0) planes.Add(0);
             string planeList = string.Join(", ", planes);
-            return BuildVSZipCLFilter(
+            return BuildVSZipCLFilterWithLoad(
                 $"src = core.vszipcl.Deband(src, iterations={VSZipCLDebandIterations}, " +
                 $"threshold={VSZipCLDebandThresholdText}, radius={VSZipCLDebandRadiusText}, " +
                 $"grain={VSZipCLDebandGrainText}, planes=[{planeList}], " +
@@ -2377,6 +2393,8 @@ public class FilterScribeVM : BaseVM
         }
     }
 
+    public string VSZipCLDebandFilterDisplay => BuildPluginLoadDisplay(VSZipCLDebandFilter);
+
     public string VSZipCLNLMeansFilter
     {
         get
@@ -2384,7 +2402,7 @@ public class FilterScribeVM : BaseVM
             string channels = IsVSZipCLNLMeansChannelsAuto
                 ? string.Empty
                 : $", channels=\"{_vszipclNLMeansChannels}\"";
-            return BuildVSZipCLFilter(
+            return BuildVSZipCLFilterWithLoad(
                 $"src = core.vszipcl.NLMeans(src, d={VSZipCLNLMeansTemporalRadius}, " +
                 $"a={VSZipCLNLMeansSpatialRadius}, s={VSZipCLNLMeansPatchRadius}, " +
                 $"h={VSZipCLNLMeansStrengthText}{channels}, wmode={VSZipCLNLMeansWMode}, " +
@@ -2393,10 +2411,14 @@ public class FilterScribeVM : BaseVM
         }
     }
 
+    public string VSZipCLNLMeansFilterDisplay => BuildPluginLoadDisplay(VSZipCLNLMeansFilter);
+
     public string VSZipCLGaussBlurFilter =>
-        BuildVSZipCLFilter(
+        BuildVSZipCLFilterWithLoad(
             $"src = core.vszipcl.GaussBlur(src, device_id={VSZipCLDeviceIdValue}, " +
             $"num_streams={VSZipCLNumStreams}, sigma={VSZipCLGaussBlurSigmaText})");
+
+    public string VSZipCLGaussBlurFilterDisplay => BuildPluginLoadDisplay(VSZipCLGaussBlurFilter);
 
     public ObservableCollection<AppConfItem> VSZipCLSettingsListing { get; } = [];
 
@@ -2412,9 +2434,19 @@ public class FilterScribeVM : BaseVM
 
     private void NotifyVSZipCLFilterProperties()
     {
-        OnPropertyChanged(nameof(VSZipCLDebandFilter));
-        OnPropertyChanged(nameof(VSZipCLNLMeansFilter));
-        OnPropertyChanged(nameof(VSZipCLGaussBlurFilter));
+        NotifyVSZipCLFilter(nameof(VSZipCLBitDepthInFilter));
+        NotifyVSZipCLFilter(nameof(VSZipCLBitDepthOutFilter));
+        NotifyVSZipCLFilter(nameof(VSZipCLDebandFilter));
+        NotifyVSZipCLFilter(nameof(VSZipCLNLMeansFilter));
+        NotifyVSZipCLFilter(nameof(VSZipCLGaussBlurFilter));
+    }
+
+    // Each vs-zipcl row shows a summary display computed from its filter, so the
+    // filter and its display property always change together.
+    private void NotifyVSZipCLFilter(string propertyName)
+    {
+        OnPropertyChanged(propertyName);
+        OnPropertyChanged(propertyName + "Display");
     }
 
     public static string VSZipCLTitle =>
@@ -4427,12 +4459,48 @@ public class FilterScribeVM : BaseVM
         if (string.IsNullOrWhiteSpace(filter) || filter.Contains(LangProviderBase.NAText, StringComparison.Ordinal))
             return;
 
+        filter = DropExistingPluginLoads(target, filter);
+        if (string.IsNullOrWhiteSpace(filter))
+            return;
+
         target = string.IsNullOrEmpty(target)
             ? filter
             : target.TrimEnd('\r', '\n') + "\r\n" + filter;
 
         OnPropertyChanged(propertyName);
         OnFilterInputChanged();
+    }
+
+    // Plugin loads all point at the same bundled folder, so a load line that already
+    // exists in the script (whole-line match) is never inserted again; the fmtconv
+    // hasattr guard is dropped together with its load line to keep the block intact.
+    private static string DropExistingPluginLoads(string script, string filter)
+    {
+        HashSet<string> scriptLines =
+            [.. script.Split("\r\n", StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)];
+        List<string> kept = [];
+        string[] lines = filter.Split("\r\n");
+        for (int i = 0; i < lines.Length; i++)
+        {
+            string trimmed = lines[i].Trim();
+            if (trimmed.StartsWith(PluginLoadGuardPrefix, StringComparison.Ordinal))
+            {
+                string loadLine = i + 1 < lines.Length ? lines[i + 1].Trim() : string.Empty;
+                if (scriptLines.Contains(loadLine, StringComparer.Ordinal))
+                {
+                    i++; // skip the guarded load line as well
+                    continue;
+                }
+                kept.Add(lines[i]);
+                continue;
+            }
+
+            if (IsPluginLoadLine(trimmed) && scriptLines.Contains(trimmed, StringComparer.Ordinal))
+                continue;
+
+            kept.Add(lines[i]);
+        }
+        return string.Join("\r\n", kept);
     }
 
     private void AppendFFmpegFilter(string? filter)
@@ -4901,13 +4969,11 @@ public class FilterScribeVM : BaseVM
         OnPropertyChanged(nameof(FFmpegFullChainFilter));
         OnPropertyChanged(nameof(FFmpegHqdn3dFullChainFilter));
         OnPropertyChanged(nameof(AvsPrefix));
-        OnPropertyChanged(nameof(VSZipCLLoadFilter));
-        OnPropertyChanged(nameof(VSZipCLLoadFilterDisplay));
-        OnPropertyChanged(nameof(VSZipCLBitDepthInFilter));
-        OnPropertyChanged(nameof(VSZipCLBitDepthOutFilter));
-        OnPropertyChanged(nameof(VSZipCLDebandFilter));
-        OnPropertyChanged(nameof(VSZipCLNLMeansFilter));
-        OnPropertyChanged(nameof(VSZipCLGaussBlurFilter));
+        NotifyVSZipCLFilter(nameof(VSZipCLBitDepthInFilter));
+        NotifyVSZipCLFilter(nameof(VSZipCLBitDepthOutFilter));
+        NotifyVSZipCLFilter(nameof(VSZipCLDebandFilter));
+        NotifyVSZipCLFilter(nameof(VSZipCLNLMeansFilter));
+        NotifyVSZipCLFilter(nameof(VSZipCLGaussBlurFilter));
         OnPropertyChanged(nameof(VSZipCLHasFmtconv));
         OnPropertyChanged(nameof(VSZipCLFmtconvHint));
         OnPropertyChanged(nameof(VSZipCLHasPackedRgb));

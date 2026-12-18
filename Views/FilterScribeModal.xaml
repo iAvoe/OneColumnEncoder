@@ -198,6 +198,7 @@
         -->
         <ScrollViewer Grid.Column="0"
                       Padding="0 0 5 0"
+                      Margin="0 0 -5 0"
                       VerticalScrollBarVisibility="Auto"
                       HorizontalScrollBarVisibility="Disabled">
             <StackPanel>
@@ -1070,7 +1071,6 @@
                                Style="{StaticResource H3}"
                                Margin="0 20 0 0" />
                     <comps:IntegerSlider Margin="0 2.5 0 0"
-                                         Label="W"
                                          Minimum="{Binding ResolutionWidthMinimum}"
                                          Maximum="{Binding ResolutionWidthMaximum}"
                                          Value="{Binding ResolutionWidth, Mode=TwoWay}"
@@ -1093,7 +1093,6 @@
                     </comps:IntegerSlider>
 
                     <comps:IntegerSlider Margin="0 5 0 0"
-                                         Label="H"
                                          Minimum="{Binding ResolutionHeightMinimum}"
                                          Maximum="{Binding ResolutionHeightMaximum}"
                                          Value="{Binding ResolutionHeight, Mode=TwoWay}"
@@ -1613,14 +1612,8 @@
                     <!-- OpenCL device ID, default 0 -->
                     <ItemsControl ItemsSource="{Binding VSZipCLSettingsListing}" />
 
-                    <!-- Plugin load row (vszipcl, plus fmtconv when the source needs a bit depth wrapper) -->
-                    <Button Content="{Binding VSZipCLLoadFilterDisplay}"
-                            Command="{Binding InsertSelectedFilterCommand}"
-                            CommandParameter="{Binding VSZipCLLoadFilter}"
-                            IsEnabled="{Binding CanInsertVSZipCLFilter}"
-                            Style="{StaticResource FilterRowButton}" />
-                    <!-- fmtconv bit depth conversion before the vszipcl filters -->
-                    <Button Content="{Binding VSZipCLBitDepthInFilter}"
+                    <!-- fmtconv bit depth conversion before the vszipcl filters; rows carry their own plugin loads -->
+                    <Button Content="{Binding VSZipCLBitDepthInFilterDisplay}"
                             Command="{Binding InsertSelectedFilterCommand}"
                             CommandParameter="{Binding VSZipCLBitDepthInFilter}"
                             IsEnabled="{Binding CanInsertVSZipCLFilter}"
@@ -1719,7 +1712,7 @@
                                   VerticalAlignment="Center"
                                   Visibility="{Binding IsVSZipCLDebandPlane3Available, Converter={StaticResource BoolToVisibility}}" />
                     </StackPanel>
-                    <Button Content="{Binding VSZipCLDebandFilter}"
+                    <Button Content="{Binding VSZipCLDebandFilterDisplay}"
                             Command="{Binding InsertSelectedFilterCommand}"
                             CommandParameter="{Binding VSZipCLDebandFilter}"
                             IsEnabled="{Binding CanInsertVSZipCLFilter}"
@@ -1817,7 +1810,7 @@
                                   VerticalAlignment="Center"
                                   Visibility="{Binding IsVSZipCLNLMeansChannelsRGBAvailable, Converter={StaticResource BoolToVisibility}}" />
                     </StackPanel>
-                    <Button Content="{Binding VSZipCLNLMeansFilter}"
+                    <Button Content="{Binding VSZipCLNLMeansFilterDisplay}"
                             Command="{Binding InsertSelectedFilterCommand}"
                             CommandParameter="{Binding VSZipCLNLMeansFilter}"
                             IsEnabled="{Binding CanInsertVSZipCLFilter}"
@@ -1834,13 +1827,13 @@
                                          TickLabelValues="{Binding VSZipCLGaussBlurSigmaTickValues}"
                                          TickCount="5"
                                          Step="1" />
-                    <Button Content="{Binding VSZipCLGaussBlurFilter}"
+                    <Button Content="{Binding VSZipCLGaussBlurFilterDisplay}"
                             Command="{Binding InsertSelectedFilterCommand}"
                             CommandParameter="{Binding VSZipCLGaussBlurFilter}"
                             IsEnabled="{Binding CanInsertVSZipCLFilter}"
                             Style="{StaticResource FilterRowButton}" />
                     <!-- fmtconv restore row, must be inserted after the last vszipcl filter -->
-                    <Button Content="{Binding VSZipCLBitDepthOutFilter}"
+                    <Button Content="{Binding VSZipCLBitDepthOutFilterDisplay}"
                             Command="{Binding InsertSelectedFilterCommand}"
                             CommandParameter="{Binding VSZipCLBitDepthOutFilter}"
                             IsEnabled="{Binding CanInsertVSZipCLFilter}"
@@ -1880,10 +1873,10 @@
 
             <!-- ImgPreviewer casts its DataContext to IPreviewViewModel, so it needs the preview view model itself -->
             <comps:ImgPreviewer Grid.Row="0"
+                                Margin="0 10"
                                 DataContext="{Binding PreviewVM}" />
 
-            <Grid Grid.Row="1"
-                  Margin="0 15 0 0">
+            <Grid Grid.Row="1">
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="Auto" />
                     <ColumnDefinition Width="*" />

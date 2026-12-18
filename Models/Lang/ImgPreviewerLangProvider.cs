@@ -14,9 +14,7 @@ public class ImgPreviewerLangProvider : LangProviderBase
             // A/B watermark words, kept uppercase English in every language, same style as CRF/QP
             ["WatermarkSource"] = "SOURCE",
             ["WatermarkEncode"] = "ENCODE",
-            ["Hint1Text"] = "Compression is only performed after clicking Preview due to the slowness of some encoders",
-            ["Hint2Text"] = "Preview is only via ffmpeg to ensure usability when no encoder is imported",
-            ["Hint3Text"] = "Drag the separator line to compare; beware that you are comparing \u201Cpaused\u201D, not \u201Cmotion\u201D picture quality",
+            ["PreviewHintText"] = "Due to the slowness of some encoders, compression only runs after clicking Preview, and the preview uses ffmpeg alone to stay usable when no encoder is imported. Drag the separator line to compare \u201Cpaused\u201D, not \u201Cmotion\u201D picture quality",
             ["StatusReady"] = "Ready",
             ["StatusExtracting"] = "Extracting source frame...",
             ["StatusConverting"] = "Converting source frame ({0})...",
@@ -45,9 +43,7 @@ public class ImgPreviewerLangProvider : LangProviderBase
         {
             ["EncoderLabel"] = "编码器",
             ["RawButtonText"] = "原始",
-            ["Hint1Text"] = "由于有的编码器较慢，因此压缩操作仅在点击预览后运行",
-            ["Hint2Text"] = "预览仅用 ffmpeg 以确保在未导入编码器时仍可预览",
-            ["Hint3Text"] = "拖拽分割线来比较源帧与编码帧；注意你在对比的是「暂停画质」而非「动态画质」",
+            ["PreviewHintText"] = "由于有的编码器较慢，压缩操作仅在点击预览后运行；预览仅用 ffmpeg 以确保未导入编码器时仍可预览。拖拽分割线来比较源帧与编码帧，注意对比的是「暂停画质」而非「动态画质」",
             ["StatusReady"] = "就绪",
             ["StatusExtracting"] = "正在提取源帧...",
             ["StatusConverting"] = "正在转换源帧（{0}）...",
@@ -76,9 +72,7 @@ public class ImgPreviewerLangProvider : LangProviderBase
         {
             ["EncoderLabel"] = "編碼器",
             ["RawButtonText"] = "原始",
-            ["Hint1Text"] = "由於有的編碼器較慢，因此壓縮操作僅在點擊預覽後運行",
-            ["Hint2Text"] = "預覽僅用 ffmpeg 以確保在未導入編碼器時仍可預覽",
-            ["Hint3Text"] = "拖拽分割線來比較源幀與編碼幀；注意你在對比的是「暫停畫質」而非「動態畫質」",
+            ["PreviewHintText"] = "由於有的編碼器較慢，壓縮操作僅在點擊預覽後運行；預覽僅用 ffmpeg 以確保未導入編碼器時仍可預覽。拖拽分割線來比較源幀與編碼幀，注意對比的是「暫停畫質」而非「動態畫質」",
             ["StatusReady"] = "就緒",
             ["StatusExtracting"] = "正在提取源幀...",
             ["StatusConverting"] = "正在轉換源幀（{0}）...",
@@ -111,9 +105,7 @@ public class ImgPreviewerLangProvider : LangProviderBase
         {
             ["EncoderLabel"] = "Encodeur",
             ["RawButtonText"] = "Brut",
-            ["Hint1Text"] = "La compression n'est effectuée qu'après avoir cliqué sur « Aperçu », en raison de la lenteur de certains encodeurs",
-            ["Hint2Text"] = "L'aperçu est uniquement réalisé via ffmpeg afin de garantir la compatibilité même sans encodeur importé",
-            ["Hint3Text"] = "Faites glisser la ligne de séparation pour comparer ; attention, vous comparez la qualité d'image à l'arrêt, et non en mouvement",
+            ["PreviewHintText"] = "En raison de la lenteur de certains encodeurs, la compression n'est effectuée qu'après avoir cliqué sur « Aperçu » ; l'aperçu utilise uniquement ffmpeg afin de rester utilisable sans encodeur importé. Faites glisser la ligne de séparation pour comparer la qualité à l'arrêt, et non en mouvement",
             ["StatusReady"] = "Prêt",
             ["StatusExtracting"] = "Extraction de l'image source...",
             ["StatusConverting"] = "Conversion de l'image source ({0})...",
@@ -142,9 +134,7 @@ public class ImgPreviewerLangProvider : LangProviderBase
         {
             ["EncoderLabel"] = "Codificador",
             ["RawButtonText"] = "Crudo",
-            ["Hint1Text"] = "La compresión solo se realiza después de hacer clic en Vista previa debido a la lentitud de algunos codificadores",
-            ["Hint2Text"] = "La vista previa solo se realiza mediante ffmpeg para garantizar su usabilidad cuando no se importa ningún codificador",
-            ["Hint3Text"] = "Arrastre la línea separadora para comparar; tenga en cuenta que está comparando la calidad de la imagen en pausa, no en movimiento",
+            ["PreviewHintText"] = "Debido a la lentitud de algunos codificadores, la compresión solo se realiza tras hacer clic en Vista previa; la vista previa usa solo ffmpeg para garantizar su uso sin codificador importado. Arrastre la línea separadora para comparar la calidad en pausa, no en movimiento",
             ["StatusReady"] = "Listo",
             ["StatusExtracting"] = "Extrayendo fotograma fuente...",
             ["StatusConverting"] = "Convirtiendo fotograma fuente ({0})...",
@@ -173,9 +163,7 @@ public class ImgPreviewerLangProvider : LangProviderBase
         {
             ["EncoderLabel"] = "エンコーダ",
             ["RawButtonText"] = "生",
-            ["Hint1Text"] = "一部のエンコーダーの処理速度が遅いため、圧縮はプレビューをクリックした後にのみ実行されます",
-            ["Hint2Text"] = "プレビューは、エンコーダーがインポートされていない場合でもプレビューが可能であることを確認するために、ffmpeg でのみ使用されます",
-            ["Hint3Text"] = "区切り線をドラッグして、ソースフレームとエンコードされたフレームを比較してください。比較対象は「一時停止時の画質」であり、「動的な画質」ではないことに注意してください",
+            ["PreviewHintText"] = "一部のエンコーダーの処理が遅いため、圧縮はプレビュー クリック後にのみ実行されます。プレビューは ffmpeg のみを使用し、エンコーダー未導入でも使用可能にします。区切り線をドラッグして「一時停止時の画質」を比較し、「動的な画質」ではないことに注意してください",
             ["StatusReady"] = "準備完了",
             ["StatusExtracting"] = "ソースフレームを抽出中...",
             ["StatusConverting"] = "ソースフレームを変換中（{0}）...",
@@ -204,9 +192,7 @@ public class ImgPreviewerLangProvider : LangProviderBase
         {
             ["EncoderLabel"] = "Кодек",
             ["RawButtonText"] = "Сырой",
-            ["Hint1Text"] = "Сжатие выполняется только после нажатия кнопки «Предварительный просмотр» из-за низкой скорости работы некоторых кодеков",
-            ["Hint2Text"] = "Предварительный просмотр осуществляется только через ffmpeg для обеспечения удобства использования, если кодер не импортирован",
-            ["Hint3Text"] = "Перетащите разделительную линию для сравнения; имейте в виду, что вы сравниваете качество изображения в режиме «пауза», а не в режиме «движение»",
+            ["PreviewHintText"] = "Из-за медленной работы некоторых кодеков сжатие выполняется только после нажатия «Предварительный просмотр»; предпросмотр использует только ffmpeg для работы без импортированного кодека. Перетащите разделительную линию, сравнивая качество на «паузе», а не в «движении»",
             ["StatusReady"] = "Готово",
             ["StatusExtracting"] = "Извлечение исходного кадра...",
             ["StatusConverting"] = "Преобразование исходного кадра ({0})...",
@@ -235,9 +221,7 @@ public class ImgPreviewerLangProvider : LangProviderBase
         {
             ["EncoderLabel"] = "Encoder",
             ["RawButtonText"] = "Roh",
-            ["Hint1Text"] = "Komprimierung erfolgt erst nach Klick auf Vorschau aufgrund der Langsamkeit mancher Encoder",
-            ["Hint2Text"] = "Vorschau nur via ffmpeg, um Nutzbarkeit ohne importierten Encoder sicherzustellen",
-            ["Hint3Text"] = "Trennlinie zum Vergleich ziehen; beachten Sie, dass Sie \"angehalten\" und nicht \"Bewegung\" vergleichen",
+            ["PreviewHintText"] = "Aufgrund der Langsamkeit mancher Encoder erfolgt die Komprimierung erst nach Klick auf Vorschau; die Vorschau nutzt nur ffmpeg, um auch ohne importierten Encoder nutzbar zu bleiben. Ziehen Sie die Trennlinie und vergleichen Sie \"angehaltene\", nicht \"bewegte\" Bildqualität",
             ["StatusReady"] = "Bereit",
             ["StatusExtracting"] = "Quellframe wird extrahiert...",
             ["StatusConverting"] = "Quellframe wird konvertiert ({0})...",
@@ -266,9 +250,7 @@ public class ImgPreviewerLangProvider : LangProviderBase
         {
             ["EncoderLabel"] = "엔코더",
             ["RawButtonText"] = "원본",
-            ["Hint1Text"] = "일부 엔코더가 느려서 압축은 미리보기 클릭 후에만 실행됩니다",
-            ["Hint2Text"] = "엔코더가 가져와지지 않은 경우에도 사용성을 보장하기 위해 미리보기는 ffmpeg 로만 제공됩니다",
-            ["Hint3Text"] = "구분선을 드래그하여 비교하세요. 비교 대상은 \"일시정지\" 상태의 화질이지 \"동적\" 화질이 아닙니다",
+            ["PreviewHintText"] = "일부 엔코더가 느려서 압축은 미리보기 클릭 후에만 실행되며, 미리보기는 ffmpeg 로만 제공되어 엔코더 없이도 사용할 수 있습니다. 구분선을 드래그하여 \"일시정지\" 화질을 비교하고 \"동적\" 화질이 아님을 유의하세요",
             ["StatusReady"] = "준비 완료",
             ["StatusExtracting"] = "소스 프레임 추출 중...",
             ["StatusConverting"] = "소스 프레임 변환 중 ({0})...",
@@ -297,9 +279,7 @@ public class ImgPreviewerLangProvider : LangProviderBase
         {
             ["EncoderLabel"] = "Codificador",
             ["RawButtonText"] = "Bruto",
-            ["Hint1Text"] = "A compressão só é realizada após clicar em Visualizar devido à lentidão de alguns codificadores",
-            ["Hint2Text"] = "A visualização é apenas via ffmpeg para garantir usabilidade quando nenhum codificador está importado",
-            ["Hint3Text"] = "Arraste a linha separadora para comparar; observe que você está comparando qualidade de imagem \"pausada\", não \"em movimento\"",
+            ["PreviewHintText"] = "Devido à lentidão de alguns codificadores, a compressão só é realizada após clicar em Visualizar; a visualização usa apenas ffmpeg para permanecer utilizável sem codificador importado. Arraste a linha separadora para comparar a qualidade \"pausada\", não \"em movimento\"",
             ["StatusReady"] = "Pronto",
             ["StatusExtracting"] = "Extraindo quadro fonte...",
             ["StatusConverting"] = "Convertendo quadro fonte ({0})...",
@@ -330,9 +310,7 @@ public class ImgPreviewerLangProvider : LangProviderBase
     public string RawButtonText { get; }
     public string WatermarkSource { get; }
     public string WatermarkEncode { get; }
-    public string Hint1Text { get; }
-    public string Hint2Text { get; }
-    public string Hint3Text { get; }
+    public string PreviewHintText { get; }
     public string PreviewButtonText { get; }
     public string CancelButtonText { get; }
     public string StatusReady { get; }
@@ -367,9 +345,7 @@ public class ImgPreviewerLangProvider : LangProviderBase
         RawButtonText = this["RawButtonText"];
         WatermarkSource = this["WatermarkSource"];
         WatermarkEncode = this["WatermarkEncode"];
-        Hint1Text = this["Hint1Text"];
-        Hint2Text = this["Hint2Text"];
-        Hint3Text = this["Hint3Text"];
+        PreviewHintText = this["PreviewHintText"];
         PreviewButtonText = this["PreviewButtonText"];
         CancelButtonText = this["CancelButtonText"];
         StatusReady = this["StatusReady"];

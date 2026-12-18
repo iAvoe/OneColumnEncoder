@@ -278,12 +278,47 @@ public partial class ImgPreviewer : UserControl
         ClampOffsetToViewport();
         SyncImageLayoutSize(SourceImage);
         SyncImageLayoutSize(EncodedImage);
-        Canvas.SetLeft(SourceImage, _offsetX);
-        Canvas.SetTop(SourceImage, _offsetY);
-        Canvas.SetLeft(EncodedImage, _offsetX);
-        Canvas.SetTop(EncodedImage, _offsetY);
+        double contentWidth = GetMaxImagePixelWidth() * _zoom;
+        double contentHeight = GetMaxImagePixelHeight() * _zoom;
+        Canvas.SetLeft(SourceImage, GetHorizontalCenteredLeft(SourceImage, _offsetX, contentWidth));
+        Canvas.SetTop(SourceImage, GetVerticalCenteredTop(SourceImage, _offsetY, contentHeight));
+        Canvas.SetLeft(EncodedImage, GetHorizontalCenteredLeft(EncodedImage, _offsetX, contentWidth));
+        Canvas.SetTop(EncodedImage, GetVerticalCenteredTop(EncodedImage, _offsetY, contentHeight));
         ViewModel?.SetZoomPercent((int)Math.Round(_zoom * 100d));
         UpdateSplitVisual();
+    }
+
+    /// <summary>
+    /// The two frames share one content box (the maximum frame width/height, same as
+    /// ClampOffsetToViewport), but their pixel sizes can differ (the source can be
+    /// upscaled). Sharing only the top-left offset would align the frames at their
+    /// top-left corner, so each frame is centered inside the box instead and both
+    /// center lines stay aligned at any zoom level.
+    /// </summary>
+    private double GetMaxImagePixelWidth()
+    {
+        double sourceWidth = (SourceImage.Source as BitmapSource)?.PixelWidth ?? 0d;
+        double encodedWidth = (EncodedImage.Source as BitmapSource)?.PixelWidth ?? 0d;
+        return Math.Max(sourceWidth, encodedWidth);
+    }
+
+    private double GetMaxImagePixelHeight()
+    {
+        double sourceHeight = (SourceImage.Source as BitmapSource)?.PixelHeight ?? 0d;
+        double encodedHeight = (EncodedImage.Source as BitmapSource)?.PixelHeight ?? 0d;
+        return Math.Max(sourceHeight, encodedHeight);
+    }
+
+    private double GetHorizontalCenteredLeft(Image image, double boxLeft, double boxWidth)
+    {
+        if (image.Source is not BitmapSource bitmap) return boxLeft;
+        return boxLeft + Math.Max(0d, (boxWidth - bitmap.PixelWidth * _zoom) / 2d);
+    }
+
+    private double GetVerticalCenteredTop(Image image, double boxTop, double boxHeight)
+    {
+        if (image.Source is not BitmapSource bitmap) return boxTop;
+        return boxTop + Math.Max(0d, (boxHeight - bitmap.PixelHeight * _zoom) / 2d);
     }
 
     private void SyncImageLayoutSize(Image image)

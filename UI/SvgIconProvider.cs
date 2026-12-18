@@ -41,6 +41,13 @@ internal static class SvgIconProvider
     public static ImageSource GameSelect { get; }
     public static ImageSource GameCode { get; }
     public static ImageSource TePlay { get; }
+    public static ImageSource GameAlignHCenter { get; }
+    public static ImageSource GameAlignHLeft { get; }
+    public static ImageSource GameAlignHRight { get; }
+    public static ImageSource GameAlignVBottom { get; }
+    public static ImageSource GameAlignVCenter { get; }
+    public static ImageSource GameAlignVTop { get; }
+    public static ImageSource GameRestore { get; }
 
     private static SolidColorBrush Brush(string hex) =>
         new((Color)ColorConverter.ConvertFromString(hex)!);
@@ -498,6 +505,42 @@ internal static class SvgIconProvider
         SetBounds(tePlayGroup);
         TePlay = new DrawingImage(tePlayGroup);
 
+        // New SVG batch: each carries a single path in a ~6x6 viewBox. Map the
+        // viewBox onto the shared 10x10 bounds via ViewBoxIcon.
+        GameAlignHCenter = ViewBoxIcon("M4.999 2.05a.45.45 0 0 1 .45.45v.23c0 .254 0 .38.072.465l.033.033c.085.072.211.072.465.072h.88a.6.6 0 1 1 0 1.199h-.95c-.187 0-.28 0-.35.04a.3.3 0 0 0-.11.11c-.04.07-.04.163-.04.35v.05c0 .14 0 .21.023.266a.3.3 0 0 0 .162.162c.055.023.125.023.265.023a.6.6 0 1 1 0 1.2c-.14 0-.21 0-.265.022a.3.3 0 0 0-.162.162c-.023.055-.023.125-.023.265V7.5a.45.45 0 0 1-.9 0v-.352c0-.139 0-.208-.023-.263a.3.3 0 0 0-.163-.163c-.055-.023-.124-.023-.263-.023a.6.6 0 0 1 0-1.199c.139 0 .208 0 .263-.023a.3.3 0 0 0 .163-.163c.023-.055.023-.124.023-.263V5c0-.188 0-.282-.04-.351a.3.3 0 0 0-.11-.11c-.07-.04-.163-.04-.35-.04h-.95a.6.6 0 0 1 0-1.2h.88c.254 0 .38 0 .465-.071l.033-.033c.072-.085.072-.211.072-.465V2.5a.45.45 0 0 1 .45-.45", 2.06, 2.05, 5.90, white);
+        GameAlignHLeft = ViewBoxIcon("M3.025 2.05a.45.45 0 0 1 .45.45v.23c0 .254 0 .38.072.465l.034.033c.084.072.21.072.465.072h2.78a.6.6 0 0 1 0 1.199h-2.85c-.187 0-.281 0-.35.04a.3.3 0 0 0-.11.11c-.04.07-.04.163-.04.35 0 .188 0 .282.04.351a.3.3 0 0 0 .11.11c.069.04.163.04.35.04h.85a.6.6 0 0 1 0 1.2h-.78c-.254 0-.381 0-.465.071l-.034.033c-.071.085-.071.211-.071.465V7.5a.45.45 0 0 1-.9 0v-5a.45.45 0 0 1 .45-.45", 2.04, 2.05, 5.90, white);
+        GameAlignHRight = ViewBoxIcon("M6.975 2.05a.45.45 0 0 0-.45.45v.23c0 .254 0 .38-.072.465l-.034.033c-.084.072-.21.072-.465.072h-2.78a.6.6 0 0 0 0 1.199h2.85c.187 0 .281 0 .35.04a.3.3 0 0 1 .11.11c.04.07.04.163.04.35 0 .188 0 .282-.04.351a.3.3 0 0 1-.11.11c-.069.04-.163.04-.35.04h-.85a.6.6 0 0 0 0 1.2h.78c.254 0 .381 0 .465.071l.034.033c.071.085.071.211.071.465V7.5a.45.45 0 0 0 .9 0v-5a.45.45 0 0 0-.45-.45", 2.06, 2.05, 5.90, white);
+        GameAlignVBottom = ViewBoxIcon("M7.5 7.425a.45.45 0 0 0 0-.9h-.23c-.254 0-.38 0-.465-.072l-.033-.034C6.7 6.335 6.7 6.21 6.7 5.954v-.78a.6.6 0 0 0-1.199 0v.85c0 .187 0 .281-.04.35a.3.3 0 0 1-.11.11c-.07.04-.163.04-.35.04-.188 0-.282 0-.351-.04a.3.3 0 0 1-.11-.11c-.04-.069-.04-.163-.04-.35v-2.85a.6.6 0 0 0-1.2 0v2.78c0 .254 0 .381-.071.465l-.033.034c-.085.071-.211.071-.465.071H2.5a.451.451 0 0 0 0 .9z", 2.08, 2.06, 5.87, white);
+        GameAlignVCenter = ViewBoxIcon("M3.9 2.5a.6.6 0 0 1 .6.6v.95c0 .187 0 .28.04.35a.3.3 0 0 0 .11.11c.07.04.163.04.35.04h.05c.14 0 .21 0 .266-.023a.3.3 0 0 0 .162-.162c.023-.055.023-.125.023-.265a.6.6 0 0 1 1.2 0c0 .14 0 .21.022.265a.3.3 0 0 0 .162.162c.055.023.125.023.265.023h.35a.45.45 0 0 1 0 .9h-.35c-.14 0-.21 0-.264.023a.3.3 0 0 0-.163.163c-.023.055-.023.124-.023.263a.6.6 0 1 1-1.199 0c0-.139 0-.208-.023-.263a.3.3 0 0 0-.163-.163c-.055-.023-.124-.023-.263-.023H5c-.187 0-.28 0-.35.04a.3.3 0 0 0-.11.11c-.04.07-.04.163-.04.35v.95a.6.6 0 1 1-1.2 0v-.88c0-.254 0-.38-.071-.465l-.033-.033c-.085-.072-.211-.072-.465-.072H2.5a.45.45 0 0 1 0-.9h.23c.255 0 .381 0 .466-.072l.033-.033c.072-.085.072-.211.072-.465V3.1a.6.6 0 0 1 .6-.6", 2.05, 2.05, 5.90, white);
+        GameAlignVTop = ViewBoxIcon("M7.5 2.575a.45.45 0 0 1 0 .9h-.23c-.254 0-.38 0-.465.072l-.033.034c-.072.084-.072.21-.072.465v.78a.6.6 0 0 1-1.199 0v-.85c0-.187 0-.281-.04-.35a.3.3 0 0 0-.11-.11c-.07-.04-.163-.04-.35-.04-.188 0-.282 0-.351.04a.3.3 0 0 0-.11.11c-.04.069-.04.163-.04.35v2.85a.6.6 0 0 1-1.2 0v-2.78c0-.254 0-.381-.071-.465l-.033-.034c-.085-.071-.211-.071-.465-.071H2.5a.451.451 0 0 1 0-.9z", 2.08, 2.07, 5.87, white);
+        GameRestore = ViewBoxIcon("M3.63 5.2c.111 0 .25-.001.368.013a.9.9 0 0 1 .586.303.9.9 0 0 1 .203.486c.014.118.013.257.013.368V7.4a.6.6 0 0 1-1.2 0v-.2c0-.186 0-.279-.02-.355a.6.6 0 0 0-.425-.424c-.076-.02-.17-.02-.355-.02h-.2a.6.6 0 0 1 0-1.2zM5.8 2a.6.6 0 0 1 .6.6v.2c0 .186 0 .279.02.355a.6.6 0 0 0 .425.424c.076.02.17.02.355.02h.2a.6.6 0 0 1 0 1.2H6.37c-.111 0-.25.002-.368-.012a.9.9 0 0 1-.586-.303.9.9 0 0 1-.203-.486C5.199 3.88 5.2 3.741 5.2 3.63V2.6a.6.6 0 0 1 .6-.6", 2.00, 2.00, 6.00, white);
+
+    }
+
+    /// <summary>
+    /// Builds a white Game icon from raw SVG path data whose viewBox is
+    /// (x, y, size x size), mapped onto the shared 10x10 bounds.
+    /// </summary>
+    private static ImageSource ViewBoxIcon(string pathData, double x, double y, double size, Brush fill)
+    {
+        Geometry geometry = Geometry.Parse(pathData);
+        double scale = 10.0 / size;
+        // Clone if the geometry is already frozen to avoid InvalidOperationException
+        if (geometry.IsFrozen)
+            geometry = geometry.Clone();
+        geometry.Transform = new TransformGroup
+        {
+            Children =
+            [
+                new ScaleTransform(scale, scale),
+                new TranslateTransform(-x * scale, -y * scale)
+            ]
+        };
+        geometry.Freeze();
+        DrawingGroup g = new();
+        Add(g, geometry, fill);
+        SetBounds(g);
+        return new DrawingImage(g);
     }
 
     private static void SetBounds(DrawingGroup g, double size = 10.0)

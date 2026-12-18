@@ -193,6 +193,8 @@ Examples:
 
 `ImgPreviewer` reacts to image updates by refitting the viewport after `SourceImage` or `EncodedImage` changes.
 
+The source and encoded frames are vertically centered inside their shared content box, so when the two frames have different pixel heights (the source can be upscaled) both vertical center lines stay aligned at any zoom level instead of aligning at the top edge.
+
 It also supports:
 
 - zoom in/out,
