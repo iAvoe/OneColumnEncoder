@@ -2075,8 +2075,6 @@
                             Command="{Binding InsertSelectedFilterCommand}"
                             CommandParameter="{Binding SelectedColorBalanceFilter}"
                             Style="{StaticResource FilterRowButton}" />
-                    <comps:HintPanel Margin="0 2.5 0 0"
-                                     Text="{Binding AvsColorBalanceHint}" />
                 </StackPanel>
                 <StackPanel>
                     <TextBlock Text="{Binding SubtitleBurnTitle}"

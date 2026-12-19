@@ -4039,7 +4039,6 @@ public class FilterScribeVM : BaseVM
     #region ColorBalance filter (ColorBalance_x64.dll, AVS+VS)
 
     // Section title is shared with the ffmpeg colorbalance section (ColorBalanceTitle).
-    public static string AvsColorBalanceHint => FilterScribeModalLangProvider.Current["SrcScribe.AvsColorBalanceHint"];
     public static string AvsColorBalanceKeepLumaLabel => FilterScribeModalLangProvider.Current["SrcScribe.AvsColorBalanceKeepLumaLabel"];
     public static string AvsColorBalanceCurveModeLabel => FilterScribeModalLangProvider.Current["SrcScribe.AvsColorBalanceCurveModeLabel"];
     public static string AvsColorBalanceDitherLabel => Lang.Dither;
