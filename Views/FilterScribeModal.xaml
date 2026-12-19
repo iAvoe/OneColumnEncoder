@@ -1752,284 +1752,128 @@
                     <!-- basic mode: R/G/B adjust shadows, midtones and highlights together -->
                     <StackPanel Visibility="{Binding IsColorBalanceBasicVisible, Converter={StaticResource BoolToVisibility}}">
                         <comps:IntegerSlider Margin="0 5 0 0"
-                                             IsEnabled="{Binding ColorBalanceREnabled}"
                                              Label="{Binding ColorBalanceRLabel}"
                                              Minimum="{Binding ColorBalanceMinimum}"
                                              Maximum="{Binding ColorBalanceMaximum}"
                                              Value="{Binding ColorBalanceRTick, Mode=TwoWay}"
                                              ValueText="{Binding ColorBalanceRText, Mode=OneWay}"
-                                             TickLabels="{Binding ColorBalanceRTickLabels}"
+                                             TickLabels="{Binding ColorBalanceTickLabels}"
                                              TickLabelValues="{Binding ColorBalanceTickValues}"
                                              TickCount="5"
                                              Step="1" />
-                        <StackPanel Orientation="Horizontal"
-                                    Margin="0 5 0 0">
-                            <CheckBox Content="{Binding ColorBalanceEnabledLabel}"
-                                      IsChecked="{Binding ColorBalanceREnabled, Mode=TwoWay}"
-                                      Foreground="{DynamicResource GlobalSecondary}"
-                                      VerticalAlignment="Center"
-                                      Margin="0 0 10 0" />
-                            <CheckBox Content="{Binding ColorBalanceInvertLabel}"
-                                      IsChecked="{Binding ColorBalanceRNegative, Mode=TwoWay}"
-                                      Foreground="{DynamicResource GlobalSecondary}"
-                                      VerticalAlignment="Center" />
-                        </StackPanel>
                         <comps:IntegerSlider Margin="0 5 0 0"
-                                             IsEnabled="{Binding ColorBalanceGEnabled}"
                                              Label="{Binding ColorBalanceGLabel}"
                                              Minimum="{Binding ColorBalanceMinimum}"
                                              Maximum="{Binding ColorBalanceMaximum}"
                                              Value="{Binding ColorBalanceGTick, Mode=TwoWay}"
                                              ValueText="{Binding ColorBalanceGText, Mode=OneWay}"
-                                             TickLabels="{Binding ColorBalanceGTickLabels}"
+                                             TickLabels="{Binding ColorBalanceTickLabels}"
                                              TickLabelValues="{Binding ColorBalanceTickValues}"
                                              TickCount="5"
                                              Step="1" />
-                        <StackPanel Orientation="Horizontal"
-                                    Margin="0 5 0 0">
-                            <CheckBox Content="{Binding ColorBalanceEnabledLabel}"
-                                      IsChecked="{Binding ColorBalanceGEnabled, Mode=TwoWay}"
-                                      Foreground="{DynamicResource GlobalSecondary}"
-                                      VerticalAlignment="Center"
-                                      Margin="0 0 10 0" />
-                            <CheckBox Content="{Binding ColorBalanceInvertLabel}"
-                                      IsChecked="{Binding ColorBalanceGNegative, Mode=TwoWay}"
-                                      Foreground="{DynamicResource GlobalSecondary}"
-                                      VerticalAlignment="Center" />
-                        </StackPanel>
                         <comps:IntegerSlider Margin="0 5 0 0"
-                                             IsEnabled="{Binding ColorBalanceBEnabled}"
                                              Label="{Binding ColorBalanceBLabel}"
                                              Minimum="{Binding ColorBalanceMinimum}"
                                              Maximum="{Binding ColorBalanceMaximum}"
                                              Value="{Binding ColorBalanceBTick, Mode=TwoWay}"
                                              ValueText="{Binding ColorBalanceBText, Mode=OneWay}"
-                                             TickLabels="{Binding ColorBalanceBTickLabels}"
+                                             TickLabels="{Binding ColorBalanceTickLabels}"
                                              TickLabelValues="{Binding ColorBalanceTickValues}"
                                              TickCount="5"
                                              Step="1" />
-                        <StackPanel Orientation="Horizontal"
-                                    Margin="0 5 0 0">
-                            <CheckBox Content="{Binding ColorBalanceEnabledLabel}"
-                                      IsChecked="{Binding ColorBalanceBEnabled, Mode=TwoWay}"
-                                      Foreground="{DynamicResource GlobalSecondary}"
-                                      VerticalAlignment="Center"
-                                      Margin="0 0 10 0" />
-                            <CheckBox Content="{Binding ColorBalanceInvertLabel}"
-                                      IsChecked="{Binding ColorBalanceBNegative, Mode=TwoWay}"
-                                      Foreground="{DynamicResource GlobalSecondary}"
-                                      VerticalAlignment="Center" />
-                        </StackPanel>
                     </StackPanel>
                     <!-- advanced mode: independent shadows / midtones / highlights per channel -->
                     <StackPanel Visibility="{Binding IsColorBalanceAdvancedVisible, Converter={StaticResource BoolToVisibility}}">
                         <comps:IntegerSlider Margin="0 5 0 0"
-                                             IsEnabled="{Binding ColorBalanceRsEnabled}"
                                              Label="{Binding ColorBalanceRsLabel}"
                                              Minimum="{Binding ColorBalanceMinimum}"
                                              Maximum="{Binding ColorBalanceMaximum}"
                                              Value="{Binding ColorBalanceRsTick, Mode=TwoWay}"
                                              ValueText="{Binding ColorBalanceRsText, Mode=OneWay}"
-                                             TickLabels="{Binding ColorBalanceRsTickLabels}"
+                                             TickLabels="{Binding ColorBalanceTickLabels}"
                                              TickLabelValues="{Binding ColorBalanceTickValues}"
                                              TickCount="5"
                                              Step="1" />
-                        <StackPanel Orientation="Horizontal"
-                                    Margin="0 5 0 0">
-                            <CheckBox Content="{Binding ColorBalanceEnabledLabel}"
-                                      IsChecked="{Binding ColorBalanceRsEnabled, Mode=TwoWay}"
-                                      Foreground="{DynamicResource GlobalSecondary}"
-                                      VerticalAlignment="Center"
-                                      Margin="0 0 10 0" />
-                            <CheckBox Content="{Binding ColorBalanceInvertLabel}"
-                                      IsChecked="{Binding ColorBalanceRsNegative, Mode=TwoWay}"
-                                      Foreground="{DynamicResource GlobalSecondary}"
-                                      VerticalAlignment="Center" />
-                        </StackPanel>
                         <comps:IntegerSlider Margin="0 5 0 0"
-                                             IsEnabled="{Binding ColorBalanceGsEnabled}"
                                              Label="{Binding ColorBalanceGsLabel}"
                                              Minimum="{Binding ColorBalanceMinimum}"
                                              Maximum="{Binding ColorBalanceMaximum}"
                                              Value="{Binding ColorBalanceGsTick, Mode=TwoWay}"
                                              ValueText="{Binding ColorBalanceGsText, Mode=OneWay}"
-                                             TickLabels="{Binding ColorBalanceGsTickLabels}"
+                                             TickLabels="{Binding ColorBalanceTickLabels}"
                                              TickLabelValues="{Binding ColorBalanceTickValues}"
                                              TickCount="5"
                                              Step="1" />
-                        <StackPanel Orientation="Horizontal"
-                                    Margin="0 5 0 0">
-                            <CheckBox Content="{Binding ColorBalanceEnabledLabel}"
-                                      IsChecked="{Binding ColorBalanceGsEnabled, Mode=TwoWay}"
-                                      Foreground="{DynamicResource GlobalSecondary}"
-                                      VerticalAlignment="Center"
-                                      Margin="0 0 10 0" />
-                            <CheckBox Content="{Binding ColorBalanceInvertLabel}"
-                                      IsChecked="{Binding ColorBalanceGsNegative, Mode=TwoWay}"
-                                      Foreground="{DynamicResource GlobalSecondary}"
-                                      VerticalAlignment="Center" />
-                        </StackPanel>
                         <comps:IntegerSlider Margin="0 5 0 0"
-                                             IsEnabled="{Binding ColorBalanceBsEnabled}"
                                              Label="{Binding ColorBalanceBsLabel}"
                                              Minimum="{Binding ColorBalanceMinimum}"
                                              Maximum="{Binding ColorBalanceMaximum}"
                                              Value="{Binding ColorBalanceBsTick, Mode=TwoWay}"
                                              ValueText="{Binding ColorBalanceBsText, Mode=OneWay}"
-                                             TickLabels="{Binding ColorBalanceBsTickLabels}"
+                                             TickLabels="{Binding ColorBalanceTickLabels}"
                                              TickLabelValues="{Binding ColorBalanceTickValues}"
                                              TickCount="5"
                                              Step="1" />
-                        <StackPanel Orientation="Horizontal"
-                                    Margin="0 5 0 0">
-                            <CheckBox Content="{Binding ColorBalanceEnabledLabel}"
-                                      IsChecked="{Binding ColorBalanceBsEnabled, Mode=TwoWay}"
-                                      Foreground="{DynamicResource GlobalSecondary}"
-                                      VerticalAlignment="Center"
-                                      Margin="0 0 10 0" />
-                            <CheckBox Content="{Binding ColorBalanceInvertLabel}"
-                                      IsChecked="{Binding ColorBalanceBsNegative, Mode=TwoWay}"
-                                      Foreground="{DynamicResource GlobalSecondary}"
-                                      VerticalAlignment="Center" />
-                        </StackPanel>
                         <comps:IntegerSlider Margin="0 5 0 0"
-                                             IsEnabled="{Binding ColorBalanceRmEnabled}"
                                              Label="{Binding ColorBalanceRmLabel}"
                                              Minimum="{Binding ColorBalanceMinimum}"
                                              Maximum="{Binding ColorBalanceMaximum}"
                                              Value="{Binding ColorBalanceRmTick, Mode=TwoWay}"
                                              ValueText="{Binding ColorBalanceRmText, Mode=OneWay}"
-                                             TickLabels="{Binding ColorBalanceRmTickLabels}"
+                                             TickLabels="{Binding ColorBalanceTickLabels}"
                                              TickLabelValues="{Binding ColorBalanceTickValues}"
                                              TickCount="5"
                                              Step="1" />
-                        <StackPanel Orientation="Horizontal"
-                                    Margin="0 5 0 0">
-                            <CheckBox Content="{Binding ColorBalanceEnabledLabel}"
-                                      IsChecked="{Binding ColorBalanceRmEnabled, Mode=TwoWay}"
-                                      Foreground="{DynamicResource GlobalSecondary}"
-                                      VerticalAlignment="Center"
-                                      Margin="0 0 10 0" />
-                            <CheckBox Content="{Binding ColorBalanceInvertLabel}"
-                                      IsChecked="{Binding ColorBalanceRmNegative, Mode=TwoWay}"
-                                      Foreground="{DynamicResource GlobalSecondary}"
-                                      VerticalAlignment="Center" />
-                        </StackPanel>
                         <comps:IntegerSlider Margin="0 5 0 0"
-                                             IsEnabled="{Binding ColorBalanceGmEnabled}"
                                              Label="{Binding ColorBalanceGmLabel}"
                                              Minimum="{Binding ColorBalanceMinimum}"
                                              Maximum="{Binding ColorBalanceMaximum}"
                                              Value="{Binding ColorBalanceGmTick, Mode=TwoWay}"
                                              ValueText="{Binding ColorBalanceGmText, Mode=OneWay}"
-                                             TickLabels="{Binding ColorBalanceGmTickLabels}"
+                                             TickLabels="{Binding ColorBalanceTickLabels}"
                                              TickLabelValues="{Binding ColorBalanceTickValues}"
                                              TickCount="5"
                                              Step="1" />
-                        <StackPanel Orientation="Horizontal"
-                                    Margin="0 5 0 0">
-                            <CheckBox Content="{Binding ColorBalanceEnabledLabel}"
-                                      IsChecked="{Binding ColorBalanceGmEnabled, Mode=TwoWay}"
-                                      Foreground="{DynamicResource GlobalSecondary}"
-                                      VerticalAlignment="Center"
-                                      Margin="0 0 10 0" />
-                            <CheckBox Content="{Binding ColorBalanceInvertLabel}"
-                                      IsChecked="{Binding ColorBalanceGmNegative, Mode=TwoWay}"
-                                      Foreground="{DynamicResource GlobalSecondary}"
-                                      VerticalAlignment="Center" />
-                        </StackPanel>
                         <comps:IntegerSlider Margin="0 5 0 0"
-                                             IsEnabled="{Binding ColorBalanceBmEnabled}"
                                              Label="{Binding ColorBalanceBmLabel}"
                                              Minimum="{Binding ColorBalanceMinimum}"
                                              Maximum="{Binding ColorBalanceMaximum}"
                                              Value="{Binding ColorBalanceBmTick, Mode=TwoWay}"
                                              ValueText="{Binding ColorBalanceBmText, Mode=OneWay}"
-                                             TickLabels="{Binding ColorBalanceBmTickLabels}"
+                                             TickLabels="{Binding ColorBalanceTickLabels}"
                                              TickLabelValues="{Binding ColorBalanceTickValues}"
                                              TickCount="5"
                                              Step="1" />
-                        <StackPanel Orientation="Horizontal"
-                                    Margin="0 5 0 0">
-                            <CheckBox Content="{Binding ColorBalanceEnabledLabel}"
-                                      IsChecked="{Binding ColorBalanceBmEnabled, Mode=TwoWay}"
-                                      Foreground="{DynamicResource GlobalSecondary}"
-                                      VerticalAlignment="Center"
-                                      Margin="0 0 10 0" />
-                            <CheckBox Content="{Binding ColorBalanceInvertLabel}"
-                                      IsChecked="{Binding ColorBalanceBmNegative, Mode=TwoWay}"
-                                      Foreground="{DynamicResource GlobalSecondary}"
-                                      VerticalAlignment="Center" />
-                        </StackPanel>
                         <comps:IntegerSlider Margin="0 5 0 0"
-                                             IsEnabled="{Binding ColorBalanceRhEnabled}"
                                              Label="{Binding ColorBalanceRhLabel}"
                                              Minimum="{Binding ColorBalanceMinimum}"
                                              Maximum="{Binding ColorBalanceMaximum}"
                                              Value="{Binding ColorBalanceRhTick, Mode=TwoWay}"
                                              ValueText="{Binding ColorBalanceRhText, Mode=OneWay}"
-                                             TickLabels="{Binding ColorBalanceRhTickLabels}"
+                                             TickLabels="{Binding ColorBalanceTickLabels}"
                                              TickLabelValues="{Binding ColorBalanceTickValues}"
                                              TickCount="5"
                                              Step="1" />
-                        <StackPanel Orientation="Horizontal"
-                                    Margin="0 5 0 0">
-                            <CheckBox Content="{Binding ColorBalanceEnabledLabel}"
-                                      IsChecked="{Binding ColorBalanceRhEnabled, Mode=TwoWay}"
-                                      Foreground="{DynamicResource GlobalSecondary}"
-                                      VerticalAlignment="Center"
-                                      Margin="0 0 10 0" />
-                            <CheckBox Content="{Binding ColorBalanceInvertLabel}"
-                                      IsChecked="{Binding ColorBalanceRhNegative, Mode=TwoWay}"
-                                      Foreground="{DynamicResource GlobalSecondary}"
-                                      VerticalAlignment="Center" />
-                        </StackPanel>
                         <comps:IntegerSlider Margin="0 5 0 0"
-                                             IsEnabled="{Binding ColorBalanceGhEnabled}"
                                              Label="{Binding ColorBalanceGhLabel}"
                                              Minimum="{Binding ColorBalanceMinimum}"
                                              Maximum="{Binding ColorBalanceMaximum}"
                                              Value="{Binding ColorBalanceGhTick, Mode=TwoWay}"
                                              ValueText="{Binding ColorBalanceGhText, Mode=OneWay}"
-                                             TickLabels="{Binding ColorBalanceGhTickLabels}"
+                                             TickLabels="{Binding ColorBalanceTickLabels}"
                                              TickLabelValues="{Binding ColorBalanceTickValues}"
                                              TickCount="5"
                                              Step="1" />
-                        <StackPanel Orientation="Horizontal"
-                                    Margin="0 5 0 0">
-                            <CheckBox Content="{Binding ColorBalanceEnabledLabel}"
-                                      IsChecked="{Binding ColorBalanceGhEnabled, Mode=TwoWay}"
-                                      Foreground="{DynamicResource GlobalSecondary}"
-                                      VerticalAlignment="Center"
-                                      Margin="0 0 10 0" />
-                            <CheckBox Content="{Binding ColorBalanceInvertLabel}"
-                                      IsChecked="{Binding ColorBalanceGhNegative, Mode=TwoWay}"
-                                      Foreground="{DynamicResource GlobalSecondary}"
-                                      VerticalAlignment="Center" />
-                        </StackPanel>
                         <comps:IntegerSlider Margin="0 5 0 0"
-                                             IsEnabled="{Binding ColorBalanceBhEnabled}"
                                              Label="{Binding ColorBalanceBhLabel}"
                                              Minimum="{Binding ColorBalanceMinimum}"
                                              Maximum="{Binding ColorBalanceMaximum}"
                                              Value="{Binding ColorBalanceBhTick, Mode=TwoWay}"
                                              ValueText="{Binding ColorBalanceBhText, Mode=OneWay}"
-                                             TickLabels="{Binding ColorBalanceBhTickLabels}"
+                                             TickLabels="{Binding ColorBalanceTickLabels}"
                                              TickLabelValues="{Binding ColorBalanceTickValues}"
                                              TickCount="5"
                                              Step="1" />
-                        <StackPanel Orientation="Horizontal"
-                                    Margin="0 5 0 0">
-                            <CheckBox Content="{Binding ColorBalanceEnabledLabel}"
-                                      IsChecked="{Binding ColorBalanceBhEnabled, Mode=TwoWay}"
-                                      Foreground="{DynamicResource GlobalSecondary}"
-                                      VerticalAlignment="Center"
-                                      Margin="0 0 10 0" />
-                            <CheckBox Content="{Binding ColorBalanceInvertLabel}"
-                                      IsChecked="{Binding ColorBalanceBhNegative, Mode=TwoWay}"
-                                      Foreground="{DynamicResource GlobalSecondary}"
-                                      VerticalAlignment="Center" />
-                        </StackPanel>
                     </StackPanel>
                     <Button Content="{Binding ColorBalanceFilterDisplay}"
                             Command="{Binding InsertSelectedFilterCommand}"
@@ -2038,8 +1882,8 @@
                     <comps:HintPanel Margin="0 2.5 0 0"
                                      Text="{Binding ColorBalanceHint}" />
                 </StackPanel>
-                <!-- AviSynth ColorBalance (ColorBalance_avs.dll), experimental; AVS tab only -->
-                <StackPanel Visibility="{Binding IsAvsTabSelected, Converter={StaticResource BoolToVisibility}}">
+                <!-- ColorBalance (ColorBalance_x64.dll), experimental; controls shared by the AVS and VS tabs -->
+                <StackPanel Visibility="{Binding IsScriptTabSelected, Converter={StaticResource BoolToVisibility}}">
                     <TextBlock Text="{Binding ColorBalanceTitle}"
                                Style="{StaticResource H3}"
                                Margin="0 15 0 0" />
@@ -2081,284 +1925,128 @@
                     <!-- basic mode: R/G/B adjust shadows, midtones and highlights together -->
                     <StackPanel Visibility="{Binding IsAvsColorBalanceBasicVisible, Converter={StaticResource BoolToVisibility}}">
                         <comps:IntegerSlider Margin="0 5 0 0"
-                                             IsEnabled="{Binding AvsColorBalanceREnabled}"
                                              Label="{Binding ColorBalanceRLabel}"
                                              Minimum="{Binding AvsColorBalanceMinimum}"
                                              Maximum="{Binding AvsColorBalanceMaximum}"
                                              Value="{Binding AvsColorBalanceRTick, Mode=TwoWay}"
                                              ValueText="{Binding AvsColorBalanceRText, Mode=OneWay}"
-                                             TickLabels="{Binding AvsColorBalanceRTickLabels}"
+                                             TickLabels="{Binding AvsColorBalanceTickLabels}"
                                              TickLabelValues="{Binding AvsColorBalanceTickValues}"
                                              TickCount="5"
                                              Step="1" />
-                        <StackPanel Orientation="Horizontal"
-                                    Margin="0 5 0 0">
-                            <CheckBox Content="{Binding ColorBalanceEnabledLabel}"
-                                      IsChecked="{Binding AvsColorBalanceREnabled, Mode=TwoWay}"
-                                      Foreground="{DynamicResource GlobalSecondary}"
-                                      VerticalAlignment="Center"
-                                      Margin="0 0 10 0" />
-                            <CheckBox Content="{Binding ColorBalanceInvertLabel}"
-                                      IsChecked="{Binding AvsColorBalanceRNegative, Mode=TwoWay}"
-                                      Foreground="{DynamicResource GlobalSecondary}"
-                                      VerticalAlignment="Center" />
-                        </StackPanel>
                         <comps:IntegerSlider Margin="0 5 0 0"
-                                             IsEnabled="{Binding AvsColorBalanceGEnabled}"
                                              Label="{Binding ColorBalanceGLabel}"
                                              Minimum="{Binding AvsColorBalanceMinimum}"
                                              Maximum="{Binding AvsColorBalanceMaximum}"
                                              Value="{Binding AvsColorBalanceGTick, Mode=TwoWay}"
                                              ValueText="{Binding AvsColorBalanceGText, Mode=OneWay}"
-                                             TickLabels="{Binding AvsColorBalanceGTickLabels}"
+                                             TickLabels="{Binding AvsColorBalanceTickLabels}"
                                              TickLabelValues="{Binding AvsColorBalanceTickValues}"
                                              TickCount="5"
                                              Step="1" />
-                        <StackPanel Orientation="Horizontal"
-                                    Margin="0 5 0 0">
-                            <CheckBox Content="{Binding ColorBalanceEnabledLabel}"
-                                      IsChecked="{Binding AvsColorBalanceGEnabled, Mode=TwoWay}"
-                                      Foreground="{DynamicResource GlobalSecondary}"
-                                      VerticalAlignment="Center"
-                                      Margin="0 0 10 0" />
-                            <CheckBox Content="{Binding ColorBalanceInvertLabel}"
-                                      IsChecked="{Binding AvsColorBalanceGNegative, Mode=TwoWay}"
-                                      Foreground="{DynamicResource GlobalSecondary}"
-                                      VerticalAlignment="Center" />
-                        </StackPanel>
                         <comps:IntegerSlider Margin="0 5 0 0"
-                                             IsEnabled="{Binding AvsColorBalanceBEnabled}"
                                              Label="{Binding ColorBalanceBLabel}"
                                              Minimum="{Binding AvsColorBalanceMinimum}"
                                              Maximum="{Binding AvsColorBalanceMaximum}"
                                              Value="{Binding AvsColorBalanceBTick, Mode=TwoWay}"
                                              ValueText="{Binding AvsColorBalanceBText, Mode=OneWay}"
-                                             TickLabels="{Binding AvsColorBalanceBTickLabels}"
+                                             TickLabels="{Binding AvsColorBalanceTickLabels}"
                                              TickLabelValues="{Binding AvsColorBalanceTickValues}"
                                              TickCount="5"
                                              Step="1" />
-                        <StackPanel Orientation="Horizontal"
-                                    Margin="0 5 0 0">
-                            <CheckBox Content="{Binding ColorBalanceEnabledLabel}"
-                                      IsChecked="{Binding AvsColorBalanceBEnabled, Mode=TwoWay}"
-                                      Foreground="{DynamicResource GlobalSecondary}"
-                                      VerticalAlignment="Center"
-                                      Margin="0 0 10 0" />
-                            <CheckBox Content="{Binding ColorBalanceInvertLabel}"
-                                      IsChecked="{Binding AvsColorBalanceBNegative, Mode=TwoWay}"
-                                      Foreground="{DynamicResource GlobalSecondary}"
-                                      VerticalAlignment="Center" />
-                        </StackPanel>
                     </StackPanel>
                     <!-- advanced mode: independent shadows / midtones / highlights per channel -->
                     <StackPanel Visibility="{Binding IsAvsColorBalanceAdvancedVisible, Converter={StaticResource BoolToVisibility}}">
                         <comps:IntegerSlider Margin="0 5 0 0"
-                                             IsEnabled="{Binding AvsColorBalanceRsEnabled}"
                                              Label="{Binding ColorBalanceRsLabel}"
                                              Minimum="{Binding AvsColorBalanceMinimum}"
                                              Maximum="{Binding AvsColorBalanceMaximum}"
                                              Value="{Binding AvsColorBalanceRsTick, Mode=TwoWay}"
                                              ValueText="{Binding AvsColorBalanceRsText, Mode=OneWay}"
-                                             TickLabels="{Binding AvsColorBalanceRsTickLabels}"
+                                             TickLabels="{Binding AvsColorBalanceTickLabels}"
                                              TickLabelValues="{Binding AvsColorBalanceTickValues}"
                                              TickCount="5"
                                              Step="1" />
-                        <StackPanel Orientation="Horizontal"
-                                    Margin="0 5 0 0">
-                            <CheckBox Content="{Binding ColorBalanceEnabledLabel}"
-                                      IsChecked="{Binding AvsColorBalanceRsEnabled, Mode=TwoWay}"
-                                      Foreground="{DynamicResource GlobalSecondary}"
-                                      VerticalAlignment="Center"
-                                      Margin="0 0 10 0" />
-                            <CheckBox Content="{Binding ColorBalanceInvertLabel}"
-                                      IsChecked="{Binding AvsColorBalanceRsNegative, Mode=TwoWay}"
-                                      Foreground="{DynamicResource GlobalSecondary}"
-                                      VerticalAlignment="Center" />
-                        </StackPanel>
                         <comps:IntegerSlider Margin="0 5 0 0"
-                                             IsEnabled="{Binding AvsColorBalanceGsEnabled}"
                                              Label="{Binding ColorBalanceGsLabel}"
                                              Minimum="{Binding AvsColorBalanceMinimum}"
                                              Maximum="{Binding AvsColorBalanceMaximum}"
                                              Value="{Binding AvsColorBalanceGsTick, Mode=TwoWay}"
                                              ValueText="{Binding AvsColorBalanceGsText, Mode=OneWay}"
-                                             TickLabels="{Binding AvsColorBalanceGsTickLabels}"
+                                             TickLabels="{Binding AvsColorBalanceTickLabels}"
                                              TickLabelValues="{Binding AvsColorBalanceTickValues}"
                                              TickCount="5"
                                              Step="1" />
-                        <StackPanel Orientation="Horizontal"
-                                    Margin="0 5 0 0">
-                            <CheckBox Content="{Binding ColorBalanceEnabledLabel}"
-                                      IsChecked="{Binding AvsColorBalanceGsEnabled, Mode=TwoWay}"
-                                      Foreground="{DynamicResource GlobalSecondary}"
-                                      VerticalAlignment="Center"
-                                      Margin="0 0 10 0" />
-                            <CheckBox Content="{Binding ColorBalanceInvertLabel}"
-                                      IsChecked="{Binding AvsColorBalanceGsNegative, Mode=TwoWay}"
-                                      Foreground="{DynamicResource GlobalSecondary}"
-                                      VerticalAlignment="Center" />
-                        </StackPanel>
                         <comps:IntegerSlider Margin="0 5 0 0"
-                                             IsEnabled="{Binding AvsColorBalanceBsEnabled}"
                                              Label="{Binding ColorBalanceBsLabel}"
                                              Minimum="{Binding AvsColorBalanceMinimum}"
                                              Maximum="{Binding AvsColorBalanceMaximum}"
                                              Value="{Binding AvsColorBalanceBsTick, Mode=TwoWay}"
                                              ValueText="{Binding AvsColorBalanceBsText, Mode=OneWay}"
-                                             TickLabels="{Binding AvsColorBalanceBsTickLabels}"
+                                             TickLabels="{Binding AvsColorBalanceTickLabels}"
                                              TickLabelValues="{Binding AvsColorBalanceTickValues}"
                                              TickCount="5"
                                              Step="1" />
-                        <StackPanel Orientation="Horizontal"
-                                    Margin="0 5 0 0">
-                            <CheckBox Content="{Binding ColorBalanceEnabledLabel}"
-                                      IsChecked="{Binding AvsColorBalanceBsEnabled, Mode=TwoWay}"
-                                      Foreground="{DynamicResource GlobalSecondary}"
-                                      VerticalAlignment="Center"
-                                      Margin="0 0 10 0" />
-                            <CheckBox Content="{Binding ColorBalanceInvertLabel}"
-                                      IsChecked="{Binding AvsColorBalanceBsNegative, Mode=TwoWay}"
-                                      Foreground="{DynamicResource GlobalSecondary}"
-                                      VerticalAlignment="Center" />
-                        </StackPanel>
                         <comps:IntegerSlider Margin="0 5 0 0"
-                                             IsEnabled="{Binding AvsColorBalanceRmEnabled}"
                                              Label="{Binding ColorBalanceRmLabel}"
                                              Minimum="{Binding AvsColorBalanceMinimum}"
                                              Maximum="{Binding AvsColorBalanceMaximum}"
                                              Value="{Binding AvsColorBalanceRmTick, Mode=TwoWay}"
                                              ValueText="{Binding AvsColorBalanceRmText, Mode=OneWay}"
-                                             TickLabels="{Binding AvsColorBalanceRmTickLabels}"
+                                             TickLabels="{Binding AvsColorBalanceTickLabels}"
                                              TickLabelValues="{Binding AvsColorBalanceTickValues}"
                                              TickCount="5"
                                              Step="1" />
-                        <StackPanel Orientation="Horizontal"
-                                    Margin="0 5 0 0">
-                            <CheckBox Content="{Binding ColorBalanceEnabledLabel}"
-                                      IsChecked="{Binding AvsColorBalanceRmEnabled, Mode=TwoWay}"
-                                      Foreground="{DynamicResource GlobalSecondary}"
-                                      VerticalAlignment="Center"
-                                      Margin="0 0 10 0" />
-                            <CheckBox Content="{Binding ColorBalanceInvertLabel}"
-                                      IsChecked="{Binding AvsColorBalanceRmNegative, Mode=TwoWay}"
-                                      Foreground="{DynamicResource GlobalSecondary}"
-                                      VerticalAlignment="Center" />
-                        </StackPanel>
                         <comps:IntegerSlider Margin="0 5 0 0"
-                                             IsEnabled="{Binding AvsColorBalanceGmEnabled}"
                                              Label="{Binding ColorBalanceGmLabel}"
                                              Minimum="{Binding AvsColorBalanceMinimum}"
                                              Maximum="{Binding AvsColorBalanceMaximum}"
                                              Value="{Binding AvsColorBalanceGmTick, Mode=TwoWay}"
                                              ValueText="{Binding AvsColorBalanceGmText, Mode=OneWay}"
-                                             TickLabels="{Binding AvsColorBalanceGmTickLabels}"
+                                             TickLabels="{Binding AvsColorBalanceTickLabels}"
                                              TickLabelValues="{Binding AvsColorBalanceTickValues}"
                                              TickCount="5"
                                              Step="1" />
-                        <StackPanel Orientation="Horizontal"
-                                    Margin="0 5 0 0">
-                            <CheckBox Content="{Binding ColorBalanceEnabledLabel}"
-                                      IsChecked="{Binding AvsColorBalanceGmEnabled, Mode=TwoWay}"
-                                      Foreground="{DynamicResource GlobalSecondary}"
-                                      VerticalAlignment="Center"
-                                      Margin="0 0 10 0" />
-                            <CheckBox Content="{Binding ColorBalanceInvertLabel}"
-                                      IsChecked="{Binding AvsColorBalanceGmNegative, Mode=TwoWay}"
-                                      Foreground="{DynamicResource GlobalSecondary}"
-                                      VerticalAlignment="Center" />
-                        </StackPanel>
                         <comps:IntegerSlider Margin="0 5 0 0"
-                                             IsEnabled="{Binding AvsColorBalanceBmEnabled}"
                                              Label="{Binding ColorBalanceBmLabel}"
                                              Minimum="{Binding AvsColorBalanceMinimum}"
                                              Maximum="{Binding AvsColorBalanceMaximum}"
                                              Value="{Binding AvsColorBalanceBmTick, Mode=TwoWay}"
                                              ValueText="{Binding AvsColorBalanceBmText, Mode=OneWay}"
-                                             TickLabels="{Binding AvsColorBalanceBmTickLabels}"
+                                             TickLabels="{Binding AvsColorBalanceTickLabels}"
                                              TickLabelValues="{Binding AvsColorBalanceTickValues}"
                                              TickCount="5"
                                              Step="1" />
-                        <StackPanel Orientation="Horizontal"
-                                    Margin="0 5 0 0">
-                            <CheckBox Content="{Binding ColorBalanceEnabledLabel}"
-                                      IsChecked="{Binding AvsColorBalanceBmEnabled, Mode=TwoWay}"
-                                      Foreground="{DynamicResource GlobalSecondary}"
-                                      VerticalAlignment="Center"
-                                      Margin="0 0 10 0" />
-                            <CheckBox Content="{Binding ColorBalanceInvertLabel}"
-                                      IsChecked="{Binding AvsColorBalanceBmNegative, Mode=TwoWay}"
-                                      Foreground="{DynamicResource GlobalSecondary}"
-                                      VerticalAlignment="Center" />
-                        </StackPanel>
                         <comps:IntegerSlider Margin="0 5 0 0"
-                                             IsEnabled="{Binding AvsColorBalanceRhEnabled}"
                                              Label="{Binding ColorBalanceRhLabel}"
                                              Minimum="{Binding AvsColorBalanceMinimum}"
                                              Maximum="{Binding AvsColorBalanceMaximum}"
                                              Value="{Binding AvsColorBalanceRhTick, Mode=TwoWay}"
                                              ValueText="{Binding AvsColorBalanceRhText, Mode=OneWay}"
-                                             TickLabels="{Binding AvsColorBalanceRhTickLabels}"
+                                             TickLabels="{Binding AvsColorBalanceTickLabels}"
                                              TickLabelValues="{Binding AvsColorBalanceTickValues}"
                                              TickCount="5"
                                              Step="1" />
-                        <StackPanel Orientation="Horizontal"
-                                    Margin="0 5 0 0">
-                            <CheckBox Content="{Binding ColorBalanceEnabledLabel}"
-                                      IsChecked="{Binding AvsColorBalanceRhEnabled, Mode=TwoWay}"
-                                      Foreground="{DynamicResource GlobalSecondary}"
-                                      VerticalAlignment="Center"
-                                      Margin="0 0 10 0" />
-                            <CheckBox Content="{Binding ColorBalanceInvertLabel}"
-                                      IsChecked="{Binding AvsColorBalanceRhNegative, Mode=TwoWay}"
-                                      Foreground="{DynamicResource GlobalSecondary}"
-                                      VerticalAlignment="Center" />
-                        </StackPanel>
                         <comps:IntegerSlider Margin="0 5 0 0"
-                                             IsEnabled="{Binding AvsColorBalanceGhEnabled}"
                                              Label="{Binding ColorBalanceGhLabel}"
                                              Minimum="{Binding AvsColorBalanceMinimum}"
                                              Maximum="{Binding AvsColorBalanceMaximum}"
                                              Value="{Binding AvsColorBalanceGhTick, Mode=TwoWay}"
                                              ValueText="{Binding AvsColorBalanceGhText, Mode=OneWay}"
-                                             TickLabels="{Binding AvsColorBalanceGhTickLabels}"
+                                             TickLabels="{Binding AvsColorBalanceTickLabels}"
                                              TickLabelValues="{Binding AvsColorBalanceTickValues}"
                                              TickCount="5"
                                              Step="1" />
-                        <StackPanel Orientation="Horizontal"
-                                    Margin="0 5 0 0">
-                            <CheckBox Content="{Binding ColorBalanceEnabledLabel}"
-                                      IsChecked="{Binding AvsColorBalanceGhEnabled, Mode=TwoWay}"
-                                      Foreground="{DynamicResource GlobalSecondary}"
-                                      VerticalAlignment="Center"
-                                      Margin="0 0 10 0" />
-                            <CheckBox Content="{Binding ColorBalanceInvertLabel}"
-                                      IsChecked="{Binding AvsColorBalanceGhNegative, Mode=TwoWay}"
-                                      Foreground="{DynamicResource GlobalSecondary}"
-                                      VerticalAlignment="Center" />
-                        </StackPanel>
                         <comps:IntegerSlider Margin="0 5 0 0"
-                                             IsEnabled="{Binding AvsColorBalanceBhEnabled}"
                                              Label="{Binding ColorBalanceBhLabel}"
                                              Minimum="{Binding AvsColorBalanceMinimum}"
                                              Maximum="{Binding AvsColorBalanceMaximum}"
                                              Value="{Binding AvsColorBalanceBhTick, Mode=TwoWay}"
                                              ValueText="{Binding AvsColorBalanceBhText, Mode=OneWay}"
-                                             TickLabels="{Binding AvsColorBalanceBhTickLabels}"
+                                             TickLabels="{Binding AvsColorBalanceTickLabels}"
                                              TickLabelValues="{Binding AvsColorBalanceTickValues}"
                                              TickCount="5"
                                              Step="1" />
-                        <StackPanel Orientation="Horizontal"
-                                    Margin="0 5 0 0">
-                            <CheckBox Content="{Binding ColorBalanceEnabledLabel}"
-                                      IsChecked="{Binding AvsColorBalanceBhEnabled, Mode=TwoWay}"
-                                      Foreground="{DynamicResource GlobalSecondary}"
-                                      VerticalAlignment="Center"
-                                      Margin="0 0 10 0" />
-                            <CheckBox Content="{Binding ColorBalanceInvertLabel}"
-                                      IsChecked="{Binding AvsColorBalanceBhNegative, Mode=TwoWay}"
-                                      Foreground="{DynamicResource GlobalSecondary}"
-                                      VerticalAlignment="Center" />
-                        </StackPanel>
                     </StackPanel>
 
                     <!-- dither radios: 0 none / 1 ordered / 2 Floyd-Steinberg, default ordered -->
@@ -2383,9 +2071,9 @@
                                   Foreground="{DynamicResource GlobalSecondary}"
                                   VerticalAlignment="Center" />
                     </StackPanel>
-                    <Button Content="{Binding AviSynthColorBalanceFilterDisplay}"
+                    <Button Content="{Binding SelectedColorBalanceFilterDisplay}"
                             Command="{Binding InsertSelectedFilterCommand}"
-                            CommandParameter="{Binding AviSynthColorBalanceFilter}"
+                            CommandParameter="{Binding SelectedColorBalanceFilter}"
                             Style="{StaticResource FilterRowButton}" />
                     <comps:HintPanel Margin="0 2.5 0 0"
                                      Text="{Binding AvsColorBalanceHint}" />

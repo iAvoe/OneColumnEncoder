@@ -159,19 +159,19 @@ public class FilterScribeVM : BaseVM
     private const int EqGammaWeightTickMaximum = 10;
     private const int EqGammaWeightTickDefault = 10;
     private const double EqGammaWeightScale = 0.1;
-    // ffmpeg colorbalance: tick 1..10 scaled by 0.1; the invert checkbox flips the sign.
-    private const int ColorBalanceTickMinimum = 1;
-    private const int ColorBalanceTickMaximum = 10;
-    private const int ColorBalanceTickDefault = 1;
-    private const double ColorBalanceScale = 0.1;
-    // ColorBalance_avs.dll dither: 0 none, 1 ordered, 2 Floyd-Steinberg (plugin default 1).
+    // ffmpeg colorbalance: ticks -100..100 scaled by 0.01 so the emitted step is 0.01; 0 is neutral.
+    private const int ColorBalanceTickMinimum = -100;
+    private const int ColorBalanceTickMaximum = 100;
+    private const int ColorBalanceTickDefault = 0;
+    private const double ColorBalanceScale = 0.01;
+    // ColorBalance_x64.dll dither: 0 none, 1 ordered, 2 Floyd-Steinberg (plugin default 1).
     private const int AvsColorBalanceDitherNoneValue = 0;
     private const int AvsColorBalanceDitherOrderedValue = 1;
     private const int AvsColorBalanceDitherFloydSteinbergValue = 2;
-    // ColorBalance_avs.dll rs..bh: integer values 1..100; the invert checkbox flips the sign.
-    private const int AvsColorBalanceTickMinimum = 1;
+    // ColorBalance_x64.dll rs..bh: integer values -100..100; 0 is neutral and omitted.
+    private const int AvsColorBalanceTickMinimum = -100;
     private const int AvsColorBalanceTickMaximum = 100;
-    private const int AvsColorBalanceTickDefault = 1;
+    private const int AvsColorBalanceTickDefault = 0;
     // ffmpeg unsharp matrix sizes are odd integers stepped by two.
     private const int UnsharpMatrixSizeMinimumValue = 3;
     private const int UnsharpMatrixSizeMaximumValue = 23;
@@ -261,81 +261,33 @@ public class FilterScribeVM : BaseVM
     private bool _eqSaturationEnabled = true;
     private bool _eqGammaEnabled = true;
     private bool _colorBalanceAdvanced;
-    private bool _colorBalanceREnabled = true;
-    private bool _colorBalanceRNegative;
     private int _colorBalanceRTick = ColorBalanceTickDefault;
-    private bool _colorBalanceGEnabled = true;
-    private bool _colorBalanceGNegative;
     private int _colorBalanceGTick = ColorBalanceTickDefault;
-    private bool _colorBalanceBEnabled = true;
-    private bool _colorBalanceBNegative;
     private int _colorBalanceBTick = ColorBalanceTickDefault;
-    private bool _colorBalanceRmEnabled = true;
-    private bool _colorBalanceRmNegative;
     private int _colorBalanceRmTick = ColorBalanceTickDefault;
-    private bool _colorBalanceGmEnabled = true;
-    private bool _colorBalanceGmNegative;
     private int _colorBalanceGmTick = ColorBalanceTickDefault;
-    private bool _colorBalanceBmEnabled = true;
-    private bool _colorBalanceBmNegative;
     private int _colorBalanceBmTick = ColorBalanceTickDefault;
-    private bool _colorBalanceRsEnabled = true;
-    private bool _colorBalanceRsNegative;
     private int _colorBalanceRsTick = ColorBalanceTickDefault;
-    private bool _colorBalanceGsEnabled = true;
-    private bool _colorBalanceGsNegative;
     private int _colorBalanceGsTick = ColorBalanceTickDefault;
-    private bool _colorBalanceBsEnabled = true;
-    private bool _colorBalanceBsNegative;
     private int _colorBalanceBsTick = ColorBalanceTickDefault;
-    private bool _colorBalanceRhEnabled = true;
-    private bool _colorBalanceRhNegative;
     private int _colorBalanceRhTick = ColorBalanceTickDefault;
-    private bool _colorBalanceGhEnabled = true;
-    private bool _colorBalanceGhNegative;
     private int _colorBalanceGhTick = ColorBalanceTickDefault;
-    private bool _colorBalanceBhEnabled = true;
-    private bool _colorBalanceBhNegative;
     private int _colorBalanceBhTick = ColorBalanceTickDefault;
-    // AviSynth ColorBalance_avs.dll state; the rs..bh fields mirror the ffmpeg colorbalance
+    // ColorBalance_x64.dll state shared by the AVS and VS tabs; the rs..bh fields mirror the ffmpeg colorbalance
     // layout (basic mode drives one channel across all three tones, advanced mode is independent),
     // keep_luma / curve_mode / dither follow the plugin defaults.
     private bool _avsColorBalanceAdvanced;
-    private bool _avsColorBalanceREnabled = true;
-    private bool _avsColorBalanceRNegative;
     private int _avsColorBalanceRTick = AvsColorBalanceTickDefault;
-    private bool _avsColorBalanceGEnabled = true;
-    private bool _avsColorBalanceGNegative;
     private int _avsColorBalanceGTick = AvsColorBalanceTickDefault;
-    private bool _avsColorBalanceBEnabled = true;
-    private bool _avsColorBalanceBNegative;
     private int _avsColorBalanceBTick = AvsColorBalanceTickDefault;
-    private bool _avsColorBalanceRsEnabled = true;
-    private bool _avsColorBalanceRsNegative;
     private int _avsColorBalanceRsTick = AvsColorBalanceTickDefault;
-    private bool _avsColorBalanceGsEnabled = true;
-    private bool _avsColorBalanceGsNegative;
     private int _avsColorBalanceGsTick = AvsColorBalanceTickDefault;
-    private bool _avsColorBalanceBsEnabled = true;
-    private bool _avsColorBalanceBsNegative;
     private int _avsColorBalanceBsTick = AvsColorBalanceTickDefault;
-    private bool _avsColorBalanceRmEnabled = true;
-    private bool _avsColorBalanceRmNegative;
     private int _avsColorBalanceRmTick = AvsColorBalanceTickDefault;
-    private bool _avsColorBalanceGmEnabled = true;
-    private bool _avsColorBalanceGmNegative;
     private int _avsColorBalanceGmTick = AvsColorBalanceTickDefault;
-    private bool _avsColorBalanceBmEnabled = true;
-    private bool _avsColorBalanceBmNegative;
     private int _avsColorBalanceBmTick = AvsColorBalanceTickDefault;
-    private bool _avsColorBalanceRhEnabled = true;
-    private bool _avsColorBalanceRhNegative;
     private int _avsColorBalanceRhTick = AvsColorBalanceTickDefault;
-    private bool _avsColorBalanceGhEnabled = true;
-    private bool _avsColorBalanceGhNegative;
     private int _avsColorBalanceGhTick = AvsColorBalanceTickDefault;
-    private bool _avsColorBalanceBhEnabled = true;
-    private bool _avsColorBalanceBhNegative;
     private int _avsColorBalanceBhTick = AvsColorBalanceTickDefault;
     private bool _avsColorBalanceKeepLuma = true;
     private int _avsColorBalanceDither = AvsColorBalanceDitherOrderedValue;
@@ -610,6 +562,8 @@ public class FilterScribeVM : BaseVM
             nameof(SelectedAsharpFilter),
             nameof(SelectedCasFilterDisplay),
             nameof(SelectedCasFilter),
+            nameof(SelectedColorBalanceFilterDisplay),
+            nameof(SelectedColorBalanceFilter),
             nameof(SelectedDenoiseFilterDisplay),
             nameof(SelectedDenoiseFilter),
             nameof(SelectedSubtitleFilterDisplay),
@@ -3801,11 +3755,9 @@ public class FilterScribeVM : BaseVM
     public static string ColorBalanceTitle => FilterScribeModalLangProvider.Current["SrcScribe.ColorBalanceTitle"];
     public static string ColorBalanceHint => FilterScribeModalLangProvider.Current["SrcScribe.ColorBalanceHint"];
     public static string ColorBalanceAdvancedLabel => Lang.Advanced;
-    public static string ColorBalanceEnabledLabel => Lang.Enable;
-    public static string ColorBalanceInvertLabel => Lang.Invert;
-    public static string ColorBalanceRLabel => $"R ({Lang.Red} {Lang.Tone})";
-    public static string ColorBalanceGLabel => $"G ({Lang.Green} {Lang.Tone})";
-    public static string ColorBalanceBLabel => $"B ({Lang.Blue} {Lang.Tone})";
+    public static string ColorBalanceRLabel => FilterScribeModalLangProvider.Current["SrcScribe.ColorBalanceCyanRedLabel"];
+    public static string ColorBalanceGLabel => FilterScribeModalLangProvider.Current["SrcScribe.ColorBalanceMagentaGreenLabel"];
+    public static string ColorBalanceBLabel => FilterScribeModalLangProvider.Current["SrcScribe.ColorBalanceYellowBlueLabel"];
     public static string ColorBalanceRmLabel => $"{Lang.Midtones} R";
     public static string ColorBalanceGmLabel => $"{Lang.Midtones} G";
     public static string ColorBalanceBmLabel => $"{Lang.Midtones} B";
@@ -3817,24 +3769,22 @@ public class FilterScribeVM : BaseVM
     public static string ColorBalanceBhLabel => $"{Lang.Highlights} B";
 
     private static readonly List<int> ColorBalanceTickValuesList =
-        [.. Enumerable.Range(ColorBalanceTickMinimum, ColorBalanceTickMaximum - ColorBalanceTickMinimum + 1)];
-    private static readonly List<string> ColorBalancePositiveTickLabelsList =
+        GenerateTickValues(ColorBalanceTickMinimum, ColorBalanceTickMaximum, 5);
+    private static readonly List<string> ColorBalanceTickLabelsList =
         GenerateScaledTickLabels(ColorBalanceTickValuesList, ColorBalanceScale);
-    private static readonly List<string> ColorBalanceNegativeTickLabelsList =
-        GenerateScaledTickLabels(ColorBalanceTickValuesList, -ColorBalanceScale);
 
     public static int ColorBalanceMinimum => ColorBalanceTickMinimum;
     public static int ColorBalanceMaximum => ColorBalanceTickMaximum;
     public static List<int> ColorBalanceTickValues => ColorBalanceTickValuesList;
+    public static List<string> ColorBalanceTickLabels => ColorBalanceTickLabelsList;
 
     /// <summary>
     /// Format tick values into -1.0 to 1.0 range
     /// </summary>
-    /// <param name="tick">Original tick value</param>
-    /// <param name="negative">Whether the tick value is negative</param>
+    /// <param name="tick">Signed tick value; one tick is 0.01</param>
     /// <returns>Formatted tick values with trailing zeros trimmed</returns>
-    private static string FormatColorBalanceValue(int tick, bool negative) =>
-        FormatTrimmedDecimal(tick * ColorBalanceScale * (negative ? -1 : 1));
+    private static string FormatColorBalanceValue(int tick) =>
+        FormatTrimmedDecimal(tick * ColorBalanceScale);
 
     /// <summary>
     /// Customize the tick value to a min-max range, maybe should become a generic helper in future.
@@ -3863,26 +3813,6 @@ public class FilterScribeVM : BaseVM
     public bool IsColorBalanceBasicVisible => !_colorBalanceAdvanced;
     public bool IsColorBalanceAdvancedVisible => _colorBalanceAdvanced;
 
-    public bool ColorBalanceREnabled
-    {
-        get => _colorBalanceREnabled;
-        set
-        {
-            if (!SetColorBalanceBasicEnabled(ref _colorBalanceREnabled, value)) return;
-            NotifyColorBalanceFilterProperties();
-        }
-    }
-
-    public bool ColorBalanceRNegative
-    {
-        get => _colorBalanceRNegative;
-        set
-        {
-            if (!SetProperty(ref _colorBalanceRNegative, value)) return;
-            NotifyColorBalanceFilterProperties();
-        }
-    }
-
     public int ColorBalanceRTick
     {
         get => _colorBalanceRTick;
@@ -3893,29 +3823,7 @@ public class FilterScribeVM : BaseVM
         }
     }
 
-    public string ColorBalanceRText => FormatColorBalanceValue(_colorBalanceRTick, _colorBalanceRNegative);
-    public List<string> ColorBalanceRTickLabels =>
-        _colorBalanceRNegative ? ColorBalanceNegativeTickLabelsList : ColorBalancePositiveTickLabelsList;
-
-    public bool ColorBalanceGEnabled
-    {
-        get => _colorBalanceGEnabled;
-        set
-        {
-            if (!SetColorBalanceBasicEnabled(ref _colorBalanceGEnabled, value)) return;
-            NotifyColorBalanceFilterProperties();
-        }
-    }
-
-    public bool ColorBalanceGNegative
-    {
-        get => _colorBalanceGNegative;
-        set
-        {
-            if (!SetProperty(ref _colorBalanceGNegative, value)) return;
-            NotifyColorBalanceFilterProperties();
-        }
-    }
+    public string ColorBalanceRText => FormatColorBalanceValue(_colorBalanceRTick);
 
     public int ColorBalanceGTick
     {
@@ -3927,29 +3835,7 @@ public class FilterScribeVM : BaseVM
         }
     }
 
-    public string ColorBalanceGText => FormatColorBalanceValue(_colorBalanceGTick, _colorBalanceGNegative);
-    public List<string> ColorBalanceGTickLabels =>
-        _colorBalanceGNegative ? ColorBalanceNegativeTickLabelsList : ColorBalancePositiveTickLabelsList;
-
-    public bool ColorBalanceBEnabled
-    {
-        get => _colorBalanceBEnabled;
-        set
-        {
-            if (!SetColorBalanceBasicEnabled(ref _colorBalanceBEnabled, value)) return;
-            NotifyColorBalanceFilterProperties();
-        }
-    }
-
-    public bool ColorBalanceBNegative
-    {
-        get => _colorBalanceBNegative;
-        set
-        {
-            if (!SetProperty(ref _colorBalanceBNegative, value)) return;
-            NotifyColorBalanceFilterProperties();
-        }
-    }
+    public string ColorBalanceGText => FormatColorBalanceValue(_colorBalanceGTick);
 
     public int ColorBalanceBTick
     {
@@ -3961,29 +3847,7 @@ public class FilterScribeVM : BaseVM
         }
     }
 
-    public string ColorBalanceBText => FormatColorBalanceValue(_colorBalanceBTick, _colorBalanceBNegative);
-    public List<string> ColorBalanceBTickLabels =>
-        _colorBalanceBNegative ? ColorBalanceNegativeTickLabelsList : ColorBalancePositiveTickLabelsList;
-
-    public bool ColorBalanceRmEnabled
-    {
-        get => _colorBalanceRmEnabled;
-        set
-        {
-            if (!SetColorBalanceAdvancedEnabled(ref _colorBalanceRmEnabled, value)) return;
-            NotifyColorBalanceFilterProperties();
-        }
-    }
-
-    public bool ColorBalanceRmNegative
-    {
-        get => _colorBalanceRmNegative;
-        set
-        {
-            if (!SetProperty(ref _colorBalanceRmNegative, value)) return;
-            NotifyColorBalanceFilterProperties();
-        }
-    }
+    public string ColorBalanceBText => FormatColorBalanceValue(_colorBalanceBTick);
 
     public int ColorBalanceRmTick
     {
@@ -3995,29 +3859,7 @@ public class FilterScribeVM : BaseVM
         }
     }
 
-    public string ColorBalanceRmText => FormatColorBalanceValue(_colorBalanceRmTick, _colorBalanceRmNegative);
-    public List<string> ColorBalanceRmTickLabels =>
-        _colorBalanceRmNegative ? ColorBalanceNegativeTickLabelsList : ColorBalancePositiveTickLabelsList;
-
-    public bool ColorBalanceGmEnabled
-    {
-        get => _colorBalanceGmEnabled;
-        set
-        {
-            if (!SetColorBalanceAdvancedEnabled(ref _colorBalanceGmEnabled, value)) return;
-            NotifyColorBalanceFilterProperties();
-        }
-    }
-
-    public bool ColorBalanceGmNegative
-    {
-        get => _colorBalanceGmNegative;
-        set
-        {
-            if (!SetProperty(ref _colorBalanceGmNegative, value)) return;
-            NotifyColorBalanceFilterProperties();
-        }
-    }
+    public string ColorBalanceRmText => FormatColorBalanceValue(_colorBalanceRmTick);
 
     public int ColorBalanceGmTick
     {
@@ -4029,29 +3871,7 @@ public class FilterScribeVM : BaseVM
         }
     }
 
-    public string ColorBalanceGmText => FormatColorBalanceValue(_colorBalanceGmTick, _colorBalanceGmNegative);
-    public List<string> ColorBalanceGmTickLabels =>
-        _colorBalanceGmNegative ? ColorBalanceNegativeTickLabelsList : ColorBalancePositiveTickLabelsList;
-
-    public bool ColorBalanceBmEnabled
-    {
-        get => _colorBalanceBmEnabled;
-        set
-        {
-            if (!SetColorBalanceAdvancedEnabled(ref _colorBalanceBmEnabled, value)) return;
-            NotifyColorBalanceFilterProperties();
-        }
-    }
-
-    public bool ColorBalanceBmNegative
-    {
-        get => _colorBalanceBmNegative;
-        set
-        {
-            if (!SetProperty(ref _colorBalanceBmNegative, value)) return;
-            NotifyColorBalanceFilterProperties();
-        }
-    }
+    public string ColorBalanceGmText => FormatColorBalanceValue(_colorBalanceGmTick);
 
     public int ColorBalanceBmTick
     {
@@ -4063,29 +3883,7 @@ public class FilterScribeVM : BaseVM
         }
     }
 
-    public string ColorBalanceBmText => FormatColorBalanceValue(_colorBalanceBmTick, _colorBalanceBmNegative);
-    public List<string> ColorBalanceBmTickLabels =>
-        _colorBalanceBmNegative ? ColorBalanceNegativeTickLabelsList : ColorBalancePositiveTickLabelsList;
-
-    public bool ColorBalanceRsEnabled
-    {
-        get => _colorBalanceRsEnabled;
-        set
-        {
-            if (!SetColorBalanceAdvancedEnabled(ref _colorBalanceRsEnabled, value)) return;
-            NotifyColorBalanceFilterProperties();
-        }
-    }
-
-    public bool ColorBalanceRsNegative
-    {
-        get => _colorBalanceRsNegative;
-        set
-        {
-            if (!SetProperty(ref _colorBalanceRsNegative, value)) return;
-            NotifyColorBalanceFilterProperties();
-        }
-    }
+    public string ColorBalanceBmText => FormatColorBalanceValue(_colorBalanceBmTick);
 
     public int ColorBalanceRsTick
     {
@@ -4097,29 +3895,7 @@ public class FilterScribeVM : BaseVM
         }
     }
 
-    public string ColorBalanceRsText => FormatColorBalanceValue(_colorBalanceRsTick, _colorBalanceRsNegative);
-    public List<string> ColorBalanceRsTickLabels =>
-        _colorBalanceRsNegative ? ColorBalanceNegativeTickLabelsList : ColorBalancePositiveTickLabelsList;
-
-    public bool ColorBalanceGsEnabled
-    {
-        get => _colorBalanceGsEnabled;
-        set
-        {
-            if (!SetColorBalanceAdvancedEnabled(ref _colorBalanceGsEnabled, value)) return;
-            NotifyColorBalanceFilterProperties();
-        }
-    }
-
-    public bool ColorBalanceGsNegative
-    {
-        get => _colorBalanceGsNegative;
-        set
-        {
-            if (!SetProperty(ref _colorBalanceGsNegative, value)) return;
-            NotifyColorBalanceFilterProperties();
-        }
-    }
+    public string ColorBalanceRsText => FormatColorBalanceValue(_colorBalanceRsTick);
 
     public int ColorBalanceGsTick
     {
@@ -4131,29 +3907,7 @@ public class FilterScribeVM : BaseVM
         }
     }
 
-    public string ColorBalanceGsText => FormatColorBalanceValue(_colorBalanceGsTick, _colorBalanceGsNegative);
-    public List<string> ColorBalanceGsTickLabels =>
-        _colorBalanceGsNegative ? ColorBalanceNegativeTickLabelsList : ColorBalancePositiveTickLabelsList;
-
-    public bool ColorBalanceBsEnabled
-    {
-        get => _colorBalanceBsEnabled;
-        set
-        {
-            if (!SetColorBalanceAdvancedEnabled(ref _colorBalanceBsEnabled, value)) return;
-            NotifyColorBalanceFilterProperties();
-        }
-    }
-
-    public bool ColorBalanceBsNegative
-    {
-        get => _colorBalanceBsNegative;
-        set
-        {
-            if (!SetProperty(ref _colorBalanceBsNegative, value)) return;
-            NotifyColorBalanceFilterProperties();
-        }
-    }
+    public string ColorBalanceGsText => FormatColorBalanceValue(_colorBalanceGsTick);
 
     public int ColorBalanceBsTick
     {
@@ -4165,29 +3919,7 @@ public class FilterScribeVM : BaseVM
         }
     }
 
-    public string ColorBalanceBsText => FormatColorBalanceValue(_colorBalanceBsTick, _colorBalanceBsNegative);
-    public List<string> ColorBalanceBsTickLabels =>
-        _colorBalanceBsNegative ? ColorBalanceNegativeTickLabelsList : ColorBalancePositiveTickLabelsList;
-
-    public bool ColorBalanceRhEnabled
-    {
-        get => _colorBalanceRhEnabled;
-        set
-        {
-            if (!SetColorBalanceAdvancedEnabled(ref _colorBalanceRhEnabled, value)) return;
-            NotifyColorBalanceFilterProperties();
-        }
-    }
-
-    public bool ColorBalanceRhNegative
-    {
-        get => _colorBalanceRhNegative;
-        set
-        {
-            if (!SetProperty(ref _colorBalanceRhNegative, value)) return;
-            NotifyColorBalanceFilterProperties();
-        }
-    }
+    public string ColorBalanceBsText => FormatColorBalanceValue(_colorBalanceBsTick);
 
     public int ColorBalanceRhTick
     {
@@ -4199,29 +3931,7 @@ public class FilterScribeVM : BaseVM
         }
     }
 
-    public string ColorBalanceRhText => FormatColorBalanceValue(_colorBalanceRhTick, _colorBalanceRhNegative);
-    public List<string> ColorBalanceRhTickLabels =>
-        _colorBalanceRhNegative ? ColorBalanceNegativeTickLabelsList : ColorBalancePositiveTickLabelsList;
-
-    public bool ColorBalanceGhEnabled
-    {
-        get => _colorBalanceGhEnabled;
-        set
-        {
-            if (!SetColorBalanceAdvancedEnabled(ref _colorBalanceGhEnabled, value)) return;
-            NotifyColorBalanceFilterProperties();
-        }
-    }
-
-    public bool ColorBalanceGhNegative
-    {
-        get => _colorBalanceGhNegative;
-        set
-        {
-            if (!SetProperty(ref _colorBalanceGhNegative, value)) return;
-            NotifyColorBalanceFilterProperties();
-        }
-    }
+    public string ColorBalanceRhText => FormatColorBalanceValue(_colorBalanceRhTick);
 
     public int ColorBalanceGhTick
     {
@@ -4233,29 +3943,7 @@ public class FilterScribeVM : BaseVM
         }
     }
 
-    public string ColorBalanceGhText => FormatColorBalanceValue(_colorBalanceGhTick, _colorBalanceGhNegative);
-    public List<string> ColorBalanceGhTickLabels =>
-        _colorBalanceGhNegative ? ColorBalanceNegativeTickLabelsList : ColorBalancePositiveTickLabelsList;
-
-    public bool ColorBalanceBhEnabled
-    {
-        get => _colorBalanceBhEnabled;
-        set
-        {
-            if (!SetColorBalanceAdvancedEnabled(ref _colorBalanceBhEnabled, value)) return;
-            NotifyColorBalanceFilterProperties();
-        }
-    }
-
-    public bool ColorBalanceBhNegative
-    {
-        get => _colorBalanceBhNegative;
-        set
-        {
-            if (!SetProperty(ref _colorBalanceBhNegative, value)) return;
-            NotifyColorBalanceFilterProperties();
-        }
-    }
+    public string ColorBalanceGhText => FormatColorBalanceValue(_colorBalanceGhTick);
 
     public int ColorBalanceBhTick
     {
@@ -4267,55 +3955,13 @@ public class FilterScribeVM : BaseVM
         }
     }
 
-    public string ColorBalanceBhText => FormatColorBalanceValue(_colorBalanceBhTick, _colorBalanceBhNegative);
-    public List<string> ColorBalanceBhTickLabels =>
-        _colorBalanceBhNegative ? ColorBalanceNegativeTickLabelsList : ColorBalancePositiveTickLabelsList;
+    public string ColorBalanceBhText => FormatColorBalanceValue(_colorBalanceBhTick);
 
-    // Basic mode keeps at least one of R/G/B enabled; advanced keeps at least one of the nine params.
-    private bool SetColorBalanceBasicEnabled(ref bool field, bool value, [CallerMemberName] string? propertyName = null)
+    // Zero is neutral: parameters at 0 are omitted so the filter keeps its defaults.
+    private static void AddColorBalancePart(List<string> parts, string name, int tick, Func<int, string> format)
     {
-        if (field == value) return false;
-        if (!value && ColorBalanceBasicEnabledCount <= 1)
-        {
-            OnPropertyChanged(propertyName);
-            return false;
-        }
-        field = value;
-        return true;
-    }
-
-    private bool SetColorBalanceAdvancedEnabled(ref bool field, bool value, [CallerMemberName] string? propertyName = null)
-    {
-        if (field == value) return false;
-        if (!value && ColorBalanceAdvancedEnabledCount <= 1)
-        {
-            OnPropertyChanged(propertyName);
-            return false;
-        }
-        field = value;
-        return true;
-    }
-
-    private int ColorBalanceBasicEnabledCount =>
-        (_colorBalanceREnabled ? 1 : 0) +
-        (_colorBalanceGEnabled ? 1 : 0) +
-        (_colorBalanceBEnabled ? 1 : 0);
-
-    private int ColorBalanceAdvancedEnabledCount =>
-        (_colorBalanceRmEnabled ? 1 : 0) +
-        (_colorBalanceGmEnabled ? 1 : 0) +
-        (_colorBalanceBmEnabled ? 1 : 0) +
-        (_colorBalanceRsEnabled ? 1 : 0) +
-        (_colorBalanceGsEnabled ? 1 : 0) +
-        (_colorBalanceBsEnabled ? 1 : 0) +
-        (_colorBalanceRhEnabled ? 1 : 0) +
-        (_colorBalanceGhEnabled ? 1 : 0) +
-        (_colorBalanceBhEnabled ? 1 : 0);
-
-    private static void AddColorBalancePart(List<string> parts, string name, bool enabled, string value)
-    {
-        if (enabled)
-            parts.Add($"{name}={value}");
+        if (tick != 0)
+            parts.Add($"{name}={format(tick)}");
     }
 
     private string ColorBalanceFilterChain
@@ -4325,27 +3971,27 @@ public class FilterScribeVM : BaseVM
             List<string> parts = [];
             if (_colorBalanceAdvanced)
             {
-                AddColorBalancePart(parts, "rs", _colorBalanceRsEnabled, ColorBalanceRsText);
-                AddColorBalancePart(parts, "gs", _colorBalanceGsEnabled, ColorBalanceGsText);
-                AddColorBalancePart(parts, "bs", _colorBalanceBsEnabled, ColorBalanceBsText);
-                AddColorBalancePart(parts, "rm", _colorBalanceRmEnabled, ColorBalanceRmText);
-                AddColorBalancePart(parts, "gm", _colorBalanceGmEnabled, ColorBalanceGmText);
-                AddColorBalancePart(parts, "bm", _colorBalanceBmEnabled, ColorBalanceBmText);
-                AddColorBalancePart(parts, "rh", _colorBalanceRhEnabled, ColorBalanceRhText);
-                AddColorBalancePart(parts, "gh", _colorBalanceGhEnabled, ColorBalanceGhText);
-                AddColorBalancePart(parts, "bh", _colorBalanceBhEnabled, ColorBalanceBhText);
+                AddColorBalancePart(parts, "rs", _colorBalanceRsTick, FormatColorBalanceValue);
+                AddColorBalancePart(parts, "gs", _colorBalanceGsTick, FormatColorBalanceValue);
+                AddColorBalancePart(parts, "bs", _colorBalanceBsTick, FormatColorBalanceValue);
+                AddColorBalancePart(parts, "rm", _colorBalanceRmTick, FormatColorBalanceValue);
+                AddColorBalancePart(parts, "gm", _colorBalanceGmTick, FormatColorBalanceValue);
+                AddColorBalancePart(parts, "bm", _colorBalanceBmTick, FormatColorBalanceValue);
+                AddColorBalancePart(parts, "rh", _colorBalanceRhTick, FormatColorBalanceValue);
+                AddColorBalancePart(parts, "gh", _colorBalanceGhTick, FormatColorBalanceValue);
+                AddColorBalancePart(parts, "bh", _colorBalanceBhTick, FormatColorBalanceValue);
             }
             else
             {
-                AddColorBalancePart(parts, "rs", _colorBalanceREnabled, ColorBalanceRText);
-                AddColorBalancePart(parts, "gs", _colorBalanceGEnabled, ColorBalanceGText);
-                AddColorBalancePart(parts, "bs", _colorBalanceBEnabled, ColorBalanceBText);
-                AddColorBalancePart(parts, "rm", _colorBalanceREnabled, ColorBalanceRText);
-                AddColorBalancePart(parts, "gm", _colorBalanceGEnabled, ColorBalanceGText);
-                AddColorBalancePart(parts, "bm", _colorBalanceBEnabled, ColorBalanceBText);
-                AddColorBalancePart(parts, "rh", _colorBalanceREnabled, ColorBalanceRText);
-                AddColorBalancePart(parts, "gh", _colorBalanceGEnabled, ColorBalanceGText);
-                AddColorBalancePart(parts, "bh", _colorBalanceBEnabled, ColorBalanceBText);
+                AddColorBalancePart(parts, "rs", _colorBalanceRTick, FormatColorBalanceValue);
+                AddColorBalancePart(parts, "gs", _colorBalanceGTick, FormatColorBalanceValue);
+                AddColorBalancePart(parts, "bs", _colorBalanceBTick, FormatColorBalanceValue);
+                AddColorBalancePart(parts, "rm", _colorBalanceRTick, FormatColorBalanceValue);
+                AddColorBalancePart(parts, "gm", _colorBalanceGTick, FormatColorBalanceValue);
+                AddColorBalancePart(parts, "bm", _colorBalanceBTick, FormatColorBalanceValue);
+                AddColorBalancePart(parts, "rh", _colorBalanceRTick, FormatColorBalanceValue);
+                AddColorBalancePart(parts, "gh", _colorBalanceGTick, FormatColorBalanceValue);
+                AddColorBalancePart(parts, "bh", _colorBalanceBTick, FormatColorBalanceValue);
             }
             return parts.Count == 0 ? "colorbalance" : "colorbalance=" + string.Join(":", parts);
         }
@@ -4360,73 +4006,37 @@ public class FilterScribeVM : BaseVM
             nameof(ColorBalanceAdvanced),
             nameof(IsColorBalanceBasicVisible),
             nameof(IsColorBalanceAdvancedVisible),
-            nameof(ColorBalanceREnabled),
-            nameof(ColorBalanceRNegative),
             nameof(ColorBalanceRTick),
             nameof(ColorBalanceRText),
-            nameof(ColorBalanceRTickLabels),
-            nameof(ColorBalanceGEnabled),
-            nameof(ColorBalanceGNegative),
             nameof(ColorBalanceGTick),
             nameof(ColorBalanceGText),
-            nameof(ColorBalanceGTickLabels),
-            nameof(ColorBalanceBEnabled),
-            nameof(ColorBalanceBNegative),
             nameof(ColorBalanceBTick),
             nameof(ColorBalanceBText),
-            nameof(ColorBalanceBTickLabels),
-            nameof(ColorBalanceRmEnabled),
-            nameof(ColorBalanceRmNegative),
             nameof(ColorBalanceRmTick),
             nameof(ColorBalanceRmText),
-            nameof(ColorBalanceRmTickLabels),
-            nameof(ColorBalanceGmEnabled),
-            nameof(ColorBalanceGmNegative),
             nameof(ColorBalanceGmTick),
             nameof(ColorBalanceGmText),
-            nameof(ColorBalanceGmTickLabels),
-            nameof(ColorBalanceBmEnabled),
-            nameof(ColorBalanceBmNegative),
             nameof(ColorBalanceBmTick),
             nameof(ColorBalanceBmText),
-            nameof(ColorBalanceBmTickLabels),
-            nameof(ColorBalanceRsEnabled),
-            nameof(ColorBalanceRsNegative),
             nameof(ColorBalanceRsTick),
             nameof(ColorBalanceRsText),
-            nameof(ColorBalanceRsTickLabels),
-            nameof(ColorBalanceGsEnabled),
-            nameof(ColorBalanceGsNegative),
             nameof(ColorBalanceGsTick),
             nameof(ColorBalanceGsText),
-            nameof(ColorBalanceGsTickLabels),
-            nameof(ColorBalanceBsEnabled),
-            nameof(ColorBalanceBsNegative),
             nameof(ColorBalanceBsTick),
             nameof(ColorBalanceBsText),
-            nameof(ColorBalanceBsTickLabels),
-            nameof(ColorBalanceRhEnabled),
-            nameof(ColorBalanceRhNegative),
             nameof(ColorBalanceRhTick),
             nameof(ColorBalanceRhText),
-            nameof(ColorBalanceRhTickLabels),
-            nameof(ColorBalanceGhEnabled),
-            nameof(ColorBalanceGhNegative),
             nameof(ColorBalanceGhTick),
             nameof(ColorBalanceGhText),
-            nameof(ColorBalanceGhTickLabels),
-            nameof(ColorBalanceBhEnabled),
-            nameof(ColorBalanceBhNegative),
             nameof(ColorBalanceBhTick),
             nameof(ColorBalanceBhText),
-            nameof(ColorBalanceBhTickLabels),
             nameof(ColorBalanceFilter),
             nameof(ColorBalanceFilterDisplay));
     }
 
     #endregion
 
-    #region AviSynth ColorBalance filter (ColorBalance_avs.dll)
+    #region ColorBalance filter (ColorBalance_x64.dll, AVS+VS)
 
     // Section title is shared with the ffmpeg colorbalance section (ColorBalanceTitle).
     public static string AvsColorBalanceHint => FilterScribeModalLangProvider.Current["SrcScribe.AvsColorBalanceHint"];
@@ -4452,21 +4062,20 @@ public class FilterScribeVM : BaseVM
     public bool IsAvsColorBalanceBasicVisible => !_avsColorBalanceAdvanced;
     public bool IsAvsColorBalanceAdvancedVisible => _avsColorBalanceAdvanced;
 
-    // Integer values 1..100 emitted as-is; five evenly spaced labels keep the axis readable,
-    // the value popup above the thumb spells out the exact current value.
+    // Integer values -100..100 emitted as-is; 0 is neutral and omitted; five evenly spaced
+    // labels keep the axis readable, the value popup above the thumb spells out the value.
     private static readonly List<int> AvsColorBalanceTickValuesList =
         GenerateTickValues(AvsColorBalanceTickMinimum, AvsColorBalanceTickMaximum, 5);
-    private static readonly List<string> AvsColorBalancePositiveTickLabelsList =
+    private static readonly List<string> AvsColorBalanceTickLabelsList =
         [.. AvsColorBalanceTickValuesList.Select(value => value.ToString(CultureInfo.InvariantCulture))];
-    private static readonly List<string> AvsColorBalanceNegativeTickLabelsList =
-        [.. AvsColorBalanceTickValuesList.Select(value => (-value).ToString(CultureInfo.InvariantCulture))];
 
     public static int AvsColorBalanceMinimum => AvsColorBalanceTickMinimum;
     public static int AvsColorBalanceMaximum => AvsColorBalanceTickMaximum;
     public static List<int> AvsColorBalanceTickValues => AvsColorBalanceTickValuesList;
+    public static List<string> AvsColorBalanceTickLabels => AvsColorBalanceTickLabelsList;
 
-    private static string FormatAvsColorBalanceValue(int tick, bool negative) =>
-        (negative ? -tick : tick).ToString(CultureInfo.InvariantCulture);
+    private static string FormatAvsColorBalanceValue(int tick) =>
+        tick.ToString(CultureInfo.InvariantCulture);
 
     private static bool SetAvsColorBalanceTick(ref int field, int value)
     {
@@ -4474,67 +4083,6 @@ public class FilterScribeVM : BaseVM
         if (field == clamped) return false;
         field = clamped;
         return true;
-    }
-
-    // Basic mode keeps at least one of R/G/B enabled; advanced keeps at least one of the nine params.
-    private bool SetAvsColorBalanceBasicEnabled(ref bool field, bool value, [CallerMemberName] string? propertyName = null)
-    {
-        if (field == value) return false;
-        if (!value && AvsColorBalanceBasicEnabledCount <= 1)
-        {
-            OnPropertyChanged(propertyName);
-            return false;
-        }
-        field = value;
-        return true;
-    }
-
-    private bool SetAvsColorBalanceAdvancedEnabled(ref bool field, bool value, [CallerMemberName] string? propertyName = null)
-    {
-        if (field == value) return false;
-        if (!value && AvsColorBalanceAdvancedEnabledCount <= 1)
-        {
-            OnPropertyChanged(propertyName);
-            return false;
-        }
-        field = value;
-        return true;
-    }
-
-    private int AvsColorBalanceBasicEnabledCount =>
-        (_avsColorBalanceREnabled ? 1 : 0) +
-        (_avsColorBalanceGEnabled ? 1 : 0) +
-        (_avsColorBalanceBEnabled ? 1 : 0);
-
-    private int AvsColorBalanceAdvancedEnabledCount =>
-        (_avsColorBalanceRmEnabled ? 1 : 0) +
-        (_avsColorBalanceGmEnabled ? 1 : 0) +
-        (_avsColorBalanceBmEnabled ? 1 : 0) +
-        (_avsColorBalanceRsEnabled ? 1 : 0) +
-        (_avsColorBalanceGsEnabled ? 1 : 0) +
-        (_avsColorBalanceBsEnabled ? 1 : 0) +
-        (_avsColorBalanceRhEnabled ? 1 : 0) +
-        (_avsColorBalanceGhEnabled ? 1 : 0) +
-        (_avsColorBalanceBhEnabled ? 1 : 0);
-
-    public bool AvsColorBalanceREnabled
-    {
-        get => _avsColorBalanceREnabled;
-        set
-        {
-            if (!SetAvsColorBalanceBasicEnabled(ref _avsColorBalanceREnabled, value)) return;
-            NotifyAvsColorBalanceFilterProperties();
-        }
-    }
-
-    public bool AvsColorBalanceRNegative
-    {
-        get => _avsColorBalanceRNegative;
-        set
-        {
-            if (!SetProperty(ref _avsColorBalanceRNegative, value)) return;
-            NotifyAvsColorBalanceFilterProperties();
-        }
     }
 
     public int AvsColorBalanceRTick
@@ -4547,29 +4095,7 @@ public class FilterScribeVM : BaseVM
         }
     }
 
-    public string AvsColorBalanceRText => FormatAvsColorBalanceValue(_avsColorBalanceRTick, _avsColorBalanceRNegative);
-    public List<string> AvsColorBalanceRTickLabels =>
-        _avsColorBalanceRNegative ? AvsColorBalanceNegativeTickLabelsList : AvsColorBalancePositiveTickLabelsList;
-
-    public bool AvsColorBalanceGEnabled
-    {
-        get => _avsColorBalanceGEnabled;
-        set
-        {
-            if (!SetAvsColorBalanceBasicEnabled(ref _avsColorBalanceGEnabled, value)) return;
-            NotifyAvsColorBalanceFilterProperties();
-        }
-    }
-
-    public bool AvsColorBalanceGNegative
-    {
-        get => _avsColorBalanceGNegative;
-        set
-        {
-            if (!SetProperty(ref _avsColorBalanceGNegative, value)) return;
-            NotifyAvsColorBalanceFilterProperties();
-        }
-    }
+    public string AvsColorBalanceRText => FormatAvsColorBalanceValue(_avsColorBalanceRTick);
 
     public int AvsColorBalanceGTick
     {
@@ -4581,29 +4107,7 @@ public class FilterScribeVM : BaseVM
         }
     }
 
-    public string AvsColorBalanceGText => FormatAvsColorBalanceValue(_avsColorBalanceGTick, _avsColorBalanceGNegative);
-    public List<string> AvsColorBalanceGTickLabels =>
-        _avsColorBalanceGNegative ? AvsColorBalanceNegativeTickLabelsList : AvsColorBalancePositiveTickLabelsList;
-
-    public bool AvsColorBalanceBEnabled
-    {
-        get => _avsColorBalanceBEnabled;
-        set
-        {
-            if (!SetAvsColorBalanceBasicEnabled(ref _avsColorBalanceBEnabled, value)) return;
-            NotifyAvsColorBalanceFilterProperties();
-        }
-    }
-
-    public bool AvsColorBalanceBNegative
-    {
-        get => _avsColorBalanceBNegative;
-        set
-        {
-            if (!SetProperty(ref _avsColorBalanceBNegative, value)) return;
-            NotifyAvsColorBalanceFilterProperties();
-        }
-    }
+    public string AvsColorBalanceGText => FormatAvsColorBalanceValue(_avsColorBalanceGTick);
 
     public int AvsColorBalanceBTick
     {
@@ -4615,9 +4119,7 @@ public class FilterScribeVM : BaseVM
         }
     }
 
-    public string AvsColorBalanceBText => FormatAvsColorBalanceValue(_avsColorBalanceBTick, _avsColorBalanceBNegative);
-    public List<string> AvsColorBalanceBTickLabels =>
-        _avsColorBalanceBNegative ? AvsColorBalanceNegativeTickLabelsList : AvsColorBalancePositiveTickLabelsList;
+    public string AvsColorBalanceBText => FormatAvsColorBalanceValue(_avsColorBalanceBTick);
 
     public bool AvsColorBalanceKeepLuma
     {
@@ -4673,27 +4175,11 @@ public class FilterScribeVM : BaseVM
             nameof(IsAvsColorBalanceDitherOrdered),
             nameof(IsAvsColorBalanceDitherFloydSteinberg),
             nameof(AviSynthColorBalanceFilter),
-            nameof(AviSynthColorBalanceFilterDisplay));
-    }
-
-    public bool AvsColorBalanceRsEnabled
-    {
-        get => _avsColorBalanceRsEnabled;
-        set
-        {
-            if (!SetProperty(ref _avsColorBalanceRsEnabled, value)) return;
-            NotifyAvsColorBalanceFilterProperties();
-        }
-    }
-
-    public bool AvsColorBalanceRsNegative
-    {
-        get => _avsColorBalanceRsNegative;
-        set
-        {
-            if (!SetProperty(ref _avsColorBalanceRsNegative, value)) return;
-            NotifyAvsColorBalanceFilterProperties();
-        }
+            nameof(AviSynthColorBalanceFilterDisplay),
+            nameof(VapourSynthColorBalanceFilter),
+            nameof(VapourSynthColorBalanceFilterDisplay),
+            nameof(SelectedColorBalanceFilter),
+            nameof(SelectedColorBalanceFilterDisplay));
     }
 
     public int AvsColorBalanceRsTick
@@ -4706,29 +4192,7 @@ public class FilterScribeVM : BaseVM
         }
     }
 
-    public string AvsColorBalanceRsText => FormatAvsColorBalanceValue(_avsColorBalanceRsTick, _avsColorBalanceRsNegative);
-    public List<string> AvsColorBalanceRsTickLabels =>
-        _avsColorBalanceRsNegative ? AvsColorBalanceNegativeTickLabelsList : AvsColorBalancePositiveTickLabelsList;
-
-    public bool AvsColorBalanceGsEnabled
-    {
-        get => _avsColorBalanceGsEnabled;
-        set
-        {
-            if (!SetProperty(ref _avsColorBalanceGsEnabled, value)) return;
-            NotifyAvsColorBalanceFilterProperties();
-        }
-    }
-
-    public bool AvsColorBalanceGsNegative
-    {
-        get => _avsColorBalanceGsNegative;
-        set
-        {
-            if (!SetProperty(ref _avsColorBalanceGsNegative, value)) return;
-            NotifyAvsColorBalanceFilterProperties();
-        }
-    }
+    public string AvsColorBalanceRsText => FormatAvsColorBalanceValue(_avsColorBalanceRsTick);
 
     public int AvsColorBalanceGsTick
     {
@@ -4740,29 +4204,7 @@ public class FilterScribeVM : BaseVM
         }
     }
 
-    public string AvsColorBalanceGsText => FormatAvsColorBalanceValue(_avsColorBalanceGsTick, _avsColorBalanceGsNegative);
-    public List<string> AvsColorBalanceGsTickLabels =>
-        _avsColorBalanceGsNegative ? AvsColorBalanceNegativeTickLabelsList : AvsColorBalancePositiveTickLabelsList;
-
-    public bool AvsColorBalanceBsEnabled
-    {
-        get => _avsColorBalanceBsEnabled;
-        set
-        {
-            if (!SetProperty(ref _avsColorBalanceBsEnabled, value)) return;
-            NotifyAvsColorBalanceFilterProperties();
-        }
-    }
-
-    public bool AvsColorBalanceBsNegative
-    {
-        get => _avsColorBalanceBsNegative;
-        set
-        {
-            if (!SetProperty(ref _avsColorBalanceBsNegative, value)) return;
-            NotifyAvsColorBalanceFilterProperties();
-        }
-    }
+    public string AvsColorBalanceGsText => FormatAvsColorBalanceValue(_avsColorBalanceGsTick);
 
     public int AvsColorBalanceBsTick
     {
@@ -4774,29 +4216,7 @@ public class FilterScribeVM : BaseVM
         }
     }
 
-    public string AvsColorBalanceBsText => FormatAvsColorBalanceValue(_avsColorBalanceBsTick, _avsColorBalanceBsNegative);
-    public List<string> AvsColorBalanceBsTickLabels =>
-        _avsColorBalanceBsNegative ? AvsColorBalanceNegativeTickLabelsList : AvsColorBalancePositiveTickLabelsList;
-
-    public bool AvsColorBalanceRmEnabled
-    {
-        get => _avsColorBalanceRmEnabled;
-        set
-        {
-            if (!SetProperty(ref _avsColorBalanceRmEnabled, value)) return;
-            NotifyAvsColorBalanceFilterProperties();
-        }
-    }
-
-    public bool AvsColorBalanceRmNegative
-    {
-        get => _avsColorBalanceRmNegative;
-        set
-        {
-            if (!SetProperty(ref _avsColorBalanceRmNegative, value)) return;
-            NotifyAvsColorBalanceFilterProperties();
-        }
-    }
+    public string AvsColorBalanceBsText => FormatAvsColorBalanceValue(_avsColorBalanceBsTick);
 
     public int AvsColorBalanceRmTick
     {
@@ -4808,29 +4228,7 @@ public class FilterScribeVM : BaseVM
         }
     }
 
-    public string AvsColorBalanceRmText => FormatAvsColorBalanceValue(_avsColorBalanceRmTick, _avsColorBalanceRmNegative);
-    public List<string> AvsColorBalanceRmTickLabels =>
-        _avsColorBalanceRmNegative ? AvsColorBalanceNegativeTickLabelsList : AvsColorBalancePositiveTickLabelsList;
-
-    public bool AvsColorBalanceGmEnabled
-    {
-        get => _avsColorBalanceGmEnabled;
-        set
-        {
-            if (!SetProperty(ref _avsColorBalanceGmEnabled, value)) return;
-            NotifyAvsColorBalanceFilterProperties();
-        }
-    }
-
-    public bool AvsColorBalanceGmNegative
-    {
-        get => _avsColorBalanceGmNegative;
-        set
-        {
-            if (!SetProperty(ref _avsColorBalanceGmNegative, value)) return;
-            NotifyAvsColorBalanceFilterProperties();
-        }
-    }
+    public string AvsColorBalanceRmText => FormatAvsColorBalanceValue(_avsColorBalanceRmTick);
 
     public int AvsColorBalanceGmTick
     {
@@ -4842,29 +4240,7 @@ public class FilterScribeVM : BaseVM
         }
     }
 
-    public string AvsColorBalanceGmText => FormatAvsColorBalanceValue(_avsColorBalanceGmTick, _avsColorBalanceGmNegative);
-    public List<string> AvsColorBalanceGmTickLabels =>
-        _avsColorBalanceGmNegative ? AvsColorBalanceNegativeTickLabelsList : AvsColorBalancePositiveTickLabelsList;
-
-    public bool AvsColorBalanceBmEnabled
-    {
-        get => _avsColorBalanceBmEnabled;
-        set
-        {
-            if (!SetProperty(ref _avsColorBalanceBmEnabled, value)) return;
-            NotifyAvsColorBalanceFilterProperties();
-        }
-    }
-
-    public bool AvsColorBalanceBmNegative
-    {
-        get => _avsColorBalanceBmNegative;
-        set
-        {
-            if (!SetProperty(ref _avsColorBalanceBmNegative, value)) return;
-            NotifyAvsColorBalanceFilterProperties();
-        }
-    }
+    public string AvsColorBalanceGmText => FormatAvsColorBalanceValue(_avsColorBalanceGmTick);
 
     public int AvsColorBalanceBmTick
     {
@@ -4876,29 +4252,7 @@ public class FilterScribeVM : BaseVM
         }
     }
 
-    public string AvsColorBalanceBmText => FormatAvsColorBalanceValue(_avsColorBalanceBmTick, _avsColorBalanceBmNegative);
-    public List<string> AvsColorBalanceBmTickLabels =>
-        _avsColorBalanceBmNegative ? AvsColorBalanceNegativeTickLabelsList : AvsColorBalancePositiveTickLabelsList;
-
-    public bool AvsColorBalanceRhEnabled
-    {
-        get => _avsColorBalanceRhEnabled;
-        set
-        {
-            if (!SetProperty(ref _avsColorBalanceRhEnabled, value)) return;
-            NotifyAvsColorBalanceFilterProperties();
-        }
-    }
-
-    public bool AvsColorBalanceRhNegative
-    {
-        get => _avsColorBalanceRhNegative;
-        set
-        {
-            if (!SetProperty(ref _avsColorBalanceRhNegative, value)) return;
-            NotifyAvsColorBalanceFilterProperties();
-        }
-    }
+    public string AvsColorBalanceBmText => FormatAvsColorBalanceValue(_avsColorBalanceBmTick);
 
     public int AvsColorBalanceRhTick
     {
@@ -4910,29 +4264,7 @@ public class FilterScribeVM : BaseVM
         }
     }
 
-    public string AvsColorBalanceRhText => FormatAvsColorBalanceValue(_avsColorBalanceRhTick, _avsColorBalanceRhNegative);
-    public List<string> AvsColorBalanceRhTickLabels =>
-        _avsColorBalanceRhNegative ? AvsColorBalanceNegativeTickLabelsList : AvsColorBalancePositiveTickLabelsList;
-
-    public bool AvsColorBalanceGhEnabled
-    {
-        get => _avsColorBalanceGhEnabled;
-        set
-        {
-            if (!SetProperty(ref _avsColorBalanceGhEnabled, value)) return;
-            NotifyAvsColorBalanceFilterProperties();
-        }
-    }
-
-    public bool AvsColorBalanceGhNegative
-    {
-        get => _avsColorBalanceGhNegative;
-        set
-        {
-            if (!SetProperty(ref _avsColorBalanceGhNegative, value)) return;
-            NotifyAvsColorBalanceFilterProperties();
-        }
-    }
+    public string AvsColorBalanceRhText => FormatAvsColorBalanceValue(_avsColorBalanceRhTick);
 
     public int AvsColorBalanceGhTick
     {
@@ -4944,29 +4276,7 @@ public class FilterScribeVM : BaseVM
         }
     }
 
-    public string AvsColorBalanceGhText => FormatAvsColorBalanceValue(_avsColorBalanceGhTick, _avsColorBalanceGhNegative);
-    public List<string> AvsColorBalanceGhTickLabels =>
-        _avsColorBalanceGhNegative ? AvsColorBalanceNegativeTickLabelsList : AvsColorBalancePositiveTickLabelsList;
-
-    public bool AvsColorBalanceBhEnabled
-    {
-        get => _avsColorBalanceBhEnabled;
-        set
-        {
-            if (!SetProperty(ref _avsColorBalanceBhEnabled, value)) return;
-            NotifyAvsColorBalanceFilterProperties();
-        }
-    }
-
-    public bool AvsColorBalanceBhNegative
-    {
-        get => _avsColorBalanceBhNegative;
-        set
-        {
-            if (!SetProperty(ref _avsColorBalanceBhNegative, value)) return;
-            NotifyAvsColorBalanceFilterProperties();
-        }
-    }
+    public string AvsColorBalanceGhText => FormatAvsColorBalanceValue(_avsColorBalanceGhTick);
 
     public int AvsColorBalanceBhTick
     {
@@ -4978,48 +4288,52 @@ public class FilterScribeVM : BaseVM
         }
     }
 
-    public string AvsColorBalanceBhText => FormatAvsColorBalanceValue(_avsColorBalanceBhTick, _avsColorBalanceBhNegative);
-    public List<string> AvsColorBalanceBhTickLabels =>
-        _avsColorBalanceBhNegative ? AvsColorBalanceNegativeTickLabelsList : AvsColorBalancePositiveTickLabelsList;
+    public string AvsColorBalanceBhText => FormatAvsColorBalanceValue(_avsColorBalanceBhTick);
 
     private string AvsColorBalanceCurveModeValue =>
         AvsColorBalanceCurveDropdown.SelectedItem?.Tag as string ?? "gimp";
 
     /// <summary>
-    /// ColorBalance_avs.dll call. Basic mode writes each channel value to its rs/rm/rh group,
-    /// advanced mode emits the nine checked rs..bh parameters; unchecked parameters are omitted
-    /// so the plugin keeps its 0.0 defaults. coring, matrix and outSixteenBit are deliberately
-    /// not exposed and stay at the plugin defaults.
+    /// ColorBalance_x64.dll call shared by the AviSynth and VapourSynth tabs. Basic mode writes
+    /// each channel value to its rs/rm/rh group, advanced mode emits the nine rs..bh parameters;
+    /// parameters at 0 are omitted so the plugin keeps its 0.0 defaults. coring, matrix and
+    /// out_sixteen_bit are deliberately not exposed and stay at the plugin defaults.
     /// </summary>
+    private List<string> BuildColorBalanceToneParts()
+    {
+        List<string> parts = [];
+        if (_avsColorBalanceAdvanced)
+        {
+            AddColorBalancePart(parts, "rs", _avsColorBalanceRsTick, FormatAvsColorBalanceValue);
+            AddColorBalancePart(parts, "gs", _avsColorBalanceGsTick, FormatAvsColorBalanceValue);
+            AddColorBalancePart(parts, "bs", _avsColorBalanceBsTick, FormatAvsColorBalanceValue);
+            AddColorBalancePart(parts, "rm", _avsColorBalanceRmTick, FormatAvsColorBalanceValue);
+            AddColorBalancePart(parts, "gm", _avsColorBalanceGmTick, FormatAvsColorBalanceValue);
+            AddColorBalancePart(parts, "bm", _avsColorBalanceBmTick, FormatAvsColorBalanceValue);
+            AddColorBalancePart(parts, "rh", _avsColorBalanceRhTick, FormatAvsColorBalanceValue);
+            AddColorBalancePart(parts, "gh", _avsColorBalanceGhTick, FormatAvsColorBalanceValue);
+            AddColorBalancePart(parts, "bh", _avsColorBalanceBhTick, FormatAvsColorBalanceValue);
+        }
+        else
+        {
+            AddColorBalancePart(parts, "rs", _avsColorBalanceRTick, FormatAvsColorBalanceValue);
+            AddColorBalancePart(parts, "gs", _avsColorBalanceGTick, FormatAvsColorBalanceValue);
+            AddColorBalancePart(parts, "bs", _avsColorBalanceBTick, FormatAvsColorBalanceValue);
+            AddColorBalancePart(parts, "rm", _avsColorBalanceRTick, FormatAvsColorBalanceValue);
+            AddColorBalancePart(parts, "gm", _avsColorBalanceGTick, FormatAvsColorBalanceValue);
+            AddColorBalancePart(parts, "bm", _avsColorBalanceBTick, FormatAvsColorBalanceValue);
+            AddColorBalancePart(parts, "rh", _avsColorBalanceRTick, FormatAvsColorBalanceValue);
+            AddColorBalancePart(parts, "gh", _avsColorBalanceGTick, FormatAvsColorBalanceValue);
+            AddColorBalancePart(parts, "bh", _avsColorBalanceBTick, FormatAvsColorBalanceValue);
+        }
+        return parts;
+    }
+
     private string AvsColorBalanceFilterChain
     {
         get
         {
-            List<string> parts = [];
-            if (_avsColorBalanceAdvanced)
-            {
-                AddColorBalancePart(parts, "rs", _avsColorBalanceRsEnabled, AvsColorBalanceRsText);
-                AddColorBalancePart(parts, "gs", _avsColorBalanceGsEnabled, AvsColorBalanceGsText);
-                AddColorBalancePart(parts, "bs", _avsColorBalanceBsEnabled, AvsColorBalanceBsText);
-                AddColorBalancePart(parts, "rm", _avsColorBalanceRmEnabled, AvsColorBalanceRmText);
-                AddColorBalancePart(parts, "gm", _avsColorBalanceGmEnabled, AvsColorBalanceGmText);
-                AddColorBalancePart(parts, "bm", _avsColorBalanceBmEnabled, AvsColorBalanceBmText);
-                AddColorBalancePart(parts, "rh", _avsColorBalanceRhEnabled, AvsColorBalanceRhText);
-                AddColorBalancePart(parts, "gh", _avsColorBalanceGhEnabled, AvsColorBalanceGhText);
-                AddColorBalancePart(parts, "bh", _avsColorBalanceBhEnabled, AvsColorBalanceBhText);
-            }
-            else
-            {
-                AddColorBalancePart(parts, "rs", _avsColorBalanceREnabled, AvsColorBalanceRText);
-                AddColorBalancePart(parts, "gs", _avsColorBalanceGEnabled, AvsColorBalanceGText);
-                AddColorBalancePart(parts, "bs", _avsColorBalanceBEnabled, AvsColorBalanceBText);
-                AddColorBalancePart(parts, "rm", _avsColorBalanceREnabled, AvsColorBalanceRText);
-                AddColorBalancePart(parts, "gm", _avsColorBalanceGEnabled, AvsColorBalanceGText);
-                AddColorBalancePart(parts, "bm", _avsColorBalanceBEnabled, AvsColorBalanceBText);
-                AddColorBalancePart(parts, "rh", _avsColorBalanceREnabled, AvsColorBalanceRText);
-                AddColorBalancePart(parts, "gh", _avsColorBalanceGEnabled, AvsColorBalanceGText);
-                AddColorBalancePart(parts, "bh", _avsColorBalanceBEnabled, AvsColorBalanceBText);
-            }
+            List<string> parts = BuildColorBalanceToneParts();
             parts.Add($"keep_luma={(_avsColorBalanceKeepLuma ? "true" : "false")}");
             parts.Add($"curve_mode=\"{AvsColorBalanceCurveModeValue}\"");
             parts.Add($"dither={_avsColorBalanceDither}");
@@ -5027,18 +4341,47 @@ public class FilterScribeVM : BaseVM
         }
     }
 
+    // VapourSynth takes the same parameters; only keep_luma uses the Python True/False spelling.
+    private string VapourSynthColorBalanceFilterChain
+    {
+        get
+        {
+            List<string> parts = BuildColorBalanceToneParts();
+            parts.Add($"keep_luma={(_avsColorBalanceKeepLuma ? "True" : "False")}");
+            parts.Add($"curve_mode=\"{AvsColorBalanceCurveModeValue}\"");
+            parts.Add($"dither={_avsColorBalanceDither}");
+            return $"src = core.colorbalance.ColorBalance(src, {string.Join(", ", parts)})";
+        }
+    }
+
     public string AviSynthColorBalanceFilter
     {
         get
         {
-            string colorBalancePath = Path.Combine(ColorBalancePluginDirectory, "ColorBalance_avs.dll");
+            string colorBalancePath = Path.Combine(ColorBalancePluginDirectory, "ColorBalance_x64.dll");
             return $"LoadPlugin(\"{colorBalancePath}\")\r\n{AvsColorBalanceFilterChain}";
         }
     }
 
     public string AviSynthColorBalanceFilterDisplay => BuildPluginLoadDisplay(AviSynthColorBalanceFilter);
 
-    // ColorBalance_avs.dll is an x64-only experimental plugin in the bundled folder.
+    public string VapourSynthColorBalanceFilter
+    {
+        get
+        {
+            string colorBalancePath = Path.Combine(ColorBalancePluginDirectory, "ColorBalance_x64.dll");
+            return $"core.std.LoadPlugin(path=r\"{colorBalancePath}\")\r\n{VapourSynthColorBalanceFilterChain}";
+        }
+    }
+
+    public string VapourSynthColorBalanceFilterDisplay => BuildPluginLoadDisplay(VapourSynthColorBalanceFilter);
+
+    public string SelectedColorBalanceFilterDisplay =>
+        GetSelectedTabFilter(AviSynthColorBalanceFilterDisplay, VapourSynthColorBalanceFilterDisplay, LangProviderBase.NAText);
+    public string SelectedColorBalanceFilter =>
+        GetSelectedTabFilter(AviSynthColorBalanceFilter, VapourSynthColorBalanceFilter, LangProviderBase.NAText);
+
+    // ColorBalance_x64.dll is an x64-only experimental plugin in the bundled folder.
     private static string ColorBalancePluginDirectory =>
         BundledToolPathResolver.ResolveFolder("x64-AVS-VS-plugins");
 
@@ -5048,69 +4391,37 @@ public class FilterScribeVM : BaseVM
             nameof(AvsColorBalanceAdvanced),
             nameof(IsAvsColorBalanceBasicVisible),
             nameof(IsAvsColorBalanceAdvancedVisible),
-            nameof(AvsColorBalanceREnabled),
-            nameof(AvsColorBalanceRNegative),
             nameof(AvsColorBalanceRTick),
             nameof(AvsColorBalanceRText),
-            nameof(AvsColorBalanceRTickLabels),
-            nameof(AvsColorBalanceGEnabled),
-            nameof(AvsColorBalanceGNegative),
             nameof(AvsColorBalanceGTick),
             nameof(AvsColorBalanceGText),
-            nameof(AvsColorBalanceGTickLabels),
-            nameof(AvsColorBalanceBEnabled),
-            nameof(AvsColorBalanceBNegative),
             nameof(AvsColorBalanceBTick),
             nameof(AvsColorBalanceBText),
-            nameof(AvsColorBalanceBTickLabels),
-            nameof(AvsColorBalanceKeepLuma),
-            nameof(AvsColorBalanceRsEnabled),
-            nameof(AvsColorBalanceRsNegative),
             nameof(AvsColorBalanceRsTick),
             nameof(AvsColorBalanceRsText),
-            nameof(AvsColorBalanceRsTickLabels),
-            nameof(AvsColorBalanceGsEnabled),
-            nameof(AvsColorBalanceGsNegative),
             nameof(AvsColorBalanceGsTick),
             nameof(AvsColorBalanceGsText),
-            nameof(AvsColorBalanceGsTickLabels),
-            nameof(AvsColorBalanceBsEnabled),
-            nameof(AvsColorBalanceBsNegative),
             nameof(AvsColorBalanceBsTick),
             nameof(AvsColorBalanceBsText),
-            nameof(AvsColorBalanceBsTickLabels),
-            nameof(AvsColorBalanceRmEnabled),
-            nameof(AvsColorBalanceRmNegative),
             nameof(AvsColorBalanceRmTick),
             nameof(AvsColorBalanceRmText),
-            nameof(AvsColorBalanceRmTickLabels),
-            nameof(AvsColorBalanceGmEnabled),
-            nameof(AvsColorBalanceGmNegative),
             nameof(AvsColorBalanceGmTick),
             nameof(AvsColorBalanceGmText),
-            nameof(AvsColorBalanceGmTickLabels),
-            nameof(AvsColorBalanceBmEnabled),
-            nameof(AvsColorBalanceBmNegative),
             nameof(AvsColorBalanceBmTick),
             nameof(AvsColorBalanceBmText),
-            nameof(AvsColorBalanceBmTickLabels),
-            nameof(AvsColorBalanceRhEnabled),
-            nameof(AvsColorBalanceRhNegative),
             nameof(AvsColorBalanceRhTick),
             nameof(AvsColorBalanceRhText),
-            nameof(AvsColorBalanceRhTickLabels),
-            nameof(AvsColorBalanceGhEnabled),
-            nameof(AvsColorBalanceGhNegative),
             nameof(AvsColorBalanceGhTick),
             nameof(AvsColorBalanceGhText),
-            nameof(AvsColorBalanceGhTickLabels),
-            nameof(AvsColorBalanceBhEnabled),
-            nameof(AvsColorBalanceBhNegative),
             nameof(AvsColorBalanceBhTick),
             nameof(AvsColorBalanceBhText),
-            nameof(AvsColorBalanceBhTickLabels),
+            nameof(AvsColorBalanceKeepLuma),
             nameof(AviSynthColorBalanceFilter),
-            nameof(AviSynthColorBalanceFilterDisplay));
+            nameof(AviSynthColorBalanceFilterDisplay),
+            nameof(VapourSynthColorBalanceFilter),
+            nameof(VapourSynthColorBalanceFilterDisplay),
+            nameof(SelectedColorBalanceFilter),
+            nameof(SelectedColorBalanceFilterDisplay));
     }
 
     #endregion
@@ -6698,7 +6009,7 @@ public class FilterScribeVM : BaseVM
         BuildColorSpaceSettingsListing();
         BuildVSZipCLSettingsListing();
         BuildNlmVulkanSettingsListing();
-        // ColorBalance_avs.dll curve_mode picker: display labels, Tag carries the raw plugin value.
+        // ColorBalance_x64.dll curve_mode picker: display labels, Tag carries the raw plugin value.
         AvsColorBalanceCurveDropdown.Items.Add(new DropdownItemM(Lang["SrcScribe.AvsColorBalanceCurveGimp"]) { Tag = "gimp" });
         AvsColorBalanceCurveDropdown.Items.Add(new DropdownItemM(Lang["SrcScribe.AvsColorBalanceCurveCinepaint"]) { Tag = "cinepaint" });
         AvsColorBalanceCurveDropdown.SelectedItem = AvsColorBalanceCurveDropdown.Items[0];
