@@ -1553,6 +1553,63 @@
                             Style="{StaticResource FilterRowButton}" />
                 </StackPanel>
 
+                <!-- gamma: VapourSynth-only std.Levels call (the AviSynth Tweak filter has no
+                     gamma parameter), so the section stays hidden on the AVS and FFmpeg tabs -->
+                <StackPanel Visibility="{Binding IsVpyTabSelected, Converter={StaticResource BoolToVisibility}}">
+                    <TextBlock Text="{Binding LevelsGammaTitle}"
+                               Style="{StaticResource H4}"
+                               Margin="0 10 0 0" />
+                    <!-- gamma: ticks follow the blacken checkbox, 0.1..0.9 / 1.0..2.5 -->
+                    <comps:IntegerSlider Margin="0 5 0 0"
+                                         Label="{Binding LevelsGammaLabel}"
+                                         Minimum="{Binding LevelsGammaMinimum}"
+                                         Maximum="{Binding LevelsGammaMaximum}"
+                                         Value="{Binding LevelsGammaTick, Mode=TwoWay}"
+                                         ValueText="{Binding LevelsGammaText, Mode=OneWay}"
+                                         TickLabels="{Binding LevelsGammaTickLabels}"
+                                         TickLabelValues="{Binding LevelsGammaTickValuesList}"
+                                         TickCount="5"
+                                         Step="1" />
+                    <CheckBox Content="{Binding LevelsBlackenLabel}"
+                              IsChecked="{Binding LevelsGammaBlacken, Mode=TwoWay}"
+                              Margin="0 5 0 0"
+                              Foreground="{DynamicResource GlobalSecondary}" />
+                    <!-- VapourSynth Levels planes, one checkbox per plane index like the CAS group -->
+                    <StackPanel Orientation="Horizontal"
+                                Margin="1 5 0 0">
+                        <TextBlock Text="{Binding LevelsPlanesLabel}"
+                                   Foreground="{DynamicResource GlobalSecondary}"
+                                   VerticalAlignment="Center"
+                                   Margin="0 0 10 0" />
+                        <CheckBox Content="0"
+                                  IsChecked="{Binding IsLevelsGammaPlane0, Mode=TwoWay}"
+                                  Foreground="{DynamicResource GlobalSecondary}"
+                                  VerticalAlignment="Center"
+                                  Margin="0 0 10 0" />
+                        <CheckBox Content="1"
+                                  IsChecked="{Binding IsLevelsGammaPlane1, Mode=TwoWay}"
+                                  Foreground="{DynamicResource GlobalSecondary}"
+                                  VerticalAlignment="Center"
+                                  Margin="0 0 10 0"
+                                  Visibility="{Binding IsLevelsGammaPlane1Available, Converter={StaticResource BoolToVisibility}}" />
+                        <CheckBox Content="2"
+                                  IsChecked="{Binding IsLevelsGammaPlane2, Mode=TwoWay}"
+                                  Foreground="{DynamicResource GlobalSecondary}"
+                                  VerticalAlignment="Center"
+                                  Margin="0 0 10 0"
+                                  Visibility="{Binding IsLevelsGammaPlane2Available, Converter={StaticResource BoolToVisibility}}" />
+                        <CheckBox Content="3"
+                                  IsChecked="{Binding IsLevelsGammaPlane3, Mode=TwoWay}"
+                                  Foreground="{DynamicResource GlobalSecondary}"
+                                  VerticalAlignment="Center"
+                                  Visibility="{Binding IsLevelsGammaPlane3Available, Converter={StaticResource BoolToVisibility}}" />
+                    </StackPanel>
+                    <Button Content="{Binding VapourSynthLevelsGammaFilter}"
+                            Command="{Binding InsertSelectedFilterCommand}"
+                            CommandParameter="{Binding VapourSynthLevelsGammaFilter}"
+                            Style="{StaticResource FilterRowButton}" />
+                </StackPanel>
+
                 <TextBlock Text="{Binding ColorBalanceTitle}"
                            Style="{StaticResource H3}"
                            Margin="0 15 0 0" />

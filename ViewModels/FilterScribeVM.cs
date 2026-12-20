@@ -232,6 +232,18 @@ public class FilterScribeVM : BaseVM
     private const int TweakDitherStrengthMinimumValue = 1;
     private const int TweakDitherStrengthMaximumValue = 256;
     private const int TweakDitherStrengthDefault = 1;
+    // VapourSynth std.Levels gamma (the Tweak gamma counterpart): ticks mirror the ffmpeg eq
+    // gamma range, blacken 0.1..0.9 and whiten 1.0..2.5 scaled by 0.1. The AviSynth Tweak
+    // filter has no gamma parameter, so this control is VapourSynth-only.
+    private const int LevelsGammaWhitenTickMinimum = 10;
+    private const int LevelsGammaWhitenTickMaximum = 25;
+    private const int LevelsGammaWhitenTickDefault = 10;
+    private const int LevelsGammaBlackenTickMinimum = 1;
+    private const int LevelsGammaBlackenTickMaximum = 9;
+    private const int LevelsGammaBlackenTickDefault = 9;
+    private const double LevelsGammaScale = 0.1;
+    // Plane bitmask behind the Levels plane checkboxes; default is plane 0 only.
+    private const int LevelsGammaPlanesDefault = 1;
     private ColorSpaceAnalysisM _colorSpaceAnalysis = ColorSpaceConverter.Analyze(null);
     private PixelFormatDescriptor _sourceFormat = PixelFormatDescriptor.Empty;
     private int _sourceBitDepth;
@@ -359,6 +371,9 @@ public class FilterScribeVM : BaseVM
     private int _tweakCont = TweakContTickDefault;
     private bool _tweakDither;
     private int _tweakDitherStrength = TweakDitherStrengthDefault;
+    private bool _levelsGammaBlacken;
+    private int _levelsGammaTick = LevelsGammaWhitenTickDefault;
+    private int _levelsGammaPlanes = LevelsGammaPlanesDefault;
     private bool _blurUseAsSharpen;
     private int _blurRadius = BlurNormalRadiusDefault;
     private (int Min, int Max, List<string> Labels)? _blurRadiusTickLabelCache;
@@ -3391,7 +3406,7 @@ public class FilterScribeVM : BaseVM
     public static string EqContrastExtremePositiveLabel => FilterScribeModalLangProvider.Current["SrcScribe.EqContrastExtremePositiveLabel"];
     public static string EqContrastExtremeNegativeLabel => FilterScribeModalLangProvider.Current["SrcScribe.EqContrastExtremeNegativeLabel"];
     public static string EqSaturationLabel => FilterScribeModalLangProvider.Current.Saturation;
-    public static string EqGammaLabel => FilterScribeModalLangProvider.Current.Gamma;
+    public static string EqGammaLabel => FilterScribeModalLangProvider.Current.GammaMapping;
     public static string EqGammaWeightLabel => FilterScribeModalLangProvider.Current["SrcScribe.EqGammaWeightLabel"];
     public static string EqBlackenLabel => FilterScribeModalLangProvider.Current["SrcScribe.EqBlackenLabel"];
     public static string EqRgbLabel => FilterScribeModalLangProvider.Current["SrcScribe.EqRgbLabel"];
@@ -3941,7 +3956,9 @@ public class FilterScribeVM : BaseVM
             parts.Add($"{name}={format(tick)}");
     }
 
-    private string ColorBalanceFilterChain
+    // Every slider of the panel controlled by the Advanced checkbox sits at 0: no parts are
+    // emitted, so the filter is N/A instead of a bare no-op "colorbalance".
+    private string? ColorBalanceFilterChain
     {
         get
         {
@@ -3970,12 +3987,15 @@ public class FilterScribeVM : BaseVM
                 AddColorBalancePart(parts, "gh", _colorBalanceGTick, FormatColorBalanceValue);
                 AddColorBalancePart(parts, "bh", _colorBalanceBTick, FormatColorBalanceValue);
             }
-            return parts.Count == 0 ? "colorbalance" : "colorbalance=" + string.Join(":", parts);
+            return parts.Count == 0 ? null : "colorbalance=" + string.Join(":", parts);
         }
     }
 
-    public string ColorBalanceFilter => $"-filter:v \"{ColorBalanceFilterChain}\"";
-    public string ColorBalanceFilterDisplay => ColorBalanceFilterChain;
+    public string ColorBalanceFilter =>
+        ColorBalanceFilterChain is string chain
+            ? $"-filter:v \"{chain}\""
+            : LangProviderBase.NAText;
+    public string ColorBalanceFilterDisplay => ColorBalanceFilterChain ?? LangProviderBase.NAText;
 
     private void NotifyColorBalanceFilterProperties()
     {
@@ -4283,6 +4303,175 @@ public class FilterScribeVM : BaseVM
             nameof(VapourSynthTweakFilterDisplay),
             nameof(SelectedTweakFilterDisplay),
             nameof(SelectedTweakFilter));
+    }
+
+    #endregion
+
+    #region Levels gamma (VapourSynth std.Levels, Tweak gamma counterpart)
+
+    // The AviSynth Tweak filter has no gamma parameter and tweak_vs.dll intentionally leaves
+    // gamma to the native std.Levels filter, so this section is VapourSynth-only. It mirrors
+    // the ffmpeg eq gamma control, so the title reuses the shared LangProviderBase GammaMapping
+    // term (the same wording as the eq section title). The tick range follows the blacken
+    // checkbox, exactly like the eq gamma slider.
+    public static string LevelsGammaTitle => FilterScribeModalLangProvider.Current.GammaMapping;
+    public static string LevelsGammaLabel => FilterScribeModalLangProvider.Current.GammaMapping;
+    public static string LevelsBlackenLabel => FilterScribeModalLangProvider.Current["SrcScribe.EqBlackenLabel"];
+    // Plane checkbox label is shared with the CAS planes slider ("Planes" / "平面").
+    public static string LevelsPlanesLabel => FilterScribeModalLangProvider.Current["SrcScribe.CasPlanesLabel"];
+
+    public bool LevelsGammaBlacken
+    {
+        get => _levelsGammaBlacken;
+        set
+        {
+            if (_levelsGammaBlacken == value) return;
+            _levelsGammaBlacken = value;
+            _levelsGammaTick = value ? LevelsGammaBlackenTickDefault : LevelsGammaWhitenTickDefault;
+            NotifyLevelsGammaFilterProperties();
+        }
+    }
+
+    public int LevelsGammaTick
+    {
+        get => _levelsGammaTick;
+        set
+        {
+            int clamped = Math.Clamp(value, LevelsGammaMinimum, LevelsGammaMaximum);
+            if (!SetProperty(ref _levelsGammaTick, clamped)) return;
+            NotifyLevelsGammaFilterProperties();
+        }
+    }
+
+    public int LevelsGammaMinimum => _levelsGammaBlacken ? LevelsGammaBlackenTickMinimum : LevelsGammaWhitenTickMinimum;
+    public int LevelsGammaMaximum => _levelsGammaBlacken ? LevelsGammaBlackenTickMaximum : LevelsGammaWhitenTickMaximum;
+    public string LevelsGammaText => FormatTrimmedDecimal(_levelsGammaTick * LevelsGammaScale);
+
+    public List<int> LevelsGammaTickValuesList => GenerateTickValues(LevelsGammaMinimum, LevelsGammaMaximum, 5);
+    public List<string> LevelsGammaTickLabels => GenerateScaledTickLabels(LevelsGammaTickValuesList, LevelsGammaScale);
+
+    /// <summary>
+    /// VapourSynth Levels plane checkboxes, one checkbox per plane index like the CAS group:
+    /// availability follows the source plane count and at least one plane stays selected.
+    /// </summary>
+    public bool IsLevelsGammaPlane0
+    {
+        get => (_levelsGammaPlanes & LevelsGammaPlaneBit(0)) != 0;
+        set => SetLevelsGammaPlane(0, value);
+    }
+
+    public bool IsLevelsGammaPlane1
+    {
+        get => (_levelsGammaPlanes & LevelsGammaPlaneBit(1)) != 0;
+        set => SetLevelsGammaPlane(1, value);
+    }
+
+    public bool IsLevelsGammaPlane2
+    {
+        get => (_levelsGammaPlanes & LevelsGammaPlaneBit(2)) != 0;
+        set => SetLevelsGammaPlane(2, value);
+    }
+
+    public bool IsLevelsGammaPlane3
+    {
+        get => (_levelsGammaPlanes & LevelsGammaPlaneBit(3)) != 0;
+        set => SetLevelsGammaPlane(3, value);
+    }
+
+    public bool IsLevelsGammaPlane1Available => SourcePlaneCount >= 2;
+    public bool IsLevelsGammaPlane2Available => SourcePlaneCount >= 3;
+    public bool IsLevelsGammaPlane3Available => SourcePlaneCount >= 4;
+
+    private static int LevelsGammaPlaneBit(int index) => 1 << index;
+
+    private bool IsLevelsGammaPlaneAvailable(int index) => index switch
+    {
+        0 => true,
+        1 => IsLevelsGammaPlane1Available,
+        2 => IsLevelsGammaPlane2Available,
+        3 => IsLevelsGammaPlane3Available,
+        _ => false,
+    };
+
+    private void SetLevelsGammaPlane(int index, bool value)
+    {
+        if (!IsLevelsGammaPlaneAvailable(index))
+        {
+            NotifyLevelsGammaPlaneProperties();
+            return;
+        }
+
+        int next = value ? _levelsGammaPlanes | LevelsGammaPlaneBit(index) : _levelsGammaPlanes & ~LevelsGammaPlaneBit(index);
+        // Keep at least one plane selected so Levels never emits an empty planes list.
+        if (next < 1)
+        {
+            NotifyLevelsGammaPlaneProperties();
+            return;
+        }
+
+        if (!SetProperty(ref _levelsGammaPlanes, next)) return;
+        NotifyLevelsGammaFilterProperties();
+    }
+
+    private List<int> GetSelectedLevelsGammaPlanes()
+    {
+        List<int> planes = [];
+        for (int index = 0; index <= 3; index++)
+        {
+            if (IsLevelsGammaPlaneAvailable(index) && (_levelsGammaPlanes & LevelsGammaPlaneBit(index)) != 0)
+                planes.Add(index);
+        }
+
+        // The source may not carry planes selected earlier; fall back to plane 0 like CAS.
+        if (planes.Count == 0) planes.Add(0);
+        return planes;
+    }
+
+    /// <summary>
+    /// VapourSynth std.Levels gamma call. std is native, so no plugin load line is emitted;
+    /// gamma is the only adjusted parameter and the planes list comes from the checkbox group,
+    /// written the same way as the CAS and vs-zipcl Deband planes arguments.
+    /// </summary>
+    public string VapourSynthLevelsGammaFilter
+    {
+        get
+        {
+            string planes = string.Join(", ", GetSelectedLevelsGammaPlanes());
+            return $"src = core.std.Levels(src, gamma={LevelsGammaText}, planes=[{planes}])";
+        }
+    }
+
+    private void NotifyLevelsGammaFilterProperties()
+    {
+        NotifyProperties(
+            nameof(LevelsGammaBlacken),
+            nameof(LevelsGammaTick),
+            nameof(LevelsGammaMinimum),
+            nameof(LevelsGammaMaximum),
+            nameof(LevelsGammaText),
+            nameof(LevelsGammaTickValuesList),
+            nameof(LevelsGammaTickLabels),
+            nameof(VapourSynthLevelsGammaFilter));
+        NotifyLevelsGammaPlaneProperties();
+    }
+
+    private void NotifyLevelsGammaPlaneProperties()
+    {
+        NotifyProperties(
+            nameof(IsLevelsGammaPlane0),
+            nameof(IsLevelsGammaPlane1),
+            nameof(IsLevelsGammaPlane2),
+            nameof(IsLevelsGammaPlane3));
+    }
+
+    private void NotifyLevelsGammaPlanesAvailability()
+    {
+        NotifyProperties(
+            nameof(IsLevelsGammaPlane1Available),
+            nameof(IsLevelsGammaPlane2Available),
+            nameof(IsLevelsGammaPlane3Available));
+        NotifyLevelsGammaPlaneProperties();
+        OnPropertyChanged(nameof(VapourSynthLevelsGammaFilter));
     }
 
     #endregion
@@ -5805,6 +5994,7 @@ public class FilterScribeVM : BaseVM
             OnPropertyChanged(nameof(VSZipCLHasRgbSource));
             RefreshVSZipCLSourceDependentProperties();
             NotifyCasPlanesAvailability();
+            NotifyLevelsGammaPlanesAvailability();
         }
     }
 
@@ -6414,6 +6604,7 @@ public class FilterScribeVM : BaseVM
         RefreshVSZipCLSourceDependentProperties();
         OnPropertyChanged(nameof(CanInsertVSZipCLFilter));
         NotifyCasPlanesAvailability();
+        NotifyLevelsGammaPlanesAvailability();
         OnPropertyChanged(nameof(VpyPrefix));
         NotifyUnsharpFilterProperties();
         RecomputeCrop();
@@ -7346,6 +7537,10 @@ public class FilterScribeVM : BaseVM
         OnPropertyChanged(nameof(TweakContLabel));
         OnPropertyChanged(nameof(TweakDitherLabel));
         OnPropertyChanged(nameof(TweakDitherStrengthLabel));
+        OnPropertyChanged(nameof(LevelsGammaTitle));
+        OnPropertyChanged(nameof(LevelsGammaLabel));
+        OnPropertyChanged(nameof(LevelsBlackenLabel));
+        OnPropertyChanged(nameof(LevelsPlanesLabel));
         OnPropertyChanged(nameof(CasTitle));
         OnPropertyChanged(nameof(CasStrengthLabel));
         OnPropertyChanged(nameof(CasPlanesLabel));

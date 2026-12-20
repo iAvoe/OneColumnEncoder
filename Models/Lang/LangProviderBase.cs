@@ -124,7 +124,7 @@ public abstract class LangProviderBase
     public string Brightness => this["Brightness"];
     public string Contrast => this["Contrast"];
     public string Saturation => this["Saturation"];
-    public string Gamma => this["Gamma"];
+    public string GammaMapping => this["GammaMapping"];
     public string Red => this["Red"];
     public string Green => this["Green"];
     public string Blue => this["Blue"];
@@ -200,7 +200,7 @@ public abstract class LangProviderBase
             ["Brightness"] = "Brightness",
             ["Contrast"] = "Contrast",
             ["Saturation"] = "Saturation",
-            ["Gamma"] = "Gamma",
+            ["GammaMapping"] = "gamma",
             ["Red"] = "Red",
             ["Green"] = "Green",
             ["Blue"] = "Blue",
@@ -286,7 +286,7 @@ public abstract class LangProviderBase
             ["Brightness"] = "亮度",
             ["Contrast"] = "对比度",
             ["Saturation"] = "饱和度",
-            ["Gamma"] = "gamma",
+            ["GammaMapping"] = "伽马映射",
             ["Red"] = "红色",
             ["Green"] = "绿色",
             ["Blue"] = "蓝色",
@@ -372,7 +372,7 @@ public abstract class LangProviderBase
             ["Brightness"] = "亮度",
             ["Contrast"] = "對比度",
             ["Saturation"] = "飽和度",
-            ["Gamma"] = "gamma",
+            ["GammaMapping"] = "伽馬映射",
             ["Red"] = "紅色",
             ["Green"] = "綠色",
             ["Blue"] = "藍色",
@@ -458,7 +458,7 @@ public abstract class LangProviderBase
             ["Brightness"] = "Luminosité",
             ["Contrast"] = "Contraste",
             ["Saturation"] = "Saturation",
-            ["Gamma"] = "Gamma",
+            ["GammaMapping"] = "gamma",
             ["Red"] = "Rouge",
             ["Green"] = "Vert",
             ["Blue"] = "Bleu",
@@ -544,7 +544,7 @@ public abstract class LangProviderBase
             ["Brightness"] = "Brillo",
             ["Contrast"] = "Contraste",
             ["Saturation"] = "Saturación",
-            ["Gamma"] = "Gamma",
+            ["GammaMapping"] = "gamma",
             ["Red"] = "Rojo",
             ["Green"] = "Verde",
             ["Blue"] = "Azul",
@@ -630,7 +630,7 @@ public abstract class LangProviderBase
             ["Brightness"] = "輝度",
             ["Contrast"] = "コントラスト",
             ["Saturation"] = "彩度",
-            ["Gamma"] = "gamma",
+            ["GammaMapping"] = "gamma",
             ["Red"] = "赤",
             ["Green"] = "緑",
             ["Blue"] = "青",
@@ -716,7 +716,7 @@ public abstract class LangProviderBase
             ["Brightness"] = "Яркость",
             ["Contrast"] = "Контраст",
             ["Saturation"] = "Насыщенность",
-            ["Gamma"] = "Gamma",
+            ["GammaMapping"] = "gamma",
             ["Red"] = "Красный",
             ["Green"] = "Зелёный",
             ["Blue"] = "Синий",
@@ -802,7 +802,7 @@ public abstract class LangProviderBase
             ["Brightness"] = "Helligkeit",
             ["Contrast"] = "Kontrast",
             ["Saturation"] = "Sättigung",
-            ["Gamma"] = "Gamma",
+            ["GammaMapping"] = "Gamma",
             ["Red"] = "Rot",
             ["Green"] = "Grün",
             ["Blue"] = "Blau",
@@ -888,7 +888,7 @@ public abstract class LangProviderBase
             ["Brightness"] = "밝기",
             ["Contrast"] = "대비",
             ["Saturation"] = "포화도",
-            ["Gamma"] = "gamma",
+            ["GammaMapping"] = "gamma",
             ["Red"] = "빨강",
             ["Green"] = "초록",
             ["Blue"] = "파랑",
@@ -974,7 +974,7 @@ public abstract class LangProviderBase
             ["Brightness"] = "Brilho",
             ["Contrast"] = "Contraste",
             ["Saturation"] = "Saturação",
-            ["Gamma"] = "Gamma",
+            ["GammaMapping"] = "gamma",
             ["Red"] = "Vermelho",
             ["Green"] = "Verde",
             ["Blue"] = "Azul",
