@@ -223,7 +223,6 @@
                                                MinHeight="100" />
                                 <RowDefinition Height="Auto" />
                                 <RowDefinition Height="Auto" />
-                                <RowDefinition Height="Auto" />
                             </Grid.RowDefinitions>
                             <TextBox Grid.Row="0"
                                      Text="{Binding AvsPrefix, Mode=OneWay}"
@@ -308,20 +307,26 @@
                                      AcceptsReturn="True"
                                      Margin="0 2.5 0 0"
                                      FontWeight="Normal" />
-                            <CheckBox Grid.Row="4"
-                                      Content="{Binding AvsEnableFpsParamsLabel}"
-                                      IsChecked="{Binding AvsEnableFpsParams}"
-                                      IsEnabled="{Binding IsFrameRateApplicable}"
-                                      Margin="0 2.5 0 0"
-                                      FontWeight="DemiBold"
-                                      Foreground="{DynamicResource GlobalSecondary}" />
-                            <CheckBox Grid.Row="5"
-                                      Content="{Binding AvsEnableRgbToYuvLabel}"
-                                      IsChecked="{Binding AvsEnableRgbToYuv}"
-                                      IsEnabled="{Binding IsRgbToYuvConversionApplicable}"
-                                      Margin="0 2.5 0 0"
-                                      FontWeight="DemiBold"
-                                      Foreground="{DynamicResource GlobalSecondary}" />
+                            <Grid Grid.Row="4"
+                                  Margin="0 2.5 0 0">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <CheckBox Grid.Column="0"
+                                          Content="{Binding EnableFpsParamsLabel}"
+                                          IsChecked="{Binding AvsEnableFpsParams}"
+                                          IsEnabled="{Binding IsFrameRateApplicable}"
+                                          FontWeight="DemiBold"
+                                          Foreground="{DynamicResource GlobalSecondary}" />
+                                <CheckBox Grid.Column="1"
+                                          Content="{Binding EnableRgbToYuvLabel}"
+                                          IsChecked="{Binding AvsEnableRgbToYuv}"
+                                          IsEnabled="{Binding IsRgbToYuvConversionApplicable}"
+                                          FontWeight="DemiBold"
+                                          Foreground="{DynamicResource GlobalSecondary}"
+                                          Margin="15 0 0 0" />
+                            </Grid>
                         </Grid>
                     </TabItem>
 
@@ -334,7 +339,6 @@
                                 <RowDefinition Height="Auto" />
                                 <RowDefinition Height="*"
                                                MinHeight="60" />
-                                <RowDefinition Height="Auto" />
                                 <RowDefinition Height="Auto" />
                                 <RowDefinition Height="Auto" />
                             </Grid.RowDefinitions>
@@ -421,20 +425,26 @@
                                      AcceptsReturn="True"
                                      Margin="0 2.5 0 0"
                                      FontWeight="Normal" />
-                            <CheckBox Grid.Row="4"
-                                      Content="{Binding VpyEnableFpsParamsLabel}"
-                                      IsChecked="{Binding VpyEnableFpsParams}"
-                                      IsEnabled="{Binding IsFrameRateApplicable}"
-                                      Margin="0 2.5 0 0"
-                                      FontWeight="DemiBold"
-                                      Foreground="{DynamicResource GlobalSecondary}" />
-                            <CheckBox Grid.Row="5"
-                                      Content="{Binding VpyEnableRgbToYuvLabel}"
-                                      IsChecked="{Binding VpyEnableRgbToYuv}"
-                                      IsEnabled="{Binding IsRgbToYuvConversionApplicable}"
-                                      Margin="0 2.5 0 0"
-                                      FontWeight="DemiBold"
-                                      Foreground="{DynamicResource GlobalSecondary}" />
+                            <Grid Grid.Row="4"
+                                  Margin="0 2.5 0 0">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <CheckBox Grid.Column="0"
+                                          Content="{Binding EnableFpsParamsLabel}"
+                                          IsChecked="{Binding VpyEnableFpsParams}"
+                                          IsEnabled="{Binding IsFrameRateApplicable}"
+                                          FontWeight="DemiBold"
+                                          Foreground="{DynamicResource GlobalSecondary}" />
+                                <CheckBox Grid.Column="1"
+                                          Content="{Binding EnableRgbToYuvLabel}"
+                                          IsChecked="{Binding VpyEnableRgbToYuv}"
+                                          IsEnabled="{Binding IsRgbToYuvConversionApplicable}"
+                                          FontWeight="DemiBold"
+                                          Foreground="{DynamicResource GlobalSecondary}"
+                                          Margin="15 0 0 0"/>
+                            </Grid>
                         </Grid>
                     </TabItem>
 
@@ -530,6 +540,10 @@
                                Style="{StaticResource H2}"
                                Margin="0 22 0 0"
                                VerticalAlignment="Center" />
+                    <TextBlock Text="{Binding VSZipCLTitle}"
+                               Style="{StaticResource H3}"
+                               Margin="0 15 0 0"
+                               VerticalAlignment="Center" />
                     <!-- OpenCL device ID, default 0 -->
                     <ItemsControl ItemsSource="{Binding VSZipCLSettingsListing}" />
                     <!-- Common num_streams for all vszipcl filters, range 1..32 -->
@@ -583,6 +597,9 @@
                 </StackPanel>
 
                 <StackPanel>
+                    <TextBlock Text="{Binding RotateTitle}"
+                               Style="{StaticResource H3}"
+                               Margin="0 15 0 0" />
                     <!-- Single-select rotation checkboxes; clicking the checked one again clears rotation -->
                     <StackPanel Orientation="Horizontal"
                                 Margin="0 15 0 0">
@@ -606,7 +623,10 @@
 
                 <StackPanel Visibility="{Binding IsFFmpegTabSelected, Converter={StaticResource BoolToVisibility}}">
                     <!-- The writer places native flips before an existing libplacebo block. -->
-                    <StackPanel Margin="0 15 0 0">
+                    <StackPanel>
+                        <TextBlock Text="{Binding FlipTitle}"
+                                   Style="{StaticResource H3}"
+                                   Margin="0 15 0 0" />
                         <StackPanel Orientation="Horizontal"
                                     Margin="1 5 0 0">
                             <CheckBox Content="{Binding HorizontalFlipLabel}"
@@ -624,8 +644,10 @@
                     </StackPanel>
                 </StackPanel>
 
-                <StackPanel Visibility="{Binding IsScriptTabSelected, Converter={StaticResource BoolToVisibility}}"
-                            Margin="0 15 0 0">
+                <StackPanel Visibility="{Binding IsScriptTabSelected, Converter={StaticResource BoolToVisibility}}">
+                    <TextBlock Text="{Binding FlipTitle}"
+                               Style="{StaticResource H3}"
+                               Margin="0 15 0 0" />
                     <Button Content="{Binding SelectedHFlipFilter}"
                             Command="{Binding InsertSelectedFilterCommand}"
                             CommandParameter="{Binding SelectedHFlipFilter}"
@@ -783,6 +805,9 @@
 
 
                 <StackPanel Visibility="{Binding IsDenoiseSectionVisible, Converter={StaticResource BoolToVisibility}}">
+                    <TextBlock Text="{Binding DenoiseTitle}"
+                               Style="{StaticResource H4}"
+                               Margin="0 10 0 0" />
                     <!-- Unchecked cs/lt/ct are omitted from the script, and hqdn3d derives them from ls itself -->
                     <comps:HintPanel Margin="0 2.5 0 0"
                                      Text="cs=3.0×ls / 4.0; lt=6.0×ls / 4.0; ct=lt×cs/ls" />
@@ -1006,6 +1031,9 @@
                 </StackPanel>
 
                 <StackPanel Visibility="{Binding IsFFmpegTabSelected, Converter={StaticResource BoolToVisibility}}">
+                    <TextBlock Text="{Binding NlmVulkanTitle}"
+                               Style="{StaticResource H4}"
+                               Margin="0 10 0 0" />
                     <ItemsControl ItemsSource="{Binding NlmSettingsListing}" />
                     <comps:IntegerSlider Margin="0 5 0 0"
                                          Label="{Binding NlmResearchRadiusLabel}"
@@ -1022,6 +1050,9 @@
                 </StackPanel>
 
                 <StackPanel Visibility="{Binding IsVpyTabSelected, Converter={StaticResource BoolToVisibility}}">
+                    <TextBlock Text="{Binding VSZipCLNLMeansTitle}"
+                               Style="{StaticResource H4}"
+                               Margin="0 10 0 0" />
                     <!-- NLMeans: d 0..16, a 1..64, s 0..8, h/wref 0.1-scaled -->
                     <comps:IntegerSlider Margin="0 5 0 0"
                                          Label="{Binding VSZipCLNLMeansTemporalRadiusLabel}"
@@ -1128,6 +1159,9 @@
 
 
                 <StackPanel Visibility="{Binding IsFFmpegTabSelected, Converter={StaticResource BoolToVisibility}}">
+                    <TextBlock Text="FFmpeg (libplacebo)"
+                               Style="{StaticResource H4}"
+                               Margin="0 10 0 0" />
                     <Button Content="{Binding FFmpegDebandFilterDisplay}"
                             Command="{Binding InsertSelectedFilterCommand}"
                             CommandParameter="{Binding FFmpegDebandFilter}"
@@ -1135,6 +1169,9 @@
                 </StackPanel>
 
                 <StackPanel Visibility="{Binding IsVpyTabSelected, Converter={StaticResource BoolToVisibility}}">
+                    <TextBlock Text="{Binding VSZipCLDebandTitle}"
+                               Style="{StaticResource H4}"
+                               Margin="0 10 0 0" />
                     <!-- Deband: integer range 0..32, float controls use 0.1-scaled ticks -->
                     <comps:IntegerSlider Margin="0 5 0 0"
                                          Label="{Binding VSZipCLDebandIterationsLabel}"
@@ -1279,6 +1316,9 @@
 
 
                 <StackPanel Visibility="{Binding IsFFmpegTabSelected, Converter={StaticResource BoolToVisibility}}">
+                    <TextBlock Text="{Binding HisteqTitle}"
+                               Style="{StaticResource H4}"
+                               Margin="0 10 0 0" />
                     <!-- histeq strength: integer ticks scaled by 0.1 -->
                     <comps:IntegerSlider Margin="0 5 0 0"
                                          Label="{Binding HisteqStrengthLabel}"
@@ -1331,6 +1371,9 @@
                 </StackPanel>
 
                 <StackPanel Visibility="{Binding IsFFmpegTabSelected, Converter={StaticResource BoolToVisibility}}">
+                    <TextBlock Text="{Binding EqTitle}"
+                               Style="{StaticResource H4}"
+                               Margin="0 10 0 0" />
                     <!-- brightness: magnitude ticks 0.1..1.0, sign flipped by the negative checkbox -->
                     <comps:IntegerSlider Margin="0 5 0 0"
                                          IsEnabled="{Binding EqBrightnessEnabled}"
@@ -1854,6 +1897,9 @@
 
                     <!-- ASharp sliders, checkbox and filter: script tabs only, ffmpeg sharpens with cas -->
                     <StackPanel Visibility="{Binding IsScriptTabSelected, Converter={StaticResource BoolToVisibility}}">
+                        <TextBlock Text="{Binding AsharpTitle}"
+                                   Style="{StaticResource H4}"
+                                   Margin="0 10 0 0" />
                         <!-- ASharp strength slider -->
                         <comps:IntegerSlider Margin="0 5 0 0"
                                              Label="{Binding AsharpMaxStrengthLabel}"
@@ -1917,6 +1963,9 @@
                         checkboxes, and AviSynth takes its hqdn3d-style y/u/v flags.
                         -->
                     <StackPanel>
+                        <TextBlock Text="{Binding CasTitle}"
+                                   Style="{StaticResource H4}"
+                                   Margin="0 10 0 0" />
                         <!-- cas sharpness: shared by all three tabs, integer ticks scaled by 0.1 -->
                         <comps:IntegerSlider Margin="0 5 0 0"
                                              Label="{Binding CasStrengthLabel}"
@@ -1996,6 +2045,9 @@
 
                     <!-- ffmpeg unsharp, placed with the other blur/sharpen filters -->
                     <StackPanel Visibility="{Binding IsFFmpegTabSelected, Converter={StaticResource BoolToVisibility}}">
+                        <TextBlock Text="{Binding UnsharpTitle}"
+                                   Style="{StaticResource H4}"
+                                   Margin="0 10 0 0" />
                         <!-- lx: luma matrix width, 3..23 stepped by 2 -->
                         <comps:IntegerSlider Margin="0 15 0 0"
                                              Label="{Binding UnsharpLumaMatrixWidthLabel}"
@@ -2214,6 +2266,9 @@
                 </StackPanel>
 
                 <StackPanel Visibility="{Binding IsVpyTabSelected, Converter={StaticResource BoolToVisibility}}">
+                    <TextBlock Text="{Binding VSZipCLGaussBlurTitle}"
+                               Style="{StaticResource H4}"
+                               Margin="0 10 0 0" />
                     <!-- GaussBlur: sigma 0.1..250.0 in 0.1 steps -->
                     <comps:IntegerSlider Margin="0 5 0 0"
                                          Label="{Binding VSZipCLGaussBlurSigmaLabel}"

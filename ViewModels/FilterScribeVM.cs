@@ -540,11 +540,6 @@ public class FilterScribeVM : BaseVM
             nameof(IsAvsOrFFmpegTabSelected),
             nameof(IsDenoiseSectionVisible),
             nameof(IsDebandSectionVisible),
-            nameof(DenoiseGroupTitle),
-            nameof(ColorToneTitle),
-            nameof(DebandTitle),
-            nameof(EnvSettingsTitle),
-            nameof(BlurSharpenTitle),
             nameof(SelectedRotateFilterDisplay),
             nameof(SelectedRotateFilter),
             nameof(SelectedHFlipFilter),
@@ -2725,20 +2720,7 @@ public class FilterScribeVM : BaseVM
         OnPropertyChanged(nameof(CanInsertNlmVulkanFilter));
     }
 
-    public string BlurSharpenTitle
-    {
-        get
-        {
-            string title = FilterScribeModalLangProvider.Current["SrcScribe.BlurSharpenTitle"];
-            // Every tab lists the sharpen filters it offers, so the cas slider is findable on all of them.
-            string filters = IsFFmpegTabSelected
-                ? $"{CasTitle}, {UnsharpTitle}"
-                : IsVpyTabSelected
-                    ? $"{AsharpTitle}, {CasTitle}, {VSZipCLGaussBlurTitle}"
-                    : $"{AsharpTitle}, {CasTitle}";
-            return $"{title} ({filters})";
-        }
-    }
+    public static string BlurSharpenTitle => FilterScribeModalLangProvider.Current["SrcScribe.BlurSharpenTitle"];
 
     public static string AsharpTitle =>
         FilterScribeModalLangProvider.Current["SrcScribe.ASharpTitle"];
@@ -5576,12 +5558,9 @@ public class FilterScribeVM : BaseVM
     public bool IsRgbToYuvConversionApplicable =>
         HasSource && FFProbePixelFormatRules.IsRgb(_sourceFormat);
 
-    public static string AvsEnableFpsParamsLabel => "LWLibavVideoSource VFR\u2192CFR";
-    public static string VpyEnableFpsParamsLabel => "LWLibavSource VFR\u2192CFR";
-    public static string AvsEnableRgbToYuvLabel =>
-        FilterScribeModalLangProvider.Current["SrcScribe.AvsEnableRgbToYuvLabel"];
-    public static string VpyEnableRgbToYuvLabel =>
-        FilterScribeModalLangProvider.Current["SrcScribe.VpyEnableRgbToYuvLabel"];
+    public static string EnableFpsParamsLabel => "LWLibav VFR\u2192CFR";
+    public static string EnableRgbToYuvLabel =>
+        FilterScribeModalLangProvider.Current["SrcScribe.EnableRgbToYuvLabel"];
 
     #endregion
 
@@ -5891,50 +5870,12 @@ public class FilterScribeVM : BaseVM
     public static string WindowTitle => FilterScribeModalLangProvider.WindowTitle;
 
     public static string ScribeDescription => FilterScribeModalLangProvider.Current["SrcScribe.Description"];
-    public string EnvSettingsTitle
-    {
-        get
-        {
-            string title = FilterScribeModalLangProvider.Current["SrcScribe.EnvSettingsTitle"];
-            // The VS-zipcl GPU block is the only environment setting, listed on the tab that shows it.
-            return IsVpyTabSelected ? $"{title} ({VSZipCLTitle})" : title;
-        }
-    }
-    public string PhaseRepairTitle
-    {
-        get
-        {
-            string title = FilterScribeModalLangProvider.Current["SrcScribe.PhaseRepairTitle"];
-            // Rotate and flip rows sit directly under the phase title, so list them there.
-            return $"{title} ({RotateTitle}, {FlipTitle})";
-        }
-    }
+    public static string EnvSettingsTitle => FilterScribeModalLangProvider.Current["SrcScribe.EnvSettingsTitle"];
+    public static string PhaseRepairTitle => FilterScribeModalLangProvider.Current["SrcScribe.PhaseRepairTitle"];
     public static string PhaseStylizeTitle => FilterScribeModalLangProvider.Current["SrcScribe.PhaseStylizeTitle"];
     public static string PhaseOutputTitle => FilterScribeModalLangProvider.Current["SrcScribe.PhaseOutputTitle"];
-    public string DenoiseGroupTitle
-    {
-        get
-        {
-            string title = FilterScribeModalLangProvider.Current["SrcScribe.DenoiseGroupTitle"];
-            // Each tab lists the denoise filters it offers, so every slider stays findable under one title.
-            string filters = IsFFmpegTabSelected
-                ? $"{DenoiseTitle}, {NlmVulkanTitle}"
-                : IsVpyTabSelected
-                    ? VSZipCLNLMeansTitle
-                    : DenoiseTitle;
-            return $"{title} ({filters})";
-        }
-    }
-    public string ColorToneTitle
-    {
-        get
-        {
-            string title = FilterScribeModalLangProvider.Current["SrcScribe.ColorToneTitle"];
-            // The tone filters are FFmpeg-only, other tabs list nothing.
-            if (!IsFFmpegTabSelected) return title;
-            return $"{title} ({HisteqTitle}, {EqTitle})";
-        }
-    }
+    public static string DenoiseGroupTitle => FilterScribeModalLangProvider.Current["SrcScribe.DenoiseGroupTitle"];
+    public static string ColorToneTitle => FilterScribeModalLangProvider.Current["SrcScribe.ColorToneTitle"];
     public static string TabAvs => LangProviderBase.AviSynth;
     public static string TabVpy => LangProviderBase.VapourSynth;
     public static string TabFFmpeg => LangProviderBase.FFmpeg;
@@ -5946,16 +5887,7 @@ public class FilterScribeVM : BaseVM
     public static string ResolutionLockAspectLabel => FilterScribeModalLangProvider.Current["SrcScribe.ResolutionLockAspect"];
     public static string FFmpegFreeTextHint => FilterScribeModalLangProvider.Current["SrcScribe.FFmpegFreeTextHint"];
     public static string SarRepairTitle => FilterScribeModalLangProvider.Current["SrcScribe.SarRepairTitle"];
-    public string DebandTitle
-    {
-        get
-        {
-            string title = FilterScribeModalLangProvider.Current["SrcScribe.DebandTitle"];
-            // List the engine each tab debands with, so the row below stays findable under one title.
-            string filters = IsFFmpegTabSelected ? "libplacebo" : "VS-zipcl";
-            return $"{title} ({filters})";
-        }
-    }
+    public static string DebandTitle => FilterScribeModalLangProvider.Current["SrcScribe.DebandTitle"];
     public static string RotateTitle => FilterScribeModalLangProvider.Current["SrcScribe.RotateTitle"];
     public static string Upscale => FilterScribeModalLangProvider.Current["Upscale"];
     public static string FlipTitle => FilterScribeModalLangProvider.Current["SrcScribe.FlipTitle"];
@@ -7093,8 +7025,7 @@ public class FilterScribeVM : BaseVM
         OnPropertyChanged(nameof(VSZipCLDeviceHint));
         OnPropertyChanged(nameof(VSZipCLFmtconvHint));
         OnPropertyChanged(nameof(VSZipCLRgbHint));
-        OnPropertyChanged(nameof(AvsEnableRgbToYuvLabel));
-        OnPropertyChanged(nameof(VpyEnableRgbToYuvLabel));
+        OnPropertyChanged(nameof(EnableRgbToYuvLabel));
         OnPropertyChanged(nameof(VSZipCLNumStreamsLabel));
         OnPropertyChanged(nameof(VSZipCLDebandIterationsLabel));
         OnPropertyChanged(nameof(VSZipCLDebandThresholdLabel));
@@ -7175,8 +7106,7 @@ public class FilterScribeVM : BaseVM
         OnPropertyChanged(nameof(FFmpegHighToLowColorFilter));
         OnPropertyChanged(nameof(FFmpegHdrToSdrColorFilter));
         OnPropertyChanged(nameof(FFmpegHighHdrToLowSdrColorFilter));
-        OnPropertyChanged(nameof(AvsEnableFpsParamsLabel));
-        OnPropertyChanged(nameof(VpyEnableFpsParamsLabel));
+        OnPropertyChanged(nameof(EnableFpsParamsLabel));
         OnPropertyChanged(nameof(IsConcatMode));
         OnPropertyChanged(nameof(ClearFiltersText));
         OnPropertyChanged(nameof(CanClearFilters));
