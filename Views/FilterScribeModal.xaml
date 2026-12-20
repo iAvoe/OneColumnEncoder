@@ -1374,9 +1374,8 @@
                     <TextBlock Text="{Binding EqTitle}"
                                Style="{StaticResource H4}"
                                Margin="0 10 0 0" />
-                    <!-- brightness: magnitude ticks 0.1..1.0, sign flipped by the negative checkbox -->
+                    <!-- brightness: magnitude ticks 0..1.0, sign flipped by the negative checkbox -->
                     <comps:IntegerSlider Margin="0 5 0 0"
-                                         IsEnabled="{Binding EqBrightnessEnabled}"
                                          Label="{Binding EqBrightnessLabel}"
                                          Minimum="{Binding EqBrightnessMinimum}"
                                          Maximum="{Binding EqBrightnessMaximum}"
@@ -1386,21 +1385,12 @@
                                          TickLabelValues="{Binding EqBrightnessTickValuesList}"
                                          TickCount="5"
                                          Step="1" />
-                    <StackPanel Orientation="Horizontal"
-                                Margin="0 5 0 0">
-                        <CheckBox Content="{Binding EqEnabledLabel}"
-                                  IsChecked="{Binding EqBrightnessEnabled, Mode=TwoWay}"
-                                  Foreground="{DynamicResource GlobalSecondary}"
-                                  VerticalAlignment="Center"
-                                  Margin="0 0 10 0" />
-                        <CheckBox Content="{Binding EqNegativeLabel}"
-                                  IsChecked="{Binding EqBrightnessNegative, Mode=TwoWay}"
-                                  Foreground="{DynamicResource GlobalSecondary}"
-                                  VerticalAlignment="Center" />
-                    </StackPanel>
-                    <!-- contrast: ticks 1..400 emitted as-is, sign flipped by the negative checkbox -->
+                    <CheckBox Content="{Binding EqNegativeLabel}"
+                              IsChecked="{Binding EqBrightnessNegative, Mode=TwoWay}"
+                              Margin="0 5 0 0"
+                              Foreground="{DynamicResource GlobalSecondary}" />
+                    <!-- contrast: ticks 0..400 emitted as-is, sign flipped by the negative checkbox -->
                     <comps:IntegerSlider Margin="0 5 0 0"
-                                         IsEnabled="{Binding EqContrastEnabled}"
                                          Label="{Binding EqContrastLabel}"
                                          Minimum="{Binding EqContrastMinimum}"
                                          Maximum="{Binding EqContrastMaximum}"
@@ -1410,21 +1400,12 @@
                                          TickLabelValues="{Binding EqContrastTickValuesList}"
                                          TickCount="5"
                                          Step="1" />
-                    <StackPanel Orientation="Horizontal"
-                                Margin="0 5 0 0">
-                        <CheckBox Content="{Binding EqEnabledLabel}"
-                                  IsChecked="{Binding EqContrastEnabled, Mode=TwoWay}"
-                                  Foreground="{DynamicResource GlobalSecondary}"
-                                  VerticalAlignment="Center"
-                                  Margin="0 0 10 0" />
-                        <CheckBox Content="{Binding EqNegativeLabel}"
-                                  IsChecked="{Binding EqContrastNegative, Mode=TwoWay}"
-                                  Foreground="{DynamicResource GlobalSecondary}"
-                                  VerticalAlignment="Center" />
-                    </StackPanel>
+                    <CheckBox Content="{Binding EqNegativeLabel}"
+                              IsChecked="{Binding EqContrastNegative, Mode=TwoWay}"
+                              Margin="0 5 0 0"
+                              Foreground="{DynamicResource GlobalSecondary}" />
                     <!-- saturation: ticks 0..3.0 -->
                     <comps:IntegerSlider Margin="0 5 0 0"
-                                         IsEnabled="{Binding EqSaturationEnabled}"
                                          Label="{Binding EqSaturationLabel}"
                                          Minimum="{Binding EqSaturationMinimum}"
                                          Maximum="{Binding EqSaturationMaximum}"
@@ -1434,10 +1415,6 @@
                                          TickLabelValues="{Binding EqSaturationTickValuesList}"
                                          TickCount="5"
                                          Step="1" />
-                    <CheckBox Content="{Binding EqEnabledLabel}"
-                              IsChecked="{Binding EqSaturationEnabled, Mode=TwoWay}"
-                              Margin="0 5 0 0"
-                              Foreground="{DynamicResource GlobalSecondary}" />
                     <CheckBox Content="{Binding EqRgbLabel}"
                               IsChecked="{Binding EqGammaUseRgb, Mode=TwoWay}"
                               Margin="0 5 0 0"
@@ -1446,7 +1423,6 @@
                     <!-- unified gamma, hidden while RGB channels are adjusted separately -->
                     <StackPanel Visibility="{Binding IsEqUnifiedGammaVisible, Converter={StaticResource BoolToVisibility}}">
                         <comps:IntegerSlider Margin="0 5 0 0"
-                                             IsEnabled="{Binding EqGammaEnabled}"
                                              Label="{Binding EqGammaLabel}"
                                              Minimum="{Binding EqGammaMinimum}"
                                              Maximum="{Binding EqGammaMaximum}"
@@ -1456,11 +1432,6 @@
                                              TickLabelValues="{Binding EqGammaTickValuesList}"
                                              TickCount="5"
                                              Step="1" />
-                        <!-- one enable toggle shared by the unified gamma and the R/G/B channels -->
-                        <CheckBox Content="{Binding EqEnabledLabel}"
-                                  IsChecked="{Binding EqGammaEnabled, Mode=TwoWay}"
-                                  Margin="0 5 0 0"
-                                  Foreground="{DynamicResource GlobalSecondary}" />
                         <CheckBox Content="{Binding EqBlackenLabel}"
                                   IsChecked="{Binding EqGammaBlacken, Mode=TwoWay}"
                                   Margin="0 5 0 0"
@@ -1469,7 +1440,6 @@
                     <!-- per-channel gamma, emitted as gamma_r/gamma_g/gamma_b instead of gamma -->
                     <StackPanel Visibility="{Binding IsEqRgbGammaVisible, Converter={StaticResource BoolToVisibility}}">
                         <comps:IntegerSlider Margin="0 5 0 0"
-                                             IsEnabled="{Binding EqGammaEnabled}"
                                              Label="R"
                                              Minimum="{Binding EqGammaRMinimum}"
                                              Maximum="{Binding EqGammaRMaximum}"
@@ -1484,7 +1454,6 @@
                                   Margin="0 5 0 0"
                                   Foreground="{DynamicResource GlobalSecondary}" />
                         <comps:IntegerSlider Margin="0 5 0 0"
-                                             IsEnabled="{Binding EqGammaEnabled}"
                                              Label="G"
                                              Minimum="{Binding EqGammaGMinimum}"
                                              Maximum="{Binding EqGammaGMaximum}"
@@ -1499,7 +1468,6 @@
                                   Margin="0 5 0 0"
                                   Foreground="{DynamicResource GlobalSecondary}" />
                         <comps:IntegerSlider Margin="0 5 0 0"
-                                             IsEnabled="{Binding EqGammaEnabled}"
                                              Label="B"
                                              Minimum="{Binding EqGammaBMinimum}"
                                              Maximum="{Binding EqGammaBMaximum}"

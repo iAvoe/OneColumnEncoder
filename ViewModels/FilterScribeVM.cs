@@ -136,11 +136,12 @@ public class FilterScribeVM : BaseVM
     private const int CasPlanesDefault = 7;
     // ffmpeg eq: brightness/contrast use a magnitude slider plus a "negative" sign checkbox;
     // gamma/gamma_weight use integer ticks. Blackening gamma maps to 0.1..0.9, whitening to 1.0..2.5.
-    private const int EqBrightnessTickMinimum = 1;
+    // A zero tick means "no change", so the param is omitted from the emitted filter.
+    private const int EqBrightnessTickMinimum = 0;
     private const int EqBrightnessTickMaximum = 10;
-    private const int EqBrightnessTickDefault = 1;
+    private const int EqBrightnessTickDefault = 0;
     private const double EqBrightnessScale = 0.1;
-    private const int EqContrastTickMinimum = 1;
+    private const int EqContrastTickMinimum = 0;
     private const int EqContrastTickMaximum = 400;
     private const int EqContrastTickDefault = 1;
     private const double EqContrastScale = 1.0;
@@ -155,7 +156,7 @@ public class FilterScribeVM : BaseVM
     private const int EqGammaBlackenTickMaximum = 9;
     private const int EqGammaBlackenTickDefault = 9;
     private const double EqGammaScale = 0.1;
-    private const int EqGammaWeightTickMinimum = 1;
+    private const int EqGammaWeightTickMinimum = 0;
     private const int EqGammaWeightTickMaximum = 10;
     private const int EqGammaWeightTickDefault = 10;
     private const double EqGammaWeightScale = 0.1;
@@ -255,11 +256,6 @@ public class FilterScribeVM : BaseVM
     private bool _eqGammaBBlacken;
     private int _eqGammaBTick = EqGammaWhitenTickDefault;
     private int _eqGammaWeightTick = EqGammaWeightTickDefault;
-    // Unwritten eq params mean "no change", so each can be toggled off; at least one must stay on.
-    private bool _eqBrightnessEnabled = true;
-    private bool _eqContrastEnabled = true;
-    private bool _eqSaturationEnabled = true;
-    private bool _eqGammaEnabled = true;
     private bool _colorBalanceAdvanced;
     private int _colorBalanceRTick = ColorBalanceTickDefault;
     private int _colorBalanceGTick = ColorBalanceTickDefault;
@@ -3357,7 +3353,6 @@ public class FilterScribeVM : BaseVM
     public static string EqGammaWeightLabel => FilterScribeModalLangProvider.Current["SrcScribe.EqGammaWeightLabel"];
     public static string EqNegativeLabel => FilterScribeModalLangProvider.Current["SrcScribe.EqNegativeLabel"];
     public static string EqBlackenLabel => FilterScribeModalLangProvider.Current["SrcScribe.EqBlackenLabel"];
-    public static string EqEnabledLabel => FilterScribeModalLangProvider.Current["SrcScribe.EqEnabledLabel"];
     public static string EqRgbLabel => FilterScribeModalLangProvider.Current["SrcScribe.EqRgbLabel"];
     public static string EqHint => FilterScribeModalLangProvider.Current["SrcScribe.EqHint"];
 
@@ -3603,89 +3598,26 @@ public class FilterScribeVM : BaseVM
     public string EqGammaWeightText => $"{EqGammaWeightTick * 10}%";
     private string EqGammaWeightValue => FormatTrimmedDecimal(EqGammaWeightTick * EqGammaWeightScale);
 
-    // Each eq param can be toggled off (unwritten = no change); the guard keeps at least one on.
-    public bool EqBrightnessEnabled
-    {
-        get => _eqBrightnessEnabled;
-        set
-        {
-            if (!SetEqEnabled(ref _eqBrightnessEnabled, value)) return;
-            NotifyEqProperties();
-        }
-    }
-
-    public bool EqContrastEnabled
-    {
-        get => _eqContrastEnabled;
-        set
-        {
-            if (!SetEqEnabled(ref _eqContrastEnabled, value)) return;
-            NotifyEqProperties();
-        }
-    }
-
-    public bool EqSaturationEnabled
-    {
-        get => _eqSaturationEnabled;
-        set
-        {
-            if (!SetEqEnabled(ref _eqSaturationEnabled, value)) return;
-            NotifyEqProperties();
-        }
-    }
-
-    public bool EqGammaEnabled
-    {
-        get => _eqGammaEnabled;
-        set
-        {
-            if (!SetEqEnabled(ref _eqGammaEnabled, value)) return;
-            NotifyEqProperties();
-        }
-    }
-
-    private bool SetEqEnabled(ref bool field, bool value, [CallerMemberName] string? propertyName = null)
-    {
-        if (field == value) return false;
-        // Disabling the last active param would make eq a no-op, so keep one on;
-        // re-notify the property so a rejected checkbox snaps back to checked.
-        if (!value && EqEnabledCount <= 1)
-        {
-            OnPropertyChanged(propertyName);
-            return false;
-        }
-        field = value;
-        return true;
-    }
-
-    private int EqEnabledCount =>
-        (_eqBrightnessEnabled ? 1 : 0) +
-        (_eqContrastEnabled ? 1 : 0) +
-        (_eqSaturationEnabled ? 1 : 0) +
-        (_eqGammaEnabled ? 1 : 0);
-
     private string EqFilterChain
     {
         get
         {
             List<string> parts = [];
-            if (_eqBrightnessEnabled) parts.Add($"brightness={EqBrightnessText}");
-            if (_eqContrastEnabled) parts.Add($"contrast={EqContrastText}");
-            if (_eqSaturationEnabled) parts.Add($"saturation={EqSaturationText}");
-            if (_eqGammaEnabled)
+            // Zero ticks mean "no change" and are left unwritten; gamma can't reach zero, so it is always emitted.
+            if (_eqBrightnessTick != 0) parts.Add($"brightness={EqBrightnessText}");
+            if (_eqContrastTick != 0) parts.Add($"contrast={EqContrastText}");
+            if (_eqSaturationTick != 0) parts.Add($"saturation={EqSaturationText}");
+            if (_eqGammaUseRgb)
             {
-                if (_eqGammaUseRgb)
-                {
-                    parts.Add($"gamma_r={EqGammaRText}");
-                    parts.Add($"gamma_g={EqGammaGText}");
-                    parts.Add($"gamma_b={EqGammaBText}");
-                }
-                else
-                {
-                    parts.Add($"gamma={EqGammaText}");
-                }
+                parts.Add($"gamma_r={EqGammaRText}");
+                parts.Add($"gamma_g={EqGammaGText}");
+                parts.Add($"gamma_b={EqGammaBText}");
             }
-            parts.Add($"gamma_weight={EqGammaWeightValue}");
+            else
+            {
+                parts.Add($"gamma={EqGammaText}");
+            }
+            if (_eqGammaWeightTick != 0) parts.Add($"gamma_weight={EqGammaWeightValue}");
             return parts.Count == 0 ? "eq" : "eq=" + string.Join(":", parts);
         }
     }
@@ -3696,10 +3628,6 @@ public class FilterScribeVM : BaseVM
     private void NotifyEqProperties()
     {
         NotifyProperties(
-            nameof(EqBrightnessEnabled),
-            nameof(EqContrastEnabled),
-            nameof(EqSaturationEnabled),
-            nameof(EqGammaEnabled),
             nameof(EqBrightnessNegative),
             nameof(EqBrightnessTick),
             nameof(EqBrightnessText),
@@ -7082,7 +7010,6 @@ public class FilterScribeVM : BaseVM
         OnPropertyChanged(nameof(EqGammaWeightLabel));
         OnPropertyChanged(nameof(EqNegativeLabel));
         OnPropertyChanged(nameof(EqBlackenLabel));
-        OnPropertyChanged(nameof(EqEnabledLabel));
         OnPropertyChanged(nameof(EqRgbLabel));
         OnPropertyChanged(nameof(EqHint));
         OnPropertyChanged(nameof(CasTitle));
