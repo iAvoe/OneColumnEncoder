@@ -540,6 +540,10 @@ public class FilterScribeVM : BaseVM
             nameof(IsAvsOrFFmpegTabSelected),
             nameof(IsDenoiseSectionVisible),
             nameof(IsDebandSectionVisible),
+            nameof(DenoiseGroupTitle),
+            nameof(ColorToneTitle),
+            nameof(DebandTitle),
+            nameof(EnvSettingsTitle),
             nameof(BlurSharpenTitle),
             nameof(SelectedRotateFilterDisplay),
             nameof(SelectedRotateFilter),
@@ -1349,7 +1353,9 @@ public class FilterScribeVM : BaseVM
     private void NotifyRotateFilterProperties()
     {
         NotifyProperties(
-            nameof(RotateDisplay),
+            nameof(IsRotate90),
+            nameof(IsRotate180),
+            nameof(IsRotate270),
             nameof(FFmpegRotateFilter),
             nameof(FFmpegRotateFilterDisplay),
             nameof(CanInsertFFmpegRotateFilter),
@@ -1385,8 +1391,35 @@ public class FilterScribeVM : BaseVM
         }
     }
 
-    public static List<string> RotateTickLabels => ["0", "1", "2", "3"];
-    public string RotateDisplay => (RotateMode * 90).ToString(CultureInfo.InvariantCulture);
+    // Single-select rotation checkboxes in 90/180/270 order: checking one selects that
+    // angle, clicking the checked one again clears rotation back to mode 0.
+    public bool IsRotate90
+    {
+        get => RotateMode == 1;
+        set
+        {
+            if (value) RotateMode = 1;
+            else if (RotateMode == 1) RotateMode = 0;
+        }
+    }
+    public bool IsRotate180
+    {
+        get => RotateMode == 2;
+        set
+        {
+            if (value) RotateMode = 2;
+            else if (RotateMode == 2) RotateMode = 0;
+        }
+    }
+    public bool IsRotate270
+    {
+        get => RotateMode == 3;
+        set
+        {
+            if (value) RotateMode = 3;
+            else if (RotateMode == 3) RotateMode = 0;
+        }
+    }
 
     private bool _horizontalFlipEnabled;
     public bool HorizontalFlipEnabled
@@ -2700,7 +2733,9 @@ public class FilterScribeVM : BaseVM
             // Every tab lists the sharpen filters it offers, so the cas slider is findable on all of them.
             string filters = IsFFmpegTabSelected
                 ? $"{CasTitle}, {UnsharpTitle}"
-                : $"{AsharpTitle}, {CasTitle}";
+                : IsVpyTabSelected
+                    ? $"{AsharpTitle}, {CasTitle}, {VSZipCLGaussBlurTitle}"
+                    : $"{AsharpTitle}, {CasTitle}";
             return $"{title} ({filters})";
         }
     }
@@ -5856,11 +5891,50 @@ public class FilterScribeVM : BaseVM
     public static string WindowTitle => FilterScribeModalLangProvider.WindowTitle;
 
     public static string ScribeDescription => FilterScribeModalLangProvider.Current["SrcScribe.Description"];
-    public static string PhaseRepairTitle => FilterScribeModalLangProvider.Current["SrcScribe.PhaseRepairTitle"];
+    public string EnvSettingsTitle
+    {
+        get
+        {
+            string title = FilterScribeModalLangProvider.Current["SrcScribe.EnvSettingsTitle"];
+            // The VS-zipcl GPU block is the only environment setting, listed on the tab that shows it.
+            return IsVpyTabSelected ? $"{title} ({VSZipCLTitle})" : title;
+        }
+    }
+    public string PhaseRepairTitle
+    {
+        get
+        {
+            string title = FilterScribeModalLangProvider.Current["SrcScribe.PhaseRepairTitle"];
+            // Rotate and flip rows sit directly under the phase title, so list them there.
+            return $"{title} ({RotateTitle}, {FlipTitle})";
+        }
+    }
     public static string PhaseStylizeTitle => FilterScribeModalLangProvider.Current["SrcScribe.PhaseStylizeTitle"];
     public static string PhaseOutputTitle => FilterScribeModalLangProvider.Current["SrcScribe.PhaseOutputTitle"];
-    public static string DenoiseGroupTitle => FilterScribeModalLangProvider.Current["SrcScribe.DenoiseGroupTitle"];
-    public static string ColorToneTitle => FilterScribeModalLangProvider.Current["SrcScribe.ColorToneTitle"];
+    public string DenoiseGroupTitle
+    {
+        get
+        {
+            string title = FilterScribeModalLangProvider.Current["SrcScribe.DenoiseGroupTitle"];
+            // Each tab lists the denoise filters it offers, so every slider stays findable under one title.
+            string filters = IsFFmpegTabSelected
+                ? $"{DenoiseTitle}, {NlmVulkanTitle}"
+                : IsVpyTabSelected
+                    ? VSZipCLNLMeansTitle
+                    : DenoiseTitle;
+            return $"{title} ({filters})";
+        }
+    }
+    public string ColorToneTitle
+    {
+        get
+        {
+            string title = FilterScribeModalLangProvider.Current["SrcScribe.ColorToneTitle"];
+            // The tone filters are FFmpeg-only, other tabs list nothing.
+            if (!IsFFmpegTabSelected) return title;
+            return $"{title} ({HisteqTitle}, {EqTitle})";
+        }
+    }
     public static string TabAvs => LangProviderBase.AviSynth;
     public static string TabVpy => LangProviderBase.VapourSynth;
     public static string TabFFmpeg => LangProviderBase.FFmpeg;
@@ -5872,7 +5946,16 @@ public class FilterScribeVM : BaseVM
     public static string ResolutionLockAspectLabel => FilterScribeModalLangProvider.Current["SrcScribe.ResolutionLockAspect"];
     public static string FFmpegFreeTextHint => FilterScribeModalLangProvider.Current["SrcScribe.FFmpegFreeTextHint"];
     public static string SarRepairTitle => FilterScribeModalLangProvider.Current["SrcScribe.SarRepairTitle"];
-    public static string DebandTitle => FilterScribeModalLangProvider.Current["SrcScribe.DebandTitle"];
+    public string DebandTitle
+    {
+        get
+        {
+            string title = FilterScribeModalLangProvider.Current["SrcScribe.DebandTitle"];
+            // List the engine each tab debands with, so the row below stays findable under one title.
+            string filters = IsFFmpegTabSelected ? "libplacebo" : "VS-zipcl";
+            return $"{title} ({filters})";
+        }
+    }
     public static string RotateTitle => FilterScribeModalLangProvider.Current["SrcScribe.RotateTitle"];
     public static string Upscale => FilterScribeModalLangProvider.Current["Upscale"];
     public static string FlipTitle => FilterScribeModalLangProvider.Current["SrcScribe.FlipTitle"];
@@ -7003,7 +7086,7 @@ public class FilterScribeVM : BaseVM
         OnPropertyChanged(nameof(FFmpegFpsScaleFilter));
         OnPropertyChanged(nameof(FFmpegFpsColorScaleFilter));
         OnPropertyChanged(nameof(FFmpegFullChainFilter));
-        OnPropertyChanged(nameof(VSZipCLTitle));
+        OnPropertyChanged(nameof(EnvSettingsTitle));
         OnPropertyChanged(nameof(VSZipCLDebandTitle));
         OnPropertyChanged(nameof(VSZipCLNLMeansTitle));
         OnPropertyChanged(nameof(VSZipCLGaussBlurTitle));
