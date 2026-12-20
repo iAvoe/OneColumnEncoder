@@ -98,7 +98,7 @@ public static class ScriptTemplate
         return string.Join("\r\n", lines);
     }
 
-    public static string BuildConcatVpySourceHeader(string[] filePaths, int fpsnum = 0, int fpsden = 0)
+    public static string BuildConcatVpySourceHeader(string[] filePaths, int fpsnum = 0, int fpsden = 0, string? sourceFormat = null)
     {
         if (filePaths.Length < 2)
             throw new ArgumentException("Concat script generation requires at least two source paths.", nameof(filePaths));
@@ -120,8 +120,12 @@ public static class ScriptTemplate
         for (int i = 2; i < filePaths.Length; i++)
             lines.Add($"    r\"{filePaths[i]}\"{(i == filePaths.Length - 1 ? "]" : ",")}");
 
-        string lwlibavCall = $"core.lsmas.LWLibavSource(source=f{BuildVpyCacheDirArgument()}"
-            + (fpsnum > 0 && fpsden > 0 ? $", fpsnum={fpsnum}, fpsden={fpsden})" : ")");
+        string lwlibavArguments = $"source=f{BuildVpyCacheDirArgument()}";
+        if (fpsnum > 0 && fpsden > 0)
+            lwlibavArguments += $", fpsnum={fpsnum}, fpsden={fpsden}";
+        if (!string.IsNullOrWhiteSpace(sourceFormat))
+            lwlibavArguments += $", format=\"{sourceFormat}\"";
+        string lwlibavCall = $"core.lsmas.LWLibavSource({lwlibavArguments})";
         lines.Add($"clips = [{lwlibavCall} for f in video_files]");
         lines.Add("src = core.std.Splice(clips=clips)");
         return string.Join("\r\n", lines);
@@ -139,12 +143,12 @@ public static class ScriptTemplate
         return $"{BuildConcatAvsSourceHeader(filePaths, fpsnum, fpsden, sourceFormat)}\r\n{content}";
     }
 
-    public static string BuildConcatVpyExportScript(string[] filePaths, string vpyPrefix2, string vpySuffix, string userInput = "", int fpsnum = 0, int fpsden = 0)
+    public static string BuildConcatVpyExportScript(string[] filePaths, string vpyPrefix2, string vpySuffix, string userInput = "", int fpsnum = 0, int fpsden = 0, string? sourceFormat = null)
     {
         string content = string.IsNullOrEmpty(userInput)
             ? $"\r\n{vpyPrefix2}\r\n\r\n{vpySuffix}"
             : $"\r\n{vpyPrefix2}\r\n{userInput}\r\n{vpySuffix}";
-        return $"{BuildConcatVpySourceHeader(filePaths, fpsnum, fpsden)}{content}";
+        return $"{BuildConcatVpySourceHeader(filePaths, fpsnum, fpsden, sourceFormat)}{content}";
     }
 
     public static string BuildVpyPreviewScript(string srcPath, string userInput, int fpsnum = 0, int fpsden = 0, string? sourceFormat = null)
@@ -155,8 +159,8 @@ public static class ScriptTemplate
     /// preview source, so a frame index taken from the concat total frame count stays inside the clip
     /// instead of falling off the end of the first segment.
     /// </summary>
-    public static string BuildConcatVpyPreviewScript(string[] filePaths, string userInput, int fpsnum = 0, int fpsden = 0)
-        => BuildVpyPreviewScriptBody(BuildConcatVpySourceHeader(filePaths, fpsnum, fpsden), userInput);
+    public static string BuildConcatVpyPreviewScript(string[] filePaths, string userInput, int fpsnum = 0, int fpsden = 0, string? sourceFormat = null)
+        => BuildVpyPreviewScriptBody(BuildConcatVpySourceHeader(filePaths, fpsnum, fpsden, sourceFormat), userInput);
 
     private static string BuildVpyPreviewScriptBody(string header, string userInput)
     {

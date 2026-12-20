@@ -623,6 +623,7 @@ public class FilterScribeVM : BaseVM
             nameof(ResolutionWidthTickLabels),
             nameof(ResolutionHeightTickLabels),
             nameof(ResolutionStep),
+            nameof(IsRgbToYuvConversionApplicable),
             nameof(ScaleNotApplicableText));
     }
 
@@ -755,7 +756,7 @@ public class FilterScribeVM : BaseVM
                 int fpsden = _isFrameRateVariable && _vpyEnableFpsParams ? _frameRateDen : 0;
                 string[] paths = GetDisplayConcatFilePaths();
                 return paths.Length > 1
-                    ? ScriptTemplate.BuildConcatVpySourceHeader(paths, fpsnum, fpsden)
+                    ? ScriptTemplate.BuildConcatVpySourceHeader(paths, fpsnum, fpsden, VpySourceFormat)
                     : string.Empty;
             }
             string sourcePrefix = _isFrameRateVariable && _vpyEnableFpsParams && _frameRateNum > 0 && _frameRateDen > 0
@@ -767,24 +768,20 @@ public class FilterScribeVM : BaseVM
     }
 
     /// <summary>
-    /// LSMASH output format that keeps a packed RGB source in planar RGB, or null
-    /// when no source-level conversion is needed. The VapourSynth source filter is
-    /// fixed, so packed RGB is handled there instead of by a later fmtconv conversion.
+    /// LSMASH output format for RGB sources, or null when no source-level conversion
+    /// is needed. All RGB sources are decoded straight to YUV444 because the y4m pipe
+    /// only carries YUV/Gray; the per-tab checkbox can opt out for RGB-only filters.
     /// </summary>
-    private string? VpySourceFormat =>
-        FFProbePixelFormatRules.GetPackedRgbSourceFormat(
+    private string? RgbYuv444SourceFormat =>
+        FFProbePixelFormatRules.GetRgbYuv444SourceFormat(
             _sourceFormat,
             _sourceBitDepth);
 
-    /// <summary>
-    /// AviSynth has no implicit packed/planar RGB conversion in LWLibavVideoSource,
-    /// and filters such as hqdn3d only accept YUV input, so all RGB sources are
-    /// decoded straight to YUV444 at the matching bit depth.
-    /// </summary>
-    private string? AvsSourceFormat =>
-        FFProbePixelFormatRules.GetAvsSourceFormat(
-            _sourceFormat,
-            _sourceBitDepth);
+    /// <summary>VapourSynth source format after applying the per-tab RGB→YUV checkbox.</summary>
+    private string? VpySourceFormat => _vpyEnableRgbToYuv ? RgbYuv444SourceFormat : null;
+
+    /// <summary>AviSynth source format after applying the per-tab RGB→YUV checkbox.</summary>
+    private string? AvsSourceFormat => _avsEnableRgbToYuv ? RgbYuv444SourceFormat : null;
 
     private static string AppendSourceFormat(string sourceLine, string? sourceFormat)
     {
@@ -2130,7 +2127,8 @@ public class FilterScribeVM : BaseVM
         get
         {
             if (string.IsNullOrEmpty(_sourceFormat.Raw)) return 3;
-            // Packed RGB is converted to YUV444 at the source filter, dropping alpha.
+            // RGB sources converted to YUV444 at the source filter drop alpha.
+            if (IsVpyRgbConvertedToYuv) return 3;
             if (_sourceFormat.IsPackedRgb) return 3;
             if (_sourceFormat.LooksLikeGray) return _sourceFormat.HasAlpha ? 2 : 1;
             return _sourceFormat.HasAlpha ? 4 : 3;
@@ -2273,11 +2271,15 @@ public class FilterScribeVM : BaseVM
     public string VSZipCLNLMeansWRefText =>
         FormatTrimmedDecimal(VSZipCLNLMeansWRef * VSZipCLNLMeansFloatScale);
 
-    private bool VSZipCLUsesYuv => _sourceFormat.IsYuvName || _sourceFormat.IsPackedRgb;
-    private bool VSZipCLUsesYuv444 => _sourceFormat.IsPackedRgb
+    // Whether the VapourSynth source filter actually delivers RGB as YUV444.
+    private bool IsVpyRgbConvertedToYuv =>
+        FFProbePixelFormatRules.IsRgb(_sourceFormat) && VpySourceFormat != null;
+
+    private bool VSZipCLUsesYuv => _sourceFormat.IsYuvName || IsVpyRgbConvertedToYuv;
+    private bool VSZipCLUsesYuv444 => IsVpyRgbConvertedToYuv
         || (_sourceFormat.IsYuvName
             && (_sourceFormat.Subsampling == PixelFormatSubsampling.Yuv444 || _sourceFormat.Has("444")));
-    private bool VSZipCLUsesPlanarRgb => _sourceFormat.LooksLikeRgb && !_sourceFormat.IsPackedRgb;
+    private bool VSZipCLUsesPlanarRgb => _sourceFormat.LooksLikeRgb && !IsVpyRgbConvertedToYuv;
     private bool VSZipCLUsesGray => _sourceFormat.LooksLikeGray;
 
     public bool IsVSZipCLNLMeansChannelsYAvailable => VSZipCLUsesGray || VSZipCLUsesYuv;
@@ -2498,11 +2500,11 @@ public class FilterScribeVM : BaseVM
     public static string VSZipCLDeviceHint =>
         FilterScribeModalLangProvider.Current["SrcScribe.VszipclDeviceHint"];
     public bool VSZipCLHasFmtconv => GetVSZipCLTargetBitDepth(_sourceBitDepth) != 0;
-    public bool VSZipCLHasPackedRgb => _sourceFormat.IsPackedRgb;
+    public bool VSZipCLHasRgbSource => IsVpyRgbConvertedToYuv;
     public string VSZipCLFmtconvHint =>
         string.Format(FilterScribeModalLangProvider.Current["SrcScribe.VszipclFmtconvHint"], _sourceBitDepth);
-    public static string VSZipCLPackedRgbHint =>
-        FilterScribeModalLangProvider.Current["SrcScribe.VszipclPackedRgbHint"];
+    public static string VSZipCLRgbHint =>
+        FilterScribeModalLangProvider.Current["SrcScribe.VszipclRgbHint"];
 
     public static string NlmVulkanTitle =>
         FilterScribeModalLangProvider.Current["SrcScribe.NlmVulkanTitle"];
@@ -5471,12 +5473,14 @@ public class FilterScribeVM : BaseVM
     }
     #endregion
 
-    #region VFR -> CFR conversion
+    #region Source format options (VFR -> CFR, RGB -> YUV)
     private bool _isFrameRateVariable;
     private int _frameRateNum;
     private int _frameRateDen;
     private bool _avsEnableFpsParams;
     private bool _vpyEnableFpsParams;
+    private bool _avsEnableRgbToYuv = true;
+    private bool _vpyEnableRgbToYuv = true;
 
     public bool IsFrameRateVariable => _isFrameRateVariable;
     public bool IsFrameRateApplicable => HasSource && _isFrameRateVariable;
@@ -5508,8 +5512,41 @@ public class FilterScribeVM : BaseVM
         }
     }
 
+    public bool AvsEnableRgbToYuv
+    {
+        get => _avsEnableRgbToYuv;
+        set
+        {
+            if (SetProperty(ref _avsEnableRgbToYuv, value))
+            {
+                OnPropertyChanged(nameof(AvsPrefix));
+            }
+        }
+    }
+
+    public bool VpyEnableRgbToYuv
+    {
+        get => _vpyEnableRgbToYuv;
+        set
+        {
+            if (!SetProperty(ref _vpyEnableRgbToYuv, value)) return;
+
+            OnPropertyChanged(nameof(VpyPrefix));
+            OnPropertyChanged(nameof(VSZipCLHasRgbSource));
+            RefreshVSZipCLSourceDependentProperties();
+            NotifyCasPlanesAvailability();
+        }
+    }
+
+    public bool IsRgbToYuvConversionApplicable =>
+        HasSource && FFProbePixelFormatRules.IsRgb(_sourceFormat);
+
     public static string AvsEnableFpsParamsLabel => "LWLibavVideoSource VFR\u2192CFR";
     public static string VpyEnableFpsParamsLabel => "LWLibavSource VFR\u2192CFR";
+    public static string AvsEnableRgbToYuvLabel =>
+        FilterScribeModalLangProvider.Current["SrcScribe.AvsEnableRgbToYuvLabel"];
+    public static string VpyEnableRgbToYuvLabel =>
+        FilterScribeModalLangProvider.Current["SrcScribe.VpyEnableRgbToYuvLabel"];
 
     #endregion
 
@@ -6099,10 +6136,11 @@ public class FilterScribeVM : BaseVM
         NotifyVSZipCLFilter(nameof(VSZipCLDebandFilter));
         NotifyVSZipCLFilter(nameof(VSZipCLNLMeansFilter));
         NotifyVSZipCLFilter(nameof(VSZipCLGaussBlurFilter));
+        OnPropertyChanged(nameof(IsRgbToYuvConversionApplicable));
         OnPropertyChanged(nameof(VSZipCLHasFmtconv));
         OnPropertyChanged(nameof(VSZipCLFmtconvHint));
-        OnPropertyChanged(nameof(VSZipCLHasPackedRgb));
-        OnPropertyChanged(nameof(VSZipCLPackedRgbHint));
+        OnPropertyChanged(nameof(VSZipCLHasRgbSource));
+        OnPropertyChanged(nameof(VSZipCLRgbHint));
         RefreshVSZipCLSourceDependentProperties();
         OnPropertyChanged(nameof(CanInsertVSZipCLFilter));
         NotifyCasPlanesAvailability();
@@ -6404,7 +6442,8 @@ public class FilterScribeVM : BaseVM
                     srcPath, AvsPrefix2, AvsSuffix, AvsUserInput, avsFpsnum, avsFpsden,
                     sourceFormat: AvsSourceFormat));
                 File.WriteAllText(vpyPath, ScriptTemplate.BuildVpyExportScript(
-                    srcPath, VpyPrefix2, VpySuffix, VpyUserInput, vpyFpsnum, vpyFpsden));
+                    srcPath, VpyPrefix2, VpySuffix, VpyUserInput, vpyFpsnum, vpyFpsden,
+                    sourceFormat: VpySourceFormat));
                 savedPaths.Add(avsPath);
                 savedPaths.Add(vpyPath);
             }
@@ -6536,7 +6575,8 @@ public class FilterScribeVM : BaseVM
             VpySuffix,
             VpyUserInput,
             vpyFpsnum,
-            vpyFpsden);
+            vpyFpsden,
+            sourceFormat: VpySourceFormat);
 
         SaveFileDialog dialog = new()
         {
@@ -6870,7 +6910,7 @@ public class FilterScribeVM : BaseVM
         int fpsden = _isFrameRateVariable && _vpyEnableFpsParams ? _frameRateDen : 0;
         string[]? concatPaths = GetPreviewConcatSourcePaths();
         string script = concatPaths != null
-            ? ScriptTemplate.BuildConcatVpyPreviewScript(concatPaths, VpyUserInput, fpsnum, fpsden)
+            ? ScriptTemplate.BuildConcatVpyPreviewScript(concatPaths, VpyUserInput, fpsnum, fpsden, VpySourceFormat)
             : ScriptTemplate.BuildVpyPreviewScript(srcPath, VpyUserInput, fpsnum, fpsden, VpySourceFormat);
 
         long total = _getTotalFrames?.Invoke() ?? 0;
@@ -6969,7 +7009,9 @@ public class FilterScribeVM : BaseVM
         OnPropertyChanged(nameof(VSZipCLGaussBlurTitle));
         OnPropertyChanged(nameof(VSZipCLDeviceHint));
         OnPropertyChanged(nameof(VSZipCLFmtconvHint));
-        OnPropertyChanged(nameof(VSZipCLPackedRgbHint));
+        OnPropertyChanged(nameof(VSZipCLRgbHint));
+        OnPropertyChanged(nameof(AvsEnableRgbToYuvLabel));
+        OnPropertyChanged(nameof(VpyEnableRgbToYuvLabel));
         OnPropertyChanged(nameof(VSZipCLNumStreamsLabel));
         OnPropertyChanged(nameof(VSZipCLDebandIterationsLabel));
         OnPropertyChanged(nameof(VSZipCLDebandThresholdLabel));

@@ -69,17 +69,17 @@ public class OneClickScriptGenCmd(
         }
 
         string srcPath = _getsrcPath();
-        string? sourceFfprobeJson = _getSourceFfprobeJson?.Invoke();
+        string? sourceFormat = FFProbeSrcVal.ReadRgbYuv444SourceFormat(_getSourceFfprobeJson?.Invoke());
         string avsScript = ScriptTemplate.BuildAvsExportScript(
             srcPath,
             FilterScribeVM.AvsPrefix2,
             FilterScribeVM.AvsSuffix,
-            sourceFormat: FFProbeSrcVal.ReadAvsSourceFormat(sourceFfprobeJson)); // No user input (extra filter lines) in one click gen
+            sourceFormat: sourceFormat); // No user input (extra filter lines) in one click gen
         string vpyScript = ScriptTemplate.BuildVpyExportScript(
             srcPath,
             FilterScribeVM.VpyPrefix2,
             FilterScribeVM.VpySuffix,
-            sourceFormat: FFProbeSrcVal.ReadPackedRgbSourceFormat(sourceFfprobeJson));
+            sourceFormat: sourceFormat);
 
         SaveFileDialog dialog = new()
         {
@@ -148,15 +148,17 @@ public class OneClickScriptGenCmd(
         if (srcPaths.Length == 0) return;
 
         string baseName = BrowseSrcQueueCmd.FormatConcatFileName(srcPaths);
-        string? avsSourceFormat = FFProbeSrcVal.ReadAvsSourceFormat(_getSourceFfprobeJson?.Invoke());
+        string? sourceFormat = FFProbeSrcVal.ReadRgbYuv444SourceFormat(_getSourceFfprobeJson?.Invoke());
         string avsScript = srcPaths.Length == 1
             ? ScriptTemplate.BuildAvsExportScript(srcPaths[0], FilterScribeVM.AvsPrefix2, FilterScribeVM.AvsSuffix,
-                sourceFormat: avsSourceFormat)
+                sourceFormat: sourceFormat)
             : ScriptTemplate.BuildConcatAvsExportScript(srcPaths, FilterScribeVM.AvsPrefix2, FilterScribeVM.AvsSuffix,
-                sourceFormat: avsSourceFormat);
+                sourceFormat: sourceFormat);
         string vpyScript = srcPaths.Length == 1
-            ? ScriptTemplate.BuildVpyExportScript(srcPaths[0], FilterScribeVM.VpyPrefix2, FilterScribeVM.VpySuffix)
-            : ScriptTemplate.BuildConcatVpyExportScript(srcPaths, FilterScribeVM.VpyPrefix2, FilterScribeVM.VpySuffix);
+            ? ScriptTemplate.BuildVpyExportScript(srcPaths[0], FilterScribeVM.VpyPrefix2, FilterScribeVM.VpySuffix,
+                sourceFormat: sourceFormat)
+            : ScriptTemplate.BuildConcatVpyExportScript(srcPaths, FilterScribeVM.VpyPrefix2, FilterScribeVM.VpySuffix,
+                sourceFormat: sourceFormat);
 
         SaveFileDialog dialog = new()
         {
@@ -214,6 +216,7 @@ public class OneClickScriptGenCmd(
 
         string directory = dialog.FolderName;
         List<string> savedPaths = [];
+        string? sourceFormat = FFProbeSrcVal.ReadRgbYuv444SourceFormat(_getSourceFfprobeJson?.Invoke());
 
         try
         {
@@ -226,11 +229,13 @@ public class OneClickScriptGenCmd(
                 File.WriteAllText(avsPath, ScriptTemplate.BuildAvsExportScript(
                     srcPath,
                     FilterScribeVM.AvsPrefix2,
-                    FilterScribeVM.AvsSuffix));
+                    FilterScribeVM.AvsSuffix,
+                    sourceFormat: sourceFormat));
                 File.WriteAllText(vpyPath, ScriptTemplate.BuildVpyExportScript(
                     srcPath,
                     FilterScribeVM.VpyPrefix2,
-                    FilterScribeVM.VpySuffix));
+                    FilterScribeVM.VpySuffix,
+                    sourceFormat: sourceFormat));
                 savedPaths.Add(avsPath);
                 savedPaths.Add(vpyPath);
             }

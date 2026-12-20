@@ -49,19 +49,12 @@ public static class FFProbeSrcVal
     }
 
     /// <summary>
-    /// Returns the LSMASH planar RGB format name needed for a packed RGB source,
-    /// or null when the source is not packed RGB (or cannot be analysed).
+    /// Returns the LSMASH YUV444 format name needed for any RGB source (packed or
+    /// planar) consumed by AviSynth or VapourSynth, or null when the source is not
+    /// RGB or cannot be analysed.
     /// </summary>
-    public static string? ReadPackedRgbSourceFormat(string? rawJson) =>
-        ReadSourceFormat(rawJson, FFProbePixelFormatRules.GetPackedRgbSourceFormat);
-
-    /// <summary>
-    /// Returns the LSMASH YUV444 format name needed for any RGB source consumed by
-    /// AviSynth (hqdn3d rejects RGB), or null when the source is not RGB or cannot
-    /// be analysed.
-    /// </summary>
-    public static string? ReadAvsSourceFormat(string? rawJson) =>
-        ReadSourceFormat(rawJson, FFProbePixelFormatRules.GetAvsSourceFormat);
+    public static string? ReadRgbYuv444SourceFormat(string? rawJson) =>
+        ReadSourceFormat(rawJson, FFProbePixelFormatRules.GetRgbYuv444SourceFormat);
 
     private static string? ReadSourceFormat(
         string? rawJson,

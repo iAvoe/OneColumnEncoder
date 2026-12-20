@@ -223,6 +223,7 @@
                                                MinHeight="100" />
                                 <RowDefinition Height="Auto" />
                                 <RowDefinition Height="Auto" />
+                                <RowDefinition Height="Auto" />
                             </Grid.RowDefinitions>
                             <TextBox Grid.Row="0"
                                      Text="{Binding AvsPrefix, Mode=OneWay}"
@@ -314,6 +315,13 @@
                                       Margin="0 2.5 0 0"
                                       FontWeight="DemiBold"
                                       Foreground="{DynamicResource GlobalSecondary}" />
+                            <CheckBox Grid.Row="5"
+                                      Content="{Binding AvsEnableRgbToYuvLabel}"
+                                      IsChecked="{Binding AvsEnableRgbToYuv}"
+                                      IsEnabled="{Binding IsRgbToYuvConversionApplicable}"
+                                      Margin="0 2.5 0 0"
+                                      FontWeight="DemiBold"
+                                      Foreground="{DynamicResource GlobalSecondary}" />
                         </Grid>
                     </TabItem>
 
@@ -326,6 +334,7 @@
                                 <RowDefinition Height="Auto" />
                                 <RowDefinition Height="*"
                                                MinHeight="60" />
+                                <RowDefinition Height="Auto" />
                                 <RowDefinition Height="Auto" />
                                 <RowDefinition Height="Auto" />
                             </Grid.RowDefinitions>
@@ -416,6 +425,13 @@
                                       Content="{Binding VpyEnableFpsParamsLabel}"
                                       IsChecked="{Binding VpyEnableFpsParams}"
                                       IsEnabled="{Binding IsFrameRateApplicable}"
+                                      Margin="0 2.5 0 0"
+                                      FontWeight="DemiBold"
+                                      Foreground="{DynamicResource GlobalSecondary}" />
+                            <CheckBox Grid.Row="5"
+                                      Content="{Binding VpyEnableRgbToYuvLabel}"
+                                      IsChecked="{Binding VpyEnableRgbToYuv}"
+                                      IsEnabled="{Binding IsRgbToYuvConversionApplicable}"
                                       Margin="0 2.5 0 0"
                                       FontWeight="DemiBold"
                                       Foreground="{DynamicResource GlobalSecondary}" />
@@ -532,8 +548,8 @@
                                      Visibility="{Binding VSZipCLHasFmtconv, Converter={StaticResource BoolToVisibility}}"
                                      Text="{Binding VSZipCLFmtconvHint}" />
                     <comps:HintPanel Margin="0 2.5 0 0"
-                                     Visibility="{Binding VSZipCLHasPackedRgb, Converter={StaticResource BoolToVisibility}}"
-                                     Text="{Binding VSZipCLPackedRgbHint}" />
+                                     Visibility="{Binding VSZipCLHasRgbSource, Converter={StaticResource BoolToVisibility}}"
+                                     Text="{Binding VSZipCLRgbHint}" />
                 </StackPanel>
 
                 <TextBlock Text="{Binding PhaseRepairTitle}"

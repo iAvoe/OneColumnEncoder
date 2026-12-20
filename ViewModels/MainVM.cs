@@ -3185,21 +3185,23 @@ public class MainVM : BaseVM
         if (upstreamExeName.Equals("vspipe.exe", StringComparison.OrdinalIgnoreCase))
         {
             inputPath = Path.ChangeExtension(fileListPath, ".vpy");
+            string? vpySourceFormat = FFProbeSrcVal.ReadRgbYuv444SourceFormat(_srcVideoAnalysis.RawJson);
             string script = srcPaths.Length == 1
                 ? ScriptTemplate.BuildVpyExportScript(
                     srcPaths[0],
                     FilterScribeVM.VpyPrefix2,
                     FilterScribeVM.VpySuffix,
                     _repartVpyFilterInput,
-                    sourceFormat: FFProbeSrcVal.ReadPackedRgbSourceFormat(_srcVideoAnalysis.RawJson))
-                : ScriptTemplate.BuildConcatVpyExportScript(srcPaths, FilterScribeVM.VpyPrefix2, FilterScribeVM.VpySuffix, _repartVpyFilterInput);
+                    sourceFormat: vpySourceFormat)
+                : ScriptTemplate.BuildConcatVpyExportScript(srcPaths, FilterScribeVM.VpyPrefix2, FilterScribeVM.VpySuffix, _repartVpyFilterInput,
+                    sourceFormat: vpySourceFormat);
             File.WriteAllText(inputPath, script);
         }
         else if (upstreamExeName.Equals("avs2yuv.exe", StringComparison.OrdinalIgnoreCase)
                  || upstreamExeName.Equals("avs2pipemod.exe", StringComparison.OrdinalIgnoreCase))
         {
             inputPath = Path.ChangeExtension(fileListPath, ".avs");
-            string? avsSourceFormat = FFProbeSrcVal.ReadAvsSourceFormat(_srcVideoAnalysis.RawJson);
+            string? avsSourceFormat = FFProbeSrcVal.ReadRgbYuv444SourceFormat(_srcVideoAnalysis.RawJson);
             string script = srcPaths.Length == 1
                 ? ScriptTemplate.BuildAvsExportScript(srcPaths[0], FilterScribeVM.AvsPrefix2, FilterScribeVM.AvsSuffix, _repartAvsFilterInput,
                     sourceFormat: avsSourceFormat)

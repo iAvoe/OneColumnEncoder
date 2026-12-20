@@ -63,39 +63,18 @@ public static class FFProbePixelFormatRules
 
     /// <summary>
     /// Returns the LSMASH output format name (the <c>format</c> argument of
-    /// LWLibavSource) for a packed RGB source. LSMASH can directly decode
-    /// packed RGB to YUV444, avoiding RGB planar intermediate and fmtconv conversion.
-    /// Returns null when the source is already planar or not RGB.
+    /// LWLibavVideoSource / LWLibavSource) that decodes any RGB source (packed or
+    /// planar) to planar YUV444, or null when the source is not RGB. The y4m pipe
+    /// only carries YUV/Gray, so all RGB sources share this single source-level
+    /// conversion instead of per-filter fmtconv matrix conversions.
     /// </summary>
-    public static string? GetPackedRgbSourceFormat(string? pixelFormat, int bitDepth) =>
-        GetPackedRgbSourceFormat(PixelFormatDescriptor.Create(pixelFormat), bitDepth);
+    public static string? GetRgbYuv444SourceFormat(string? pixelFormat, int bitDepth) =>
+        GetRgbYuv444SourceFormat(PixelFormatDescriptor.Create(pixelFormat), bitDepth);
 
-    public static string? GetPackedRgbSourceFormat(PixelFormatDescriptor format, int bitDepth)
-    {
-        if (!format.IsPackedRgb) return null;
-
-        // Convert packed RGB directly to YUV444 at source level to avoid vspipe Y4M limitation.
-        return GetRgbYuv444SourceFormat(format, bitDepth);
-    }
-
-    /// <summary>
-    /// Returns the LSMASH output format name (the <c>format</c> argument of
-    /// LWLibavVideoSource) that decodes any RGB source (packed or planar) to
-    /// planar YUV444, or null when the source is not RGB. AviSynth filters such
-    /// as hqdn3d reject RGB input, so their source line converts RGB at load time.
-    /// </summary>
-    public static string? GetAvsSourceFormat(string? pixelFormat, int bitDepth) =>
-        GetAvsSourceFormat(PixelFormatDescriptor.Create(pixelFormat), bitDepth);
-
-    public static string? GetAvsSourceFormat(PixelFormatDescriptor format, int bitDepth)
+    public static string? GetRgbYuv444SourceFormat(PixelFormatDescriptor format, int bitDepth)
     {
         if (!format.LooksLikeRgb) return null;
 
-        return GetRgbYuv444SourceFormat(format, bitDepth);
-    }
-
-    private static string GetRgbYuv444SourceFormat(PixelFormatDescriptor format, int bitDepth)
-    {
         // ffprobe does not always expose bits_per_raw_sample for RGB, so the
         // depth encoded in the format name (bgr48, rgb30, x2rgb10, gbrp10le, ...) is the floor.
         int depth = Math.Max(bitDepth, GetRgbBitDepthFromName(format));
