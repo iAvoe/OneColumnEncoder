@@ -134,17 +134,25 @@ public class FilterScribeVM : BaseVM
     private const int CasPlanesMinimumValue = 1;
     private const int CasPlanesMaximumValue = 15;
     private const int CasPlanesDefault = 7;
-    // ffmpeg eq: brightness/contrast use a magnitude slider plus a "negative" sign checkbox;
-    // gamma/gamma_weight use integer ticks. Blackening gamma maps to 0.1..0.9, whitening to 1.0..2.5.
+    // ffmpeg eq: brightness ticks -10..10 scaled by 0.1 cover -1.0..1.0. Contrast switches range via
+    // the extreme-value checkboxes: normal ticks -10..30 scaled by 0.1 (-1.0..3.0, step 0.1); extreme
+    // positive 3..903 and extreme negative -900..-1 use step 50 and are emitted as-is. Blackening
+    // gamma maps to 0.1..0.9, whitening to 1.0..2.5.
     // A zero tick means "no change", so the param is omitted from the emitted filter.
-    private const int EqBrightnessTickMinimum = 0;
+    private const int EqBrightnessTickMinimum = -10;
     private const int EqBrightnessTickMaximum = 10;
     private const int EqBrightnessTickDefault = 0;
     private const double EqBrightnessScale = 0.1;
-    private const int EqContrastTickMinimum = 0;
-    private const int EqContrastTickMaximum = 400;
-    private const int EqContrastTickDefault = 1;
-    private const double EqContrastScale = 1.0;
+    private const int EqContrastNormalTickMinimum = -10;
+    private const int EqContrastNormalTickMaximum = 30;
+    private const int EqContrastNormalStep = 1;
+    private const int EqContrastExtremePositiveTickMinimum = 3;
+    private const int EqContrastExtremePositiveTickMaximum = 903;
+    private const int EqContrastExtremeNegativeTickMinimum = -900;
+    private const int EqContrastExtremeNegativeTickMaximum = -1;
+    private const int EqContrastExtremeStep = 50;
+    // Normal mode ticks are scaled by 0.1, so tick 10 is the ffmpeg default contrast of 1.0.
+    private const int EqContrastTickDefault = 10;
     private const int EqSaturationTickMinimum = 0;
     private const int EqSaturationTickMaximum = 30;
     private const int EqSaturationTickDefault = 10;
@@ -263,9 +271,9 @@ public class FilterScribeVM : BaseVM
     private bool _avsCasApplyY = true;
     private bool _avsCasApplyU = true;
     private bool _avsCasApplyV = true;
-    private bool _eqBrightnessNegative;
     private int _eqBrightnessTick = EqBrightnessTickDefault;
-    private bool _eqContrastNegative;
+    private bool _eqContrastExtremePositive;
+    private bool _eqContrastExtremeNegative;
     private int _eqContrastTick = EqContrastTickDefault;
     private int _eqSaturationTick = EqSaturationTickDefault;
     private bool _eqGammaUseRgb;
@@ -3376,33 +3384,28 @@ public class FilterScribeVM : BaseVM
     public static string EqTitle => FilterScribeModalLangProvider.Current["SrcScribe.EqTitle"];
     public static string EqBrightnessLabel => FilterScribeModalLangProvider.Current.Brightness;
     public static string EqContrastLabel => FilterScribeModalLangProvider.Current.Contrast;
+    public static string EqContrastExtremePositiveLabel => FilterScribeModalLangProvider.Current["SrcScribe.EqContrastExtremePositiveLabel"];
+    public static string EqContrastExtremeNegativeLabel => FilterScribeModalLangProvider.Current["SrcScribe.EqContrastExtremeNegativeLabel"];
     public static string EqSaturationLabel => FilterScribeModalLangProvider.Current.Saturation;
     public static string EqGammaLabel => FilterScribeModalLangProvider.Current.Gamma;
     public static string EqGammaWeightLabel => FilterScribeModalLangProvider.Current["SrcScribe.EqGammaWeightLabel"];
-    public static string EqNegativeLabel => FilterScribeModalLangProvider.Current["SrcScribe.EqNegativeLabel"];
     public static string EqBlackenLabel => FilterScribeModalLangProvider.Current["SrcScribe.EqBlackenLabel"];
     public static string EqRgbLabel => FilterScribeModalLangProvider.Current["SrcScribe.EqRgbLabel"];
     public static string EqHint => FilterScribeModalLangProvider.Current["SrcScribe.EqHint"];
 
     private static readonly List<int> EqBrightnessTickValues =
         GenerateTickValues(EqBrightnessTickMinimum, EqBrightnessTickMaximum, 5);
-    private static readonly List<int> EqContrastTickValues =
-        GenerateTickValues(EqContrastTickMinimum, EqContrastTickMaximum, 5);
     private static readonly List<int> EqSaturationTickValues =
         GenerateTickValues(EqSaturationTickMinimum, EqSaturationTickMaximum, 5);
     private static readonly List<int> EqGammaWeightTickValues =
         GenerateTickValues(EqGammaWeightTickMinimum, EqGammaWeightTickMaximum, 5);
 
     public static List<int> EqBrightnessTickValuesList => EqBrightnessTickValues;
-    public static List<int> EqContrastTickValuesList => EqContrastTickValues;
     public static List<int> EqSaturationTickValuesList => EqSaturationTickValues;
     public static List<int> EqGammaWeightTickValuesList => EqGammaWeightTickValues;
 
-    // Sign checkbox mirrors the tick labels so the track still reads left-to-right as magnitude.
-    public List<string> EqBrightnessTickLabels =>
-        GenerateScaledTickLabels(EqBrightnessTickValues, EqBrightnessScale * (EqBrightnessNegative ? -1 : 1));
-    public List<string> EqContrastTickLabels =>
-        GenerateScaledTickLabels(EqContrastTickValues, EqContrastScale * (EqContrastNegative ? -1 : 1));
+    public static List<string> EqBrightnessTickLabels =>
+        GenerateScaledTickLabels(EqBrightnessTickValues, EqBrightnessScale);
     public static List<string> EqSaturationTickLabels =>
         GenerateScaledTickLabels(EqSaturationTickValues, EqSaturationScale);
     public static List<string> EqGammaWeightTickLabels =>
@@ -3418,16 +3421,6 @@ public class FilterScribeVM : BaseVM
     public List<int> EqGammaBTickValuesList => GenerateTickValues(EqGammaBMinimum, EqGammaBMaximum, 5);
     public List<string> EqGammaBTickLabels => GenerateScaledTickLabels(EqGammaBTickValuesList, EqGammaScale);
 
-    public bool EqBrightnessNegative
-    {
-        get => _eqBrightnessNegative;
-        set
-        {
-            if (!SetProperty(ref _eqBrightnessNegative, value)) return;
-            NotifyEqProperties();
-        }
-    }
-
     public int EqBrightnessTick
     {
         get => _eqBrightnessTick;
@@ -3442,14 +3435,29 @@ public class FilterScribeVM : BaseVM
     public static int EqBrightnessMinimum => EqBrightnessTickMinimum;
     public static int EqBrightnessMaximum => EqBrightnessTickMaximum;
     public string EqBrightnessText =>
-        FormatTrimmedDecimal(EqBrightnessTick * EqBrightnessScale * (EqBrightnessNegative ? -1 : 1));
+        FormatTrimmedDecimal(EqBrightnessTick * EqBrightnessScale);
 
-    public bool EqContrastNegative
+    // The two extreme checkboxes are mutually exclusive; clicking the active one returns to normal.
+    public bool EqContrastExtremePositive
     {
-        get => _eqContrastNegative;
+        get => _eqContrastExtremePositive;
         set
         {
-            if (!SetProperty(ref _eqContrastNegative, value)) return;
+            if (!SetProperty(ref _eqContrastExtremePositive, value)) return;
+            if (value) SetProperty(ref _eqContrastExtremeNegative, false);
+            _eqContrastTick = Math.Clamp(_eqContrastTick, EqContrastMinimum, EqContrastMaximum);
+            NotifyEqProperties();
+        }
+    }
+
+    public bool EqContrastExtremeNegative
+    {
+        get => _eqContrastExtremeNegative;
+        set
+        {
+            if (!SetProperty(ref _eqContrastExtremeNegative, value)) return;
+            if (value) SetProperty(ref _eqContrastExtremePositive, false);
+            _eqContrastTick = Math.Clamp(_eqContrastTick, EqContrastMinimum, EqContrastMaximum);
             NotifyEqProperties();
         }
     }
@@ -3459,16 +3467,23 @@ public class FilterScribeVM : BaseVM
         get => _eqContrastTick;
         set
         {
-            int clamped = Math.Clamp(value, EqContrastTickMinimum, EqContrastTickMaximum);
+            int clamped = Math.Clamp(value, EqContrastMinimum, EqContrastMaximum);
             if (!SetProperty(ref _eqContrastTick, clamped)) return;
             NotifyEqProperties();
         }
     }
 
-    public static int EqContrastMinimum => EqContrastTickMinimum;
-    public static int EqContrastMaximum => EqContrastTickMaximum;
-    public string EqContrastText =>
-        FormatTrimmedDecimal(EqContrastTick * EqContrastScale * (EqContrastNegative ? -1 : 1));
+    public int EqContrastMinimum => _eqContrastExtremePositive ? EqContrastExtremePositiveTickMinimum
+        : _eqContrastExtremeNegative ? EqContrastExtremeNegativeTickMinimum
+        : EqContrastNormalTickMinimum;
+    public int EqContrastMaximum => _eqContrastExtremePositive ? EqContrastExtremePositiveTickMaximum
+        : _eqContrastExtremeNegative ? EqContrastExtremeNegativeTickMaximum
+        : EqContrastNormalTickMaximum;
+    public int EqContrastStep => _eqContrastExtremePositive || _eqContrastExtremeNegative ? EqContrastExtremeStep : EqContrastNormalStep;
+    public List<int> EqContrastTickValuesList => GenerateTickValues(EqContrastMinimum, EqContrastMaximum, 5);
+    public List<string> EqContrastTickLabels => GenerateScaledTickLabels(EqContrastTickValuesList, EqContrastScale);
+    public string EqContrastText => FormatTrimmedDecimal(EqContrastTick * EqContrastScale);
+    private double EqContrastScale => _eqContrastExtremePositive || _eqContrastExtremeNegative ? 1.0 : 0.1;
 
     public int EqSaturationTick
     {
@@ -3656,13 +3671,17 @@ public class FilterScribeVM : BaseVM
     private void NotifyEqProperties()
     {
         NotifyProperties(
-            nameof(EqBrightnessNegative),
             nameof(EqBrightnessTick),
             nameof(EqBrightnessText),
             nameof(EqBrightnessTickLabels),
-            nameof(EqContrastNegative),
+            nameof(EqContrastExtremePositive),
+            nameof(EqContrastExtremeNegative),
             nameof(EqContrastTick),
+            nameof(EqContrastMinimum),
+            nameof(EqContrastMaximum),
+            nameof(EqContrastStep),
             nameof(EqContrastText),
+            nameof(EqContrastTickValuesList),
             nameof(EqContrastTickLabels),
             nameof(EqSaturationTick),
             nameof(EqSaturationText),
@@ -7260,10 +7279,11 @@ public class FilterScribeVM : BaseVM
         OnPropertyChanged(nameof(EqTitle));
         OnPropertyChanged(nameof(EqBrightnessLabel));
         OnPropertyChanged(nameof(EqContrastLabel));
+        OnPropertyChanged(nameof(EqContrastExtremePositiveLabel));
+        OnPropertyChanged(nameof(EqContrastExtremeNegativeLabel));
         OnPropertyChanged(nameof(EqSaturationLabel));
         OnPropertyChanged(nameof(EqGammaLabel));
         OnPropertyChanged(nameof(EqGammaWeightLabel));
-        OnPropertyChanged(nameof(EqNegativeLabel));
         OnPropertyChanged(nameof(EqBlackenLabel));
         OnPropertyChanged(nameof(EqRgbLabel));
         OnPropertyChanged(nameof(EqHint));

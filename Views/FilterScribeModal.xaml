@@ -1343,7 +1343,7 @@
                     <TextBlock Text="{Binding EqTitle}"
                                Style="{StaticResource H4}"
                                Margin="0 10 0 0" />
-                    <!-- brightness: magnitude ticks 0..1.0, sign flipped by the negative checkbox -->
+                    <!-- brightness: ticks -10..10 scaled by 0.1, covering ffmpeg's -1.0..1.0 range -->
                     <comps:IntegerSlider Margin="0 5 0 0"
                                          Label="{Binding EqBrightnessLabel}"
                                          Minimum="{Binding EqBrightnessMinimum}"
@@ -1354,26 +1354,34 @@
                                          TickLabelValues="{Binding EqBrightnessTickValuesList}"
                                          TickCount="5"
                                          Step="1" />
-                    <CheckBox Content="{Binding EqNegativeLabel}"
-                              IsChecked="{Binding EqBrightnessNegative, Mode=TwoWay}"
-                              Margin="0 5 0 0"
-                              Foreground="{DynamicResource GlobalSecondary}" />
-                    <!-- contrast: ticks 0..400 emitted as-is, sign flipped by the negative checkbox -->
+                    <!-- contrast: normal -1.0..3.0 step 0.1; extreme checkboxes switch to 3..903 / -900..-1 step 50 -->
                     <comps:IntegerSlider Margin="0 5 0 0"
                                          Label="{Binding EqContrastLabel}"
                                          Minimum="{Binding EqContrastMinimum}"
                                          Maximum="{Binding EqContrastMaximum}"
+                                         Step="{Binding EqContrastStep}"
                                          Value="{Binding EqContrastTick, Mode=TwoWay}"
                                          ValueText="{Binding EqContrastText, Mode=OneWay}"
                                          TickLabels="{Binding EqContrastTickLabels}"
                                          TickLabelValues="{Binding EqContrastTickValuesList}"
-                                         TickCount="5"
-                                         Step="1" />
-                    <CheckBox Content="{Binding EqNegativeLabel}"
-                              IsChecked="{Binding EqContrastNegative, Mode=TwoWay}"
-                              Margin="0 5 0 0"
-                              Foreground="{DynamicResource GlobalSecondary}" />
-                    <!-- saturation: ticks 0..3.0 -->
+                                         TickCount="5" />
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <CheckBox Grid.Column="0"
+                                      Content="{Binding EqContrastExtremePositiveLabel}"
+                                      IsChecked="{Binding EqContrastExtremePositive, Mode=TwoWay}"
+                                      Margin="0 5 0 0"
+                                      Foreground="{DynamicResource GlobalSecondary}" />
+                            <CheckBox Grid.Column="1"
+                                      Content="{Binding EqContrastExtremeNegativeLabel}"
+                                      IsChecked="{Binding EqContrastExtremeNegative, Mode=TwoWay}"
+                                      Margin="10 5 0 0"
+                                      Foreground="{DynamicResource GlobalSecondary}" />
+                        </Grid>
+                        <!-- saturation: ticks 0..3.0 -->
                     <comps:IntegerSlider Margin="0 5 0 0"
                                          Label="{Binding EqSaturationLabel}"
                                          Minimum="{Binding EqSaturationMinimum}"
