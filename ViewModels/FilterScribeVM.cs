@@ -5888,6 +5888,7 @@ public class FilterScribeVM : BaseVM
     public static string FFmpegFreeTextHint => FilterScribeModalLangProvider.Current["SrcScribe.FFmpegFreeTextHint"];
     public static string SarRepairTitle => FilterScribeModalLangProvider.Current["SrcScribe.SarRepairTitle"];
     public static string DebandTitle => FilterScribeModalLangProvider.Current["SrcScribe.DebandTitle"];
+    public static string FFmpegDebandTitle => FilterScribeModalLangProvider.Current["SrcScribe.FFmpegDebandTitle"];
     public static string RotateTitle => FilterScribeModalLangProvider.Current["SrcScribe.RotateTitle"];
     public static string Upscale => FilterScribeModalLangProvider.Current["Upscale"];
     public static string FlipTitle => FilterScribeModalLangProvider.Current["SrcScribe.FlipTitle"];
@@ -7003,6 +7004,7 @@ public class FilterScribeVM : BaseVM
         OnPropertyChanged(nameof(FFmpegFreeTextHint));
         OnPropertyChanged(nameof(SarRepairTitle));
         OnPropertyChanged(nameof(DebandTitle));
+        OnPropertyChanged(nameof(FFmpegDebandTitle));
         OnPropertyChanged(nameof(RotateTitle));
         OnPropertyChanged(nameof(Upscale));
         OnPropertyChanged(nameof(FlipTitle));

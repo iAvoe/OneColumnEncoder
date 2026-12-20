@@ -1159,7 +1159,7 @@
 
 
                 <StackPanel Visibility="{Binding IsFFmpegTabSelected, Converter={StaticResource BoolToVisibility}}">
-                    <TextBlock Text="FFmpeg (libplacebo)"
+                    <TextBlock Text="{Binding FFmpegDebandTitle}"
                                Style="{StaticResource H4}"
                                Margin="0 10 0 0" />
                     <Button Content="{Binding FFmpegDebandFilterDisplay}"
