@@ -195,8 +195,27 @@
         so the bars can never draw an intersecting corner box. ScribeCodeBox below wires the TextBox template
         to this ScrollViewer and forwards ScrollViewer.H/VScrollBarVisibility via TemplateBinding.
         -->
-        <Style x:Key="ScribeCodeBox"
+        <Style x:Key="ScribeReadOnlyCodeBox"
                TargetType="TextBox">
+            <Setter Property="BorderThickness"
+                    Value="0" />
+            <Setter Property="FontFamily"
+                    Value="{DynamicResource CodeFont}" />
+            <Setter Property="IsReadOnly"
+                    Value="True" />
+            <Setter Property="Foreground"
+                    Value="{DynamicResource ButtonTertiary}" />
+            <Setter Property="TextWrapping"
+                    Value="NoWrap" />
+            <Setter Property="AcceptsReturn"
+                    Value="True" />
+            <Setter Property="FontWeight"
+                    Value="Normal" />
+        </Style>
+
+        <Style x:Key="ScribeCodeBox"
+               TargetType="TextBox"
+               BasedOn="{StaticResource ScribeReadOnlyCodeBox}">
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="TextBox">
@@ -215,6 +234,50 @@
                 </Setter.Value>
             </Setter>
         </Style>
+
+        <Style x:Key="ScribeUserInputBox"
+               TargetType="TextBox">
+            <Setter Property="BorderThickness"
+                    Value="0" />
+            <Setter Property="FontFamily"
+                    Value="{DynamicResource CodeFont}" />
+            <Setter Property="TextWrapping"
+                    Value="Wrap" />
+            <Setter Property="AcceptsReturn"
+                    Value="True" />
+            <Setter Property="Margin"
+                    Value="0 2.5 0 0" />
+            <Setter Property="Padding"
+                    Value="2 2.5" />
+            <Setter Property="HorizontalScrollBarVisibility"
+                    Value="Auto" />
+            <Setter Property="VerticalScrollBarVisibility"
+                    Value="Auto" />
+            <Setter Property="FontWeight"
+                    Value="Normal" />
+        </Style>
+
+        <DataTemplate x:Key="ClearFiltersButtonContent">
+            <StackPanel Orientation="Horizontal"
+                        VerticalAlignment="Center"
+                        HorizontalAlignment="Center">
+                <Rectangle Width="14"
+                           Height="14"
+                           VerticalAlignment="Center"
+                           Fill="{Binding RelativeSource={RelativeSource AncestorType=Button}, Path=Foreground}">
+                    <Rectangle.OpacityMask>
+                        <ImageBrush ImageSource="{x:Static ui:SvgIconProvider.GameDelete}"
+                                    Stretch="Uniform"
+                                    AlignmentX="Center"
+                                    AlignmentY="Center" />
+                    </Rectangle.OpacityMask>
+                </Rectangle>
+                <TextBlock Text="{Binding}"
+                           VerticalAlignment="Center"
+                           FontWeight="Normal"
+                           Margin="5 0 0 0" />
+            </StackPanel>
+        </DataTemplate>
     </ui:AdaptiveWindow.Resources>
     <Grid Margin="15 10 15 12.5">
         <Grid.ColumnDefinitions>
@@ -224,24 +287,22 @@
         </Grid.ColumnDefinitions>
 
         <!--
-        Left sidebar (like EncoderConfModal): description, tab code editor and filter generator,
-        all scrolling together, then the hint below them.
+        Left sidebar (like EncoderConfModal): the description and tab code editor stay pinned at the
+        top, while only the filter generator below them scrolls. That keeps the TabControl always
+        visible while browsing the filter list.
         Right side: the frame server previewer, it carries the preview and the confirm buttons.
         -->
-        <ScrollViewer Grid.Column="0"
-                      Padding="0 0 5 0"
-                      Margin="0 0 -7.5 0"
-                      VerticalScrollBarVisibility="Auto"
-                      HorizontalScrollBarVisibility="Disabled">
-            <StackPanel>
-                <TextBlock Text="{Binding ScribeDescription}"
-                           TextWrapping="Wrap"
-                           Foreground="{DynamicResource GlobalPrimary}" />
+        <DockPanel Grid.Column="0">
+            <TextBlock DockPanel.Dock="Top"
+                       Text="{Binding ScribeDescription}"
+                       TextWrapping="Wrap"
+                       Foreground="{DynamicResource GlobalPrimary}" />
 
-                <!-- TabControl: AviSynth, VapourSynth, ffmpeg -->
-                <TabControl Height="300"
-                            SelectedIndex="{Binding SelectedTabIndex}"
-                            Margin="0 12.5 0 0">
+            <!-- TabControl: AviSynth, VapourSynth, ffmpeg (pinned above the scrolling filter list) -->
+            <TabControl DockPanel.Dock="Top"
+                        Height="300"
+                        SelectedIndex="{Binding SelectedTabIndex}"
+                        Margin="0 12.5 0 0">
 
                     <TabItem Header="{Binding TabAvs}"
                              Padding="15 7.5"
@@ -259,86 +320,37 @@
                             <TextBox Grid.Row="0"
                                      Text="{Binding AvsPrefix, Mode=OneWay}"
                                      Style="{StaticResource ScribeCodeBox}"
-                                     VerticalAlignment="Stretch"
-                                     BorderThickness="0"
-                                     FontFamily="{DynamicResource CodeFont}"
                                      Background="{DynamicResource Background}"
-                                     IsReadOnly="True"
-                                     Foreground="{DynamicResource ButtonTertiary}"
-                                     TextWrapping="NoWrap"
-                                     AcceptsReturn="True"
-                                     FontWeight="Normal"
                                      MaxHeight="80"
                                      VerticalScrollBarVisibility="Auto" />
                             <TextBox Grid.Row="1"
                                      Text="{Binding AvsPrefix2, Mode=OneWay}"
-                                     VerticalAlignment="Stretch"
-                                     BorderThickness="0"
-                                     FontFamily="{DynamicResource CodeFont}"
-                                     IsReadOnly="True"
-                                     Foreground="{DynamicResource ButtonTertiary}"
-                                     TextWrapping="NoWrap"
-                                     AcceptsReturn="True"
-                                     FontWeight="Normal" />
+                                     Style="{StaticResource ScribeReadOnlyCodeBox}" />
                             <Grid Grid.Row="2">
                                 <TextBox Text="{Binding AvsUserInput, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
-                                         BorderThickness="0"
-                                         FontFamily="{DynamicResource CodeFont}"
+                                         Style="{StaticResource ScribeUserInputBox}"
                                          Background="{DynamicResource ScriptAccentAvsBackground}"
                                          Foreground="{DynamicResource ScriptAccentAvsForeground}"
-                                         TextWrapping="Wrap"
-                                         AcceptsReturn="True"
-                                         Margin="0 2.5 0 0"
-                                         Padding="2 2.5"
-                                         HorizontalScrollBarVisibility="Auto"
-                                         VerticalScrollBarVisibility="Auto"
-                                         PreviewMouseWheel="UserInput_PreviewMouseWheel"
-                                         FontWeight="Normal" />
-                                <StackPanel HorizontalAlignment="Right"
-                                            VerticalAlignment="Bottom"
-                                            Orientation="Horizontal">
-                                    <Button Command="{Binding ClearFiltersCommand}"
-                                            IsEnabled="{Binding CanClearFilters}"
-                                            ToolTip="{Binding ClearFiltersText}"
-                                            Height="30"
-                                            Width="80"
-                                            Margin="0 2.5 0 0"
-                                            Panel.ZIndex="1"
-                                            Style="{StaticResource AzureButton}"
-                                            BorderThickness="0">
-                                        <StackPanel Orientation="Horizontal"
-                                                    VerticalAlignment="Center"
-                                                    HorizontalAlignment="Center">
-                                            <Rectangle Width="14"
-                                                       Height="14"
-                                                       VerticalAlignment="Center"
-                                                       Fill="{Binding RelativeSource={RelativeSource AncestorType=Button}, Path=Foreground}">
-                                                <Rectangle.OpacityMask>
-                                                    <ImageBrush ImageSource="{x:Static ui:SvgIconProvider.GameDelete}"
-                                                                Stretch="Uniform"
-                                                                AlignmentX="Center"
-                                                                AlignmentY="Center" />
-                                                </Rectangle.OpacityMask>
-                                            </Rectangle>
-                                            <TextBlock Text="{Binding ClearFiltersText}"
-                                                       VerticalAlignment="Center"
-                                                       FontWeight="Normal"
-                                                       Margin="5 0 0 0" />
-                                        </StackPanel>
-                                    </Button>
-                                </StackPanel>
+                                         PreviewMouseWheel="UserInput_PreviewMouseWheel" />
+                                <Button HorizontalAlignment="Right"
+                                        VerticalAlignment="Bottom"
+                                        Command="{Binding ClearFiltersCommand}"
+                                        IsEnabled="{Binding CanClearFilters}"
+                                        ToolTip="{Binding ClearFiltersText}"
+                                        Height="30"
+                                        Width="80"
+                                        Margin="0 2.5 0 0"
+                                        Panel.ZIndex="1"
+                                        Style="{StaticResource AzureButton}"
+                                        BorderThickness="0"
+                                        Content="{Binding ClearFiltersText}"
+                                        ContentTemplate="{StaticResource ClearFiltersButtonContent}" />
                             </Grid>
                             <TextBox Grid.Row="3"
                                      Text="{Binding AvsSuffix, Mode=OneWay}"
-                                     IsReadOnly="True"
-                                     BorderThickness="0"
-                                     FontFamily="{DynamicResource CodeFont}"
+                                     Style="{StaticResource ScribeReadOnlyCodeBox}"
                                      Background="Transparent"
-                                     Foreground="{DynamicResource ButtonTertiary}"
-                                     TextWrapping="NoWrap"
-                                     AcceptsReturn="True"
-                                     Margin="0 2.5 0 0"
-                                     FontWeight="Normal" />
+                                     Margin="0 2.5 0 0" />
                             <Grid Grid.Row="4"
                                   Margin="0 2.5 0 0">
                                 <Grid.ColumnDefinitions>
@@ -377,86 +389,39 @@
                             <TextBox Grid.Row="0"
                                      Text="{Binding VpyPrefix, Mode=OneWay}"
                                      Style="{StaticResource ScribeCodeBox}"
-                                     BorderThickness="0"
-                                     FontFamily="{DynamicResource CodeFont}"
                                      Background="{DynamicResource Background}"
-                                     IsReadOnly="True"
-                                     Foreground="{DynamicResource ButtonTertiary}"
-                                     TextWrapping="NoWrap"
-                                     AcceptsReturn="True"
-                                     FontWeight="Normal"
                                      MaxHeight="70"
                                      VerticalScrollBarVisibility="Auto" />
                             <TextBox Grid.Row="1"
                                      Text="{Binding VpyPrefix2, Mode=OneWay}"
-                                     BorderThickness="0"
-                                     FontFamily="{DynamicResource CodeFont}"
-                                     IsReadOnly="True"
-                                     Foreground="{DynamicResource ButtonTertiary}"
-                                     TextWrapping="NoWrap"
-                                     AcceptsReturn="True"
-                                     FontWeight="Normal" />
+                                     Style="{StaticResource ScribeReadOnlyCodeBox}" />
                             <!-- Filter textbox, clear button, AB preview button -->
                             <Grid Grid.Row="2">
                                 <TextBox Text="{Binding VpyUserInput, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
-                                         BorderThickness="0"
-                                         FontFamily="{DynamicResource CodeFont}"
+                                         Style="{StaticResource ScribeUserInputBox}"
                                          Background="{DynamicResource ScriptAccentVpyBackground}"
                                          Foreground="{DynamicResource ScriptAccentVpyForeground}"
-                                         TextWrapping="Wrap"
-                                         AcceptsReturn="True"
-                                         Margin="0 2.5 0 0"
-                                         Padding="2 2.5"
-                                         HorizontalScrollBarVisibility="Auto"
-                                         VerticalScrollBarVisibility="Auto"
-                                         PreviewMouseWheel="UserInput_PreviewMouseWheel"
-                                         FontWeight="Normal" />
-                                <StackPanel HorizontalAlignment="Right"
-                                            VerticalAlignment="Bottom"
-                                            Orientation="Horizontal">
-                                    <Button Command="{Binding ClearFiltersCommand}"
-                                            IsEnabled="{Binding CanClearFilters}"
-                                            ToolTip="{Binding ClearFiltersText}"
-                                            Height="30"
-                                            Width="80"
-                                            Margin="0 2.5 0 0"
-                                            Panel.ZIndex="1"
-                                            Style="{StaticResource TealButton}"
-                                            BorderThickness="0">
-                                        <StackPanel Orientation="Horizontal"
-                                                    VerticalAlignment="Center"
-                                                    HorizontalAlignment="Center">
-                                            <Rectangle Width="14"
-                                                       Height="14"
-                                                       VerticalAlignment="Center"
-                                                       Fill="{Binding RelativeSource={RelativeSource AncestorType=Button}, Path=Foreground}">
-                                                <Rectangle.OpacityMask>
-                                                    <ImageBrush ImageSource="{x:Static ui:SvgIconProvider.GameDelete}"
-                                                                Stretch="Uniform"
-                                                                AlignmentX="Center"
-                                                                AlignmentY="Center" />
-                                                </Rectangle.OpacityMask>
-                                            </Rectangle>
-                                            <TextBlock Text="{Binding ClearFiltersText}"
-                                                       VerticalAlignment="Center"
-                                                       FontWeight="Normal"
-                                                       Margin="5 0 0 0" />
-                                        </StackPanel>
-                                    </Button>
-                                </StackPanel>
+                                         PreviewMouseWheel="UserInput_PreviewMouseWheel" />
+                                <Button HorizontalAlignment="Right"
+                                        VerticalAlignment="Bottom"
+                                        Command="{Binding ClearFiltersCommand}"
+                                        IsEnabled="{Binding CanClearFilters}"
+                                        ToolTip="{Binding ClearFiltersText}"
+                                        Height="30"
+                                        Width="80"
+                                        Margin="0 2.5 0 0"
+                                        Panel.ZIndex="1"
+                                        Style="{StaticResource TealButton}"
+                                        BorderThickness="0"
+                                        Content="{Binding ClearFiltersText}"
+                                        ContentTemplate="{StaticResource ClearFiltersButtonContent}" />
                             </Grid>
 
                             <TextBox Grid.Row="3"
                                      Text="{Binding VpySuffix, Mode=OneWay}"
-                                     IsReadOnly="True"
-                                     BorderThickness="0"
-                                     FontFamily="{DynamicResource CodeFont}"
+                                     Style="{StaticResource ScribeReadOnlyCodeBox}"
                                      Background="Transparent"
-                                     Foreground="{DynamicResource ButtonTertiary}"
-                                     TextWrapping="NoWrap"
-                                     AcceptsReturn="True"
-                                     Margin="0 2.5 0 0"
-                                     FontWeight="Normal" />
+                                     Margin="0 2.5 0 0" />
                             <Grid Grid.Row="4"
                                   Margin="0 2.5 0 0">
                                 <Grid.ColumnDefinitions>
@@ -491,20 +456,13 @@
                             </Grid.RowDefinitions>
                             <TextBox Grid.Row="0"
                                      Text="{Binding FFmpegConcatFileList, Mode=OneWay}"
-                                     IsReadOnly="True"
                                      Style="{StaticResource ScribeCodeBox}"
-                                     BorderThickness="0"
-                                     FontFamily="{DynamicResource CodeFont}"
                                      Background="{DynamicResource Background}"
-                                     Foreground="{DynamicResource ButtonTertiary}"
-                                     TextWrapping="NoWrap"
-                                     AcceptsReturn="True"
                                      Padding="1.25 2.5"
                                      MaxHeight="150"
                                      HorizontalScrollBarVisibility="Auto"
                                      VerticalScrollBarVisibility="Auto"
-                                     Visibility="{Binding IsConcatMode, Converter={StaticResource BoolToVisibility}}"
-                                     FontWeight="Normal" />
+                                     Visibility="{Binding IsConcatMode, Converter={StaticResource BoolToVisibility}}" />
                             <TextBlock Grid.Row="1"
                                        Text="{Binding FFmpegFreeTextHint}"
                                        Foreground="{DynamicResource GlobalSecondary}"
@@ -512,58 +470,37 @@
                                        FontWeight="Normal" />
                             <Grid Grid.Row="2">
                                 <TextBox Text="{Binding FFmpegFreeText, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
-                                         BorderThickness="0"
-                                         FontFamily="{DynamicResource CodeFont}"
+                                         Style="{StaticResource ScribeUserInputBox}"
                                          Background="{DynamicResource ScriptAccentFFmpegBackground}"
                                          Foreground="{DynamicResource ScriptAccentFFmpegForeground}"
-                                         TextWrapping="Wrap"
                                          AcceptsReturn="False"
-                                         Margin="0 2.5 0 0"
-                                         Padding="2 2.5"
-                                         HorizontalScrollBarVisibility="Auto"
                                          VerticalScrollBarVisibility="Disabled"
                                          PreviewKeyDown="FFmpegFreeText_PreviewKeyDown"
                                          DataObject.Pasting="FFmpegFreeText_Pasting"
-                                         PreviewMouseWheel="UserInput_PreviewMouseWheel"
-                                         FontWeight="Normal" />
-                                <StackPanel HorizontalAlignment="Right"
-                                            VerticalAlignment="Bottom"
-                                            Orientation="Horizontal">
-                                    <Button Command="{Binding ClearFiltersCommand}"
-                                            IsEnabled="{Binding CanClearFilters}"
-                                            ToolTip="{Binding ClearFiltersText}"
-                                            Height="30"
-                                            Width="80"
-                                            Margin="0 2.5 0 0"
-                                            Panel.ZIndex="1"
-                                            Style="{StaticResource LavenderButton}"
-                                            BorderThickness="0">
-                                        <StackPanel Orientation="Horizontal"
-                                                    VerticalAlignment="Center"
-                                                    HorizontalAlignment="Center">
-                                            <Rectangle Width="14"
-                                                       Height="14"
-                                                       VerticalAlignment="Center"
-                                                       Fill="{Binding RelativeSource={RelativeSource AncestorType=Button}, Path=Foreground}">
-                                                <Rectangle.OpacityMask>
-                                                    <ImageBrush ImageSource="{x:Static ui:SvgIconProvider.GameDelete}"
-                                                                Stretch="Uniform"
-                                                                AlignmentX="Center"
-                                                                AlignmentY="Center" />
-                                                </Rectangle.OpacityMask>
-                                            </Rectangle>
-                                            <TextBlock Text="{Binding ClearFiltersText}"
-                                                       VerticalAlignment="Center"
-                                                       FontWeight="Normal"
-                                                       Margin="5 0 0 0" />
-                                        </StackPanel>
-                                    </Button>
-                                </StackPanel>
+                                         PreviewMouseWheel="UserInput_PreviewMouseWheel" />
+                                <Button HorizontalAlignment="Right"
+                                        VerticalAlignment="Bottom"
+                                        Command="{Binding ClearFiltersCommand}"
+                                        IsEnabled="{Binding CanClearFilters}"
+                                        ToolTip="{Binding ClearFiltersText}"
+                                        Height="30"
+                                        Width="80"
+                                        Margin="0 2.5 0 0"
+                                        Panel.ZIndex="1"
+                                        Style="{StaticResource LavenderButton}"
+                                        BorderThickness="0"
+                                        Content="{Binding ClearFiltersText}"
+                                        ContentTemplate="{StaticResource ClearFiltersButtonContent}" />
                             </Grid>
                         </Grid>
                     </TabItem>
                 </TabControl>
 
+                <ScrollViewer Padding="0 0 5 0"
+                              Margin="0 0 -7.5 0"
+                              VerticalScrollBarVisibility="Auto"
+                              HorizontalScrollBarVisibility="Disabled">
+                    <StackPanel>
                 <!-- Filter generator section -->
                 <!-- VS-zipcl shared GPU settings: apply to the GPU filter rows in the functional sections below. -->
 
@@ -2490,9 +2427,9 @@
                              VerticalAlignment="Center"
                              Text="3 -filter:v &quot;fps=_,libplacebo=color_primaries=_:color_trc=_:colorspace=_,scale=_:_&quot;&#x0a;4 -filter:v &quot;fps=_,libplacebo=reset_sar=_,libplacebo=color_primaries=_:color_trc=_:colorspace=_,scale=_:_&quot;&#x0a;5 -filter:v &quot;hqdn3d,fps=_,libplacebo=reset_sar=_,libplacebo=color_primaries=_:color_trc=_:colorspace=_,scale=_:_&quot;" />
                 </StackPanel>
-
-            </StackPanel>
-        </ScrollViewer>
+                    </StackPanel>
+                </ScrollViewer>
+            </DockPanel>
 
         <Border Grid.Column="1"
                 Width="1"
