@@ -200,6 +200,28 @@ public class FilterScribeVM : BaseVM
     private const int Hqdn3dHalfTickMaximumValue = 60;
     // 6.0 * 3.0 / 4.0 = 4.5, represented as 9 half-unit ticks.
     private const int Hqdn3dChromaTemporalDefaultTick = 9;
+    // AviSynth Tweak(): hue/bright/dither_strength are emitted as their integer tick values
+    // (hue and bright step by 3.0, dither_strength from 1.0 by 3.0); sat/cont keep 0.1-step
+    // ticks scaled to a decimal. Tweak is a built-in core filter, so no plugin load line is
+    // emitted; parameters at their filter defaults are omitted, sse=true is added only for
+    // YUY2 sources, and dither_strength only travels with dither=true.
+    private const int TweakHueMinimumValue = -180;
+    private const int TweakHueMaximumValue = 180;
+    private const int TweakHueDefault = 0;
+    private const int TweakSatTickMinimum = 0;
+    private const int TweakSatTickMaximum = 100;
+    private const int TweakSatTickDefault = 10;
+    private const double TweakSatScale = 0.1;
+    private const int TweakBrightMinimumValue = -255;
+    private const int TweakBrightMaximumValue = 255;
+    private const int TweakBrightDefault = 0;
+    private const int TweakContTickMinimum = 0;
+    private const int TweakContTickMaximum = 100;
+    private const int TweakContTickDefault = 10;
+    private const double TweakContScale = 0.1;
+    private const int TweakDitherStrengthMinimumValue = 1;
+    private const int TweakDitherStrengthMaximumValue = 256;
+    private const int TweakDitherStrengthDefault = 1;
     private ColorSpaceAnalysisM _colorSpaceAnalysis = ColorSpaceConverter.Analyze(null);
     private PixelFormatDescriptor _sourceFormat = PixelFormatDescriptor.Empty;
     private int _sourceBitDepth;
@@ -321,6 +343,12 @@ public class FilterScribeVM : BaseVM
     private int _ffmpegHqdn3dLumaTmp = Hqdn3dTemporalDefaultLuma;
     private bool _ffmpegHqdn3dChromaTmpEnabled;
     private int _ffmpegHqdn3dChromaTmpTicks = Hqdn3dChromaTemporalDefaultTick;
+    private int _tweakHue = TweakHueDefault;
+    private int _tweakSat = TweakSatTickDefault;
+    private int _tweakBright = TweakBrightDefault;
+    private int _tweakCont = TweakContTickDefault;
+    private bool _tweakDither;
+    private int _tweakDitherStrength = TweakDitherStrengthDefault;
     private bool _blurUseAsSharpen;
     private int _blurRadius = BlurNormalRadiusDefault;
     private (int Min, int Max, List<string> Labels)? _blurRadiusTickLabelCache;
@@ -3962,6 +3990,232 @@ public class FilterScribeVM : BaseVM
 
     #endregion
 
+    #region Tweak filter (AviSynth built-in)
+
+    public static string TweakTitle =>
+        FilterScribeModalLangProvider.Current["SrcScribe.TweakTitle"];
+    public static string TweakHueLabel => FilterScribeModalLangProvider.Current.Hue;
+    public static string TweakSatLabel => FilterScribeModalLangProvider.Current.Saturation;
+    public static string TweakBrightLabel => FilterScribeModalLangProvider.Current.Brightness;
+    public static string TweakContLabel => FilterScribeModalLangProvider.Current.Contrast;
+    public static string TweakDitherLabel =>
+        FilterScribeModalLangProvider.Current["SrcScribe.TweakDitherLabel"];
+    public static string TweakDitherStrengthLabel =>
+        FilterScribeModalLangProvider.Current["SrcScribe.TweakDitherStrengthLabel"];
+
+    public static int TweakHueMinimum => TweakHueMinimumValue;
+    public static int TweakHueMaximum => TweakHueMaximumValue;
+    public static int TweakSatMinimum => TweakSatTickMinimum;
+    public static int TweakSatMaximum => TweakSatTickMaximum;
+    public static int TweakBrightMinimum => TweakBrightMinimumValue;
+    public static int TweakBrightMaximum => TweakBrightMaximumValue;
+    public static int TweakContMinimum => TweakContTickMinimum;
+    public static int TweakContMaximum => TweakContTickMaximum;
+    public static int TweakDitherStrengthMinimum => TweakDitherStrengthMinimumValue;
+    public static int TweakDitherStrengthMaximum => TweakDitherStrengthMaximumValue;
+
+    private static readonly List<int> TweakHueTickValuesList =
+        GenerateTickValues(TweakHueMinimumValue, TweakHueMaximumValue, 5);
+    private static readonly List<int> TweakSatTickValuesList =
+        GenerateTickValues(TweakSatTickMinimum, TweakSatTickMaximum, 5);
+    private static readonly List<int> TweakBrightTickValuesList =
+        GenerateTickValues(TweakBrightMinimumValue, TweakBrightMaximumValue, 5);
+    private static readonly List<int> TweakContTickValuesList =
+        GenerateTickValues(TweakContTickMinimum, TweakContTickMaximum, 5);
+    private static readonly List<int> TweakDitherStrengthTickValuesList =
+        GenerateTickValues(TweakDitherStrengthMinimumValue, TweakDitherStrengthMaximumValue, 5);
+    private static readonly List<string> TweakHueTickLabelsList =
+        GenerateScaledTickLabels(TweakHueTickValuesList, 1.0);
+    private static readonly List<string> TweakSatTickLabelsList =
+        GenerateScaledTickLabels(TweakSatTickValuesList, TweakSatScale);
+    private static readonly List<string> TweakBrightTickLabelsList =
+        GenerateScaledTickLabels(TweakBrightTickValuesList, 1.0);
+    private static readonly List<string> TweakContTickLabelsList =
+        GenerateScaledTickLabels(TweakContTickValuesList, TweakContScale);
+    private static readonly List<string> TweakDitherStrengthTickLabelsList =
+        GenerateScaledTickLabels(TweakDitherStrengthTickValuesList, 1.0);
+
+    public static List<int> TweakHueTickValues => TweakHueTickValuesList;
+    public static List<int> TweakSatTickValues => TweakSatTickValuesList;
+    public static List<int> TweakBrightTickValues => TweakBrightTickValuesList;
+    public static List<int> TweakContTickValues => TweakContTickValuesList;
+    public static List<int> TweakDitherStrengthTickValues => TweakDitherStrengthTickValuesList;
+    public static List<string> TweakHueTickLabels => TweakHueTickLabelsList;
+    public static List<string> TweakSatTickLabels => TweakSatTickLabelsList;
+    public static List<string> TweakBrightTickLabels => TweakBrightTickLabelsList;
+    public static List<string> TweakContTickLabels => TweakContTickLabelsList;
+    public static List<string> TweakDitherStrengthTickLabels => TweakDitherStrengthTickLabelsList;
+
+    public int TweakHue
+    {
+        get => _tweakHue;
+        set
+        {
+            int clamped = Math.Clamp(value, TweakHueMinimumValue, TweakHueMaximumValue);
+            if (!SetProperty(ref _tweakHue, clamped)) return;
+            ClearTweakDitherIfUnused();
+            NotifyTweakFilterProperties();
+        }
+    }
+
+    public string TweakHueText => FormatTrimmedDecimal(_tweakHue);
+
+    public int TweakSat
+    {
+        get => _tweakSat;
+        set
+        {
+            int clamped = Math.Clamp(value, TweakSatTickMinimum, TweakSatTickMaximum);
+            if (!SetProperty(ref _tweakSat, clamped)) return;
+            ClearTweakDitherIfUnused();
+            NotifyTweakFilterProperties();
+        }
+    }
+
+    public string TweakSatText => FormatTrimmedDecimal(_tweakSat * TweakSatScale);
+
+    public int TweakBright
+    {
+        get => _tweakBright;
+        set
+        {
+            int clamped = Math.Clamp(value, TweakBrightMinimumValue, TweakBrightMaximumValue);
+            if (!SetProperty(ref _tweakBright, clamped)) return;
+            ClearTweakDitherIfUnused();
+            NotifyTweakFilterProperties();
+        }
+    }
+
+    public string TweakBrightText => FormatTrimmedDecimal(_tweakBright);
+
+    public int TweakCont
+    {
+        get => _tweakCont;
+        set
+        {
+            int clamped = Math.Clamp(value, TweakContTickMinimum, TweakContTickMaximum);
+            if (!SetProperty(ref _tweakCont, clamped)) return;
+            ClearTweakDitherIfUnused();
+            NotifyTweakFilterProperties();
+        }
+    }
+
+    public string TweakContText => FormatTrimmedDecimal(_tweakCont * TweakContScale);
+
+    public bool TweakDither
+    {
+        get => _tweakDither;
+        set
+        {
+            if (!SetProperty(ref _tweakDither, value)) return;
+            NotifyTweakFilterProperties();
+        }
+    }
+
+    /// <summary>Only meaningful while TweakDither is on; the slider is disabled otherwise.</summary>
+    public int TweakDitherStrength
+    {
+        get => _tweakDitherStrength;
+        set
+        {
+            int clamped = Math.Clamp(value, TweakDitherStrengthMinimumValue, TweakDitherStrengthMaximumValue);
+            if (!SetProperty(ref _tweakDitherStrength, clamped)) return;
+            NotifyTweakFilterProperties();
+        }
+    }
+
+    public string TweakDitherStrengthText => FormatTrimmedDecimal(_tweakDitherStrength);
+
+    /// <summary>True while at least one of hue/sat/bright/cont differs from its filter default.</summary>
+    private bool TweakSlidersModified =>
+        _tweakHue != TweakHueDefault
+        || _tweakSat != TweakSatTickDefault
+        || _tweakBright != TweakBrightDefault
+        || _tweakCont != TweakContTickDefault;
+
+    /// <summary>
+    /// Dither is only toggleable while a slider has been moved off its default;
+    /// a bare Tweak(dither=true) line is never emitted.
+    /// </summary>
+    public bool TweakDitherEnabled => TweakSlidersModified;
+
+    /// <summary>
+    /// Set by the view while a mouse button is held (window-level PreviewMouseDown/Up).
+    /// Dragging a Tweak slider across a default passes through transient all-default
+    /// states; the dither clear is suppressed mid-gesture and re-evaluated on release.
+    /// </summary>
+    public bool TweakMouseButtonDown { get; set; }
+
+    /// <summary>Clears dither when all sliders are back at their defaults (suppressed mid-gesture).</summary>
+    private void ClearTweakDitherIfUnused()
+    {
+        if (TweakMouseButtonDown) return;
+        EvaluateTweakDitherClear();
+    }
+
+    /// <summary>Clears the dither checkbox when no slider differs from its default; called on mouse release.</summary>
+    public void EvaluateTweakDitherClear()
+    {
+        if (!_tweakDither || TweakSlidersModified) return;
+        _tweakDither = false;
+        NotifyTweakFilterProperties();
+    }
+
+    /// <summary>
+    /// AviSynth built-in Tweak() call. Parameters at their filter defaults are omitted;
+    /// sse=true is emitted only for YUY2 sources, where Tweak can re-enable its SSE path;
+    /// dither_strength is only emitted together with dither=true, and dither=true itself
+    /// only alongside a non-default slider parameter (never Tweak(dither=true) alone).
+    /// </summary>
+    private string AviSynthTweakFilterChain
+    {
+        get
+        {
+            List<string> parts = [];
+            if (_tweakHue != TweakHueDefault)
+                parts.Add($"hue={FormatTrimmedDecimal(_tweakHue)}");
+            if (_tweakSat != TweakSatTickDefault)
+                parts.Add($"sat={FormatTrimmedDecimal(_tweakSat * TweakSatScale)}");
+            if (_tweakBright != TweakBrightDefault)
+                parts.Add($"bright={FormatTrimmedDecimal(_tweakBright)}");
+            if (_tweakCont != TweakContTickDefault)
+                parts.Add($"cont={FormatTrimmedDecimal(_tweakCont * TweakContScale)}");
+            if (_sourceFormat.Has("yuy2"))
+                parts.Add("sse=true");
+            if (_tweakDither && TweakSlidersModified)
+            {
+                parts.Add("dither=true");
+                if (_tweakDitherStrength != TweakDitherStrengthDefault)
+                    parts.Add($"dither_strength={FormatTrimmedDecimal(_tweakDitherStrength)}");
+            }
+            return parts.Count == 0
+                ? LangProviderBase.NAText
+                : "Tweak(" + string.Join(", ", parts) + ")";
+        }
+    }
+
+    public string AviSynthTweakFilter => AviSynthTweakFilterChain;
+
+    private void NotifyTweakFilterProperties()
+    {
+        NotifyProperties(
+            nameof(TweakHue),
+            nameof(TweakHueText),
+            nameof(TweakSat),
+            nameof(TweakSatText),
+            nameof(TweakBright),
+            nameof(TweakBrightText),
+            nameof(TweakCont),
+            nameof(TweakContText),
+            nameof(TweakDither),
+            nameof(TweakDitherStrength),
+            nameof(TweakDitherStrengthText),
+            nameof(TweakDitherEnabled),
+            nameof(AviSynthTweakFilter));
+    }
+
+    #endregion
+
     #region ColorBalance filter (ColorBalance_x64.dll, AVS+VS)
 
     // Section title is shared with the ffmpeg colorbalance section (ColorBalanceTitle).
@@ -6034,6 +6288,7 @@ public class FilterScribeVM : BaseVM
             _unsharpChromaEnabled = false;
         if (!FFProbePixelFormatRules.HasAlphaPlane(_sourceFormat))
             _unsharpAlphaEnabled = false;
+        OnPropertyChanged(nameof(AviSynthTweakFilter));
         OnPropertyChanged(nameof(IsColorSpacePeakNitsVisible));
         OnPropertyChanged(nameof(ColorSpaceSourceHint));
         OnPropertyChanged(nameof(IsLowToHighColorFilterVisible));
@@ -7012,6 +7267,13 @@ public class FilterScribeVM : BaseVM
         OnPropertyChanged(nameof(EqBlackenLabel));
         OnPropertyChanged(nameof(EqRgbLabel));
         OnPropertyChanged(nameof(EqHint));
+        OnPropertyChanged(nameof(TweakTitle));
+        OnPropertyChanged(nameof(TweakHueLabel));
+        OnPropertyChanged(nameof(TweakSatLabel));
+        OnPropertyChanged(nameof(TweakBrightLabel));
+        OnPropertyChanged(nameof(TweakContLabel));
+        OnPropertyChanged(nameof(TweakDitherLabel));
+        OnPropertyChanged(nameof(TweakDitherStrengthLabel));
         OnPropertyChanged(nameof(CasTitle));
         OnPropertyChanged(nameof(CasStrengthLabel));
         OnPropertyChanged(nameof(CasPlanesLabel));

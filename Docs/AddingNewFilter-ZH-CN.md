@@ -161,7 +161,7 @@ FFmpeg 的 `AppendFFmpegFilter`：
 ```
 
 - `Content` 是用户看到的文本；`CommandParameter` 是实际插入的字符串。两者相同时直接复用同一个属性。
-- 整行按钮由 `FilterRowButton` 样式提供：悬停时在行内最右侧显示 `GamePlus` 剪影，右键菜单顶部有 `Insert`。
+- 整行按钮由 `FilterRowButton` 样式提供：悬停时反色并在行内最右侧显示 `GamePlus` 剪影（模板触发器 `Storyboard` 控制），右键菜单顶部有 `Insert`。
 - 不再使用标题右侧的 `+` 按钮、`Grid.Column` 或按 Tab 叠加的 `Visibility`。
 - 只支持某个后端时，用 `IsAvsTabSelected` / `IsVpyTabSelected` / `IsFFmpegTabSelected` 控制**整个区域**，或让其他后端返回 `N/A`。
 - 无效状态优先通过返回 `N/A` 让 `CanExecute` 禁用整行。只有“滤镜文本无法表达”的可用性才绑定 `IsEnabled`，参考 `CanInsertVSZipCLFilter`（OpenCL 是否可用）。

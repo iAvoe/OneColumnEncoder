@@ -12,7 +12,27 @@ public partial class FilterScribeModal : AdaptiveWindow
     {
         ApplyTextBoxContextMenus();
         ApplyFilterRowContextMenus();
+        ApplyMouseReleaseTracking();
         FreezeWindowHeight();
+    }
+
+    // The Tweak dither checkbox rule is suppressed while a mouse button is held and
+    // re-evaluated on release, so dragging a slider across its default does not clear
+    // the checkbox on a transient all-default state.
+    private void ApplyMouseReleaseTracking()
+    {
+        PreviewMouseDown += (_, _) =>
+        {
+            if (DataContext is FilterScribeVM vm) vm.TweakMouseButtonDown = true;
+        };
+        PreviewMouseUp += (_, _) =>
+        {
+            if (DataContext is FilterScribeVM vm)
+            {
+                vm.TweakMouseButtonDown = false;
+                vm.EvaluateTweakDitherClear();
+            }
+        };
     }
 
     private void FreezeWindowHeight()

@@ -6,7 +6,7 @@ namespace OneColumnEncoder.Models.Lang;
 /// To add a new language, follow the following table:
 /// | File | Keys Translated |
 /// |------|----------------|
-/// | `LangProviderBase.cs` (this file) | 39 common UI terms + shared encoding mode labels(Confirm, Cancel, Add, Delete, Clear, Enable, Disable, On, Off, Collapse, Expand, etc.) |
+/// | `LangProviderBase.cs` (this file) | 40 common UI terms + shared encoding mode labels(Confirm, Cancel, Add, Delete, Clear, Enable, Disable, On, Off, Collapse, Expand, etc.) |
 /// | `AnalyzeSrcVideoCmdLangProvider.cs` | 9 keys |
 /// | `AppUsageLangProvider.cs` | 38 keys |
 /// | `AppConfLangProvider.cs` | 31 keys |
@@ -120,6 +120,7 @@ public abstract class LangProviderBase
     public string PasteText => this["Paste"];
     public string DeleteText => this["Delete"];
     public string SelectAllText => this["Select All"];
+    public string Hue => this["Hue"];
     public string Brightness => this["Brightness"];
     public string Contrast => this["Contrast"];
     public string Saturation => this["Saturation"];
@@ -195,6 +196,7 @@ public abstract class LangProviderBase
             ["Transfer"] = "Transfer",
             ["Primaries"] = "Primaries",
             ["HDR"] = "HDR",
+            ["Hue"] = "Hue",
             ["Brightness"] = "Brightness",
             ["Contrast"] = "Contrast",
             ["Saturation"] = "Saturation",
@@ -280,6 +282,7 @@ public abstract class LangProviderBase
             ["Transfer"] = "传递函数",
             ["Primaries"] = "原色",
             ["HDR"] = "HDR",
+            ["Hue"] = "色调",
             ["Brightness"] = "亮度",
             ["Contrast"] = "对比度",
             ["Saturation"] = "饱和度",
@@ -365,6 +368,7 @@ public abstract class LangProviderBase
             ["Transfer"] = "傳遞函數",
             ["Primaries"] = "原色",
             ["HDR"] = "HDR",
+            ["Hue"] = "色調",
             ["Brightness"] = "亮度",
             ["Contrast"] = "對比度",
             ["Saturation"] = "飽和度",
@@ -450,6 +454,7 @@ public abstract class LangProviderBase
             ["Transfer"] = "Transfert",
             ["Primaries"] = "Primaires",
             ["HDR"] = "HDR",
+            ["Hue"] = "Teinte",
             ["Brightness"] = "Luminosité",
             ["Contrast"] = "Contraste",
             ["Saturation"] = "Saturation",
@@ -535,6 +540,7 @@ public abstract class LangProviderBase
             ["Transfer"] = "Transferencia",
             ["Primaries"] = "Primarias",
             ["HDR"] = "HDR",
+            ["Hue"] = "Tono",
             ["Brightness"] = "Brillo",
             ["Contrast"] = "Contraste",
             ["Saturation"] = "Saturación",
@@ -620,6 +626,7 @@ public abstract class LangProviderBase
             ["Transfer"] = "伝達特性",
             ["Primaries"] = "原色",
             ["HDR"] = "HDR",
+            ["Hue"] = "色相",
             ["Brightness"] = "輝度",
             ["Contrast"] = "コントラスト",
             ["Saturation"] = "彩度",
@@ -705,6 +712,7 @@ public abstract class LangProviderBase
             ["Transfer"] = "Передаточная функция",
             ["Primaries"] = "Первичные цвета",
             ["HDR"] = "HDR",
+            ["Hue"] = "Оттенок",
             ["Brightness"] = "Яркость",
             ["Contrast"] = "Контраст",
             ["Saturation"] = "Насыщенность",
@@ -790,6 +798,7 @@ public abstract class LangProviderBase
             ["Transfer"] = "Übertragungsfunktion",
             ["Primaries"] = "Primärfarben",
             ["HDR"] = "HDR",
+            ["Hue"] = "Farbton",
             ["Brightness"] = "Helligkeit",
             ["Contrast"] = "Kontrast",
             ["Saturation"] = "Sättigung",
@@ -875,6 +884,7 @@ public abstract class LangProviderBase
             ["Transfer"] = "전달 함수",
             ["Primaries"] = "원색",
             ["HDR"] = "HDR",
+            ["Hue"] = "색조",
             ["Brightness"] = "밝기",
             ["Contrast"] = "대비",
             ["Saturation"] = "포화도",
@@ -960,6 +970,7 @@ public abstract class LangProviderBase
             ["Transfer"] = "Transferência",
             ["Primaries"] = "Primárias",
             ["HDR"] = "HDR",
+            ["Hue"] = "Tom",
             ["Brightness"] = "Brilho",
             ["Contrast"] = "Contraste",
             ["Saturation"] = "Saturação",

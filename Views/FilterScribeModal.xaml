@@ -17,7 +17,9 @@
     <ui:AdaptiveWindow.Resources>
         <!--
         The filter rows themselves are the insert buttons. Hovering inverts the row's text and
-        background colour and shows the "+" at the far right as a faint GamePlus silhouette.
+        background colour and shows the "+" at the far right as a faint GamePlus silhouette. The
+        inversion is driven by opacity overlays whose storyboard starts immediately on hover; leaving the
+        row stops the storyboard and restores the normal state immediately.
         -->
         <Style x:Key="FilterRowButton"
                TargetType="Button"
@@ -53,33 +55,46 @@
                     <ControlTemplate TargetType="Button">
                         <Border x:Name="RowBorder"
                                 Background="{TemplateBinding Background}"
-                                Padding="{TemplateBinding Padding}"
                                 CornerRadius="2.5"
                                 SnapsToDevicePixels="True">
                             <Grid>
-                                <ContentPresenter x:Name="RowContent"
-                                                  Margin="0 0 0 0"
-                                                  VerticalAlignment="Center"
-                                                  TextElement.Foreground="{TemplateBinding Foreground}" />
-                                <Rectangle x:Name="HoverGlyph"
-                                           Margin="0 0 5 0"
-                                           Width="10"
-                                           Height="10"
-                                           HorizontalAlignment="Right"
-                                           VerticalAlignment="Center"
-                                           Fill="{TemplateBinding Background}"
-                                           Opacity="0.9">
-                                    <Rectangle.OpacityMask>
-                                        <ImageBrush ImageSource="{x:Static ui:SvgIconProvider.GamePlus}"
-                                                    Stretch="Uniform"
-                                                    AlignmentX="Center"
-                                                    AlignmentY="Center" />
-                                    </Rectangle.OpacityMask>
-                                </Rectangle>
+                                <!-- Hover backdrop: fades in over the row's normal background -->
+                                <Border x:Name="HoverBackdrop"
+                                        Background="{DynamicResource ButtonTertiary}"
+                                        CornerRadius="2.5"
+                                        Opacity="0" />
+                                <Grid Margin="{TemplateBinding Padding}">
+                                    <!-- Normal content; HoverContent is an inverted copy that fades in -->
+                                    <ContentPresenter x:Name="RowContent"
+                                                      Margin="0 0 0 0"
+                                                      VerticalAlignment="Center"
+                                                      TextElement.Foreground="{TemplateBinding Foreground}" />
+                                    <ContentPresenter x:Name="HoverContent"
+                                                      Margin="0 0 0 0"
+                                                      VerticalAlignment="Center"
+                                                      TextElement.Foreground="{DynamicResource Background}"
+                                                      Opacity="0" />
+                                    <Rectangle x:Name="HoverGlyph"
+                                               Margin="0 0 5 0"
+                                               Width="10"
+                                               Height="10"
+                                               HorizontalAlignment="Right"
+                                               VerticalAlignment="Center"
+                                               Fill="{DynamicResource Background}"
+                                               Opacity="0">
+                                        <Rectangle.OpacityMask>
+                                            <ImageBrush ImageSource="{x:Static ui:SvgIconProvider.GamePlus}"
+                                                        Stretch="Uniform"
+                                                        AlignmentX="Center"
+                                                        AlignmentY="Center"
+                                                        />
+                                        </Rectangle.OpacityMask>
+                                    </Rectangle>
+                                </Grid>
                             </Grid>
                         </Border>
                         <ControlTemplate.Triggers>
-                            <!-- Swap the row's text colour and button colour instead of drawing a border -->
+                            <!-- Swap the row's text colour and button colour on hover -->
                             <MultiTrigger>
                                 <MultiTrigger.Conditions>
                                     <Condition Property="IsEnabled"
@@ -87,23 +102,40 @@
                                     <Condition Property="IsMouseOver"
                                                Value="True" />
                                 </MultiTrigger.Conditions>
-                                <Setter TargetName="RowBorder"
-                                        Property="Background"
-                                        Value="{DynamicResource ButtonTertiary}" />
-                                <Setter TargetName="RowContent"
-                                        Property="TextElement.Foreground"
-                                        Value="{DynamicResource Background}" />
-                                <Setter TargetName="HoverGlyph"
-                                        Property="Fill"
-                                        Value="{DynamicResource Background}" />
-                                <Setter TargetName="HoverGlyph"
-                                        Property="Opacity"
-                                        Value="0.3" />
+                                <MultiTrigger.EnterActions>
+                                    <BeginStoryboard x:Name="HoverHighlightStoryboard">
+                                        <Storyboard>
+                                            <DoubleAnimation Storyboard.TargetName="HoverBackdrop"
+                                                             Storyboard.TargetProperty="Opacity"
+                                                             To="1"
+                                                             Duration="0:0:0.07" />
+                                            <DoubleAnimation Storyboard.TargetName="HoverContent"
+                                                             Storyboard.TargetProperty="Opacity"
+                                                             To="1"
+                                                             Duration="0:0:0.05" />
+                                            <DoubleAnimation Storyboard.TargetName="HoverGlyph"
+                                                             Storyboard.TargetProperty="Opacity"
+                                                             To="0.3"
+                                                             Duration="0:0:0.03" />
+                                        </Storyboard>
+                                    </BeginStoryboard>
+                                </MultiTrigger.EnterActions>
+                                <MultiTrigger.ExitActions>
+                                    <StopStoryboard BeginStoryboardName="HoverHighlightStoryboard" />
+                                </MultiTrigger.ExitActions>
                             </MultiTrigger>
                         </ControlTemplate.Triggers>
                     </ControlTemplate>
                 </Setter.Value>
             </Setter>
+            <Style.Triggers>
+                <!-- Cancel the LinkButton hover dim so only the inverted highlight is visible -->
+                <Trigger Property="IsMouseOver"
+                         Value="True">
+                    <Setter Property="Opacity"
+                            Value="1" />
+                </Trigger>
+            </Style.Triggers>
         </Style>
 
         <ControlTemplate x:Key="ScribeScrollViewerTemplate"
@@ -1501,6 +1533,78 @@
                                      Text="{Binding EqHint}" />
                 </StackPanel>
 
+                <!-- AviSynth Tweak: built-in core filter, no plugin load line needed -->
+                <StackPanel Visibility="{Binding IsAvsTabSelected, Converter={StaticResource BoolToVisibility}}">
+                    <TextBlock Text="{Binding TweakTitle}"
+                               Style="{StaticResource H4}"
+                               Margin="0 10 0 0" />
+                    <!-- hue: integer values -180..180, stepped by 3 -->
+                    <comps:IntegerSlider Margin="0 5 0 0"
+                                         Label="{Binding TweakHueLabel}"
+                                         Minimum="{Binding TweakHueMinimum}"
+                                         Maximum="{Binding TweakHueMaximum}"
+                                         Value="{Binding TweakHue, Mode=TwoWay}"
+                                         ValueText="{Binding TweakHueText, Mode=OneWay}"
+                                         TickLabels="{Binding TweakHueTickLabels}"
+                                         TickLabelValues="{Binding TweakHueTickValues}"
+                                         TickCount="5"
+                                         Step="3" />
+                    <!-- sat: ticks 0..100 scaled by 0.1 -->
+                    <comps:IntegerSlider Margin="0 5 0 0"
+                                         Label="{Binding TweakSatLabel}"
+                                         Minimum="{Binding TweakSatMinimum}"
+                                         Maximum="{Binding TweakSatMaximum}"
+                                         Value="{Binding TweakSat, Mode=TwoWay}"
+                                         ValueText="{Binding TweakSatText, Mode=OneWay}"
+                                         TickLabels="{Binding TweakSatTickLabels}"
+                                         TickLabelValues="{Binding TweakSatTickValues}"
+                                         TickCount="5"
+                                         Step="1" />
+                    <!-- bright: integer values -255..255, stepped by 3 -->
+                    <comps:IntegerSlider Margin="0 5 0 0"
+                                         Label="{Binding TweakBrightLabel}"
+                                         Minimum="{Binding TweakBrightMinimum}"
+                                         Maximum="{Binding TweakBrightMaximum}"
+                                         Value="{Binding TweakBright, Mode=TwoWay}"
+                                         ValueText="{Binding TweakBrightText, Mode=OneWay}"
+                                         TickLabels="{Binding TweakBrightTickLabels}"
+                                         TickLabelValues="{Binding TweakBrightTickValues}"
+                                         TickCount="5"
+                                         Step="3" />
+                    <!-- cont: ticks 0..100 scaled by 0.1 -->
+                    <comps:IntegerSlider Margin="0 5 0 0"
+                                         Label="{Binding TweakContLabel}"
+                                         Minimum="{Binding TweakContMinimum}"
+                                         Maximum="{Binding TweakContMaximum}"
+                                         Value="{Binding TweakCont, Mode=TwoWay}"
+                                         ValueText="{Binding TweakContText, Mode=OneWay}"
+                                         TickLabels="{Binding TweakContTickLabels}"
+                                         TickLabelValues="{Binding TweakContTickValues}"
+                                         TickCount="5"
+                                         Step="1" />
+                    <CheckBox Content="{Binding TweakDitherLabel}"
+                              IsChecked="{Binding TweakDither, Mode=TwoWay}"
+                              IsEnabled="{Binding TweakDitherEnabled}"
+                              Margin="0 5 0 0"
+                              Foreground="{DynamicResource GlobalSecondary}" />
+                    <!-- dither strength, only emitted while dither is on -->
+                    <comps:IntegerSlider Margin="0 5 0 0"
+                                         Label="{Binding TweakDitherStrengthLabel}"
+                                         Minimum="{Binding TweakDitherStrengthMinimum}"
+                                         Maximum="{Binding TweakDitherStrengthMaximum}"
+                                         Value="{Binding TweakDitherStrength, Mode=TwoWay}"
+                                         ValueText="{Binding TweakDitherStrengthText, Mode=OneWay}"
+                                         TickLabels="{Binding TweakDitherStrengthTickLabels}"
+                                         TickLabelValues="{Binding TweakDitherStrengthTickValues}"
+                                         TickCount="5"
+                                         Step="3"
+                                         IsEnabled="{Binding TweakDither}" />
+                    <Button Content="{Binding AviSynthTweakFilter}"
+                            Command="{Binding InsertSelectedFilterCommand}"
+                            CommandParameter="{Binding AviSynthTweakFilter}"
+                            Style="{StaticResource FilterRowButton}" />
+                </StackPanel>
+
                 <TextBlock Text="{Binding ColorBalanceTitle}"
                            Style="{StaticResource H3}"
                            Margin="0 15 0 0" />
@@ -2412,27 +2516,16 @@
             <comps:ImgPreviewer Grid.Row="0"
                                 Margin="0 10"
                                 DataContext="{Binding PreviewVM}" />
-
-            <Grid Grid.Row="1">
-                <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="Auto" />
-                    <ColumnDefinition Width="*" />
-                </Grid.ColumnDefinitions>
-                <TextBlock Grid.Column="0"
-                           Text="Frame:"
-                           FontSize="13"
-                           VerticalAlignment="Center"
-                           Foreground="{DynamicResource GlobalPrimary}" />
-                <comps:IntegerSlider Grid.Column="1"
-                                     Minimum="0"
-                                     Maximum="{Binding PreviewFramePosition.MaxPositionSeconds}"
-                                     Value="{Binding PreviewFramePosition.PreviewPositionSeconds, Mode=TwoWay}"
-                                     TickLabels="{Binding PreviewFramePosition.PositionTickLabels}"
-                                     TickCount="5"
-                                     LabelWidth="0"
-                                     HorizontalAlignment="Stretch"
-                                     IsEnabled="{Binding PreviewVM.IsIdle}" />
-            </Grid>
+            <comps:IntegerSlider Grid.Row="1"
+                                 Margin="-5 0"
+                                 Minimum="0"
+                                 Maximum="{Binding PreviewFramePosition.MaxPositionSeconds}"
+                                 Value="{Binding PreviewFramePosition.PreviewPositionSeconds, Mode=TwoWay}"
+                                 TickLabels="{Binding PreviewFramePosition.PositionTickLabels}"
+                                 TickCount="5"
+                                 LabelWidth="0"
+                                 HorizontalAlignment="Stretch"
+                                 IsEnabled="{Binding PreviewVM.IsIdle}" />
 
             <!-- Center bottom view controls and confirm buttons -->
             <Grid Grid.Row="2"

@@ -160,6 +160,9 @@ public class FilterScribeModalLangProvider(string languageCode) : LangProviderBa
             ["SrcScribe.Hqdn3dLumaTemporalLabel"] = "Temporal luma strength",
             ["SrcScribe.Hqdn3dChromaTemporalEnabledLabel"] = "Override ct",
             ["SrcScribe.Hqdn3dChromaTemporalLabel"] = "Temporal chroma strength",
+            ["SrcScribe.TweakTitle"] = "hue / saturation / brightness / contrast",
+            ["SrcScribe.TweakDitherLabel"] = "Ordered dither",
+            ["SrcScribe.TweakDitherStrengthLabel"] = "Dither strength",
         },
         ["zh-cn"] = new()
         {
@@ -312,6 +315,9 @@ public class FilterScribeModalLangProvider(string languageCode) : LangProviderBa
             ["SrcScribe.Hqdn3dLumaTemporalLabel"] = "时域亮度强度",
             ["SrcScribe.Hqdn3dChromaTemporalEnabledLabel"] = "覆盖 ct",
             ["SrcScribe.Hqdn3dChromaTemporalLabel"] = "时域色度强度",
+            ["SrcScribe.TweakTitle"] = "色调/饱和度/亮度/对比度",
+            ["SrcScribe.TweakDitherLabel"] = "有序抖动",
+            ["SrcScribe.TweakDitherStrengthLabel"] = "抖动强度",
         },
         ["zh-tw"] = new()
         {
@@ -464,6 +470,9 @@ public class FilterScribeModalLangProvider(string languageCode) : LangProviderBa
             ["SrcScribe.Hqdn3dLumaTemporalLabel"] = "時域亮度強度",
             ["SrcScribe.Hqdn3dChromaTemporalEnabledLabel"] = "覆蓋 ct",
             ["SrcScribe.Hqdn3dChromaTemporalLabel"] = "時域色度強度",
+            ["SrcScribe.TweakTitle"] = "色調/飽和度/亮度/對比度",
+            ["SrcScribe.TweakDitherLabel"] = "有序抖動",
+            ["SrcScribe.TweakDitherStrengthLabel"] = "抖動強度",
         },
     };
 
@@ -620,6 +629,9 @@ public class FilterScribeModalLangProvider(string languageCode) : LangProviderBa
             ["SrcScribe.Hqdn3dLumaTemporalLabel"] = "Intensité luma temporelle",
             ["SrcScribe.Hqdn3dChromaTemporalEnabledLabel"] = "Remplacer ct",
             ["SrcScribe.Hqdn3dChromaTemporalLabel"] = "Intensité chroma temporelle",
+            ["SrcScribe.TweakTitle"] = "teinte / saturation / luminosité / contraste",
+            ["SrcScribe.TweakDitherLabel"] = "Dithering ordonné",
+            ["SrcScribe.TweakDitherStrengthLabel"] = "Intensité du dithering",
         };
         Data["es"] = new(Data["en"])
         {
@@ -772,6 +784,9 @@ public class FilterScribeModalLangProvider(string languageCode) : LangProviderBa
             ["SrcScribe.Hqdn3dLumaTemporalLabel"] = "Intensidad luma temporal",
             ["SrcScribe.Hqdn3dChromaTemporalEnabledLabel"] = "Anular ct",
             ["SrcScribe.Hqdn3dChromaTemporalLabel"] = "Intensidad croma temporal",
+            ["SrcScribe.TweakTitle"] = "tono / saturación / brillo / contraste",
+            ["SrcScribe.TweakDitherLabel"] = "Dithering ordenado",
+            ["SrcScribe.TweakDitherStrengthLabel"] = "Intensidad del dithering",
         };
         Data["ja"] = new(Data["en"])
         {
@@ -924,6 +939,9 @@ public class FilterScribeModalLangProvider(string languageCode) : LangProviderBa
             ["SrcScribe.Hqdn3dLumaTemporalLabel"] = "時間輝度強度",
             ["SrcScribe.Hqdn3dChromaTemporalEnabledLabel"] = "ct を上書き",
             ["SrcScribe.Hqdn3dChromaTemporalLabel"] = "時間色度強度",
+            ["SrcScribe.TweakTitle"] = "色相/彩度/輝度/コントラスト",
+            ["SrcScribe.TweakDitherLabel"] = "ordered dither",
+            ["SrcScribe.TweakDitherStrengthLabel"] = "ディザー強度",
         };
         Data["ru"] = new(Data["en"])
         {
@@ -1076,6 +1094,9 @@ public class FilterScribeModalLangProvider(string languageCode) : LangProviderBa
             ["SrcScribe.Hqdn3dLumaTemporalLabel"] = "Врем. сила яркости",
             ["SrcScribe.Hqdn3dChromaTemporalEnabledLabel"] = "Заменить ct",
             ["SrcScribe.Hqdn3dChromaTemporalLabel"] = "Врем. сила цветности",
+            ["SrcScribe.TweakTitle"] = "оттенок / насыщенность / яркость / контраст",
+            ["SrcScribe.TweakDitherLabel"] = "ordered dither",
+            ["SrcScribe.TweakDitherStrengthLabel"] = "Сила дизеринга",
         };
         Data["de"] = new(Data["en"])
         {
@@ -1228,6 +1249,9 @@ public class FilterScribeModalLangProvider(string languageCode) : LangProviderBa
             ["SrcScribe.Hqdn3dLumaTemporalLabel"] = "Zeitliche Luma-Stärke",
             ["SrcScribe.Hqdn3dChromaTemporalEnabledLabel"] = "ct überschreiben",
             ["SrcScribe.Hqdn3dChromaTemporalLabel"] = "Zeitliche Chroma-Stärke",
+            ["SrcScribe.TweakTitle"] = "Farbton / Sättigung / Helligkeit / Kontrast",
+            ["SrcScribe.TweakDitherLabel"] = "ordered dither",
+            ["SrcScribe.TweakDitherStrengthLabel"] = "Dither-Stärke",
         };
         Data["ko"] = new(Data["en"])
         {
@@ -1380,6 +1404,9 @@ public class FilterScribeModalLangProvider(string languageCode) : LangProviderBa
             ["SrcScribe.Hqdn3dLumaTemporalLabel"] = "시간 휘도 강도",
             ["SrcScribe.Hqdn3dChromaTemporalEnabledLabel"] = "ct 재정의",
             ["SrcScribe.Hqdn3dChromaTemporalLabel"] = "시간 채도 강도",
+            ["SrcScribe.TweakTitle"] = "색조/포화도/밝기/대비",
+            ["SrcScribe.TweakDitherLabel"] = "ordered dither",
+            ["SrcScribe.TweakDitherStrengthLabel"] = "디더링 강도",
         };
         Data["pt-br"] = new(Data["en"])
         {
@@ -1532,6 +1559,9 @@ public class FilterScribeModalLangProvider(string languageCode) : LangProviderBa
             ["SrcScribe.Hqdn3dLumaTemporalLabel"] = "Força de luma temporal",
             ["SrcScribe.Hqdn3dChromaTemporalEnabledLabel"] = "Substituir ct",
             ["SrcScribe.Hqdn3dChromaTemporalLabel"] = "Força de croma temporal",
+            ["SrcScribe.TweakTitle"] = "tom / saturação / brilho / contraste",
+            ["SrcScribe.TweakDitherLabel"] = "Dithering ordenado",
+            ["SrcScribe.TweakDitherStrengthLabel"] = "Força do dithering",
         };
     }
 
