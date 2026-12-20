@@ -507,6 +507,40 @@
                 </TabControl>
 
                 <!-- Filter generator section -->
+                <!-- VS-zipcl shared GPU settings: apply to the GPU filter rows in the functional sections below. -->
+
+                <StackPanel Visibility="{Binding IsVpyTabSelected, Converter={StaticResource BoolToVisibility}}">
+                    <TextBlock Text="{Binding VSZipCLTitle}"
+                               Style="{StaticResource H3}"
+                               Margin="0 15 0 0"
+                               VerticalAlignment="Center" />
+                    <!-- OpenCL device ID, default 0 -->
+                    <ItemsControl ItemsSource="{Binding VSZipCLSettingsListing}" />
+                    <!-- Common num_streams for all vszipcl filters, range 1..32 -->
+                    <comps:IntegerSlider Margin="0 5 0 0"
+                                         Label="{Binding VSZipCLNumStreamsLabel}"
+                                         Minimum="1"
+                                         Maximum="32"
+                                         Value="{Binding VSZipCLNumStreams, Mode=TwoWay}"
+                                         TickLabels="{Binding VSZipCLNumStreamsTickLabels}"
+                                         TickLabelValues="{Binding VSZipCLNumStreamsTickValues}"
+                                         TickCount="5"
+                                         Step="1" />
+                    <comps:HintPanel Margin="0 2.5 0 0"
+                                     Text="{Binding VSZipCLDeviceHint}" />
+                    <comps:HintPanel Margin="0 2.5 0 0"
+                                     Visibility="{Binding VSZipCLHasFmtconv, Converter={StaticResource BoolToVisibility}}"
+                                     Text="{Binding VSZipCLFmtconvHint}" />
+                    <comps:HintPanel Margin="0 2.5 0 0"
+                                     Visibility="{Binding VSZipCLHasPackedRgb, Converter={StaticResource BoolToVisibility}}"
+                                     Text="{Binding VSZipCLPackedRgbHint}" />
+                </StackPanel>
+
+                <TextBlock Text="{Binding PhaseRepairTitle}"
+                           Style="{StaticResource H2}"
+                           Margin="0 22 0 0" />
+
+
                 <StackPanel Visibility="{Binding IsFFmpegTabSelected, Converter={StaticResource BoolToVisibility}}">
                     <!-- FFMPEG VFR to CFR -->
                     <StackPanel>
@@ -518,7 +552,9 @@
                                 CommandParameter="{Binding FFmpegFpsFilter}"
                                 Style="{StaticResource FilterRowButton}" />
                     </StackPanel>
+                </StackPanel>
 
+                <StackPanel Visibility="{Binding IsFFmpegTabSelected, Converter={StaticResource BoolToVisibility}}">
                     <StackPanel>
                         <TextBlock Text="{Binding SarRepairTitle}"
                                    Style="{StaticResource H3}"
@@ -526,17 +562,6 @@
                         <Button Content="{Binding FFmpegSarRepairFilterDisplay}"
                                 Command="{Binding InsertSelectedFilterCommand}"
                                 CommandParameter="{Binding FFmpegSarRepairFilter}"
-                                Style="{StaticResource FilterRowButton}" />
-                    </StackPanel>
-
-                    <!-- Keep all libplacebo options directly after SAR repair. -->
-                    <StackPanel>
-                        <TextBlock Text="{Binding DebandTitle}"
-                                   Style="{StaticResource H3}"
-                                   Margin="0 15 0 0" />
-                        <Button Content="{Binding FFmpegDebandFilterDisplay}"
-                                Command="{Binding InsertSelectedFilterCommand}"
-                                CommandParameter="{Binding FFmpegDebandFilter}"
                                 Style="{StaticResource FilterRowButton}" />
                     </StackPanel>
                 </StackPanel>
@@ -738,48 +763,15 @@
                     </Grid>
                 </StackPanel>
 
-                <StackPanel>
-                    <TextBlock Text="{Binding ChromaSubsamplingTitle}"
-                               Style="{StaticResource H3}"
-                               Margin="0 15 0 0" />
-                    <Grid>
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="Auto" />
-                            <ColumnDefinition Width="*" />
-                        </Grid.ColumnDefinitions>
-                        <TextBlock Grid.Column="0"
-                                   Text="&#x2192;422"
-                                   Foreground="{DynamicResource GlobalSecondary}"
-                                   VerticalAlignment="Center" />
+                <TextBlock Text="{Binding DenoiseGroupTitle}"
+                           Style="{StaticResource H3}"
+                           Margin="0 15 0 0" />
 
-                        <Button Grid.Column="1"
-                                Content="{Binding SelectedChroma422FilterDisplay}"
-                                Command="{Binding InsertSelectedFilterCommand}"
-                                CommandParameter="{Binding SelectedChroma422Filter}"
-                                Style="{StaticResource FilterRowButton}" />
-                    </Grid>
-                    <Grid>
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="Auto" />
-                            <ColumnDefinition Width="*" />
-                        </Grid.ColumnDefinitions>
-                        <TextBlock Grid.Column="0"
-                                   Text="&#x2192;420"
-                                   Foreground="{DynamicResource GlobalSecondary}"
-                                   VerticalAlignment="Center" />
-
-                        <Button Grid.Column="1"
-                                Content="{Binding SelectedChroma420FilterDisplay}"
-                                Command="{Binding InsertSelectedFilterCommand}"
-                                CommandParameter="{Binding SelectedChroma420Filter}"
-                                Style="{StaticResource FilterRowButton}" />
-                    </Grid>
-                </StackPanel>
 
                 <StackPanel Visibility="{Binding IsDenoiseSectionVisible, Converter={StaticResource BoolToVisibility}}">
                     <TextBlock Text="{Binding DenoiseTitle}"
-                               Style="{StaticResource H3}"
-                               Margin="0 15 0 0" />
+                               Style="{StaticResource H4}"
+                               Margin="0 10 0 0" />
                     <!-- Unchecked cs/lt/ct are omitted from the script, and hqdn3d derives them from ls itself -->
                     <comps:HintPanel Margin="0 2.5 0 0"
                                      Text="cs=3.0×ls / 4.0; lt=6.0×ls / 4.0; ct=lt×cs/ls" />
@@ -1004,8 +996,8 @@
 
                 <StackPanel Visibility="{Binding IsFFmpegTabSelected, Converter={StaticResource BoolToVisibility}}">
                     <TextBlock Text="{Binding NlmVulkanTitle}"
-                               Style="{StaticResource H3}"
-                               Margin="0 15 0 0" />
+                               Style="{StaticResource H4}"
+                               Margin="0 10 0 0" />
                     <ItemsControl ItemsSource="{Binding NlmSettingsListing}" />
                     <comps:IntegerSlider Margin="0 5 0 0"
                                          Label="{Binding NlmResearchRadiusLabel}"
@@ -1019,6 +1011,218 @@
                             Style="{StaticResource FilterRowButton}" />
                     <comps:HintPanel Margin="0 2.5 0 0"
                                      Text="{Binding NlmVulkanHint}" />
+                </StackPanel>
+
+                <StackPanel Visibility="{Binding IsVpyTabSelected, Converter={StaticResource BoolToVisibility}}">
+                    <TextBlock Text="{Binding VSZipCLNLMeansTitle}"
+                               Style="{StaticResource H4}"
+                               Margin="0 10 0 0" />
+                    <!-- NLMeans: d 0..16, a 1..64, s 0..8, h/wref 0.1-scaled -->
+                    <comps:IntegerSlider Margin="0 5 0 0"
+                                         Label="{Binding VSZipCLNLMeansTemporalRadiusLabel}"
+                                         Minimum="0"
+                                         Maximum="16"
+                                         Value="{Binding VSZipCLNLMeansTemporalRadius, Mode=TwoWay}"
+                                         TickLabels="{Binding VSZipCLNLMeansTemporalRadiusTickLabels}"
+                                         TickLabelValues="{Binding VSZipCLNLMeansTemporalRadiusTickValues}"
+                                         TickCount="5"
+                                         Step="1" />
+                    <comps:IntegerSlider Margin="0 5 0 0"
+                                         Label="{Binding VSZipCLNLMeansSpatialRadiusLabel}"
+                                         Minimum="1"
+                                         Maximum="64"
+                                         Value="{Binding VSZipCLNLMeansSpatialRadius, Mode=TwoWay}"
+                                         TickLabels="{Binding VSZipCLNLMeansSpatialRadiusTickLabels}"
+                                         TickLabelValues="{Binding VSZipCLNLMeansSpatialRadiusTickValues}"
+                                         TickCount="5"
+                                         Step="1" />
+                    <comps:IntegerSlider Margin="0 5 0 0"
+                                         Label="{Binding VSZipCLNLMeansPatchRadiusLabel}"
+                                         Minimum="0"
+                                         Maximum="8"
+                                         Value="{Binding VSZipCLNLMeansPatchRadius, Mode=TwoWay}"
+                                         TickLabels="{Binding VSZipCLNLMeansPatchRadiusTickLabels}"
+                                         TickLabelValues="{Binding VSZipCLNLMeansPatchRadiusTickValues}"
+                                         TickCount="5"
+                                         Step="1" />
+                    <comps:IntegerSlider Margin="0 5 0 0"
+                                         Label="{Binding VSZipCLNLMeansStrengthLabel}"
+                                         Minimum="1"
+                                         Maximum="1000"
+                                         Value="{Binding VSZipCLNLMeansStrength, Mode=TwoWay}"
+                                         ValueText="{Binding VSZipCLNLMeansStrengthText, Mode=OneWay}"
+                                         TickLabels="{Binding VSZipCLNLMeansStrengthTickLabels}"
+                                         TickLabelValues="{Binding VSZipCLNLMeansStrengthTickValues}"
+                                         TickCount="5"
+                                         Step="1" />
+                    <comps:IntegerSlider Margin="0 5 0 0"
+                                         Label="{Binding VSZipCLNLMeansWModeLabel}"
+                                         Minimum="0"
+                                         Maximum="3"
+                                         Value="{Binding VSZipCLNLMeansWMode, Mode=TwoWay}"
+                                         TickLabels="{Binding VSZipCLNLMeansWModeTickLabels}"
+                                         TickLabelValues="{Binding VSZipCLNLMeansWModeTickValues}"
+                                         TickCount="4"
+                                         Step="1" />
+                    <comps:IntegerSlider Margin="0 5 0 0"
+                                         Label="{Binding VSZipCLNLMeansWRefLabel}"
+                                         Minimum="0"
+                                         Maximum="100"
+                                         Value="{Binding VSZipCLNLMeansWRef, Mode=TwoWay}"
+                                         ValueText="{Binding VSZipCLNLMeansWRefText, Mode=OneWay}"
+                                         TickLabels="{Binding VSZipCLNLMeansWRefTickLabels}"
+                                         TickLabelValues="{Binding VSZipCLNLMeansWRefTickValues}"
+                                         TickCount="5"
+                                         Step="1" />
+                    <StackPanel Orientation="Horizontal"
+                                Margin="1 5 0 0">
+                        <TextBlock Text="{Binding VSZipCLNLMeansChannelsLabel}"
+                                   Foreground="{DynamicResource GlobalSecondary}"
+                                   VerticalAlignment="Center"
+                                   Margin="0 0 10 0" />
+                        <CheckBox Content="auto"
+                                  IsChecked="{Binding IsVSZipCLNLMeansChannelsAuto, Mode=TwoWay}"
+                                  Foreground="{DynamicResource GlobalSecondary}"
+                                  VerticalAlignment="Center"
+                                  Margin="0 0 10 0" />
+                        <CheckBox Content="Y"
+                                  IsChecked="{Binding IsVSZipCLNLMeansChannelsY, Mode=TwoWay}"
+                                  Foreground="{DynamicResource GlobalSecondary}"
+                                  VerticalAlignment="Center"
+                                  Margin="0 0 10 0"
+                                  Visibility="{Binding IsVSZipCLNLMeansChannelsYAvailable, Converter={StaticResource BoolToVisibility}}" />
+                        <CheckBox Content="UV"
+                                  IsChecked="{Binding IsVSZipCLNLMeansChannelsUV, Mode=TwoWay}"
+                                  Foreground="{DynamicResource GlobalSecondary}"
+                                  VerticalAlignment="Center"
+                                  Margin="0 0 10 0"
+                                  Visibility="{Binding IsVSZipCLNLMeansChannelsUVAvailable, Converter={StaticResource BoolToVisibility}}" />
+                        <CheckBox Content="YUV"
+                                  IsChecked="{Binding IsVSZipCLNLMeansChannelsYUV, Mode=TwoWay}"
+                                  Foreground="{DynamicResource GlobalSecondary}"
+                                  VerticalAlignment="Center"
+                                  Margin="0 0 10 0"
+                                  Visibility="{Binding IsVSZipCLNLMeansChannelsYUVAvailable, Converter={StaticResource BoolToVisibility}}" />
+                        <CheckBox Content="RGB"
+                                  IsChecked="{Binding IsVSZipCLNLMeansChannelsRGB, Mode=TwoWay}"
+                                  Foreground="{DynamicResource GlobalSecondary}"
+                                  VerticalAlignment="Center"
+                                  Visibility="{Binding IsVSZipCLNLMeansChannelsRGBAvailable, Converter={StaticResource BoolToVisibility}}" />
+                    </StackPanel>
+                    <Button Content="{Binding VSZipCLNLMeansFilterDisplay}"
+                            Command="{Binding InsertSelectedFilterCommand}"
+                            CommandParameter="{Binding VSZipCLNLMeansFilter}"
+                            IsEnabled="{Binding CanInsertVSZipCLFilter}"
+                            Style="{StaticResource FilterRowButton}" />
+                </StackPanel>
+
+                <TextBlock Text="{Binding DebandTitle}"
+                           Style="{StaticResource H3}"
+                           Margin="0 15 0 0"
+                           Visibility="{Binding IsDebandSectionVisible, Converter={StaticResource BoolToVisibility}}" />
+
+
+                <StackPanel Visibility="{Binding IsFFmpegTabSelected, Converter={StaticResource BoolToVisibility}}">
+                    <TextBlock Text="FFmpeg (libplacebo)"
+                               Style="{StaticResource H4}"
+                               Margin="0 10 0 0" />
+                    <Button Content="{Binding FFmpegDebandFilterDisplay}"
+                            Command="{Binding InsertSelectedFilterCommand}"
+                            CommandParameter="{Binding FFmpegDebandFilter}"
+                            Style="{StaticResource FilterRowButton}" />
+                </StackPanel>
+
+                <StackPanel Visibility="{Binding IsVpyTabSelected, Converter={StaticResource BoolToVisibility}}">
+                    <TextBlock Text="{Binding VSZipCLDebandTitle}"
+                               Style="{StaticResource H4}"
+                               Margin="0 10 0 0" />
+                    <!-- Deband: integer range 0..32, float controls use 0.1-scaled ticks -->
+                    <comps:IntegerSlider Margin="0 5 0 0"
+                                         Label="{Binding VSZipCLDebandIterationsLabel}"
+                                         Minimum="0"
+                                         Maximum="32"
+                                         Value="{Binding VSZipCLDebandIterations, Mode=TwoWay}"
+                                         TickLabels="{Binding VSZipCLDebandIterationsTickLabels}"
+                                         TickLabelValues="{Binding VSZipCLDebandIterationsTickValues}"
+                                         TickCount="5"
+                                         Step="1" />
+                    <comps:IntegerSlider Margin="0 5 0 0"
+                                         Label="{Binding VSZipCLDebandThresholdLabel}"
+                                         Minimum="0"
+                                         Maximum="1000"
+                                         Value="{Binding VSZipCLDebandThreshold, Mode=TwoWay}"
+                                         ValueText="{Binding VSZipCLDebandThresholdText, Mode=OneWay}"
+                                         TickLabels="{Binding VSZipCLDebandThresholdTickLabels}"
+                                         TickLabelValues="{Binding VSZipCLDebandThresholdTickValues}"
+                                         TickCount="5"
+                                         Step="1" />
+                    <comps:IntegerSlider Margin="0 5 0 0"
+                                         Label="{Binding VSZipCLDebandRadiusLabel}"
+                                         Minimum="0"
+                                         Maximum="1000"
+                                         Value="{Binding VSZipCLDebandRadius, Mode=TwoWay}"
+                                         ValueText="{Binding VSZipCLDebandRadiusText, Mode=OneWay}"
+                                         TickLabels="{Binding VSZipCLDebandRadiusTickLabels}"
+                                         TickLabelValues="{Binding VSZipCLDebandRadiusTickValues}"
+                                         TickCount="5"
+                                         Step="1" />
+                    <comps:IntegerSlider Margin="0 5 0 0"
+                                         Label="{Binding VSZipCLDebandGrainLabel}"
+                                         Minimum="0"
+                                         Maximum="1000"
+                                         Value="{Binding VSZipCLDebandGrain, Mode=TwoWay}"
+                                         ValueText="{Binding VSZipCLDebandGrainText, Mode=OneWay}"
+                                         TickLabels="{Binding VSZipCLDebandGrainTickLabels}"
+                                         TickLabelValues="{Binding VSZipCLDebandGrainTickValues}"
+                                         TickCount="5"
+                                         Step="1" />
+                    <comps:IntegerSlider Margin="0 5 0 0"
+                                         Label="{Binding VSZipCLDebandDitherAlgoLabel}"
+                                         Minimum="0"
+                                         Maximum="3"
+                                         Value="{Binding VSZipCLDebandDitherAlgo, Mode=TwoWay}"
+                                         TickLabels="{Binding VSZipCLDebandDitherAlgoTickLabels}"
+                                         TickLabelValues="{Binding VSZipCLDebandDitherAlgoTickValues}"
+                                         TickCount="4"
+                                         Step="1" />
+                    <StackPanel Orientation="Horizontal"
+                                Margin="1 5 0 0">
+                        <CheckBox Content="{Binding VSZipCLDebandDitherLabel}"
+                                  IsChecked="{Binding VSZipCLDebandDither, Mode=TwoWay}"
+                                  Margin="0 0 20 0"
+                                  Foreground="{DynamicResource GlobalSecondary}" />
+                        <TextBlock Text="{Binding VSZipCLDebandPlanesLabel}"
+                                   Foreground="{DynamicResource GlobalSecondary}"
+                                   VerticalAlignment="Center"
+                                   Margin="0 0 10 0" />
+                        <CheckBox Content="0"
+                                  IsChecked="{Binding IsVSZipCLDebandPlane0, Mode=TwoWay}"
+                                  Foreground="{DynamicResource GlobalSecondary}"
+                                  VerticalAlignment="Center"
+                                  Margin="0 0 10 0" />
+                        <CheckBox Content="1"
+                                  IsChecked="{Binding IsVSZipCLDebandPlane1, Mode=TwoWay}"
+                                  Foreground="{DynamicResource GlobalSecondary}"
+                                  VerticalAlignment="Center"
+                                  Margin="0 0 10 0"
+                                  Visibility="{Binding IsVSZipCLDebandPlane1Available, Converter={StaticResource BoolToVisibility}}" />
+                        <CheckBox Content="2"
+                                  IsChecked="{Binding IsVSZipCLDebandPlane2, Mode=TwoWay}"
+                                  Foreground="{DynamicResource GlobalSecondary}"
+                                  VerticalAlignment="Center"
+                                  Margin="0 0 10 0"
+                                  Visibility="{Binding IsVSZipCLDebandPlane2Available, Converter={StaticResource BoolToVisibility}}" />
+                        <CheckBox Content="3"
+                                  IsChecked="{Binding IsVSZipCLDebandPlane3, Mode=TwoWay}"
+                                  Foreground="{DynamicResource GlobalSecondary}"
+                                  VerticalAlignment="Center"
+                                  Visibility="{Binding IsVSZipCLDebandPlane3Available, Converter={StaticResource BoolToVisibility}}" />
+                    </StackPanel>
+                    <Button Content="{Binding VSZipCLDebandFilterDisplay}"
+                            Command="{Binding InsertSelectedFilterCommand}"
+                            CommandParameter="{Binding VSZipCLDebandFilter}"
+                            IsEnabled="{Binding CanInsertVSZipCLFilter}"
+                            Style="{StaticResource FilterRowButton}" />
                 </StackPanel>
 
                 <StackPanel Visibility="{Binding IsCropSectionVisible, Converter={StaticResource BoolToVisibility}}">
@@ -1065,75 +1269,568 @@
                             Style="{StaticResource FilterRowButton}" />
                 </StackPanel>
 
-                <!-- Unified libplacebo resolution filter -->
-                <StackPanel>
-                    <TextBlock Text="{Binding ResizeTitle}"
-                               Style="{StaticResource H3}"
-                               Margin="0 15 0 0" />
-                    <comps:IntegerSlider Margin="0 15 0 0"
-                                         Minimum="{Binding ResolutionWidthMinimum}"
-                                         Maximum="{Binding ResolutionWidthMaximum}"
-                                         Value="{Binding ResolutionWidth, Mode=TwoWay}"
-                                         TickLabels="{Binding ResolutionWidthTickLabels}"
-                                         TickCount="5"
-                                         Step="{Binding ResolutionStep}">
-                        <comps:IntegerSlider.Style>
-                            <Style TargetType="comps:IntegerSlider">
-                                <Setter Property="Visibility"
-                                        Value="Collapsed" />
-                                <Style.Triggers>
-                                    <DataTrigger Binding="{Binding IsResolutionAspectLocked}"
-                                                 Value="False">
-                                        <Setter Property="Visibility"
-                                                Value="Visible" />
-                                    </DataTrigger>
-                                </Style.Triggers>
-                            </Style>
-                        </comps:IntegerSlider.Style>
-                    </comps:IntegerSlider>
+                <TextBlock Text="{Binding PhaseStylizeTitle}"
+                           Style="{StaticResource H2}"
+                           Margin="0 22 0 0" />
 
-                    <comps:IntegerSlider Margin="0 15 0 0"
-                                         Minimum="{Binding ResolutionHeightMinimum}"
-                                         Maximum="{Binding ResolutionHeightMaximum}"
-                                         Value="{Binding ResolutionHeight, Mode=TwoWay}"
-                                         TickLabels="{Binding ResolutionHeightTickLabels}"
+
+                <TextBlock Text="{Binding ColorToneTitle}"
+                           Style="{StaticResource H3}"
+                           Margin="0 15 0 0" />
+
+
+                <StackPanel Visibility="{Binding IsFFmpegTabSelected, Converter={StaticResource BoolToVisibility}}">
+                    <TextBlock Text="{Binding HisteqTitle}"
+                               Style="{StaticResource H4}"
+                               Margin="0 10 0 0" />
+                    <!-- histeq strength: integer ticks scaled by 0.1 -->
+                    <comps:IntegerSlider Margin="0 5 0 0"
+                                         Label="{Binding HisteqStrengthLabel}"
+                                         Minimum="{Binding HisteqStrengthMinimum}"
+                                         Maximum="{Binding HisteqStrengthMaximum}"
+                                         Value="{Binding HisteqStrength, Mode=TwoWay}"
+                                         ValueText="{Binding HisteqStrengthText, Mode=OneWay}"
+                                         TickLabels="{Binding HisteqStrengthTickLabels}"
+                                         TickLabelValues="{Binding HisteqStrengthTickValuesList}"
                                          TickCount="5"
-                                         Step="{Binding ResolutionStep}">
-                        <comps:IntegerSlider.Style>
-                            <Style TargetType="comps:IntegerSlider">
-                                <Setter Property="Visibility"
-                                        Value="Visible" />
-                                <Style.Triggers>
-                                    <DataTrigger Binding="{Binding HasSource}"
-                                                 Value="False">
-                                        <Setter Property="Visibility"
-                                                Value="Collapsed" />
-                                    </DataTrigger>
-                                </Style.Triggers>
-                            </Style>
-                        </comps:IntegerSlider.Style>
-                    </comps:IntegerSlider>
+                                         Step="1" />
+                    <!-- histeq intensity: integer ticks scaled by 0.01 -->
+                    <comps:IntegerSlider Margin="0 5 0 0"
+                                         Label="{Binding HisteqIntensityLabel}"
+                                         Minimum="{Binding HisteqIntensityMinimum}"
+                                         Maximum="{Binding HisteqIntensityMaximum}"
+                                         Value="{Binding HisteqIntensity, Mode=TwoWay}"
+                                         ValueText="{Binding HisteqIntensityText, Mode=OneWay}"
+                                         TickLabels="{Binding HisteqIntensityTickLabels}"
+                                         TickLabelValues="{Binding HisteqIntensityTickValuesList}"
+                                         TickCount="5"
+                                         Step="1" />
                     <StackPanel Orientation="Horizontal"
-                                Margin="1 5 0 0">
-                        <CheckBox Content="{Binding ResolutionModeLabel}"
-                                  IsChecked="{Binding IsResolutionUpscale, Mode=TwoWay}"
-                                  Margin="0 0 20 0"
+                                Margin="0 5 0 0">
+                        <TextBlock Text="{Binding HisteqAntibandingLabel}"
+                                   Foreground="{DynamicResource GlobalSecondary}"
+                                   VerticalAlignment="Center"
+                                   Margin="0 0 10 0" />
+                        <CheckBox Content="none"
+                                  IsChecked="{Binding IsHisteqAntibandingNone, Mode=TwoWay}"
+                                  Foreground="{DynamicResource GlobalSecondary}"
+                                  VerticalAlignment="Center"
+                                  Margin="0 0 10 0" />
+                        <CheckBox Content="weak"
+                                  IsChecked="{Binding IsHisteqAntibandingWeak, Mode=TwoWay}"
+                                  Foreground="{DynamicResource GlobalSecondary}"
+                                  VerticalAlignment="Center"
+                                  Margin="0 0 10 0" />
+                        <CheckBox Content="strong"
+                                  IsChecked="{Binding IsHisteqAntibandingStrong, Mode=TwoWay}"
+                                  Foreground="{DynamicResource GlobalSecondary}"
+                                  VerticalAlignment="Center" />
+                    </StackPanel>
+                    <Button Content="{Binding HisteqFilterDisplay}"
+                            Command="{Binding InsertSelectedFilterCommand}"
+                            CommandParameter="{Binding HisteqFilter}"
+                            Style="{StaticResource FilterRowButton}" />
+                    <comps:HintPanel Margin="0 2.5 0 0"
+                                     Text="{Binding HisteqHint}" />
+                </StackPanel>
+
+                <StackPanel Visibility="{Binding IsFFmpegTabSelected, Converter={StaticResource BoolToVisibility}}">
+                    <TextBlock Text="{Binding EqTitle}"
+                               Style="{StaticResource H4}"
+                               Margin="0 10 0 0" />
+                    <!-- brightness: magnitude ticks 0.1..1.0, sign flipped by the negative checkbox -->
+                    <comps:IntegerSlider Margin="0 5 0 0"
+                                         IsEnabled="{Binding EqBrightnessEnabled}"
+                                         Label="{Binding EqBrightnessLabel}"
+                                         Minimum="{Binding EqBrightnessMinimum}"
+                                         Maximum="{Binding EqBrightnessMaximum}"
+                                         Value="{Binding EqBrightnessTick, Mode=TwoWay}"
+                                         ValueText="{Binding EqBrightnessText, Mode=OneWay}"
+                                         TickLabels="{Binding EqBrightnessTickLabels}"
+                                         TickLabelValues="{Binding EqBrightnessTickValuesList}"
+                                         TickCount="5"
+                                         Step="1" />
+                    <StackPanel Orientation="Horizontal"
+                                Margin="0 5 0 0">
+                        <CheckBox Content="{Binding EqEnabledLabel}"
+                                  IsChecked="{Binding EqBrightnessEnabled, Mode=TwoWay}"
+                                  Foreground="{DynamicResource GlobalSecondary}"
+                                  VerticalAlignment="Center"
+                                  Margin="0 0 10 0" />
+                        <CheckBox Content="{Binding EqNegativeLabel}"
+                                  IsChecked="{Binding EqBrightnessNegative, Mode=TwoWay}"
+                                  Foreground="{DynamicResource GlobalSecondary}"
+                                  VerticalAlignment="Center" />
+                    </StackPanel>
+                    <!-- contrast: ticks 1..400 emitted as-is, sign flipped by the negative checkbox -->
+                    <comps:IntegerSlider Margin="0 5 0 0"
+                                         IsEnabled="{Binding EqContrastEnabled}"
+                                         Label="{Binding EqContrastLabel}"
+                                         Minimum="{Binding EqContrastMinimum}"
+                                         Maximum="{Binding EqContrastMaximum}"
+                                         Value="{Binding EqContrastTick, Mode=TwoWay}"
+                                         ValueText="{Binding EqContrastText, Mode=OneWay}"
+                                         TickLabels="{Binding EqContrastTickLabels}"
+                                         TickLabelValues="{Binding EqContrastTickValuesList}"
+                                         TickCount="5"
+                                         Step="1" />
+                    <StackPanel Orientation="Horizontal"
+                                Margin="0 5 0 0">
+                        <CheckBox Content="{Binding EqEnabledLabel}"
+                                  IsChecked="{Binding EqContrastEnabled, Mode=TwoWay}"
+                                  Foreground="{DynamicResource GlobalSecondary}"
+                                  VerticalAlignment="Center"
+                                  Margin="0 0 10 0" />
+                        <CheckBox Content="{Binding EqNegativeLabel}"
+                                  IsChecked="{Binding EqContrastNegative, Mode=TwoWay}"
+                                  Foreground="{DynamicResource GlobalSecondary}"
+                                  VerticalAlignment="Center" />
+                    </StackPanel>
+                    <!-- saturation: ticks 0..3.0 -->
+                    <comps:IntegerSlider Margin="0 5 0 0"
+                                         IsEnabled="{Binding EqSaturationEnabled}"
+                                         Label="{Binding EqSaturationLabel}"
+                                         Minimum="{Binding EqSaturationMinimum}"
+                                         Maximum="{Binding EqSaturationMaximum}"
+                                         Value="{Binding EqSaturationTick, Mode=TwoWay}"
+                                         ValueText="{Binding EqSaturationText, Mode=OneWay}"
+                                         TickLabels="{Binding EqSaturationTickLabels}"
+                                         TickLabelValues="{Binding EqSaturationTickValuesList}"
+                                         TickCount="5"
+                                         Step="1" />
+                    <CheckBox Content="{Binding EqEnabledLabel}"
+                              IsChecked="{Binding EqSaturationEnabled, Mode=TwoWay}"
+                              Margin="0 5 0 0"
+                              Foreground="{DynamicResource GlobalSecondary}" />
+                    <CheckBox Content="{Binding EqRgbLabel}"
+                              IsChecked="{Binding EqGammaUseRgb, Mode=TwoWay}"
+                              Margin="0 5 0 0"
+                              Foreground="{DynamicResource GlobalSecondary}" />
+
+                    <!-- unified gamma, hidden while RGB channels are adjusted separately -->
+                    <StackPanel Visibility="{Binding IsEqUnifiedGammaVisible, Converter={StaticResource BoolToVisibility}}">
+                        <comps:IntegerSlider Margin="0 5 0 0"
+                                             IsEnabled="{Binding EqGammaEnabled}"
+                                             Label="{Binding EqGammaLabel}"
+                                             Minimum="{Binding EqGammaMinimum}"
+                                             Maximum="{Binding EqGammaMaximum}"
+                                             Value="{Binding EqGammaTick, Mode=TwoWay}"
+                                             ValueText="{Binding EqGammaText, Mode=OneWay}"
+                                             TickLabels="{Binding EqGammaTickLabels}"
+                                             TickLabelValues="{Binding EqGammaTickValuesList}"
+                                             TickCount="5"
+                                             Step="1" />
+                        <!-- one enable toggle shared by the unified gamma and the R/G/B channels -->
+                        <CheckBox Content="{Binding EqEnabledLabel}"
+                                  IsChecked="{Binding EqGammaEnabled, Mode=TwoWay}"
+                                  Margin="0 5 0 0"
                                   Foreground="{DynamicResource GlobalSecondary}" />
-                        <CheckBox Content="{Binding ResolutionLockAspectLabel}"
-                                  IsChecked="{Binding IsResolutionAspectLocked, Mode=TwoWay}"
+                        <CheckBox Content="{Binding EqBlackenLabel}"
+                                  IsChecked="{Binding EqGammaBlacken, Mode=TwoWay}"
+                                  Margin="0 5 0 0"
                                   Foreground="{DynamicResource GlobalSecondary}" />
                     </StackPanel>
-                    <Button Content="{Binding SelectedResizeFilterDisplay}"
+                    <!-- per-channel gamma, emitted as gamma_r/gamma_g/gamma_b instead of gamma -->
+                    <StackPanel Visibility="{Binding IsEqRgbGammaVisible, Converter={StaticResource BoolToVisibility}}">
+                        <comps:IntegerSlider Margin="0 5 0 0"
+                                             IsEnabled="{Binding EqGammaEnabled}"
+                                             Label="R"
+                                             Minimum="{Binding EqGammaRMinimum}"
+                                             Maximum="{Binding EqGammaRMaximum}"
+                                             Value="{Binding EqGammaRTick, Mode=TwoWay}"
+                                             ValueText="{Binding EqGammaRText, Mode=OneWay}"
+                                             TickLabels="{Binding EqGammaRTickLabels}"
+                                             TickLabelValues="{Binding EqGammaRTickValuesList}"
+                                             TickCount="5"
+                                             Step="1" />
+                        <CheckBox Content="{Binding EqBlackenLabel}"
+                                  IsChecked="{Binding EqGammaRBlacken, Mode=TwoWay}"
+                                  Margin="0 5 0 0"
+                                  Foreground="{DynamicResource GlobalSecondary}" />
+                        <comps:IntegerSlider Margin="0 5 0 0"
+                                             IsEnabled="{Binding EqGammaEnabled}"
+                                             Label="G"
+                                             Minimum="{Binding EqGammaGMinimum}"
+                                             Maximum="{Binding EqGammaGMaximum}"
+                                             Value="{Binding EqGammaGTick, Mode=TwoWay}"
+                                             ValueText="{Binding EqGammaGText, Mode=OneWay}"
+                                             TickLabels="{Binding EqGammaGTickLabels}"
+                                             TickLabelValues="{Binding EqGammaGTickValuesList}"
+                                             TickCount="5"
+                                             Step="1" />
+                        <CheckBox Content="{Binding EqBlackenLabel}"
+                                  IsChecked="{Binding EqGammaGBlacken, Mode=TwoWay}"
+                                  Margin="0 5 0 0"
+                                  Foreground="{DynamicResource GlobalSecondary}" />
+                        <comps:IntegerSlider Margin="0 5 0 0"
+                                             IsEnabled="{Binding EqGammaEnabled}"
+                                             Label="B"
+                                             Minimum="{Binding EqGammaBMinimum}"
+                                             Maximum="{Binding EqGammaBMaximum}"
+                                             Value="{Binding EqGammaBTick, Mode=TwoWay}"
+                                             ValueText="{Binding EqGammaBText, Mode=OneWay}"
+                                             TickLabels="{Binding EqGammaBTickLabels}"
+                                             TickLabelValues="{Binding EqGammaBTickValuesList}"
+                                             TickCount="5"
+                                             Step="1" />
+                        <CheckBox Content="{Binding EqBlackenLabel}"
+                                  IsChecked="{Binding EqGammaBBlacken, Mode=TwoWay}"
+                                  Margin="0 5 0 0"
+                                  Foreground="{DynamicResource GlobalSecondary}" />
+                    </StackPanel>
+                    <!-- gamma weight: shown as a percentage -->
+                    <comps:IntegerSlider Margin="0 5 0 0"
+                                         Label="{Binding EqGammaWeightLabel}"
+                                         Minimum="{Binding EqGammaWeightMinimum}"
+                                         Maximum="{Binding EqGammaWeightMaximum}"
+                                         Value="{Binding EqGammaWeightTick, Mode=TwoWay}"
+                                         ValueText="{Binding EqGammaWeightText, Mode=OneWay}"
+                                         TickLabels="{Binding EqGammaWeightTickLabels}"
+                                         TickLabelValues="{Binding EqGammaWeightTickValuesList}"
+                                         TickCount="5"
+                                         Step="1" />
+                    <Button Content="{Binding EqFilterDisplay}"
                             Command="{Binding InsertSelectedFilterCommand}"
-                            CommandParameter="{Binding SelectedResizeFilter}"
+                            CommandParameter="{Binding EqFilter}"
+                            Style="{StaticResource FilterRowButton}" />
+                    <comps:HintPanel Margin="0 2.5 0 0"
+                                     Text="{Binding EqHint}" />
+                </StackPanel>
+
+                <TextBlock Text="{Binding ColorBalanceTitle}"
+                           Style="{StaticResource H3}"
+                           Margin="0 15 0 0" />
+
+                <StackPanel Visibility="{Binding IsFFmpegTabSelected, Converter={StaticResource BoolToVisibility}}">
+                    <CheckBox Content="{Binding ColorBalanceAdvancedLabel}"
+                              IsChecked="{Binding ColorBalanceAdvanced, Mode=TwoWay}"
+                              Margin="0 5 0 0"
+                              Foreground="{DynamicResource GlobalSecondary}" />
+                    <!-- basic mode: R/G/B adjust shadows, midtones and highlights together -->
+                    <StackPanel Visibility="{Binding IsColorBalanceBasicVisible, Converter={StaticResource BoolToVisibility}}">
+                        <comps:IntegerSlider Margin="0 5 0 0"
+                                             Label="{Binding ColorBalanceRLabel}"
+                                             Minimum="{Binding ColorBalanceMinimum}"
+                                             Maximum="{Binding ColorBalanceMaximum}"
+                                             Value="{Binding ColorBalanceRTick, Mode=TwoWay}"
+                                             ValueText="{Binding ColorBalanceRText, Mode=OneWay}"
+                                             TickLabels="{Binding ColorBalanceTickLabels}"
+                                             TickLabelValues="{Binding ColorBalanceTickValues}"
+                                             TickCount="5"
+                                             Step="1" />
+                        <comps:IntegerSlider Margin="0 5 0 0"
+                                             Label="{Binding ColorBalanceGLabel}"
+                                             Minimum="{Binding ColorBalanceMinimum}"
+                                             Maximum="{Binding ColorBalanceMaximum}"
+                                             Value="{Binding ColorBalanceGTick, Mode=TwoWay}"
+                                             ValueText="{Binding ColorBalanceGText, Mode=OneWay}"
+                                             TickLabels="{Binding ColorBalanceTickLabels}"
+                                             TickLabelValues="{Binding ColorBalanceTickValues}"
+                                             TickCount="5"
+                                             Step="1" />
+                        <comps:IntegerSlider Margin="0 5 0 0"
+                                             Label="{Binding ColorBalanceBLabel}"
+                                             Minimum="{Binding ColorBalanceMinimum}"
+                                             Maximum="{Binding ColorBalanceMaximum}"
+                                             Value="{Binding ColorBalanceBTick, Mode=TwoWay}"
+                                             ValueText="{Binding ColorBalanceBText, Mode=OneWay}"
+                                             TickLabels="{Binding ColorBalanceTickLabels}"
+                                             TickLabelValues="{Binding ColorBalanceTickValues}"
+                                             TickCount="5"
+                                             Step="1" />
+                    </StackPanel>
+                    <!-- advanced mode: independent shadows / midtones / highlights per channel -->
+                    <StackPanel Visibility="{Binding IsColorBalanceAdvancedVisible, Converter={StaticResource BoolToVisibility}}">
+                        <comps:IntegerSlider Margin="0 5 0 0"
+                                             Label="{Binding ColorBalanceRsLabel}"
+                                             Minimum="{Binding ColorBalanceMinimum}"
+                                             Maximum="{Binding ColorBalanceMaximum}"
+                                             Value="{Binding ColorBalanceRsTick, Mode=TwoWay}"
+                                             ValueText="{Binding ColorBalanceRsText, Mode=OneWay}"
+                                             TickLabels="{Binding ColorBalanceTickLabels}"
+                                             TickLabelValues="{Binding ColorBalanceTickValues}"
+                                             TickCount="5"
+                                             Step="1" />
+                        <comps:IntegerSlider Margin="0 5 0 0"
+                                             Label="{Binding ColorBalanceGsLabel}"
+                                             Minimum="{Binding ColorBalanceMinimum}"
+                                             Maximum="{Binding ColorBalanceMaximum}"
+                                             Value="{Binding ColorBalanceGsTick, Mode=TwoWay}"
+                                             ValueText="{Binding ColorBalanceGsText, Mode=OneWay}"
+                                             TickLabels="{Binding ColorBalanceTickLabels}"
+                                             TickLabelValues="{Binding ColorBalanceTickValues}"
+                                             TickCount="5"
+                                             Step="1" />
+                        <comps:IntegerSlider Margin="0 5 0 0"
+                                             Label="{Binding ColorBalanceBsLabel}"
+                                             Minimum="{Binding ColorBalanceMinimum}"
+                                             Maximum="{Binding ColorBalanceMaximum}"
+                                             Value="{Binding ColorBalanceBsTick, Mode=TwoWay}"
+                                             ValueText="{Binding ColorBalanceBsText, Mode=OneWay}"
+                                             TickLabels="{Binding ColorBalanceTickLabels}"
+                                             TickLabelValues="{Binding ColorBalanceTickValues}"
+                                             TickCount="5"
+                                             Step="1" />
+                        <comps:IntegerSlider Margin="0 5 0 0"
+                                             Label="{Binding ColorBalanceRmLabel}"
+                                             Minimum="{Binding ColorBalanceMinimum}"
+                                             Maximum="{Binding ColorBalanceMaximum}"
+                                             Value="{Binding ColorBalanceRmTick, Mode=TwoWay}"
+                                             ValueText="{Binding ColorBalanceRmText, Mode=OneWay}"
+                                             TickLabels="{Binding ColorBalanceTickLabels}"
+                                             TickLabelValues="{Binding ColorBalanceTickValues}"
+                                             TickCount="5"
+                                             Step="1" />
+                        <comps:IntegerSlider Margin="0 5 0 0"
+                                             Label="{Binding ColorBalanceGmLabel}"
+                                             Minimum="{Binding ColorBalanceMinimum}"
+                                             Maximum="{Binding ColorBalanceMaximum}"
+                                             Value="{Binding ColorBalanceGmTick, Mode=TwoWay}"
+                                             ValueText="{Binding ColorBalanceGmText, Mode=OneWay}"
+                                             TickLabels="{Binding ColorBalanceTickLabels}"
+                                             TickLabelValues="{Binding ColorBalanceTickValues}"
+                                             TickCount="5"
+                                             Step="1" />
+                        <comps:IntegerSlider Margin="0 5 0 0"
+                                             Label="{Binding ColorBalanceBmLabel}"
+                                             Minimum="{Binding ColorBalanceMinimum}"
+                                             Maximum="{Binding ColorBalanceMaximum}"
+                                             Value="{Binding ColorBalanceBmTick, Mode=TwoWay}"
+                                             ValueText="{Binding ColorBalanceBmText, Mode=OneWay}"
+                                             TickLabels="{Binding ColorBalanceTickLabels}"
+                                             TickLabelValues="{Binding ColorBalanceTickValues}"
+                                             TickCount="5"
+                                             Step="1" />
+                        <comps:IntegerSlider Margin="0 5 0 0"
+                                             Label="{Binding ColorBalanceRhLabel}"
+                                             Minimum="{Binding ColorBalanceMinimum}"
+                                             Maximum="{Binding ColorBalanceMaximum}"
+                                             Value="{Binding ColorBalanceRhTick, Mode=TwoWay}"
+                                             ValueText="{Binding ColorBalanceRhText, Mode=OneWay}"
+                                             TickLabels="{Binding ColorBalanceTickLabels}"
+                                             TickLabelValues="{Binding ColorBalanceTickValues}"
+                                             TickCount="5"
+                                             Step="1" />
+                        <comps:IntegerSlider Margin="0 5 0 0"
+                                             Label="{Binding ColorBalanceGhLabel}"
+                                             Minimum="{Binding ColorBalanceMinimum}"
+                                             Maximum="{Binding ColorBalanceMaximum}"
+                                             Value="{Binding ColorBalanceGhTick, Mode=TwoWay}"
+                                             ValueText="{Binding ColorBalanceGhText, Mode=OneWay}"
+                                             TickLabels="{Binding ColorBalanceTickLabels}"
+                                             TickLabelValues="{Binding ColorBalanceTickValues}"
+                                             TickCount="5"
+                                             Step="1" />
+                        <comps:IntegerSlider Margin="0 5 0 0"
+                                             Label="{Binding ColorBalanceBhLabel}"
+                                             Minimum="{Binding ColorBalanceMinimum}"
+                                             Maximum="{Binding ColorBalanceMaximum}"
+                                             Value="{Binding ColorBalanceBhTick, Mode=TwoWay}"
+                                             ValueText="{Binding ColorBalanceBhText, Mode=OneWay}"
+                                             TickLabels="{Binding ColorBalanceTickLabels}"
+                                             TickLabelValues="{Binding ColorBalanceTickValues}"
+                                             TickCount="5"
+                                             Step="1" />
+                    </StackPanel>
+                    <Button Content="{Binding ColorBalanceFilterDisplay}"
+                            Command="{Binding InsertSelectedFilterCommand}"
+                            CommandParameter="{Binding ColorBalanceFilter}"
+                            Style="{StaticResource FilterRowButton}" />
+                    <comps:HintPanel Margin="0 2.5 0 0"
+                                     Text="{Binding ColorBalanceHint}" />
+                </StackPanel>
+
+                <StackPanel Visibility="{Binding IsScriptTabSelected, Converter={StaticResource BoolToVisibility}}">
+
+                    <!-- curve_mode dropdown, plugin default gimp -->
+                    <Grid Margin="0 10 0 0">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <CheckBox Grid.Column="0"
+                                  Content="{Binding ColorBalanceAdvancedLabel}"
+                                  IsChecked="{Binding AvsColorBalanceAdvanced, Mode=TwoWay}"
+                                  VerticalAlignment="Center"
+                                  Foreground="{DynamicResource GlobalSecondary}" />
+                        <!-- keep_luma checkbox, checked by default -->
+                        <CheckBox Grid.Column="1"
+                                  Content="{Binding AvsColorBalanceKeepLumaLabel}"
+                                  IsChecked="{Binding AvsColorBalanceKeepLuma, Mode=TwoWay}"
+                                  Foreground="{DynamicResource GlobalSecondary}"
+                                  VerticalAlignment="Center"
+                                  Margin="10 0 0 0" />
+                        <TextBlock Grid.Column="3"
+                                   Text="{Binding AvsColorBalanceCurveModeLabel}"
+                                   Margin="10 0 0 0"
+                                   Foreground="{DynamicResource GlobalSecondary}"
+                                   VerticalAlignment="Center"
+                                   TextAlignment="Right" />
+                        <comps:DropdownMenu Grid.Column="4"
+                                            Margin="10 0 0 0"
+                                            MinWidth="260"
+                                            Height="25"
+                                            DataContext="{Binding AvsColorBalanceCurveDropdown}" />
+                    </Grid>
+
+                    <!-- basic mode: R/G/B adjust shadows, midtones and highlights together -->
+                    <StackPanel Visibility="{Binding IsAvsColorBalanceBasicVisible, Converter={StaticResource BoolToVisibility}}">
+                        <comps:IntegerSlider Margin="0 5 0 0"
+                                             Label="{Binding ColorBalanceRLabel}"
+                                             Minimum="{Binding AvsColorBalanceMinimum}"
+                                             Maximum="{Binding AvsColorBalanceMaximum}"
+                                             Value="{Binding AvsColorBalanceRTick, Mode=TwoWay}"
+                                             ValueText="{Binding AvsColorBalanceRText, Mode=OneWay}"
+                                             TickLabels="{Binding AvsColorBalanceTickLabels}"
+                                             TickLabelValues="{Binding AvsColorBalanceTickValues}"
+                                             TickCount="5"
+                                             Step="1" />
+                        <comps:IntegerSlider Margin="0 5 0 0"
+                                             Label="{Binding ColorBalanceGLabel}"
+                                             Minimum="{Binding AvsColorBalanceMinimum}"
+                                             Maximum="{Binding AvsColorBalanceMaximum}"
+                                             Value="{Binding AvsColorBalanceGTick, Mode=TwoWay}"
+                                             ValueText="{Binding AvsColorBalanceGText, Mode=OneWay}"
+                                             TickLabels="{Binding AvsColorBalanceTickLabels}"
+                                             TickLabelValues="{Binding AvsColorBalanceTickValues}"
+                                             TickCount="5"
+                                             Step="1" />
+                        <comps:IntegerSlider Margin="0 5 0 0"
+                                             Label="{Binding ColorBalanceBLabel}"
+                                             Minimum="{Binding AvsColorBalanceMinimum}"
+                                             Maximum="{Binding AvsColorBalanceMaximum}"
+                                             Value="{Binding AvsColorBalanceBTick, Mode=TwoWay}"
+                                             ValueText="{Binding AvsColorBalanceBText, Mode=OneWay}"
+                                             TickLabels="{Binding AvsColorBalanceTickLabels}"
+                                             TickLabelValues="{Binding AvsColorBalanceTickValues}"
+                                             TickCount="5"
+                                             Step="1" />
+                    </StackPanel>
+                    <!-- advanced mode: independent shadows / midtones / highlights per channel -->
+                    <StackPanel Visibility="{Binding IsAvsColorBalanceAdvancedVisible, Converter={StaticResource BoolToVisibility}}">
+                        <comps:IntegerSlider Margin="0 5 0 0"
+                                             Label="{Binding ColorBalanceRsLabel}"
+                                             Minimum="{Binding AvsColorBalanceMinimum}"
+                                             Maximum="{Binding AvsColorBalanceMaximum}"
+                                             Value="{Binding AvsColorBalanceRsTick, Mode=TwoWay}"
+                                             ValueText="{Binding AvsColorBalanceRsText, Mode=OneWay}"
+                                             TickLabels="{Binding AvsColorBalanceTickLabels}"
+                                             TickLabelValues="{Binding AvsColorBalanceTickValues}"
+                                             TickCount="5"
+                                             Step="1" />
+                        <comps:IntegerSlider Margin="0 5 0 0"
+                                             Label="{Binding ColorBalanceGsLabel}"
+                                             Minimum="{Binding AvsColorBalanceMinimum}"
+                                             Maximum="{Binding AvsColorBalanceMaximum}"
+                                             Value="{Binding AvsColorBalanceGsTick, Mode=TwoWay}"
+                                             ValueText="{Binding AvsColorBalanceGsText, Mode=OneWay}"
+                                             TickLabels="{Binding AvsColorBalanceTickLabels}"
+                                             TickLabelValues="{Binding AvsColorBalanceTickValues}"
+                                             TickCount="5"
+                                             Step="1" />
+                        <comps:IntegerSlider Margin="0 5 0 0"
+                                             Label="{Binding ColorBalanceBsLabel}"
+                                             Minimum="{Binding AvsColorBalanceMinimum}"
+                                             Maximum="{Binding AvsColorBalanceMaximum}"
+                                             Value="{Binding AvsColorBalanceBsTick, Mode=TwoWay}"
+                                             ValueText="{Binding AvsColorBalanceBsText, Mode=OneWay}"
+                                             TickLabels="{Binding AvsColorBalanceTickLabels}"
+                                             TickLabelValues="{Binding AvsColorBalanceTickValues}"
+                                             TickCount="5"
+                                             Step="1" />
+                        <comps:IntegerSlider Margin="0 5 0 0"
+                                             Label="{Binding ColorBalanceRmLabel}"
+                                             Minimum="{Binding AvsColorBalanceMinimum}"
+                                             Maximum="{Binding AvsColorBalanceMaximum}"
+                                             Value="{Binding AvsColorBalanceRmTick, Mode=TwoWay}"
+                                             ValueText="{Binding AvsColorBalanceRmText, Mode=OneWay}"
+                                             TickLabels="{Binding AvsColorBalanceTickLabels}"
+                                             TickLabelValues="{Binding AvsColorBalanceTickValues}"
+                                             TickCount="5"
+                                             Step="1" />
+                        <comps:IntegerSlider Margin="0 5 0 0"
+                                             Label="{Binding ColorBalanceGmLabel}"
+                                             Minimum="{Binding AvsColorBalanceMinimum}"
+                                             Maximum="{Binding AvsColorBalanceMaximum}"
+                                             Value="{Binding AvsColorBalanceGmTick, Mode=TwoWay}"
+                                             ValueText="{Binding AvsColorBalanceGmText, Mode=OneWay}"
+                                             TickLabels="{Binding AvsColorBalanceTickLabels}"
+                                             TickLabelValues="{Binding AvsColorBalanceTickValues}"
+                                             TickCount="5"
+                                             Step="1" />
+                        <comps:IntegerSlider Margin="0 5 0 0"
+                                             Label="{Binding ColorBalanceBmLabel}"
+                                             Minimum="{Binding AvsColorBalanceMinimum}"
+                                             Maximum="{Binding AvsColorBalanceMaximum}"
+                                             Value="{Binding AvsColorBalanceBmTick, Mode=TwoWay}"
+                                             ValueText="{Binding AvsColorBalanceBmText, Mode=OneWay}"
+                                             TickLabels="{Binding AvsColorBalanceTickLabels}"
+                                             TickLabelValues="{Binding AvsColorBalanceTickValues}"
+                                             TickCount="5"
+                                             Step="1" />
+                        <comps:IntegerSlider Margin="0 5 0 0"
+                                             Label="{Binding ColorBalanceRhLabel}"
+                                             Minimum="{Binding AvsColorBalanceMinimum}"
+                                             Maximum="{Binding AvsColorBalanceMaximum}"
+                                             Value="{Binding AvsColorBalanceRhTick, Mode=TwoWay}"
+                                             ValueText="{Binding AvsColorBalanceRhText, Mode=OneWay}"
+                                             TickLabels="{Binding AvsColorBalanceTickLabels}"
+                                             TickLabelValues="{Binding AvsColorBalanceTickValues}"
+                                             TickCount="5"
+                                             Step="1" />
+                        <comps:IntegerSlider Margin="0 5 0 0"
+                                             Label="{Binding ColorBalanceGhLabel}"
+                                             Minimum="{Binding AvsColorBalanceMinimum}"
+                                             Maximum="{Binding AvsColorBalanceMaximum}"
+                                             Value="{Binding AvsColorBalanceGhTick, Mode=TwoWay}"
+                                             ValueText="{Binding AvsColorBalanceGhText, Mode=OneWay}"
+                                             TickLabels="{Binding AvsColorBalanceTickLabels}"
+                                             TickLabelValues="{Binding AvsColorBalanceTickValues}"
+                                             TickCount="5"
+                                             Step="1" />
+                        <comps:IntegerSlider Margin="0 5 0 0"
+                                             Label="{Binding ColorBalanceBhLabel}"
+                                             Minimum="{Binding AvsColorBalanceMinimum}"
+                                             Maximum="{Binding AvsColorBalanceMaximum}"
+                                             Value="{Binding AvsColorBalanceBhTick, Mode=TwoWay}"
+                                             ValueText="{Binding AvsColorBalanceBhText, Mode=OneWay}"
+                                             TickLabels="{Binding AvsColorBalanceTickLabels}"
+                                             TickLabelValues="{Binding AvsColorBalanceTickValues}"
+                                             TickCount="5"
+                                             Step="1" />
+                    </StackPanel>
+
+                    <!-- dither radios: 0 none / 1 ordered / 2 Floyd-Steinberg, default ordered -->
+                    <StackPanel Orientation="Horizontal"
+                                Margin="0 10 0 0">
+                        <TextBlock Text="{Binding AvsColorBalanceDitherLabel}"
+                                   Foreground="{DynamicResource GlobalSecondary}"
+                                   VerticalAlignment="Center"
+                                   Margin="0 0 10 0" />
+                        <CheckBox Content="{Binding AvsColorBalanceDitherNoneLabel}"
+                                  IsChecked="{Binding IsAvsColorBalanceDitherNone, Mode=TwoWay}"
+                                  Foreground="{DynamicResource GlobalSecondary}"
+                                  VerticalAlignment="Center"
+                                  Margin="0 0 10 0" />
+                        <CheckBox Content="{Binding AvsColorBalanceDitherOrderedLabel}"
+                                  IsChecked="{Binding IsAvsColorBalanceDitherOrdered, Mode=TwoWay}"
+                                  Foreground="{DynamicResource GlobalSecondary}"
+                                  VerticalAlignment="Center"
+                                  Margin="0 0 10 0" />
+                        <CheckBox Content="Floyd-Steinberg"
+                                  IsChecked="{Binding IsAvsColorBalanceDitherFloydSteinberg, Mode=TwoWay}"
+                                  Foreground="{DynamicResource GlobalSecondary}"
+                                  VerticalAlignment="Center" />
+                    </StackPanel>
+                    <Button Content="{Binding SelectedColorBalanceFilterDisplay}"
+                            Command="{Binding InsertSelectedFilterCommand}"
+                            CommandParameter="{Binding SelectedColorBalanceFilter}"
                             Style="{StaticResource FilterRowButton}" />
                 </StackPanel>
 
-                <!--
-                        Blur / sharpen: one section shared by all three tabs. The section itself is always
-                        visible and every filter block inside carries its own Tab trigger, so switching tabs
-                        only swaps the filter blocks (script Blur & ASharp, and cas on every tab).
-                        -->
                 <StackPanel>
                     <TextBlock Text="{Binding BlurSharpenTitle}"
                                Style="{StaticResource H3}"
@@ -1523,796 +2220,10 @@
                     </StackPanel>
                 </StackPanel>
 
-                <!-- ffmpeg histogram equalization -->
-                <StackPanel Visibility="{Binding IsFFmpegTabSelected, Converter={StaticResource BoolToVisibility}}">
-                    <TextBlock Text="{Binding HisteqTitle}"
-                               Style="{StaticResource H3}"
-                               Margin="0 15 0 0" />
-                    <!-- histeq strength: integer ticks scaled by 0.1 -->
-                    <comps:IntegerSlider Margin="0 5 0 0"
-                                         Label="{Binding HisteqStrengthLabel}"
-                                         Minimum="{Binding HisteqStrengthMinimum}"
-                                         Maximum="{Binding HisteqStrengthMaximum}"
-                                         Value="{Binding HisteqStrength, Mode=TwoWay}"
-                                         ValueText="{Binding HisteqStrengthText, Mode=OneWay}"
-                                         TickLabels="{Binding HisteqStrengthTickLabels}"
-                                         TickLabelValues="{Binding HisteqStrengthTickValuesList}"
-                                         TickCount="5"
-                                         Step="1" />
-                    <!-- histeq intensity: integer ticks scaled by 0.01 -->
-                    <comps:IntegerSlider Margin="0 5 0 0"
-                                         Label="{Binding HisteqIntensityLabel}"
-                                         Minimum="{Binding HisteqIntensityMinimum}"
-                                         Maximum="{Binding HisteqIntensityMaximum}"
-                                         Value="{Binding HisteqIntensity, Mode=TwoWay}"
-                                         ValueText="{Binding HisteqIntensityText, Mode=OneWay}"
-                                         TickLabels="{Binding HisteqIntensityTickLabels}"
-                                         TickLabelValues="{Binding HisteqIntensityTickValuesList}"
-                                         TickCount="5"
-                                         Step="1" />
-                    <StackPanel Orientation="Horizontal"
-                                Margin="0 5 0 0">
-                        <TextBlock Text="{Binding HisteqAntibandingLabel}"
-                                   Foreground="{DynamicResource GlobalSecondary}"
-                                   VerticalAlignment="Center"
-                                   Margin="0 0 10 0" />
-                        <CheckBox Content="none"
-                                  IsChecked="{Binding IsHisteqAntibandingNone, Mode=TwoWay}"
-                                  Foreground="{DynamicResource GlobalSecondary}"
-                                  VerticalAlignment="Center"
-                                  Margin="0 0 10 0" />
-                        <CheckBox Content="weak"
-                                  IsChecked="{Binding IsHisteqAntibandingWeak, Mode=TwoWay}"
-                                  Foreground="{DynamicResource GlobalSecondary}"
-                                  VerticalAlignment="Center"
-                                  Margin="0 0 10 0" />
-                        <CheckBox Content="strong"
-                                  IsChecked="{Binding IsHisteqAntibandingStrong, Mode=TwoWay}"
-                                  Foreground="{DynamicResource GlobalSecondary}"
-                                  VerticalAlignment="Center" />
-                    </StackPanel>
-                    <Button Content="{Binding HisteqFilterDisplay}"
-                            Command="{Binding InsertSelectedFilterCommand}"
-                            CommandParameter="{Binding HisteqFilter}"
-                            Style="{StaticResource FilterRowButton}" />
-                    <comps:HintPanel Margin="0 2.5 0 0"
-                                     Text="{Binding HisteqHint}" />
-                </StackPanel>
-                <StackPanel Visibility="{Binding IsFFmpegTabSelected, Converter={StaticResource BoolToVisibility}}">
-                    <TextBlock Text="{Binding EqTitle}"
-                               Style="{StaticResource H3}"
-                               Margin="0 15 0 0" />
-                    <!-- brightness: magnitude ticks 0.1..1.0, sign flipped by the negative checkbox -->
-                    <comps:IntegerSlider Margin="0 5 0 0"
-                                         IsEnabled="{Binding EqBrightnessEnabled}"
-                                         Label="{Binding EqBrightnessLabel}"
-                                         Minimum="{Binding EqBrightnessMinimum}"
-                                         Maximum="{Binding EqBrightnessMaximum}"
-                                         Value="{Binding EqBrightnessTick, Mode=TwoWay}"
-                                         ValueText="{Binding EqBrightnessText, Mode=OneWay}"
-                                         TickLabels="{Binding EqBrightnessTickLabels}"
-                                         TickLabelValues="{Binding EqBrightnessTickValuesList}"
-                                         TickCount="5"
-                                         Step="1" />
-                    <StackPanel Orientation="Horizontal"
-                                Margin="0 5 0 0">
-                        <CheckBox Content="{Binding EqEnabledLabel}"
-                                  IsChecked="{Binding EqBrightnessEnabled, Mode=TwoWay}"
-                                  Foreground="{DynamicResource GlobalSecondary}"
-                                  VerticalAlignment="Center"
-                                  Margin="0 0 10 0" />
-                        <CheckBox Content="{Binding EqNegativeLabel}"
-                                  IsChecked="{Binding EqBrightnessNegative, Mode=TwoWay}"
-                                  Foreground="{DynamicResource GlobalSecondary}"
-                                  VerticalAlignment="Center" />
-                    </StackPanel>
-                    <!-- contrast: ticks 1..400 emitted as-is, sign flipped by the negative checkbox -->
-                    <comps:IntegerSlider Margin="0 5 0 0"
-                                         IsEnabled="{Binding EqContrastEnabled}"
-                                         Label="{Binding EqContrastLabel}"
-                                         Minimum="{Binding EqContrastMinimum}"
-                                         Maximum="{Binding EqContrastMaximum}"
-                                         Value="{Binding EqContrastTick, Mode=TwoWay}"
-                                         ValueText="{Binding EqContrastText, Mode=OneWay}"
-                                         TickLabels="{Binding EqContrastTickLabels}"
-                                         TickLabelValues="{Binding EqContrastTickValuesList}"
-                                         TickCount="5"
-                                         Step="1" />
-                    <StackPanel Orientation="Horizontal"
-                                Margin="0 5 0 0">
-                        <CheckBox Content="{Binding EqEnabledLabel}"
-                                  IsChecked="{Binding EqContrastEnabled, Mode=TwoWay}"
-                                  Foreground="{DynamicResource GlobalSecondary}"
-                                  VerticalAlignment="Center"
-                                  Margin="0 0 10 0" />
-                        <CheckBox Content="{Binding EqNegativeLabel}"
-                                  IsChecked="{Binding EqContrastNegative, Mode=TwoWay}"
-                                  Foreground="{DynamicResource GlobalSecondary}"
-                                  VerticalAlignment="Center" />
-                    </StackPanel>
-                    <!-- saturation: ticks 0..3.0 -->
-                    <comps:IntegerSlider Margin="0 5 0 0"
-                                         IsEnabled="{Binding EqSaturationEnabled}"
-                                         Label="{Binding EqSaturationLabel}"
-                                         Minimum="{Binding EqSaturationMinimum}"
-                                         Maximum="{Binding EqSaturationMaximum}"
-                                         Value="{Binding EqSaturationTick, Mode=TwoWay}"
-                                         ValueText="{Binding EqSaturationText, Mode=OneWay}"
-                                         TickLabels="{Binding EqSaturationTickLabels}"
-                                         TickLabelValues="{Binding EqSaturationTickValuesList}"
-                                         TickCount="5"
-                                         Step="1" />
-                    <CheckBox Content="{Binding EqEnabledLabel}"
-                              IsChecked="{Binding EqSaturationEnabled, Mode=TwoWay}"
-                              Margin="0 5 0 0"
-                              Foreground="{DynamicResource GlobalSecondary}" />
-                    <CheckBox Content="{Binding EqRgbLabel}"
-                              IsChecked="{Binding EqGammaUseRgb, Mode=TwoWay}"
-                              Margin="0 5 0 0"
-                              Foreground="{DynamicResource GlobalSecondary}" />
-
-                    <!-- unified gamma, hidden while RGB channels are adjusted separately -->
-                    <StackPanel Visibility="{Binding IsEqUnifiedGammaVisible, Converter={StaticResource BoolToVisibility}}">
-                        <comps:IntegerSlider Margin="0 5 0 0"
-                                             IsEnabled="{Binding EqGammaEnabled}"
-                                             Label="{Binding EqGammaLabel}"
-                                             Minimum="{Binding EqGammaMinimum}"
-                                             Maximum="{Binding EqGammaMaximum}"
-                                             Value="{Binding EqGammaTick, Mode=TwoWay}"
-                                             ValueText="{Binding EqGammaText, Mode=OneWay}"
-                                             TickLabels="{Binding EqGammaTickLabels}"
-                                             TickLabelValues="{Binding EqGammaTickValuesList}"
-                                             TickCount="5"
-                                             Step="1" />
-                        <!-- one enable toggle shared by the unified gamma and the R/G/B channels -->
-                        <CheckBox Content="{Binding EqEnabledLabel}"
-                                  IsChecked="{Binding EqGammaEnabled, Mode=TwoWay}"
-                                  Margin="0 5 0 0"
-                                  Foreground="{DynamicResource GlobalSecondary}" />
-                        <CheckBox Content="{Binding EqBlackenLabel}"
-                                  IsChecked="{Binding EqGammaBlacken, Mode=TwoWay}"
-                                  Margin="0 5 0 0"
-                                  Foreground="{DynamicResource GlobalSecondary}" />
-                    </StackPanel>
-                    <!-- per-channel gamma, emitted as gamma_r/gamma_g/gamma_b instead of gamma -->
-                    <StackPanel Visibility="{Binding IsEqRgbGammaVisible, Converter={StaticResource BoolToVisibility}}">
-                        <comps:IntegerSlider Margin="0 5 0 0"
-                                             IsEnabled="{Binding EqGammaEnabled}"
-                                             Label="R"
-                                             Minimum="{Binding EqGammaRMinimum}"
-                                             Maximum="{Binding EqGammaRMaximum}"
-                                             Value="{Binding EqGammaRTick, Mode=TwoWay}"
-                                             ValueText="{Binding EqGammaRText, Mode=OneWay}"
-                                             TickLabels="{Binding EqGammaRTickLabels}"
-                                             TickLabelValues="{Binding EqGammaRTickValuesList}"
-                                             TickCount="5"
-                                             Step="1" />
-                        <CheckBox Content="{Binding EqBlackenLabel}"
-                                  IsChecked="{Binding EqGammaRBlacken, Mode=TwoWay}"
-                                  Margin="0 5 0 0"
-                                  Foreground="{DynamicResource GlobalSecondary}" />
-                        <comps:IntegerSlider Margin="0 5 0 0"
-                                             IsEnabled="{Binding EqGammaEnabled}"
-                                             Label="G"
-                                             Minimum="{Binding EqGammaGMinimum}"
-                                             Maximum="{Binding EqGammaGMaximum}"
-                                             Value="{Binding EqGammaGTick, Mode=TwoWay}"
-                                             ValueText="{Binding EqGammaGText, Mode=OneWay}"
-                                             TickLabels="{Binding EqGammaGTickLabels}"
-                                             TickLabelValues="{Binding EqGammaGTickValuesList}"
-                                             TickCount="5"
-                                             Step="1" />
-                        <CheckBox Content="{Binding EqBlackenLabel}"
-                                  IsChecked="{Binding EqGammaGBlacken, Mode=TwoWay}"
-                                  Margin="0 5 0 0"
-                                  Foreground="{DynamicResource GlobalSecondary}" />
-                        <comps:IntegerSlider Margin="0 5 0 0"
-                                             IsEnabled="{Binding EqGammaEnabled}"
-                                             Label="B"
-                                             Minimum="{Binding EqGammaBMinimum}"
-                                             Maximum="{Binding EqGammaBMaximum}"
-                                             Value="{Binding EqGammaBTick, Mode=TwoWay}"
-                                             ValueText="{Binding EqGammaBText, Mode=OneWay}"
-                                             TickLabels="{Binding EqGammaBTickLabels}"
-                                             TickLabelValues="{Binding EqGammaBTickValuesList}"
-                                             TickCount="5"
-                                             Step="1" />
-                        <CheckBox Content="{Binding EqBlackenLabel}"
-                                  IsChecked="{Binding EqGammaBBlacken, Mode=TwoWay}"
-                                  Margin="0 5 0 0"
-                                  Foreground="{DynamicResource GlobalSecondary}" />
-                    </StackPanel>
-                    <!-- gamma weight: shown as a percentage -->
-                    <comps:IntegerSlider Margin="0 5 0 0"
-                                         Label="{Binding EqGammaWeightLabel}"
-                                         Minimum="{Binding EqGammaWeightMinimum}"
-                                         Maximum="{Binding EqGammaWeightMaximum}"
-                                         Value="{Binding EqGammaWeightTick, Mode=TwoWay}"
-                                         ValueText="{Binding EqGammaWeightText, Mode=OneWay}"
-                                         TickLabels="{Binding EqGammaWeightTickLabels}"
-                                         TickLabelValues="{Binding EqGammaWeightTickValuesList}"
-                                         TickCount="5"
-                                         Step="1" />
-                    <Button Content="{Binding EqFilterDisplay}"
-                            Command="{Binding InsertSelectedFilterCommand}"
-                            CommandParameter="{Binding EqFilter}"
-                            Style="{StaticResource FilterRowButton}" />
-                    <comps:HintPanel Margin="0 2.5 0 0"
-                                     Text="{Binding EqHint}" />
-                </StackPanel>
-                <!-- ffmpeg colorbalance -->
-                <StackPanel Visibility="{Binding IsFFmpegTabSelected, Converter={StaticResource BoolToVisibility}}">
-                    <TextBlock Text="{Binding ColorBalanceTitle}"
-                               Style="{StaticResource H3}"
-                               Margin="0 15 0 0" />
-                    <CheckBox Content="{Binding ColorBalanceAdvancedLabel}"
-                              IsChecked="{Binding ColorBalanceAdvanced, Mode=TwoWay}"
-                              Margin="0 5 0 0"
-                              Foreground="{DynamicResource GlobalSecondary}" />
-                    <!-- basic mode: R/G/B adjust shadows, midtones and highlights together -->
-                    <StackPanel Visibility="{Binding IsColorBalanceBasicVisible, Converter={StaticResource BoolToVisibility}}">
-                        <comps:IntegerSlider Margin="0 5 0 0"
-                                             Label="{Binding ColorBalanceRLabel}"
-                                             Minimum="{Binding ColorBalanceMinimum}"
-                                             Maximum="{Binding ColorBalanceMaximum}"
-                                             Value="{Binding ColorBalanceRTick, Mode=TwoWay}"
-                                             ValueText="{Binding ColorBalanceRText, Mode=OneWay}"
-                                             TickLabels="{Binding ColorBalanceTickLabels}"
-                                             TickLabelValues="{Binding ColorBalanceTickValues}"
-                                             TickCount="5"
-                                             Step="1" />
-                        <comps:IntegerSlider Margin="0 5 0 0"
-                                             Label="{Binding ColorBalanceGLabel}"
-                                             Minimum="{Binding ColorBalanceMinimum}"
-                                             Maximum="{Binding ColorBalanceMaximum}"
-                                             Value="{Binding ColorBalanceGTick, Mode=TwoWay}"
-                                             ValueText="{Binding ColorBalanceGText, Mode=OneWay}"
-                                             TickLabels="{Binding ColorBalanceTickLabels}"
-                                             TickLabelValues="{Binding ColorBalanceTickValues}"
-                                             TickCount="5"
-                                             Step="1" />
-                        <comps:IntegerSlider Margin="0 5 0 0"
-                                             Label="{Binding ColorBalanceBLabel}"
-                                             Minimum="{Binding ColorBalanceMinimum}"
-                                             Maximum="{Binding ColorBalanceMaximum}"
-                                             Value="{Binding ColorBalanceBTick, Mode=TwoWay}"
-                                             ValueText="{Binding ColorBalanceBText, Mode=OneWay}"
-                                             TickLabels="{Binding ColorBalanceTickLabels}"
-                                             TickLabelValues="{Binding ColorBalanceTickValues}"
-                                             TickCount="5"
-                                             Step="1" />
-                    </StackPanel>
-                    <!-- advanced mode: independent shadows / midtones / highlights per channel -->
-                    <StackPanel Visibility="{Binding IsColorBalanceAdvancedVisible, Converter={StaticResource BoolToVisibility}}">
-                        <comps:IntegerSlider Margin="0 5 0 0"
-                                             Label="{Binding ColorBalanceRsLabel}"
-                                             Minimum="{Binding ColorBalanceMinimum}"
-                                             Maximum="{Binding ColorBalanceMaximum}"
-                                             Value="{Binding ColorBalanceRsTick, Mode=TwoWay}"
-                                             ValueText="{Binding ColorBalanceRsText, Mode=OneWay}"
-                                             TickLabels="{Binding ColorBalanceTickLabels}"
-                                             TickLabelValues="{Binding ColorBalanceTickValues}"
-                                             TickCount="5"
-                                             Step="1" />
-                        <comps:IntegerSlider Margin="0 5 0 0"
-                                             Label="{Binding ColorBalanceGsLabel}"
-                                             Minimum="{Binding ColorBalanceMinimum}"
-                                             Maximum="{Binding ColorBalanceMaximum}"
-                                             Value="{Binding ColorBalanceGsTick, Mode=TwoWay}"
-                                             ValueText="{Binding ColorBalanceGsText, Mode=OneWay}"
-                                             TickLabels="{Binding ColorBalanceTickLabels}"
-                                             TickLabelValues="{Binding ColorBalanceTickValues}"
-                                             TickCount="5"
-                                             Step="1" />
-                        <comps:IntegerSlider Margin="0 5 0 0"
-                                             Label="{Binding ColorBalanceBsLabel}"
-                                             Minimum="{Binding ColorBalanceMinimum}"
-                                             Maximum="{Binding ColorBalanceMaximum}"
-                                             Value="{Binding ColorBalanceBsTick, Mode=TwoWay}"
-                                             ValueText="{Binding ColorBalanceBsText, Mode=OneWay}"
-                                             TickLabels="{Binding ColorBalanceTickLabels}"
-                                             TickLabelValues="{Binding ColorBalanceTickValues}"
-                                             TickCount="5"
-                                             Step="1" />
-                        <comps:IntegerSlider Margin="0 5 0 0"
-                                             Label="{Binding ColorBalanceRmLabel}"
-                                             Minimum="{Binding ColorBalanceMinimum}"
-                                             Maximum="{Binding ColorBalanceMaximum}"
-                                             Value="{Binding ColorBalanceRmTick, Mode=TwoWay}"
-                                             ValueText="{Binding ColorBalanceRmText, Mode=OneWay}"
-                                             TickLabels="{Binding ColorBalanceTickLabels}"
-                                             TickLabelValues="{Binding ColorBalanceTickValues}"
-                                             TickCount="5"
-                                             Step="1" />
-                        <comps:IntegerSlider Margin="0 5 0 0"
-                                             Label="{Binding ColorBalanceGmLabel}"
-                                             Minimum="{Binding ColorBalanceMinimum}"
-                                             Maximum="{Binding ColorBalanceMaximum}"
-                                             Value="{Binding ColorBalanceGmTick, Mode=TwoWay}"
-                                             ValueText="{Binding ColorBalanceGmText, Mode=OneWay}"
-                                             TickLabels="{Binding ColorBalanceTickLabels}"
-                                             TickLabelValues="{Binding ColorBalanceTickValues}"
-                                             TickCount="5"
-                                             Step="1" />
-                        <comps:IntegerSlider Margin="0 5 0 0"
-                                             Label="{Binding ColorBalanceBmLabel}"
-                                             Minimum="{Binding ColorBalanceMinimum}"
-                                             Maximum="{Binding ColorBalanceMaximum}"
-                                             Value="{Binding ColorBalanceBmTick, Mode=TwoWay}"
-                                             ValueText="{Binding ColorBalanceBmText, Mode=OneWay}"
-                                             TickLabels="{Binding ColorBalanceTickLabels}"
-                                             TickLabelValues="{Binding ColorBalanceTickValues}"
-                                             TickCount="5"
-                                             Step="1" />
-                        <comps:IntegerSlider Margin="0 5 0 0"
-                                             Label="{Binding ColorBalanceRhLabel}"
-                                             Minimum="{Binding ColorBalanceMinimum}"
-                                             Maximum="{Binding ColorBalanceMaximum}"
-                                             Value="{Binding ColorBalanceRhTick, Mode=TwoWay}"
-                                             ValueText="{Binding ColorBalanceRhText, Mode=OneWay}"
-                                             TickLabels="{Binding ColorBalanceTickLabels}"
-                                             TickLabelValues="{Binding ColorBalanceTickValues}"
-                                             TickCount="5"
-                                             Step="1" />
-                        <comps:IntegerSlider Margin="0 5 0 0"
-                                             Label="{Binding ColorBalanceGhLabel}"
-                                             Minimum="{Binding ColorBalanceMinimum}"
-                                             Maximum="{Binding ColorBalanceMaximum}"
-                                             Value="{Binding ColorBalanceGhTick, Mode=TwoWay}"
-                                             ValueText="{Binding ColorBalanceGhText, Mode=OneWay}"
-                                             TickLabels="{Binding ColorBalanceTickLabels}"
-                                             TickLabelValues="{Binding ColorBalanceTickValues}"
-                                             TickCount="5"
-                                             Step="1" />
-                        <comps:IntegerSlider Margin="0 5 0 0"
-                                             Label="{Binding ColorBalanceBhLabel}"
-                                             Minimum="{Binding ColorBalanceMinimum}"
-                                             Maximum="{Binding ColorBalanceMaximum}"
-                                             Value="{Binding ColorBalanceBhTick, Mode=TwoWay}"
-                                             ValueText="{Binding ColorBalanceBhText, Mode=OneWay}"
-                                             TickLabels="{Binding ColorBalanceTickLabels}"
-                                             TickLabelValues="{Binding ColorBalanceTickValues}"
-                                             TickCount="5"
-                                             Step="1" />
-                    </StackPanel>
-                    <Button Content="{Binding ColorBalanceFilterDisplay}"
-                            Command="{Binding InsertSelectedFilterCommand}"
-                            CommandParameter="{Binding ColorBalanceFilter}"
-                            Style="{StaticResource FilterRowButton}" />
-                    <comps:HintPanel Margin="0 2.5 0 0"
-                                     Text="{Binding ColorBalanceHint}" />
-                </StackPanel>
-                <!-- ColorBalance (ColorBalance_x64.dll), experimental; controls shared by the AVS and VS tabs -->
-                <StackPanel Visibility="{Binding IsScriptTabSelected, Converter={StaticResource BoolToVisibility}}">
-                    <TextBlock Text="{Binding ColorBalanceTitle}"
-                               Style="{StaticResource H3}"
-                               Margin="0 15 0 0" />
-
-                    <!-- curve_mode dropdown, plugin default gimp -->
-                    <Grid Margin="0 10 0 0">
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="Auto" />
-                            <ColumnDefinition Width="Auto" />
-                            <ColumnDefinition Width="Auto" />
-                            <ColumnDefinition Width="*" />
-                            <ColumnDefinition Width="Auto" />
-                        </Grid.ColumnDefinitions>
-                        <CheckBox Grid.Column="0"
-                                  Content="{Binding ColorBalanceAdvancedLabel}"
-                                  IsChecked="{Binding AvsColorBalanceAdvanced, Mode=TwoWay}"
-                                  VerticalAlignment="Center"
-                                  Foreground="{DynamicResource GlobalSecondary}" />
-                        <!-- keep_luma checkbox, checked by default -->
-                        <CheckBox Grid.Column="1"
-                                  Content="{Binding AvsColorBalanceKeepLumaLabel}"
-                                  IsChecked="{Binding AvsColorBalanceKeepLuma, Mode=TwoWay}"
-                                  Foreground="{DynamicResource GlobalSecondary}"
-                                  VerticalAlignment="Center"
-                                  Margin="10 0 0 0" />
-                        <TextBlock Grid.Column="3"
-                                   Text="{Binding AvsColorBalanceCurveModeLabel}"
-                                   Margin="10 0 0 0"
-                                   Foreground="{DynamicResource GlobalSecondary}"
-                                   VerticalAlignment="Center"
-                                   TextAlignment="Right" />
-                        <comps:DropdownMenu Grid.Column="4"
-                                            Margin="10 0 0 0"
-                                            MinWidth="260"
-                                            Height="25"
-                                            DataContext="{Binding AvsColorBalanceCurveDropdown}" />
-                    </Grid>
-                    
-                    <!-- basic mode: R/G/B adjust shadows, midtones and highlights together -->
-                    <StackPanel Visibility="{Binding IsAvsColorBalanceBasicVisible, Converter={StaticResource BoolToVisibility}}">
-                        <comps:IntegerSlider Margin="0 5 0 0"
-                                             Label="{Binding ColorBalanceRLabel}"
-                                             Minimum="{Binding AvsColorBalanceMinimum}"
-                                             Maximum="{Binding AvsColorBalanceMaximum}"
-                                             Value="{Binding AvsColorBalanceRTick, Mode=TwoWay}"
-                                             ValueText="{Binding AvsColorBalanceRText, Mode=OneWay}"
-                                             TickLabels="{Binding AvsColorBalanceTickLabels}"
-                                             TickLabelValues="{Binding AvsColorBalanceTickValues}"
-                                             TickCount="5"
-                                             Step="1" />
-                        <comps:IntegerSlider Margin="0 5 0 0"
-                                             Label="{Binding ColorBalanceGLabel}"
-                                             Minimum="{Binding AvsColorBalanceMinimum}"
-                                             Maximum="{Binding AvsColorBalanceMaximum}"
-                                             Value="{Binding AvsColorBalanceGTick, Mode=TwoWay}"
-                                             ValueText="{Binding AvsColorBalanceGText, Mode=OneWay}"
-                                             TickLabels="{Binding AvsColorBalanceTickLabels}"
-                                             TickLabelValues="{Binding AvsColorBalanceTickValues}"
-                                             TickCount="5"
-                                             Step="1" />
-                        <comps:IntegerSlider Margin="0 5 0 0"
-                                             Label="{Binding ColorBalanceBLabel}"
-                                             Minimum="{Binding AvsColorBalanceMinimum}"
-                                             Maximum="{Binding AvsColorBalanceMaximum}"
-                                             Value="{Binding AvsColorBalanceBTick, Mode=TwoWay}"
-                                             ValueText="{Binding AvsColorBalanceBText, Mode=OneWay}"
-                                             TickLabels="{Binding AvsColorBalanceTickLabels}"
-                                             TickLabelValues="{Binding AvsColorBalanceTickValues}"
-                                             TickCount="5"
-                                             Step="1" />
-                    </StackPanel>
-                    <!-- advanced mode: independent shadows / midtones / highlights per channel -->
-                    <StackPanel Visibility="{Binding IsAvsColorBalanceAdvancedVisible, Converter={StaticResource BoolToVisibility}}">
-                        <comps:IntegerSlider Margin="0 5 0 0"
-                                             Label="{Binding ColorBalanceRsLabel}"
-                                             Minimum="{Binding AvsColorBalanceMinimum}"
-                                             Maximum="{Binding AvsColorBalanceMaximum}"
-                                             Value="{Binding AvsColorBalanceRsTick, Mode=TwoWay}"
-                                             ValueText="{Binding AvsColorBalanceRsText, Mode=OneWay}"
-                                             TickLabels="{Binding AvsColorBalanceTickLabels}"
-                                             TickLabelValues="{Binding AvsColorBalanceTickValues}"
-                                             TickCount="5"
-                                             Step="1" />
-                        <comps:IntegerSlider Margin="0 5 0 0"
-                                             Label="{Binding ColorBalanceGsLabel}"
-                                             Minimum="{Binding AvsColorBalanceMinimum}"
-                                             Maximum="{Binding AvsColorBalanceMaximum}"
-                                             Value="{Binding AvsColorBalanceGsTick, Mode=TwoWay}"
-                                             ValueText="{Binding AvsColorBalanceGsText, Mode=OneWay}"
-                                             TickLabels="{Binding AvsColorBalanceTickLabels}"
-                                             TickLabelValues="{Binding AvsColorBalanceTickValues}"
-                                             TickCount="5"
-                                             Step="1" />
-                        <comps:IntegerSlider Margin="0 5 0 0"
-                                             Label="{Binding ColorBalanceBsLabel}"
-                                             Minimum="{Binding AvsColorBalanceMinimum}"
-                                             Maximum="{Binding AvsColorBalanceMaximum}"
-                                             Value="{Binding AvsColorBalanceBsTick, Mode=TwoWay}"
-                                             ValueText="{Binding AvsColorBalanceBsText, Mode=OneWay}"
-                                             TickLabels="{Binding AvsColorBalanceTickLabels}"
-                                             TickLabelValues="{Binding AvsColorBalanceTickValues}"
-                                             TickCount="5"
-                                             Step="1" />
-                        <comps:IntegerSlider Margin="0 5 0 0"
-                                             Label="{Binding ColorBalanceRmLabel}"
-                                             Minimum="{Binding AvsColorBalanceMinimum}"
-                                             Maximum="{Binding AvsColorBalanceMaximum}"
-                                             Value="{Binding AvsColorBalanceRmTick, Mode=TwoWay}"
-                                             ValueText="{Binding AvsColorBalanceRmText, Mode=OneWay}"
-                                             TickLabels="{Binding AvsColorBalanceTickLabels}"
-                                             TickLabelValues="{Binding AvsColorBalanceTickValues}"
-                                             TickCount="5"
-                                             Step="1" />
-                        <comps:IntegerSlider Margin="0 5 0 0"
-                                             Label="{Binding ColorBalanceGmLabel}"
-                                             Minimum="{Binding AvsColorBalanceMinimum}"
-                                             Maximum="{Binding AvsColorBalanceMaximum}"
-                                             Value="{Binding AvsColorBalanceGmTick, Mode=TwoWay}"
-                                             ValueText="{Binding AvsColorBalanceGmText, Mode=OneWay}"
-                                             TickLabels="{Binding AvsColorBalanceTickLabels}"
-                                             TickLabelValues="{Binding AvsColorBalanceTickValues}"
-                                             TickCount="5"
-                                             Step="1" />
-                        <comps:IntegerSlider Margin="0 5 0 0"
-                                             Label="{Binding ColorBalanceBmLabel}"
-                                             Minimum="{Binding AvsColorBalanceMinimum}"
-                                             Maximum="{Binding AvsColorBalanceMaximum}"
-                                             Value="{Binding AvsColorBalanceBmTick, Mode=TwoWay}"
-                                             ValueText="{Binding AvsColorBalanceBmText, Mode=OneWay}"
-                                             TickLabels="{Binding AvsColorBalanceTickLabels}"
-                                             TickLabelValues="{Binding AvsColorBalanceTickValues}"
-                                             TickCount="5"
-                                             Step="1" />
-                        <comps:IntegerSlider Margin="0 5 0 0"
-                                             Label="{Binding ColorBalanceRhLabel}"
-                                             Minimum="{Binding AvsColorBalanceMinimum}"
-                                             Maximum="{Binding AvsColorBalanceMaximum}"
-                                             Value="{Binding AvsColorBalanceRhTick, Mode=TwoWay}"
-                                             ValueText="{Binding AvsColorBalanceRhText, Mode=OneWay}"
-                                             TickLabels="{Binding AvsColorBalanceTickLabels}"
-                                             TickLabelValues="{Binding AvsColorBalanceTickValues}"
-                                             TickCount="5"
-                                             Step="1" />
-                        <comps:IntegerSlider Margin="0 5 0 0"
-                                             Label="{Binding ColorBalanceGhLabel}"
-                                             Minimum="{Binding AvsColorBalanceMinimum}"
-                                             Maximum="{Binding AvsColorBalanceMaximum}"
-                                             Value="{Binding AvsColorBalanceGhTick, Mode=TwoWay}"
-                                             ValueText="{Binding AvsColorBalanceGhText, Mode=OneWay}"
-                                             TickLabels="{Binding AvsColorBalanceTickLabels}"
-                                             TickLabelValues="{Binding AvsColorBalanceTickValues}"
-                                             TickCount="5"
-                                             Step="1" />
-                        <comps:IntegerSlider Margin="0 5 0 0"
-                                             Label="{Binding ColorBalanceBhLabel}"
-                                             Minimum="{Binding AvsColorBalanceMinimum}"
-                                             Maximum="{Binding AvsColorBalanceMaximum}"
-                                             Value="{Binding AvsColorBalanceBhTick, Mode=TwoWay}"
-                                             ValueText="{Binding AvsColorBalanceBhText, Mode=OneWay}"
-                                             TickLabels="{Binding AvsColorBalanceTickLabels}"
-                                             TickLabelValues="{Binding AvsColorBalanceTickValues}"
-                                             TickCount="5"
-                                             Step="1" />
-                    </StackPanel>
-
-                    <!-- dither radios: 0 none / 1 ordered / 2 Floyd-Steinberg, default ordered -->
-                    <StackPanel Orientation="Horizontal"
-                                Margin="0 10 0 0">
-                        <TextBlock Text="{Binding AvsColorBalanceDitherLabel}"
-                                   Foreground="{DynamicResource GlobalSecondary}"
-                                   VerticalAlignment="Center"
-                                   Margin="0 0 10 0" />
-                        <CheckBox Content="{Binding AvsColorBalanceDitherNoneLabel}"
-                                  IsChecked="{Binding IsAvsColorBalanceDitherNone, Mode=TwoWay}"
-                                  Foreground="{DynamicResource GlobalSecondary}"
-                                  VerticalAlignment="Center"
-                                  Margin="0 0 10 0" />
-                        <CheckBox Content="{Binding AvsColorBalanceDitherOrderedLabel}"
-                                  IsChecked="{Binding IsAvsColorBalanceDitherOrdered, Mode=TwoWay}"
-                                  Foreground="{DynamicResource GlobalSecondary}"
-                                  VerticalAlignment="Center"
-                                  Margin="0 0 10 0" />
-                        <CheckBox Content="Floyd-Steinberg"
-                                  IsChecked="{Binding IsAvsColorBalanceDitherFloydSteinberg, Mode=TwoWay}"
-                                  Foreground="{DynamicResource GlobalSecondary}"
-                                  VerticalAlignment="Center" />
-                    </StackPanel>
-                    <Button Content="{Binding SelectedColorBalanceFilterDisplay}"
-                            Command="{Binding InsertSelectedFilterCommand}"
-                            CommandParameter="{Binding SelectedColorBalanceFilter}"
-                            Style="{StaticResource FilterRowButton}" />
-                </StackPanel>
-                <StackPanel>
-                    <TextBlock Text="{Binding SubtitleBurnTitle}"
-                               Style="{StaticResource H3}"
-                               Margin="0 15 0 0" />
-                    <Button Content="{Binding SelectedSubtitleFilterDisplay}"
-                            Command="{Binding InsertSelectedFilterCommand}"
-                            CommandParameter="{Binding SelectedSubtitleFilterDisplay}"
-                            Style="{StaticResource FilterRowButton}" />
-                </StackPanel>
-
-                <StackPanel Visibility="{Binding IsFFmpegTabSelected, Converter={StaticResource BoolToVisibility}}">
-                    <TextBlock Text="{Binding MultiFilterAssemblyTitle}"
-                               Style="{StaticResource H3}"
-                               Margin="0 15 0 0" />
-                    <TextBox Margin="0 2.5 0 0"
-                             IsReadOnly="True"
-                             BorderThickness="0"
-                             FontFamily="{DynamicResource CodeFont}"
-                             Background="{DynamicResource Background}"
-                             Foreground="{DynamicResource ButtonTertiary}"
-                             VerticalAlignment="Center"
-                             Text="3 -filter:v &quot;fps=_,libplacebo=color_primaries=_:color_trc=_:colorspace=_,scale=_:_&quot;&#x0a;4 -filter:v &quot;fps=_,libplacebo=reset_sar=_,libplacebo=color_primaries=_:color_trc=_:colorspace=_,scale=_:_&quot;&#x0a;5 -filter:v &quot;hqdn3d,fps=_,libplacebo=reset_sar=_,libplacebo=color_primaries=_:color_trc=_:colorspace=_,scale=_:_&quot;" />
-                </StackPanel>
-
-                <!-- VS-zipcl GPU OpenCL filter example (VapourSynth only) -->
                 <StackPanel Visibility="{Binding IsVpyTabSelected, Converter={StaticResource BoolToVisibility}}">
-                    <TextBlock Text="{Binding VSZipCLTitle}"
-                               Style="{StaticResource H3}"
-                               Margin="0 15 0 0"
-                               VerticalAlignment="Center" />
-                    <!-- OpenCL device ID, default 0 -->
-                    <ItemsControl ItemsSource="{Binding VSZipCLSettingsListing}" />
-
-                    <!-- fmtconv bit depth conversion before the vszipcl filters; rows carry their own plugin loads -->
-                    <Button Content="{Binding VSZipCLBitDepthInFilterDisplay}"
-                            Command="{Binding InsertSelectedFilterCommand}"
-                            CommandParameter="{Binding VSZipCLBitDepthInFilter}"
-                            IsEnabled="{Binding CanInsertVSZipCLFilter}"
-                            Visibility="{Binding VSZipCLHasFmtconv, Converter={StaticResource BoolToVisibility}}"
-                            Style="{StaticResource FilterRowButton}" />
-                    <!-- Common num_streams for all vszipcl filters, range 1..32 -->
-                    <comps:IntegerSlider Margin="0 5 0 0"
-                                         Label="{Binding VSZipCLNumStreamsLabel}"
-                                         Minimum="1"
-                                         Maximum="32"
-                                         Value="{Binding VSZipCLNumStreams, Mode=TwoWay}"
-                                         TickLabels="{Binding VSZipCLNumStreamsTickLabels}"
-                                         TickLabelValues="{Binding VSZipCLNumStreamsTickValues}"
-                                         TickCount="5"
-                                         Step="1" />
-
-                    <!-- Deband: integer range 0..32, float controls use 0.1-scaled ticks -->
-                    <comps:IntegerSlider Margin="0 5 0 0"
-                                         Label="{Binding VSZipCLDebandIterationsLabel}"
-                                         Minimum="0"
-                                         Maximum="32"
-                                         Value="{Binding VSZipCLDebandIterations, Mode=TwoWay}"
-                                         TickLabels="{Binding VSZipCLDebandIterationsTickLabels}"
-                                         TickLabelValues="{Binding VSZipCLDebandIterationsTickValues}"
-                                         TickCount="5"
-                                         Step="1" />
-                    <comps:IntegerSlider Margin="0 5 0 0"
-                                         Label="{Binding VSZipCLDebandThresholdLabel}"
-                                         Minimum="0"
-                                         Maximum="1000"
-                                         Value="{Binding VSZipCLDebandThreshold, Mode=TwoWay}"
-                                         ValueText="{Binding VSZipCLDebandThresholdText, Mode=OneWay}"
-                                         TickLabels="{Binding VSZipCLDebandThresholdTickLabels}"
-                                         TickLabelValues="{Binding VSZipCLDebandThresholdTickValues}"
-                                         TickCount="5"
-                                         Step="1" />
-                    <comps:IntegerSlider Margin="0 5 0 0"
-                                         Label="{Binding VSZipCLDebandRadiusLabel}"
-                                         Minimum="0"
-                                         Maximum="1000"
-                                         Value="{Binding VSZipCLDebandRadius, Mode=TwoWay}"
-                                         ValueText="{Binding VSZipCLDebandRadiusText, Mode=OneWay}"
-                                         TickLabels="{Binding VSZipCLDebandRadiusTickLabels}"
-                                         TickLabelValues="{Binding VSZipCLDebandRadiusTickValues}"
-                                         TickCount="5"
-                                         Step="1" />
-                    <comps:IntegerSlider Margin="0 5 0 0"
-                                         Label="{Binding VSZipCLDebandGrainLabel}"
-                                         Minimum="0"
-                                         Maximum="1000"
-                                         Value="{Binding VSZipCLDebandGrain, Mode=TwoWay}"
-                                         ValueText="{Binding VSZipCLDebandGrainText, Mode=OneWay}"
-                                         TickLabels="{Binding VSZipCLDebandGrainTickLabels}"
-                                         TickLabelValues="{Binding VSZipCLDebandGrainTickValues}"
-                                         TickCount="5"
-                                         Step="1" />
-                    <comps:IntegerSlider Margin="0 5 0 0"
-                                         Label="{Binding VSZipCLDebandDitherAlgoLabel}"
-                                         Minimum="0"
-                                         Maximum="3"
-                                         Value="{Binding VSZipCLDebandDitherAlgo, Mode=TwoWay}"
-                                         TickLabels="{Binding VSZipCLDebandDitherAlgoTickLabels}"
-                                         TickLabelValues="{Binding VSZipCLDebandDitherAlgoTickValues}"
-                                         TickCount="4"
-                                         Step="1" />
-                    <StackPanel Orientation="Horizontal"
-                                Margin="1 5 0 0">
-                        <CheckBox Content="{Binding VSZipCLDebandDitherLabel}"
-                                  IsChecked="{Binding VSZipCLDebandDither, Mode=TwoWay}"
-                                  Margin="0 0 20 0"
-                                  Foreground="{DynamicResource GlobalSecondary}" />
-                        <TextBlock Text="{Binding VSZipCLDebandPlanesLabel}"
-                                   Foreground="{DynamicResource GlobalSecondary}"
-                                   VerticalAlignment="Center"
-                                   Margin="0 0 10 0" />
-                        <CheckBox Content="0"
-                                  IsChecked="{Binding IsVSZipCLDebandPlane0, Mode=TwoWay}"
-                                  Foreground="{DynamicResource GlobalSecondary}"
-                                  VerticalAlignment="Center"
-                                  Margin="0 0 10 0" />
-                        <CheckBox Content="1"
-                                  IsChecked="{Binding IsVSZipCLDebandPlane1, Mode=TwoWay}"
-                                  Foreground="{DynamicResource GlobalSecondary}"
-                                  VerticalAlignment="Center"
-                                  Margin="0 0 10 0"
-                                  Visibility="{Binding IsVSZipCLDebandPlane1Available, Converter={StaticResource BoolToVisibility}}" />
-                        <CheckBox Content="2"
-                                  IsChecked="{Binding IsVSZipCLDebandPlane2, Mode=TwoWay}"
-                                  Foreground="{DynamicResource GlobalSecondary}"
-                                  VerticalAlignment="Center"
-                                  Margin="0 0 10 0"
-                                  Visibility="{Binding IsVSZipCLDebandPlane2Available, Converter={StaticResource BoolToVisibility}}" />
-                        <CheckBox Content="3"
-                                  IsChecked="{Binding IsVSZipCLDebandPlane3, Mode=TwoWay}"
-                                  Foreground="{DynamicResource GlobalSecondary}"
-                                  VerticalAlignment="Center"
-                                  Visibility="{Binding IsVSZipCLDebandPlane3Available, Converter={StaticResource BoolToVisibility}}" />
-                    </StackPanel>
-                    <Button Content="{Binding VSZipCLDebandFilterDisplay}"
-                            Command="{Binding InsertSelectedFilterCommand}"
-                            CommandParameter="{Binding VSZipCLDebandFilter}"
-                            IsEnabled="{Binding CanInsertVSZipCLFilter}"
-                            Style="{StaticResource FilterRowButton}" />
-
-                    <!-- NLMeans: d 0..16, a 1..64, s 0..8, h/wref 0.1-scaled -->
-                    <comps:IntegerSlider Margin="0 5 0 0"
-                                         Label="{Binding VSZipCLNLMeansTemporalRadiusLabel}"
-                                         Minimum="0"
-                                         Maximum="16"
-                                         Value="{Binding VSZipCLNLMeansTemporalRadius, Mode=TwoWay}"
-                                         TickLabels="{Binding VSZipCLNLMeansTemporalRadiusTickLabels}"
-                                         TickLabelValues="{Binding VSZipCLNLMeansTemporalRadiusTickValues}"
-                                         TickCount="5"
-                                         Step="1" />
-                    <comps:IntegerSlider Margin="0 5 0 0"
-                                         Label="{Binding VSZipCLNLMeansSpatialRadiusLabel}"
-                                         Minimum="1"
-                                         Maximum="64"
-                                         Value="{Binding VSZipCLNLMeansSpatialRadius, Mode=TwoWay}"
-                                         TickLabels="{Binding VSZipCLNLMeansSpatialRadiusTickLabels}"
-                                         TickLabelValues="{Binding VSZipCLNLMeansSpatialRadiusTickValues}"
-                                         TickCount="5"
-                                         Step="1" />
-                    <comps:IntegerSlider Margin="0 5 0 0"
-                                         Label="{Binding VSZipCLNLMeansPatchRadiusLabel}"
-                                         Minimum="0"
-                                         Maximum="8"
-                                         Value="{Binding VSZipCLNLMeansPatchRadius, Mode=TwoWay}"
-                                         TickLabels="{Binding VSZipCLNLMeansPatchRadiusTickLabels}"
-                                         TickLabelValues="{Binding VSZipCLNLMeansPatchRadiusTickValues}"
-                                         TickCount="5"
-                                         Step="1" />
-                    <comps:IntegerSlider Margin="0 5 0 0"
-                                         Label="{Binding VSZipCLNLMeansStrengthLabel}"
-                                         Minimum="1"
-                                         Maximum="1000"
-                                         Value="{Binding VSZipCLNLMeansStrength, Mode=TwoWay}"
-                                         ValueText="{Binding VSZipCLNLMeansStrengthText, Mode=OneWay}"
-                                         TickLabels="{Binding VSZipCLNLMeansStrengthTickLabels}"
-                                         TickLabelValues="{Binding VSZipCLNLMeansStrengthTickValues}"
-                                         TickCount="5"
-                                         Step="1" />
-                    <comps:IntegerSlider Margin="0 5 0 0"
-                                         Label="{Binding VSZipCLNLMeansWModeLabel}"
-                                         Minimum="0"
-                                         Maximum="3"
-                                         Value="{Binding VSZipCLNLMeansWMode, Mode=TwoWay}"
-                                         TickLabels="{Binding VSZipCLNLMeansWModeTickLabels}"
-                                         TickLabelValues="{Binding VSZipCLNLMeansWModeTickValues}"
-                                         TickCount="4"
-                                         Step="1" />
-                    <comps:IntegerSlider Margin="0 5 0 0"
-                                         Label="{Binding VSZipCLNLMeansWRefLabel}"
-                                         Minimum="0"
-                                         Maximum="100"
-                                         Value="{Binding VSZipCLNLMeansWRef, Mode=TwoWay}"
-                                         ValueText="{Binding VSZipCLNLMeansWRefText, Mode=OneWay}"
-                                         TickLabels="{Binding VSZipCLNLMeansWRefTickLabels}"
-                                         TickLabelValues="{Binding VSZipCLNLMeansWRefTickValues}"
-                                         TickCount="5"
-                                         Step="1" />
-                    <StackPanel Orientation="Horizontal"
-                                Margin="1 5 0 0">
-                        <TextBlock Text="{Binding VSZipCLNLMeansChannelsLabel}"
-                                   Foreground="{DynamicResource GlobalSecondary}"
-                                   VerticalAlignment="Center"
-                                   Margin="0 0 10 0" />
-                        <CheckBox Content="auto"
-                                  IsChecked="{Binding IsVSZipCLNLMeansChannelsAuto, Mode=TwoWay}"
-                                  Foreground="{DynamicResource GlobalSecondary}"
-                                  VerticalAlignment="Center"
-                                  Margin="0 0 10 0" />
-                        <CheckBox Content="Y"
-                                  IsChecked="{Binding IsVSZipCLNLMeansChannelsY, Mode=TwoWay}"
-                                  Foreground="{DynamicResource GlobalSecondary}"
-                                  VerticalAlignment="Center"
-                                  Margin="0 0 10 0"
-                                  Visibility="{Binding IsVSZipCLNLMeansChannelsYAvailable, Converter={StaticResource BoolToVisibility}}" />
-                        <CheckBox Content="UV"
-                                  IsChecked="{Binding IsVSZipCLNLMeansChannelsUV, Mode=TwoWay}"
-                                  Foreground="{DynamicResource GlobalSecondary}"
-                                  VerticalAlignment="Center"
-                                  Margin="0 0 10 0"
-                                  Visibility="{Binding IsVSZipCLNLMeansChannelsUVAvailable, Converter={StaticResource BoolToVisibility}}" />
-                        <CheckBox Content="YUV"
-                                  IsChecked="{Binding IsVSZipCLNLMeansChannelsYUV, Mode=TwoWay}"
-                                  Foreground="{DynamicResource GlobalSecondary}"
-                                  VerticalAlignment="Center"
-                                  Margin="0 0 10 0"
-                                  Visibility="{Binding IsVSZipCLNLMeansChannelsYUVAvailable, Converter={StaticResource BoolToVisibility}}" />
-                        <CheckBox Content="RGB"
-                                  IsChecked="{Binding IsVSZipCLNLMeansChannelsRGB, Mode=TwoWay}"
-                                  Foreground="{DynamicResource GlobalSecondary}"
-                                  VerticalAlignment="Center"
-                                  Visibility="{Binding IsVSZipCLNLMeansChannelsRGBAvailable, Converter={StaticResource BoolToVisibility}}" />
-                    </StackPanel>
-                    <Button Content="{Binding VSZipCLNLMeansFilterDisplay}"
-                            Command="{Binding InsertSelectedFilterCommand}"
-                            CommandParameter="{Binding VSZipCLNLMeansFilter}"
-                            IsEnabled="{Binding CanInsertVSZipCLFilter}"
-                            Style="{StaticResource FilterRowButton}" />
-
+                    <TextBlock Text="{Binding VSZipCLGaussBlurTitle}"
+                               Style="{StaticResource H4}"
+                               Margin="0 10 0 0" />
                     <!-- GaussBlur: sigma 0.1..250.0 in 0.1 steps -->
                     <comps:IntegerSlider Margin="0 5 0 0"
                                          Label="{Binding VSZipCLGaussBlurSigmaLabel}"
@@ -2329,22 +2240,138 @@
                             CommandParameter="{Binding VSZipCLGaussBlurFilter}"
                             IsEnabled="{Binding CanInsertVSZipCLFilter}"
                             Style="{StaticResource FilterRowButton}" />
-                    <!-- fmtconv restore row, must be inserted after the last vszipcl filter -->
-                    <Button Content="{Binding VSZipCLBitDepthOutFilterDisplay}"
-                            Command="{Binding InsertSelectedFilterCommand}"
-                            CommandParameter="{Binding VSZipCLBitDepthOutFilter}"
-                            IsEnabled="{Binding CanInsertVSZipCLFilter}"
-                            Visibility="{Binding VSZipCLHasFmtconv, Converter={StaticResource BoolToVisibility}}"
-                            Style="{StaticResource FilterRowButton}" />
+                </StackPanel>
 
-                    <comps:HintPanel Margin="0 2.5 0 0"
-                                     Text="{Binding VSZipCLDeviceHint}" />
-                    <comps:HintPanel Margin="0 2.5 0 0"
-                                     Visibility="{Binding VSZipCLHasFmtconv, Converter={StaticResource BoolToVisibility}}"
-                                     Text="{Binding VSZipCLFmtconvHint}" />
-                    <comps:HintPanel Margin="0 2.5 0 0"
-                                     Visibility="{Binding VSZipCLHasPackedRgb, Converter={StaticResource BoolToVisibility}}"
-                                     Text="{Binding VSZipCLPackedRgbHint}" />
+                <TextBlock Text="{Binding PhaseOutputTitle}"
+                           Style="{StaticResource H2}"
+                           Margin="0 22 0 0" />
+
+
+                <StackPanel>
+                    <TextBlock Text="{Binding ResizeTitle}"
+                               Style="{StaticResource H3}"
+                               Margin="0 15 0 0" />
+                    <comps:IntegerSlider Margin="0 15 0 0"
+                                         Minimum="{Binding ResolutionWidthMinimum}"
+                                         Maximum="{Binding ResolutionWidthMaximum}"
+                                         Value="{Binding ResolutionWidth, Mode=TwoWay}"
+                                         TickLabels="{Binding ResolutionWidthTickLabels}"
+                                         TickCount="5"
+                                         Step="{Binding ResolutionStep}">
+                        <comps:IntegerSlider.Style>
+                            <Style TargetType="comps:IntegerSlider">
+                                <Setter Property="Visibility"
+                                        Value="Collapsed" />
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding IsResolutionAspectLocked}"
+                                                 Value="False">
+                                        <Setter Property="Visibility"
+                                                Value="Visible" />
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </comps:IntegerSlider.Style>
+                    </comps:IntegerSlider>
+
+                    <comps:IntegerSlider Margin="0 15 0 0"
+                                         Minimum="{Binding ResolutionHeightMinimum}"
+                                         Maximum="{Binding ResolutionHeightMaximum}"
+                                         Value="{Binding ResolutionHeight, Mode=TwoWay}"
+                                         TickLabels="{Binding ResolutionHeightTickLabels}"
+                                         TickCount="5"
+                                         Step="{Binding ResolutionStep}">
+                        <comps:IntegerSlider.Style>
+                            <Style TargetType="comps:IntegerSlider">
+                                <Setter Property="Visibility"
+                                        Value="Visible" />
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding HasSource}"
+                                                 Value="False">
+                                        <Setter Property="Visibility"
+                                                Value="Collapsed" />
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </comps:IntegerSlider.Style>
+                    </comps:IntegerSlider>
+                    <StackPanel Orientation="Horizontal"
+                                Margin="1 5 0 0">
+                        <CheckBox Content="{Binding ResolutionModeLabel}"
+                                  IsChecked="{Binding IsResolutionUpscale, Mode=TwoWay}"
+                                  Margin="0 0 20 0"
+                                  Foreground="{DynamicResource GlobalSecondary}" />
+                        <CheckBox Content="{Binding ResolutionLockAspectLabel}"
+                                  IsChecked="{Binding IsResolutionAspectLocked, Mode=TwoWay}"
+                                  Foreground="{DynamicResource GlobalSecondary}" />
+                    </StackPanel>
+                    <Button Content="{Binding SelectedResizeFilterDisplay}"
+                            Command="{Binding InsertSelectedFilterCommand}"
+                            CommandParameter="{Binding SelectedResizeFilter}"
+                            Style="{StaticResource FilterRowButton}" />
+                </StackPanel>
+
+                <StackPanel>
+                    <TextBlock Text="{Binding ChromaSubsamplingTitle}"
+                               Style="{StaticResource H3}"
+                               Margin="0 15 0 0" />
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Grid.Column="0"
+                                   Text="&#x2192;422"
+                                   Foreground="{DynamicResource GlobalSecondary}"
+                                   VerticalAlignment="Center" />
+
+                        <Button Grid.Column="1"
+                                Content="{Binding SelectedChroma422FilterDisplay}"
+                                Command="{Binding InsertSelectedFilterCommand}"
+                                CommandParameter="{Binding SelectedChroma422Filter}"
+                                Style="{StaticResource FilterRowButton}" />
+                    </Grid>
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Grid.Column="0"
+                                   Text="&#x2192;420"
+                                   Foreground="{DynamicResource GlobalSecondary}"
+                                   VerticalAlignment="Center" />
+
+                        <Button Grid.Column="1"
+                                Content="{Binding SelectedChroma420FilterDisplay}"
+                                Command="{Binding InsertSelectedFilterCommand}"
+                                CommandParameter="{Binding SelectedChroma420Filter}"
+                                Style="{StaticResource FilterRowButton}" />
+                    </Grid>
+                </StackPanel>
+
+                <StackPanel>
+                    <TextBlock Text="{Binding SubtitleBurnTitle}"
+                               Style="{StaticResource H3}"
+                               Margin="0 15 0 0" />
+                    <Button Content="{Binding SelectedSubtitleFilterDisplay}"
+                            Command="{Binding InsertSelectedFilterCommand}"
+                            CommandParameter="{Binding SelectedSubtitleFilterDisplay}"
+                            Style="{StaticResource FilterRowButton}" />
+                </StackPanel>
+
+                <!-- FFmpeg filter assembly reference, not a pipeline filter. -->
+
+                <StackPanel Visibility="{Binding IsFFmpegTabSelected, Converter={StaticResource BoolToVisibility}}">
+                    <TextBlock Text="{Binding MultiFilterAssemblyTitle}"
+                               Style="{StaticResource H3}"
+                               Margin="0 15 0 0" />
+                    <TextBox Margin="0 2.5 0 0"
+                             IsReadOnly="True"
+                             BorderThickness="0"
+                             FontFamily="{DynamicResource CodeFont}"
+                             Background="{DynamicResource Background}"
+                             Foreground="{DynamicResource ButtonTertiary}"
+                             VerticalAlignment="Center"
+                             Text="3 -filter:v &quot;fps=_,libplacebo=color_primaries=_:color_trc=_:colorspace=_,scale=_:_&quot;&#x0a;4 -filter:v &quot;fps=_,libplacebo=reset_sar=_,libplacebo=color_primaries=_:color_trc=_:colorspace=_,scale=_:_&quot;&#x0a;5 -filter:v &quot;hqdn3d,fps=_,libplacebo=reset_sar=_,libplacebo=color_primaries=_:color_trc=_:colorspace=_,scale=_:_&quot;" />
                 </StackPanel>
 
             </StackPanel>

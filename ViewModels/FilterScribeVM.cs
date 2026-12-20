@@ -361,6 +361,7 @@ public class FilterScribeVM : BaseVM
     public bool IsScriptTabSelected => IsAvsTabSelected || IsVpyTabSelected;
     public bool IsAvsOrFFmpegTabSelected => IsAvsTabSelected || IsFFmpegTabSelected;
     public bool IsDenoiseSectionVisible => IsFFmpegTabSelected || IsAvsTabSelected;
+    public bool IsDebandSectionVisible => IsFFmpegTabSelected || IsVpyTabSelected;
 
     public string SelectedRotateFilterDisplay =>
         GetSelectedTabFilter(AvsRotateFilterDisplay, VpyRotateFilterDisplay, FFmpegRotateFilterDisplay);
@@ -538,6 +539,7 @@ public class FilterScribeVM : BaseVM
             nameof(IsScriptTabSelected),
             nameof(IsAvsOrFFmpegTabSelected),
             nameof(IsDenoiseSectionVisible),
+            nameof(IsDebandSectionVisible),
             nameof(BlurSharpenTitle),
             nameof(SelectedRotateFilterDisplay),
             nameof(SelectedRotateFilter),
@@ -1840,12 +1842,6 @@ public class FilterScribeVM : BaseVM
     private int VSZipCLDeviceIdValue =>
         int.TryParse(_vszipclDeviceId, out int parsed) && parsed >= 0 ? parsed : 0;
 
-    private string BuildVSZipCLFilter(string filter)
-    {
-        string unavailable = VSZipCLUnavailableFilter;
-        return unavailable.Length > 0 ? unavailable : filter;
-    }
-
     // fmtconv load with the hasattr guard, only when the source needs a bit depth wrapper.
     private string BuildVSZipCLFmtConvLoad()
     {
@@ -1865,42 +1861,21 @@ public class FilterScribeVM : BaseVM
         return fmtconvLoad.Length == 0 ? loadVszipcl : $"{loadVszipcl}\r\n{fmtconvLoad}";
     }
 
-    // Each VS-zipcl row carries its own plugin load lines so the filters can be picked
-    // individually without a separate load row; AppendScriptFilter drops any load line
-    // the script already contains.
+    // Each VS-zipcl row carries its own plugin load lines and bit-depth wrapper when the
+    // source format is not native to vszipcl, so any row stays self-contained regardless of
+    // which functional section it is inserted from. AppendScriptFilter drops duplicate loads.
     private string BuildVSZipCLFilterWithLoad(string filter)
     {
         string unavailable = VSZipCLUnavailableFilter;
         if (unavailable.Length > 0) return unavailable;
-        return $"{BuildVSZipCLLoadFilter()}\r\n{filter}";
+
+        int targetBpp = GetVSZipCLTargetBitDepth(_sourceBitDepth);
+        string wrappedFilter = targetBpp != 0 && _sourceBitDepth > 0 && _sourceBitDepth != targetBpp
+            ? $"src = core.fmtc.bitdepth(src, bits={targetBpp})\r\n{filter}\r\n" +
+              $"src = core.fmtc.bitdepth(src, bits={_sourceBitDepth})"
+            : filter;
+        return $"{BuildVSZipCLLoadFilter()}\r\n{wrappedFilter}";
     }
-
-    public string VSZipCLBitDepthInFilter
-    {
-        get
-        {
-            int targetBpp = GetVSZipCLTargetBitDepth(_sourceBitDepth);
-            return BuildVSZipCLFilter(targetBpp == 0
-                ? LangProviderBase.NAText
-                : $"{BuildVSZipCLFmtConvLoad()}\r\nsrc = core.fmtc.bitdepth(src, bits={targetBpp})");
-        }
-    }
-
-    public string VSZipCLBitDepthInFilterDisplay => BuildPluginLoadDisplay(VSZipCLBitDepthInFilter);
-
-    public string VSZipCLBitDepthOutFilter
-    {
-        get
-        {
-            int targetBpp = GetVSZipCLTargetBitDepth(_sourceBitDepth);
-            string filter = targetBpp != 0 && _sourceBitDepth > 0 && _sourceBitDepth != targetBpp
-                ? $"{BuildVSZipCLFmtConvLoad()}\r\nsrc = core.fmtc.bitdepth(src, bits={_sourceBitDepth})"
-                : LangProviderBase.NAText;
-            return BuildVSZipCLFilter(filter);
-        }
-    }
-
-    public string VSZipCLBitDepthOutFilterDisplay => BuildPluginLoadDisplay(VSZipCLBitDepthOutFilter);
 
     private static readonly List<int> VSZipCLNumStreamsTickValuesList =
         GenerateTickValues(VSZipCLNumStreamsMinimum, VSZipCLNumStreamsMaximum, 5);
@@ -2499,8 +2474,6 @@ public class FilterScribeVM : BaseVM
 
     private void NotifyVSZipCLFilterProperties()
     {
-        NotifyVSZipCLFilter(nameof(VSZipCLBitDepthInFilter));
-        NotifyVSZipCLFilter(nameof(VSZipCLBitDepthOutFilter));
         NotifyVSZipCLFilter(nameof(VSZipCLDebandFilter));
         NotifyVSZipCLFilter(nameof(VSZipCLNLMeansFilter));
         NotifyVSZipCLFilter(nameof(VSZipCLGaussBlurFilter));
@@ -2516,6 +2489,12 @@ public class FilterScribeVM : BaseVM
 
     public static string VSZipCLTitle =>
         FilterScribeModalLangProvider.Current["SrcScribe.VszipclTitle"];
+    public static string VSZipCLDebandTitle =>
+        FilterScribeModalLangProvider.Current["SrcScribe.VszipclDebandTitle"];
+    public static string VSZipCLNLMeansTitle =>
+        FilterScribeModalLangProvider.Current["SrcScribe.VszipclNLMeansTitle"];
+    public static string VSZipCLGaussBlurTitle =>
+        FilterScribeModalLangProvider.Current["SrcScribe.VszipclGaussBlurTitle"];
     public static string VSZipCLDeviceHint =>
         FilterScribeModalLangProvider.Current["SrcScribe.VszipclDeviceHint"];
     public bool VSZipCLHasFmtconv => GetVSZipCLTargetBitDepth(_sourceBitDepth) != 0;
@@ -5840,6 +5819,11 @@ public class FilterScribeVM : BaseVM
     public static string WindowTitle => FilterScribeModalLangProvider.WindowTitle;
 
     public static string ScribeDescription => FilterScribeModalLangProvider.Current["SrcScribe.Description"];
+    public static string PhaseRepairTitle => FilterScribeModalLangProvider.Current["SrcScribe.PhaseRepairTitle"];
+    public static string PhaseStylizeTitle => FilterScribeModalLangProvider.Current["SrcScribe.PhaseStylizeTitle"];
+    public static string PhaseOutputTitle => FilterScribeModalLangProvider.Current["SrcScribe.PhaseOutputTitle"];
+    public static string DenoiseGroupTitle => FilterScribeModalLangProvider.Current["SrcScribe.DenoiseGroupTitle"];
+    public static string ColorToneTitle => FilterScribeModalLangProvider.Current["SrcScribe.ColorToneTitle"];
     public static string TabAvs => LangProviderBase.AviSynth;
     public static string TabVpy => LangProviderBase.VapourSynth;
     public static string TabFFmpeg => LangProviderBase.FFmpeg;
@@ -6112,8 +6096,6 @@ public class FilterScribeVM : BaseVM
         OnPropertyChanged(nameof(FFmpegFullChainFilter));
         OnPropertyChanged(nameof(FFmpegHqdn3dFullChainFilter));
         OnPropertyChanged(nameof(AvsPrefix));
-        NotifyVSZipCLFilter(nameof(VSZipCLBitDepthInFilter));
-        NotifyVSZipCLFilter(nameof(VSZipCLBitDepthOutFilter));
         NotifyVSZipCLFilter(nameof(VSZipCLDebandFilter));
         NotifyVSZipCLFilter(nameof(VSZipCLNLMeansFilter));
         NotifyVSZipCLFilter(nameof(VSZipCLGaussBlurFilter));
@@ -6929,6 +6911,11 @@ public class FilterScribeVM : BaseVM
         _baseVpyPrefix = FilterScribeModalLangProvider.Current["SrcScribe.VpyPrefix"];
 
         OnPropertyChanged(nameof(ScribeDescription));
+        OnPropertyChanged(nameof(PhaseRepairTitle));
+        OnPropertyChanged(nameof(PhaseStylizeTitle));
+        OnPropertyChanged(nameof(PhaseOutputTitle));
+        OnPropertyChanged(nameof(DenoiseGroupTitle));
+        OnPropertyChanged(nameof(ColorToneTitle));
         OnPropertyChanged(nameof(AvsPrefix));
         OnPropertyChanged(nameof(AvsSuffix));
         OnPropertyChanged(nameof(VpyPrefix));
@@ -6977,6 +6964,9 @@ public class FilterScribeVM : BaseVM
         OnPropertyChanged(nameof(FFmpegFpsColorScaleFilter));
         OnPropertyChanged(nameof(FFmpegFullChainFilter));
         OnPropertyChanged(nameof(VSZipCLTitle));
+        OnPropertyChanged(nameof(VSZipCLDebandTitle));
+        OnPropertyChanged(nameof(VSZipCLNLMeansTitle));
+        OnPropertyChanged(nameof(VSZipCLGaussBlurTitle));
         OnPropertyChanged(nameof(VSZipCLDeviceHint));
         OnPropertyChanged(nameof(VSZipCLFmtconvHint));
         OnPropertyChanged(nameof(VSZipCLPackedRgbHint));
