@@ -212,7 +212,9 @@ public class FilterScribeVM : BaseVM
     // (hue and bright step by 3.0, dither_strength from 1.0 by 3.0); sat/cont keep 0.1-step
     // ticks scaled to a decimal. Tweak is a built-in core filter, so no plugin load line is
     // emitted; parameters at their filter defaults are omitted, sse=true is added only for
-    // YUY2 sources, and dither_strength only travels with dither=true.
+    // YUY2 sources, and dither_strength only travels with dither=true. The VapourSynth
+    // counterpart is tweak_vs.dll (core.tweak.Tweak), which keeps the same AviSynth defaults,
+    // emits the same hue/sat/bright/cont parameters and has no dither parameter at all.
     private const int TweakHueMinimumValue = -180;
     private const int TweakHueMaximumValue = 180;
     private const int TweakHueDefault = 0;
@@ -597,6 +599,8 @@ public class FilterScribeVM : BaseVM
             nameof(SelectedCasFilter),
             nameof(SelectedColorBalanceFilterDisplay),
             nameof(SelectedColorBalanceFilter),
+            nameof(SelectedTweakFilterDisplay),
+            nameof(SelectedTweakFilter),
             nameof(SelectedDenoiseFilterDisplay),
             nameof(SelectedDenoiseFilter),
             nameof(SelectedSubtitleFilterDisplay),
@@ -4009,7 +4013,7 @@ public class FilterScribeVM : BaseVM
 
     #endregion
 
-    #region Tweak filter (AviSynth built-in)
+    #region Tweak filter (AviSynth built-in, VapourSynth tweak_vs.dll)
 
     public static string TweakTitle =>
         FilterScribeModalLangProvider.Current["SrcScribe.TweakTitle"];
@@ -4215,6 +4219,50 @@ public class FilterScribeVM : BaseVM
 
     public string AviSynthTweakFilter => AviSynthTweakFilterChain;
 
+    /// <summary>
+    /// VapourSynth tweak_vs.dll Tweak() call. The port keeps the AviSynth defaults
+    /// (sat=1.0, hue=0.0, bright=0.0, cont=1.0, coring=true), so only parameters moved
+    /// off their defaults are emitted; sse and dither are AviSynth-only.
+    /// </summary>
+    private string VapourSynthTweakFilterChain
+    {
+        get
+        {
+            List<string> parts = [];
+            if (_tweakSat != TweakSatTickDefault)
+                parts.Add($"sat={FormatTrimmedDecimal(_tweakSat * TweakSatScale)}");
+            if (_tweakHue != TweakHueDefault)
+                parts.Add($"hue={FormatTrimmedDecimal(_tweakHue)}");
+            if (_tweakBright != TweakBrightDefault)
+                parts.Add($"bright={FormatTrimmedDecimal(_tweakBright)}");
+            if (_tweakCont != TweakContTickDefault)
+                parts.Add($"cont={FormatTrimmedDecimal(_tweakCont * TweakContScale)}");
+            return parts.Count == 0
+                ? LangProviderBase.NAText
+                : $"src = core.tweak.Tweak(src, {string.Join(", ", parts)})";
+        }
+    }
+
+    public string VapourSynthTweakFilter
+    {
+        get
+        {
+            string tweakPath = Path.Combine(TweakPluginDirectory, "tweak_vs.dll");
+            return $"core.std.LoadPlugin(path=r\"{tweakPath}\")\r\n{VapourSynthTweakFilterChain}";
+        }
+    }
+
+    public string VapourSynthTweakFilterDisplay => BuildPluginLoadDisplay(VapourSynthTweakFilter);
+
+    public string SelectedTweakFilterDisplay =>
+        GetSelectedTabFilter(AviSynthTweakFilter, VapourSynthTweakFilterDisplay, LangProviderBase.NAText);
+    public string SelectedTweakFilter =>
+        GetSelectedTabFilter(AviSynthTweakFilter, VapourSynthTweakFilter, LangProviderBase.NAText);
+
+    // tweak_vs.dll is an x64-only plugin in the bundled folder.
+    private static string TweakPluginDirectory =>
+        BundledToolPathResolver.ResolveFolder("x64-AVS-VS-plugins");
+
     private void NotifyTweakFilterProperties()
     {
         NotifyProperties(
@@ -4230,7 +4278,11 @@ public class FilterScribeVM : BaseVM
             nameof(TweakDitherStrength),
             nameof(TweakDitherStrengthText),
             nameof(TweakDitherEnabled),
-            nameof(AviSynthTweakFilter));
+            nameof(AviSynthTweakFilter),
+            nameof(VapourSynthTweakFilter),
+            nameof(VapourSynthTweakFilterDisplay),
+            nameof(SelectedTweakFilterDisplay),
+            nameof(SelectedTweakFilter));
     }
 
     #endregion

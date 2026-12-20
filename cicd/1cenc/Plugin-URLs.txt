@@ -21,3 +21,7 @@ CAS (AVS x86, VS x86-64)
 ColorBalance_avs (AVS, x64)
 - Original 8bit prototype: Gavino / Mikeytown2 (2008) for AviSynth 2.5 (non-plus)
 - https://github.com/iAvoe/ColorBalance_AviSynth_Plus
+
+Tweak (VS, x64)
+- Original C code project: https://github.com/Noctem/vapoursynth-tweak
+- https://github.com/iAvoe/Tweak_VS
