@@ -33,6 +33,9 @@ public static class Y4mFrameReader
             vPlane = ReadPlane(stream, chromaWidth, chromaHeight, format.BitDepth);
         }
 
+        if (format.BitDepth > 8)
+            return BuildHighBitDepthBitmap(format, yPlane, uPlane, vPlane, chromaWidth);
+
         byte[] pixels = new byte[checked(format.Width * format.Height * 4)];
         for (int y = 0; y < format.Height; y++)
         {
@@ -60,6 +63,72 @@ public static class Y4mFrameReader
             format.Width * 4);
         bitmap.Freeze();
         return bitmap;
+    }
+
+    // High bit depth frames stay on PixelFormats.Rgb48 (16-bit per channel), so 10-bit Y4M
+    // samples keep fractional precision for the color picker instead of collapsing to bytes.
+    private static BitmapSource BuildHighBitDepthBitmap(
+        Y4mFormat format,
+        ushort[] yPlane,
+        ushort[] uPlane,
+        ushort[] vPlane,
+        int chromaWidth)
+    {
+        int width = format.Width;
+        int height = format.Height;
+        double scale = 255d / ((1 << format.BitDepth) - 1);
+        byte[] pixels = new byte[checked(width * height * 6)];
+
+        for (int y = 0; y < height; y++)
+        {
+            int rowOffset = y * width;
+            for (int x = 0; x < width; x++)
+            {
+                int index = rowOffset + x;
+                double yValue = yPlane[index] * scale;
+                int chromaIndex = format.IsMonochrome
+                    ? 0
+                    : (y / format.ChromaSubsampleY) * chromaWidth + (x / format.ChromaSubsampleX);
+                double uValue = uPlane[chromaIndex] * scale;
+                double vValue = vPlane[chromaIndex] * scale;
+                double c = yValue - 16d;
+                double d = uValue - 128d;
+                double e = vValue - 128d;
+
+                WriteRgb48Pixel(
+                    pixels,
+                    index * 6,
+                    (298d * c + 459d * e) / 256d,
+                    (298d * c - 55d * d - 136d * e) / 256d,
+                    (298d * c + 541d * d) / 256d);
+            }
+        }
+
+        BitmapSource bitmap = BitmapSource.Create(
+            width,
+            height,
+            96,
+            96,
+            PixelFormats.Rgb48,
+            null,
+            pixels,
+            width * 6);
+        bitmap.Freeze();
+        return bitmap;
+    }
+
+    private static void WriteRgb48Pixel(byte[] pixels, int offset, double r, double g, double b)
+    {
+        WriteChannel16(pixels, offset, r);
+        WriteChannel16(pixels, offset + 2, g);
+        WriteChannel16(pixels, offset + 4, b);
+    }
+
+    private static void WriteChannel16(byte[] pixels, int offset, double value)
+    {
+        ushort sample = (ushort)Math.Round(Math.Clamp(value, 0d, 255d) * 257d);
+        pixels[offset] = (byte)sample;
+        pixels[offset + 1] = (byte)(sample >> 8);
     }
 
     private static Y4mFormat ParseHeader(string header)

@@ -210,7 +210,7 @@ public sealed class AvsFrameServerRunner(
 }
 
 /// <summary>
-/// FFmpeg preview: ffmpeg pipes one bmp frame to stdout, twice, with and without the filter chain.
+/// FFmpeg preview: ffmpeg pipes one png frame to stdout, twice, with and without the filter chain.
 /// No frame server script is involved, only a concat file list when previewing concatenated sources.
 /// </summary>
 public sealed class FFmpegFrameServerRunner(

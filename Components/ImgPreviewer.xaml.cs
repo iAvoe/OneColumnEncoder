@@ -1,3 +1,4 @@
+using System.Runtime.InteropServices;
 using System.Windows.Media.Imaging;
 using System.Windows.Threading;
 
@@ -7,6 +8,8 @@ public partial class ImgPreviewer : UserControl
 {
     private bool _isPanning;
     private bool _isDraggingSplit;
+    private bool _isPickingColor;
+    private Point? _lastPickerPoint;
     private Point _lastPanPoint;
     private double _splitRatio = 0.5d;
     private double _zoom = 1d;
@@ -53,6 +56,139 @@ public partial class ImgPreviewer : UserControl
     private void ZoomFit_Click(object sender, RoutedEventArgs e) => Fit();
     private void Zoom100_Click(object sender, RoutedEventArgs e) => SetActualSize();
     private void Zoom200_Click(object sender, RoutedEventArgs e) => SetDoubleSize();
+
+    // The toggle only arms/disarms picking; sampling and copying happen on the viewer itself so a
+    // stray click on the toggle never samples or copies anything.
+    private void PickerToggle_Changed(object sender, RoutedEventArgs e)
+    {
+        _isPickingColor = PickerToggle.IsChecked == true;
+        if (!_isPickingColor) _lastPickerPoint = null;
+        Cursor = _isPickingColor ? Cursors.Cross : Cursors.Arrow;
+        PickerReadout.Visibility = _isPickingColor ? Visibility.Visible : Visibility.Collapsed;
+        UpdatePickerReadout(_lastPickerPoint);
+    }
+
+    // Samples both layers at one viewport point; each layer has its own centering offset and pixel
+    // size, so one side can be out of bounds while the other still has a color. Null clears both.
+    private void UpdatePickerReadout(Point? viewportPoint)
+    {
+        if (viewportPoint is not Point point)
+        {
+            ApplyPickerSample(PickerLeftChip, PickerLeftHex, PickerLeftRgb, LayerInitial(ViewModel?.LeftWatermarkText, 'S'), null);
+            ApplyPickerSample(PickerRightChip, PickerRightHex, PickerRightRgb, LayerInitial(ViewModel?.RightWatermarkText, 'E'), null);
+            return;
+        }
+
+        ApplyPickerSample(PickerLeftChip, PickerLeftHex, PickerLeftRgb, LayerInitial(ViewModel?.LeftWatermarkText, 'S'), SamplePixel(SourceImage, point));
+        ApplyPickerSample(PickerRightChip, PickerRightHex, PickerRightRgb, LayerInitial(ViewModel?.RightWatermarkText, 'E'), SamplePixel(EncodedImage, point));
+    }
+
+    private void CopyPickerColor(Point viewportPoint)
+    {
+        SampledColor? left = SamplePixel(SourceImage, viewportPoint);
+        SampledColor? right = SamplePixel(EncodedImage, viewportPoint);
+        if (left is null && right is null) return;
+
+        string leftHex = left is SampledColor l ? FormatHex(l) : "--";
+        string rightHex = right is SampledColor r ? FormatHex(r) : "--";
+        try { Clipboard.SetText($"{leftHex}, {rightHex}"); }
+        catch (COMException) { }
+    }
+
+    // The chip background carries the sampled color and the text inverts to stay readable.
+    private static void ApplyPickerSample(Border chip, TextBlock hexLabel, TextBlock rgbLabel, char initial, SampledColor? color)
+    {
+        if (color is not SampledColor value)
+        {
+            chip.Background = Brushes.Transparent;
+            hexLabel.SetResourceReference(TextBlock.ForegroundProperty, "GlobalSecondary");
+            rgbLabel.SetResourceReference(TextBlock.ForegroundProperty, "GlobalTertiary");
+            hexLabel.Text = $"{initial} FFFFFF";
+            rgbLabel.Text = "255.00, 255.00, 255.00";
+            return;
+        }
+
+        SolidColorBrush brush = new(Color.FromRgb(ToByte(value.R), ToByte(value.G), ToByte(value.B)));
+        brush.Freeze();
+        chip.Background = brush;
+        Brush text = IsLight(value) ? Brushes.Black : Brushes.White;
+        hexLabel.Foreground = text;
+        rgbLabel.Foreground = text;
+        hexLabel.Text = $"{initial} {FormatHex(value)}";
+        rgbLabel.Text = $"{value.R:000.00}, {value.G:000.00}, {value.B:000.00}";
+    }
+
+    private static bool IsLight(SampledColor color) =>
+        0.299 * color.R + 0.587 * color.G + 0.114 * color.B > 128d;
+
+    // Hex is 8-bit only, so it always shows the rounded byte value; the float row carries the
+    // 16-bit precision of the source.
+    private static string FormatHex(SampledColor color) =>
+        $"#{ToByte(color.R):X2}{ToByte(color.G):X2}{ToByte(color.B):X2}";
+
+    private static byte ToByte(float value) => (byte)Math.Clamp((int)Math.Round(value), 0, 255);
+
+    private static char LayerInitial(string? watermark, char fallback) =>
+        string.IsNullOrWhiteSpace(watermark) ? fallback : char.ToUpperInvariant(watermark.Trim()[0]);
+
+    private SampledColor? SamplePixel(Image image, Point viewportPoint)
+    {
+        if (image.Source is not BitmapSource bitmap) return null;
+
+        double left = Canvas.GetLeft(image);
+        double top = Canvas.GetTop(image);
+        int x = (int)Math.Floor((viewportPoint.X - (double.IsNaN(left) ? 0d : left)) / _zoom);
+        int y = (int)Math.Floor((viewportPoint.Y - (double.IsNaN(top) ? 0d : top)) / _zoom);
+        if (x < 0 || y < 0 || x >= bitmap.PixelWidth || y >= bitmap.PixelHeight) return null;
+        return ReadPixel(bitmap, new Int32Rect(x, y, 1, 1));
+    }
+
+    // 16-bit channels carry precision that 8-bit hex cannot show, so Gray16/Rgb48/Rgba64 are read
+    // straight onto the 0-255 float range; every other format goes through WPF's byte-exact
+    // Bgra32 conversion. Unsupported combinations report no color.
+    private static SampledColor? ReadPixel(BitmapSource bitmap, Int32Rect rect)
+    {
+        PixelFormat format = bitmap.Format;
+        int bytesPerPixel = Math.Max(1, (format.BitsPerPixel + 7) / 8);
+        byte[] buffer = new byte[bytesPerPixel];
+        try
+        {
+            bitmap.CopyPixels(rect, buffer, bytesPerPixel, 0);
+        }
+        catch (ArgumentException)
+        {
+            return null;
+        }
+
+        if (format == PixelFormats.Gray16)
+        {
+            float gray = Scale16ToFloat(ReadUInt16(buffer, 0));
+            return new SampledColor(gray, gray, gray);
+        }
+        if (format == PixelFormats.Rgb48)
+            return new SampledColor(Scale16ToFloat(ReadUInt16(buffer, 0)), Scale16ToFloat(ReadUInt16(buffer, 2)), Scale16ToFloat(ReadUInt16(buffer, 4)));
+        if (format == PixelFormats.Rgba64)
+            return new SampledColor(Scale16ToFloat(ReadUInt16(buffer, 0)), Scale16ToFloat(ReadUInt16(buffer, 2)), Scale16ToFloat(ReadUInt16(buffer, 4)));
+
+        try
+        {
+            FormatConvertedBitmap converted = new(bitmap, PixelFormats.Bgra32, null, 0d);
+            byte[] pixels = new byte[4];
+            converted.CopyPixels(rect, pixels, 4, 0);
+            return new SampledColor(pixels[2], pixels[1], pixels[0]);
+        }
+        catch (Exception exception) when (exception is ArgumentException or NotSupportedException or InvalidOperationException)
+        {
+            return null;
+        }
+    }
+
+    private readonly record struct SampledColor(float R, float G, float B);
+
+    private static ushort ReadUInt16(byte[] buffer, int offset) =>
+        (ushort)(buffer[offset] | (buffer[offset + 1] << 8));
+
+    private static float Scale16ToFloat(ushort value) => value * 255f / 65535f;
 
     private IPreviewViewModel? ViewModel => DataContext as IPreviewViewModel;
 
@@ -108,6 +244,13 @@ public partial class ImgPreviewer : UserControl
     {
         if (_isDraggingSplit) return;
         Focus();
+        if (_isPickingColor)
+        {
+            e.Handled = true;
+            try { CopyPickerColor(e.GetPosition(Viewport)); }
+            finally { PickerToggle.IsChecked = false; }
+            return;
+        }
         _isPanning = true;
         _lastPanPoint = e.GetPosition(Viewport);
         Cursor = Cursors.SizeAll;
@@ -118,12 +261,19 @@ public partial class ImgPreviewer : UserControl
     {
         if (!_isPanning) return;
         _isPanning = false;
-        Cursor = Cursors.Arrow;
+        Cursor = _isPickingColor ? Cursors.Cross : Cursors.Arrow;
         ReleaseMouseCapture();
     }
 
     private void Viewer_MouseMove(object sender, MouseEventArgs e)
     {
+        if (_isPickingColor)
+        {
+            if (_isDraggingSplit) return;
+            _lastPickerPoint = e.GetPosition(Viewport);
+            UpdatePickerReadout(_lastPickerPoint.Value);
+            return;
+        }
         if (!_isPanning) return;
         Point current = e.GetPosition(Viewport);
         _offsetX += current.X - _lastPanPoint.X;
@@ -286,6 +436,8 @@ public partial class ImgPreviewer : UserControl
         Canvas.SetTop(EncodedImage, GetVerticalCenteredTop(EncodedImage, _offsetY, contentHeight));
         ViewModel?.SetZoomPercent((int)Math.Round(_zoom * 100d));
         UpdateSplitVisual();
+        if (_isPickingColor && _lastPickerPoint is Point pickerPoint)
+            UpdatePickerReadout(pickerPoint);
     }
 
     /// <summary>

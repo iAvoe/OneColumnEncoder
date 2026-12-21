@@ -202,7 +202,20 @@ It also supports:
 - actual size,
 - double size,
 - fit-to-window,
-- pan and split comparison.
+- pan and split comparison,
+- a color picker (eyedropper toggle at the end of the zoom bar).
+
+## Color picker
+
+The eyedropper toggle only arms or disarms picking. While armed, panning is disabled and the viewer cursor becomes a crosshair:
+
+- moving over the preview samples the pixel under the cursor from both layers (the left image and the right image) using each image's own layout offset and zoom, and shows per layer in the zoom bar a chip whose background carries the sampled color with inverted text: row 1 `#RRGGBB`, row 2 the `R, G, B` floats padded to 3 digits per channel; a layer whose bounds do not contain the point shows the `FFFFFF` / `255.00` placeholder on a transparent chip;
+- clicking copies both layers at once as `#RRGGBB, #YYYYYY` (an out-of-bounds layer becomes `--`) and immediately collapses the picker back to its disarmed state;
+- the readout refreshes when the view changes (zoom, pan, fit, image update) without waiting for the mouse to move;
+- hex is 8-bit only and shows the rounded byte value; 16-bit formats (Gray16, Rgb48, Rgba64) are read straight onto the 0-255 float range so the float row keeps their precision, and every other format goes through WPF's byte-exact Bgra32 conversion;
+- preview frames preserve high bit depth for the picker: PNG loading keeps the decoded pixel format (`PreservePixelFormat`), the FFmpeg frame-server preview pipes PNG instead of BMP, and the Y4M reader returns `Rgb48` for sources deeper than 8 bits.
+
+The picker is purely a view concern: it lives in `ImgPreviewer`, reads pixels from the bound `BitmapSource`s, and needs nothing from `IPreviewViewModel`.
 
 ## CancellationTokenSource lifecycle
 

@@ -69,7 +69,7 @@ public static partial class FrameServerPipeline
         [
             "-frames:v", "1",
             "-f", "image2pipe",
-            "-c:v", "bmp",
+            "-c:v", "png",
             "pipe:1"
         ]);
         return [.. args];
@@ -492,7 +492,9 @@ public static partial class FrameServerPipeline
         BitmapImage bitmap = new();
         bitmap.BeginInit();
         bitmap.CacheOption = BitmapCacheOption.OnLoad;
-        bitmap.CreateOptions = BitmapCreateOptions.IgnoreImageCache;
+        // PreservePixelFormat keeps 16-bit PNGs as Rgb48/Rgba64/Gray16 instead of truncating to
+        // Bgr32, so 10-bit preview frames keep their precision for the color picker.
+        bitmap.CreateOptions = BitmapCreateOptions.PreservePixelFormat | BitmapCreateOptions.IgnoreImageCache;
         bitmap.UriSource = new Uri(path, UriKind.Absolute);
         bitmap.EndInit();
         bitmap.Freeze();
@@ -506,6 +508,7 @@ public static partial class FrameServerPipeline
         BitmapImage bitmap = new();
         bitmap.BeginInit();
         bitmap.CacheOption = BitmapCacheOption.OnLoad;
+        bitmap.CreateOptions = BitmapCreateOptions.PreservePixelFormat;
         // Do NOT set IgnoreImageCache here: it requires UriSource to be set.
         // With StreamSource only, EndInit() throws "Value cannot be null (Parameter 'key')"
         // from ImagingCache.RemoveFromCache(null).
