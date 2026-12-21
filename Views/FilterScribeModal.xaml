@@ -1287,6 +1287,7 @@
                                          Minimum="0"
                                          Maximum="6"
                                          Value="{Binding TAAmbkMType, Mode=TwoWay}"
+                                         ValueText="{Binding TAAmbkMTypeText, Mode=OneWay}"
                                          TickLabels="{Binding TAAmbkMTypeTickLabels}"
                                          TickLabelValues="{Binding TAAmbkMTypeTickValues}"
                                          TickCount="7"

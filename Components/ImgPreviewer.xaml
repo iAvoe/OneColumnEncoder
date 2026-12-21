@@ -186,14 +186,17 @@
                         Style="{StaticResource NormalButton}"
                         Click="ZoomOut_Click" />
                 <TextBlock Text="{Binding ZoomPercent, StringFormat={}{0}%}"
-                           Width="30"
+                           Width="Auto"
+                           MinWidth="40"
+                           Margin="2.5 0 0 0"
                            FontSize="11"
                            TextAlignment="Center"
                            VerticalAlignment="Center"
                            Foreground="{DynamicResource GlobalSecondary}" />
                 <Button Content="+"
-                        Width="30"
+                        Width="31.5"
                         Height="30"
+                        Margin="1.5 0 0 0"
                         Style="{StaticResource NormalButton}"
                         Click="ZoomIn_Click" />
                 <Button Content="++"

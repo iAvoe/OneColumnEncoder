@@ -2860,8 +2860,6 @@ public class FilterScribeVM : BaseVM
         GenerateScaledTickLabels(TAAmbkStrengthTickValuesList, TAAmbkStrengthScale);
     private static readonly List<string> TAAmbkCycleTickLabelsList =
         GenerateIntegerTickLabels(TAAmbkCycleTickValuesList);
-    private static readonly List<string> TAAmbkMTypeTickLabelsList =
-        GenerateIntegerTickLabels(TAAmbkMTypeTickValuesList);
     private static readonly List<string> TAAmbkMThrTickLabelsList =
         GenerateIntegerTickLabels(TAAmbkMThrTickValuesList);
     private static readonly List<string> TAAmbkTxtMaskTickLabelsList =
@@ -2882,7 +2880,6 @@ public class FilterScribeVM : BaseVM
     public static List<int> TAAmbkCycleTickValues => TAAmbkCycleTickValuesList;
     public static List<string> TAAmbkCycleTickLabels => TAAmbkCycleTickLabelsList;
     public static List<int> TAAmbkMTypeTickValues => TAAmbkMTypeTickValuesList;
-    public static List<string> TAAmbkMTypeTickLabels => TAAmbkMTypeTickLabelsList;
     public static List<int> TAAmbkMThrTickValues => TAAmbkMThrTickValuesList;
     public static List<string> TAAmbkMThrTickLabels => TAAmbkMThrTickLabelsList;
     public static List<int> TAAmbkTxtMaskTickValues => TAAmbkTxtMaskTickValuesList;
@@ -2910,6 +2907,10 @@ public class FilterScribeVM : BaseVM
         FilterScribeModalLangProvider.Current["SrcScribe.TAAmbkCycleLabel"];
     public static string TAAmbkMTypeLabel =>
         FilterScribeModalLangProvider.Current["SrcScribe.TAAmbkMTypeLabel"];
+    public static string TAAmbkMTypeOffLabel =>
+        FilterScribeModalLangProvider.Current["SrcScribe.TAAmbkMTypeOffLabel"];
+    public static string TAAmbkMTypeCannyContinuousLabel =>
+        FilterScribeModalLangProvider.Current["SrcScribe.TAAmbkMTypeCannyContinuousLabel"];
     public static string TAAmbkMThrLabel =>
         FilterScribeModalLangProvider.Current["SrcScribe.TAAmbkMThrLabel"];
     public static string TAAmbkTxtMaskLabel =>
@@ -3029,6 +3030,24 @@ public class FilterScribeVM : BaseVM
             NotifyTAAmbkFilterProperties();
         }
     }
+
+    // The mtype slider shows mask kernel names in the hover popup and tick labels instead of the
+    // raw integer, so the hint text no longer needs to enumerate the 0..6 mapping. Canny, Robert,
+    // Prewitt and TEdge are algorithm names and stay English across locales.
+    public string TAAmbkMTypeText => TAAmbkMTypeName(TAAmbkMType);
+
+    public List<string> TAAmbkMTypeTickLabels =>
+        [.. TAAmbkMTypeTickValuesList.Select(TAAmbkMTypeName)];
+
+    private string TAAmbkMTypeName(int mtype) => mtype switch
+    {
+        0 => TAAmbkMTypeOffLabel,
+        2 => "Robert",
+        3 => "Prewitt",
+        4 => "TEdge",
+        5 or 6 => TAAmbkMTypeCannyContinuousLabel,
+        _ => "Canny"
+    };
 
     public int TAAmbkMThr
     {
@@ -8092,6 +8111,8 @@ public class FilterScribeVM : BaseVM
         OnPropertyChanged(nameof(TAAmbkStrengthLabel));
         OnPropertyChanged(nameof(TAAmbkCycleLabel));
         OnPropertyChanged(nameof(TAAmbkMTypeLabel));
+        OnPropertyChanged(nameof(TAAmbkMTypeText));
+        OnPropertyChanged(nameof(TAAmbkMTypeTickLabels));
         OnPropertyChanged(nameof(TAAmbkMThrLabel));
         OnPropertyChanged(nameof(TAAmbkTxtMaskLabel));
         OnPropertyChanged(nameof(TAAmbkTxtFadeLabel));
