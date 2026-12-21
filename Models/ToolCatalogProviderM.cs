@@ -1,4 +1,5 @@
 using System.IO;
+using System.Text.RegularExpressions;
 
 namespace OneColumnEncoder.Models;
 
@@ -186,8 +187,11 @@ public static class ToolCatalogProviderM
 
     public static readonly Dictionary<string, string[]> ToolExtraSearchPaths = new(StringComparer.OrdinalIgnoreCase)
     {
+        // New (python-based) VapourSynth installs keep vspipe.exe in "C:\Python3XX\Scripts";
+        // the legacy installer uses the Program Files path. New version is searched first.
         ["vspipe.exe"] =
         [
+            .. GetPythonScriptsDirectories(),
             Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), "VapourSynth", "core"),
         ],
         ["one_line_shot_args.exe"] =
@@ -196,6 +200,30 @@ public static class ToolCatalogProviderM
                 Path.Combine(d.RootDirectory.FullName, "SteamLibrary", "steamapps", "common", "SVFI"))
         ],
     };
+
+    /// <summary>
+    /// Enumerates existing "C:\Python313\Scripts"-style directories ("Python" followed by
+    /// digits, any digit count, optional suffixes like "-x64" allowed), where new
+    /// (python-based) VapourSynth installs place vspipe.exe. Callers still verify that
+    /// vspipe.exe exists in the folder. Returns empty on error. Note: .NET wildcard
+    /// matching does not support [0-9] ranges, so the digit check is a regex here.
+    /// </summary>
+    private static List<string> GetPythonScriptsDirectories()
+    {
+        List<string> scriptsDirectories = [];
+        try
+        {
+            foreach (string pythonDirectory in Directory.GetDirectories("C:\\", "Python*"))
+            {
+                if (!Regex.IsMatch(Path.GetFileName(pythonDirectory), @"^Python\d")) continue;
+                string scriptsDirectory = Path.Combine(pythonDirectory, "Scripts");
+                if (Directory.Exists(scriptsDirectory))
+                    scriptsDirectories.Add(scriptsDirectory);
+            }
+        }
+        catch { return []; }
+        return scriptsDirectories;
+    }
 
     private static IEnumerable<string> GetBaseDirectoryUpstreamSearchPaths()
     {
