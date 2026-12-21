@@ -1,5 +1,6 @@
 fmtconv r31 (AVS+VS, x86-64)
 - https://gitlab.com/EleonoreMizo/fmtconv
+- Also used by vsTAAmbk_lite
 
 ASharp (AVS+VS, x86-64)
 - https://github.com/Asd-g/AviSynth-ASharp
@@ -25,3 +26,27 @@ ColorBalance_avs (AVS, x64)
 Tweak (VS, x64)
 - Original C code project: https://github.com/Noctem/vapoursynth-tweak
 - https://github.com/iAvoe/Tweak_VS
+
+vsTAAmbk_lite（VS, .py）
+- Original: https://github.com/HomeOfVapourSynthEvolution/vsTAAmbk
+- Lite: TBA
+
+TCanny（VS, x64）
+- https://github.com/HomeOfVapourSynthEvolution/VapourSynth-TCanny
+- Used by vsTAAmbk_lite
+
+RemoveGrainVS/RGVS（VS, x86-64）
+- https://github.com/vapoursynth/vs-removegrain
+- Used by vsTAAmbk_lite
+
+AWarp（VS, x64）
+- https://github.com/HolyWu/VapourSynth-AWarp
+- Used by vsTAAmbk_lite
+
+EEDI3M（VS, x64）
+- https://github.com/HolyWu/VapourSynth-EEDI3
+- Used by vsTAAmbk_lite
+
+MVUtensils（VS, x64）
+- https://github.com/myrsloik/mvutensils
+- Used by vsTAAmbk_lite
