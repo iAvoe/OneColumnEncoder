@@ -31,8 +31,11 @@ public static class LsmashPluginPathProvider
 
     /// <summary>
     /// VapourSynth autoload plugin folder derived from the configured vspipe.exe
-    /// path in appdata.json: "...\VapourSynth\core\vspipe.exe" becomes
-    /// "...\VapourSynth\plugins". Returns null when vspipe is not configured.
+    /// path in appdata.json. Legacy installer: "...\VapourSynth\core\vspipe.exe"
+    /// becomes "...\VapourSynth\plugins". New python-based install (also virtual
+    /// environments): "C:\Python3XX\Scripts\vspipe.exe" becomes
+    /// "C:\Python3XX\Lib\site-packages\vapoursynth\plugins". Returns null when
+    /// vspipe is not configured.
     /// </summary>
     public static string? ResolveVapourSynthPluginsDirectory()
     {
@@ -49,6 +52,15 @@ public static class LsmashPluginPathProvider
             string? installRoot = Path.GetDirectoryName(vspipeDirectory);
             if (!string.IsNullOrEmpty(installRoot))
                 vspipeDirectory = installRoot;
+        }
+        // Python-based installs run vspipe.exe from "<root>\Scripts"; autoloaded
+        // plugins live in "<root>\Lib\site-packages\vapoursynth\plugins". Derived
+        // from the configured path, so any Python version/folder name follows along.
+        else if (Path.GetFileName(vspipeDirectory).Equals("Scripts", StringComparison.OrdinalIgnoreCase))
+        {
+            string? pythonRoot = Path.GetDirectoryName(vspipeDirectory);
+            if (!string.IsNullOrEmpty(pythonRoot))
+                return Path.Combine(pythonRoot, "Lib", "site-packages", "vapoursynth", "plugins");
         }
 
         return Path.Combine(vspipeDirectory, "plugins");
