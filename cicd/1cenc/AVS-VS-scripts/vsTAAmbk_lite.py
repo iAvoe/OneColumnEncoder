@@ -124,8 +124,7 @@ class AAParent(Clip):
 
     def output(self, aaed):
         if self.process_depth != self.clip_bits:
-            # Fixed argument order: flt = AAed clip, src = original clip
-            return _limit_filter(_depth(aaed, self.clip_bits), self.clip, thr=1.0, elast=2.0)
+            return _limit_filter(self.clip, _depth(aaed, self.clip_bits), thr=1.0, elast=2.0)
         return aaed
 
 
@@ -140,10 +139,9 @@ class AAEedi3(AAParent):
             'mdis': args.get('mdis', 30),
         }
 
-        if hasattr(self.core, 'vszip') and hasattr(self.core.vszip, 'EEDI3'):
-            self.eedi3 = self.core.vszip.EEDI3
-        else:
-            self.eedi3 = self.core.eedi3m.EEDI3
+        if not (hasattr(self.core, 'vszip') and hasattr(self.core.vszip, 'EEDI3')):
+            raise RuntimeError(MODULE_NAME + ': vszip plugin (vszip.EEDI3) is required.')
+        self.eedi3 = self.core.vszip.EEDI3
 
     def out(self):
         aaed = self.eedi3(self.aa_clip, field=1, dh=True, **self.eedi3_args)
