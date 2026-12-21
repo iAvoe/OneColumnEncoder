@@ -124,6 +124,9 @@ class AAParent(Clip):
 
     def output(self, aaed):
         if self.process_depth != self.clip_bits:
+            # 与完整版 mvf.LimitFilter(self.clip, Depth(aaed)) 顺序一致：
+            # 小差异留第 1 参数（原片）——AA 未改变的平坦区域用原片补回 8-bit 往返的量化损失；
+            # 大差异留第 2 参数（AA 结果）——边缘采用 AA。写反则边缘 AA 被原片取消
             return _limit_filter(self.clip, _depth(aaed, self.clip_bits), thr=1.0, elast=2.0)
         return aaed
 
@@ -179,7 +182,7 @@ def mask_prewitt(mthr, **kwargs):
         eemask_3 = core.std.Convolution(clip, [1, 0, -1, 1, 0, -1, 1, 0, -1], divisor=1, saturate=False)
         eemask_4 = core.std.Convolution(clip, [0, -1, -1, 1, 0, -1, 1, 1, 0], divisor=1, saturate=False)
         eemask = core.std.Expr([eemask_1, eemask_2, eemask_3, eemask_4], 'x y max z max a max')
-        eemask = core.std.Expr(eemask, 'x %d <= x 2 / x 1.4 pow ?' % mthr).rgvs.RemoveGrain(4).std.Inflate()
+        eemask = core.std.Expr(eemask, 'x %d <= x 2 / x 1.4 pow ?' % mthr).zsmooth.RemoveGrain(4).std.Inflate()
         return eemask
 
     return wrapper
@@ -195,7 +198,7 @@ def mask_canny_continuous(mthr, **kwargs):
     }
     return lambda clip: (canny(clip, mode=1, **mask_kwargs)
                          .std.Expr('x %d <= x 2 / x 2 * ?' % mthr)
-                         .rgvs.RemoveGrain(20 if clip.width > 1100 else 11))
+                         .zsmooth.RemoveGrain(20 if clip.width > 1100 else 11))
 
 
 def mask_canny_binarized(mthr, **kwargs):
@@ -223,7 +226,7 @@ def mask_tedge(mthr, **kwargs):
         mask = core.std.Expr([ix, iy], 'x x * y y * + 0.0001 * sqrt 255.0 158.1 / * 0.5 +',
                              eval('vs.' + fake16.format.name.upper()[:-2] + '8'))
         mask = core.std.Expr(mask, 'x %f <= x 2 / x 16 * ?' % mthr)
-        mask = core.std.Deflate(mask).rgvs.RemoveGrain(20 if clip.width > 1100 else 11)
+        mask = core.std.Deflate(mask).zsmooth.RemoveGrain(20 if clip.width > 1100 else 11)
         return mask
 
     return wrapper
@@ -433,16 +436,16 @@ def TAAmbk(clip, aatype=2, aatypeu=None, aatypev=None, strength=0.0, cycle=0, mt
     elif sharp == 0:
         sharped_clip = aaed_clip
     elif sharp == -1:
-        blured = core.rgvs.RemoveGrain(aaed_clip, mode=20 if aaed_clip.width > 1100 else 11)
+        blured = core.zsmooth.RemoveGrain(aaed_clip, mode=20 if aaed_clip.width > 1100 else 11)
         diff = core.std.MakeDiff(aaed_clip, blured)
-        diff = core.rgvs.Repair(diff, core.std.MakeDiff(src, aaed_clip), mode=13)
+        diff = core.zsmooth.Repair(diff, core.std.MakeDiff(src, aaed_clip), mode=13)
         sharped_clip = core.std.MergeDiff(aaed_clip, diff)
     else:
         sharped_clip = aaed_clip
 
     postaa_clip = sharped_clip if postaa is False else soothe(sharped_clip, src, 24)
-    repaired_clip = ((aarepair > 0 and core.rgvs.Repair(src, postaa_clip, aarepair)) or
-                     (aarepair < 0 and core.rgvs.Repair(postaa_clip, src, -aarepair)) or postaa_clip)
+    repaired_clip = ((aarepair > 0 and core.zsmooth.Repair(src, postaa_clip, aarepair)) or
+                     (aarepair < 0 and core.zsmooth.Repair(postaa_clip, src, -aarepair)) or postaa_clip)
     stabilized_clip = repaired_clip if stabilize == 0 else temporal_stabilize(repaired_clip, src, stabilize)
 
     if mclip is not None:

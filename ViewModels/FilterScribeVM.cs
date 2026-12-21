@@ -3246,7 +3246,9 @@ public class FilterScribeVM : BaseVM
 
     private int TAAmbkDefaultMType => TAAmbkAnyAaEnabled ? 1 : 0;
     private bool TAAmbkNeedsTCanny => _taaMbkMType is 1 or 5;
-    private bool TAAmbkNeedsRgvs =>
+    // Prewitt/TEdge/Canny-continuous masks, Contra-Sharpen and AA repair run on zsmooth's
+    // RemoveGrain/Repair, which replaced the deprecated rgvs (RemoveGrainVS) plugin.
+    private bool TAAmbkNeedsZsmooth =>
         _taaMbkMType is 3 or 4 or 5
         || _taaMbkSharp == TAAmbkSharpContraValue
         || _taaMbkAaRepair != 0;
@@ -3266,18 +3268,23 @@ public class FilterScribeVM : BaseVM
             // vsTAAmbk_lite uses vszip's EEDI3 (core.vszip.EEDI3), which replaced the
             // original eedi3m plugin; vszip ships per-ISA builds in its subfolder.
             string vszipDir = Path.Combine(pluginsDir, "vszip");
-            lines.Add($"core.std.LoadPlugin(r\"{Path.Combine(vszipDir, ResolveIsaBuildDll(vszipDir, "vszip"))}\")");
+            lines.Add($"core.std.LoadPlugin(r\"{Path.Combine(vszipDir, ResolveIsaBuildDll(vszipDir, "vszip", "vszip.zn4"))}\")");
         }
         if (TAAmbkNeedsTCanny)
             lines.Add($"core.std.LoadPlugin(r\"{Path.Combine(pluginsDir, "TCanny.dll")}\")");
-        if (TAAmbkNeedsRgvs)
-            lines.Add($"core.std.LoadPlugin(r\"{Path.Combine(pluginsDir, "RemoveGrainVS_x64.dll")}\")");
+        if (TAAmbkNeedsZsmooth)
+        {
+            // zsmooth replaces the deprecated rgvs (RemoveGrainVS); its releases ship a
+            // baseline build plus a znver4 AVX-512 build inside the plugin's own folder.
+            string zsmoothDir = Path.Combine(pluginsDir, "zsmooth");
+            lines.Add($"core.std.LoadPlugin(r\"{Path.Combine(zsmoothDir, ResolveIsaBuildDll(zsmoothDir, "zsmooth", "zsmooth_znver4"))}\")");
+        }
         if (_taaMbkThin != 0)
             lines.Add($"core.std.LoadPlugin(r\"{Path.Combine(pluginsDir, "awarp.dll")}\")");
         if (_taaMbkStabilize != 0)
         {
             string mvutensilsDir = Path.Combine(pluginsDir, "mvutensils");
-            lines.Add($"core.std.LoadPlugin(r\"{Path.Combine(mvutensilsDir, ResolveIsaBuildDll(mvutensilsDir, "mvutensils"))}\")");
+            lines.Add($"core.std.LoadPlugin(r\"{Path.Combine(mvutensilsDir, ResolveIsaBuildDll(mvutensilsDir, "mvutensils", "mvutensils.zn4"))}\")");
         }
         if (TAAmbkNeedsFmtconv)
         {
@@ -3287,16 +3294,17 @@ public class FilterScribeVM : BaseVM
         return string.Join("\r\n", lines);
     }
 
-    // mvutensils and vszip each ship three ISA builds sharing one plugin id (baseline SSE2,
-    // AVX2 x86-64-v3, znver4, variant-selected via manifest.vs), so exactly one build must be
-    // loaded explicitly: the best build this CPU can run (CpuIsa probes, aligned with the
-    // plugins' own src/CPU.cpp checks). A build file missing from disk falls through to the
-    // next tier.
-    private static string ResolveIsaBuildDll(string pluginDir, string stem)
+    // mvutensils, vszip and zsmooth each ship per-ISA builds sharing one plugin id, so exactly
+    // one build must be loaded explicitly: the best build this CPU can run (CpuIsa probes,
+    // aligned with the plugins' own build-target checks). A build file missing from disk falls
+    // through to the next tier. mvutensils/vszip name their tiers {stem}.dll (SSE2),
+    // {stem}.avx2.dll and {stem}.zn4.dll; zsmooth ships only zsmooth.dll (baseline) and
+    // zsmooth_znver4.dll (AVX-512, Zen4-class), hence the explicit znver4 file name.
+    private static string ResolveIsaBuildDll(string pluginDir, string stem, string znver4Name)
     {
         if (CpuIsa.SupportsZen4ClassAvx512 &&
-            File.Exists(Path.Combine(pluginDir, $"{stem}.zn4.dll")))
-            return $"{stem}.zn4.dll";
+            File.Exists(Path.Combine(pluginDir, $"{znver4Name}.dll")))
+            return $"{znver4Name}.dll";
         if (CpuIsa.SupportsAvx2 &&
             File.Exists(Path.Combine(pluginDir, $"{stem}.avx2.dll")))
             return $"{stem}.avx2.dll";

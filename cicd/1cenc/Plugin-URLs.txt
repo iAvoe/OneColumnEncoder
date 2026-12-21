@@ -35,9 +35,9 @@ TCanny（VS, x64）
 - https://github.com/HomeOfVapourSynthEvolution/VapourSynth-TCanny
 - Used by vsTAAmbk_lite
 
-RemoveGrainVS/RGVS（VS, x86-64）
-- https://github.com/vapoursynth/vs-removegrain
-- Used by vsTAAmbk_lite
+zsmooth（VS, x64）
+- https://github.com/adworacz/zsmooth
+- Used by vsTAAmbk_lite（RemoveGrain/Repair，取代已过时的 rgvs/RemoveGrainVS）
 
 AWarp（VS, x64）
 - https://github.com/HolyWu/VapourSynth-AWarp
