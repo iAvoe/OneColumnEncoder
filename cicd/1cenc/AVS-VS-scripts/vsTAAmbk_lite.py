@@ -140,12 +140,10 @@ class AAEedi3(AAParent):
             'mdis': args.get('mdis', 30),
         }
 
-        try:
+        if hasattr(self.core, 'vszip') and hasattr(self.core.vszip, 'EEDI3'):
+            self.eedi3 = self.core.vszip.EEDI3
+        else:
             self.eedi3 = self.core.eedi3m.EEDI3
-        except AttributeError:
-            self.eedi3 = self.core.eedi3.eedi3
-            if self.process_depth > 8:
-                self.down_8()
 
     def out(self):
         aaed = self.eedi3(self.aa_clip, field=1, dh=True, **self.eedi3_args)
@@ -221,7 +219,6 @@ def mask_tedge(mthr, **kwargs):
     mthr /= 5
 
     def wrapper(clip):
-        # The Maximum value of these convolution is 21930, thus we have to store the result in 16bit clip
         fake16 = core.std.Expr(clip, 'x', eval('vs.' + clip.format.name.upper()[:-1] + '16'))
         ix = core.std.Convolution(fake16, [12, -74, 0, 74, -12], saturate=False, mode='h')
         iy = core.std.Convolution(fake16, [-12, 74, 0, -74, 12], saturate=False, mode='v')
@@ -458,7 +455,6 @@ def TAAmbk(clip, aatype=2, aatypeu=None, aatypev=None, strength=0.0, cycle=0, mt
             raise RuntimeError(
                 MODULE_NAME + ': Something wrong with your mclip. Maybe format, resolution or bit_depth mismatch.')
     else:
-        # Use lambda for lazy evaluation
         mask_kernel = {
             0: lambda: lambda a, b, *args, **kwargs: b,
             1: lambda: mask_lthresh(clip, mthr, mlthresh, mask_sobel, mpand, **kwargs),

@@ -1,3 +1,4 @@
+using OneColumnEncoder.CPU;
 using OneColumnEncoder.Components;
 using OneColumnEncoder.Models.Analysis;
 using OneColumnEncoder.ScriptGeneration;
@@ -259,7 +260,7 @@ public class FilterScribeVM : BaseVM
     private const int TAAmbkCycleMaximum = 5;
     private const int TAAmbkCycleDefault = 0;
     private const int TAAmbkMTypeMinimum = 0;
-    private const int TAAmbkMTypeMaximum = 6;
+    private const int TAAmbkMTypeMaximum = 5;
     private const int TAAmbkMTypeDefault = 1;
     private const int TAAmbkMThrMinimum = 0;
     private const int TAAmbkMThrMaximum = 255;
@@ -2841,7 +2842,7 @@ public class FilterScribeVM : BaseVM
     private static readonly List<int> TAAmbkCycleTickValuesList =
         GenerateTickValues(TAAmbkCycleMinimum, TAAmbkCycleMaximum, 6);
     private static readonly List<int> TAAmbkMTypeTickValuesList =
-        [TAAmbkMTypeMinimum, 1, 2, 3, 4, 5, TAAmbkMTypeMaximum];
+        [TAAmbkMTypeMinimum, 1, 2, 3, 4, TAAmbkMTypeMaximum];
     private static readonly List<int> TAAmbkMThrTickValuesList =
         GenerateTickValues(TAAmbkMThrMinimum, TAAmbkMThrMaximum, 5);
     private static readonly List<int> TAAmbkTxtMaskTickValuesList =
@@ -2897,8 +2898,6 @@ public class FilterScribeVM : BaseVM
 
     public static string TAAmbkTitle =>
         FilterScribeModalLangProvider.Current["SrcScribe.TAAmbkTitle"];
-    public static string TAAmbkHint =>
-        FilterScribeModalLangProvider.Current["SrcScribe.TAAmbkHint"];
     public static string TAAmbkAaPlanesLabel =>
         FilterScribeModalLangProvider.Current["SrcScribe.TAAmbkAaPlanesLabel"];
     public static string TAAmbkStrengthLabel =>
@@ -3032,7 +3031,7 @@ public class FilterScribeVM : BaseVM
     }
 
     // The mtype slider shows mask kernel names in the hover popup and tick labels instead of the
-    // raw integer, so the hint text no longer needs to enumerate the 0..6 mapping. Canny, Robert,
+    // raw integer, so the hint text no longer needs to enumerate the 0..5 mapping. Canny, Robert,
     // Prewitt and TEdge are algorithm names and stay English across locales.
     public string TAAmbkMTypeText => TAAmbkMTypeName(TAAmbkMType);
 
@@ -3045,7 +3044,7 @@ public class FilterScribeVM : BaseVM
         2 => "Robert",
         3 => "Prewitt",
         4 => "TEdge",
-        5 or 6 => TAAmbkMTypeCannyContinuousLabel,
+        5 => TAAmbkMTypeCannyContinuousLabel,
         _ => "Canny"
     };
 
@@ -3246,9 +3245,9 @@ public class FilterScribeVM : BaseVM
         || (IsTAAmbkUvAvailable && (TAAmbkEffectiveAaTypeU != 0 || TAAmbkEffectiveAaTypeV != 0));
 
     private int TAAmbkDefaultMType => TAAmbkAnyAaEnabled ? 1 : 0;
-    private bool TAAmbkNeedsTCanny => _taaMbkMType is 1 or 5 or 6;
+    private bool TAAmbkNeedsTCanny => _taaMbkMType is 1 or 5;
     private bool TAAmbkNeedsRgvs =>
-        _taaMbkMType is 3 or 4 or 5 or 6
+        _taaMbkMType is 3 or 4 or 5
         || _taaMbkSharp == TAAmbkSharpContraValue
         || _taaMbkAaRepair != 0;
     private bool TAAmbkTxtMaskApplied => IsTAAmbkUvAvailable && _taaMbkTxtMask > 0;
@@ -3263,7 +3262,12 @@ public class FilterScribeVM : BaseVM
         string pluginsDir = BundledToolPathResolver.ResolveFolder("x64-AVS-VS-plugins");
         List<string> lines = [];
         if (TAAmbkAnyAaEnabled)
-            lines.Add($"core.std.LoadPlugin(r\"{Path.Combine(pluginsDir, "eedi3m.dll")}\")");
+        {
+            // vsTAAmbk_lite uses vszip's EEDI3 (core.vszip.EEDI3), which replaced the
+            // original eedi3m plugin; vszip ships per-ISA builds in its subfolder.
+            string vszipDir = Path.Combine(pluginsDir, "vszip");
+            lines.Add($"core.std.LoadPlugin(r\"{Path.Combine(vszipDir, ResolveIsaBuildDll(vszipDir, "vszip"))}\")");
+        }
         if (TAAmbkNeedsTCanny)
             lines.Add($"core.std.LoadPlugin(r\"{Path.Combine(pluginsDir, "TCanny.dll")}\")");
         if (TAAmbkNeedsRgvs)
@@ -3271,13 +3275,32 @@ public class FilterScribeVM : BaseVM
         if (_taaMbkThin != 0)
             lines.Add($"core.std.LoadPlugin(r\"{Path.Combine(pluginsDir, "awarp.dll")}\")");
         if (_taaMbkStabilize != 0)
-            lines.Add($"core.std.LoadPlugin(r\"{Path.Combine(pluginsDir, "mvutensils", "mvutensils.dll")}\")");
+        {
+            string mvutensilsDir = Path.Combine(pluginsDir, "mvutensils");
+            lines.Add($"core.std.LoadPlugin(r\"{Path.Combine(mvutensilsDir, ResolveIsaBuildDll(mvutensilsDir, "mvutensils"))}\")");
+        }
         if (TAAmbkNeedsFmtconv)
         {
             lines.Add($"if not hasattr(core, 'fmtc'):\r\n" +
                 $"    core.std.LoadPlugin(r\"{Path.Combine(pluginsDir, "fmtconv.dll")}\")");
         }
         return string.Join("\r\n", lines);
+    }
+
+    // mvutensils and vszip each ship three ISA builds sharing one plugin id (baseline SSE2,
+    // AVX2 x86-64-v3, znver4, variant-selected via manifest.vs), so exactly one build must be
+    // loaded explicitly: the best build this CPU can run (CpuIsa probes, aligned with the
+    // plugins' own src/CPU.cpp checks). A build file missing from disk falls through to the
+    // next tier.
+    private static string ResolveIsaBuildDll(string pluginDir, string stem)
+    {
+        if (CpuIsa.SupportsZen4ClassAvx512 &&
+            File.Exists(Path.Combine(pluginDir, $"{stem}.zn4.dll")))
+            return $"{stem}.zn4.dll";
+        if (CpuIsa.SupportsAvx2 &&
+            File.Exists(Path.Combine(pluginDir, $"{stem}.avx2.dll")))
+            return $"{stem}.avx2.dll";
+        return $"{stem}.dll";
     }
 
     private string BuildTAAmbkCall()
@@ -8106,7 +8129,6 @@ public class FilterScribeVM : BaseVM
         OnPropertyChanged(nameof(VSZipCLNLMeansChannelsLabel));
         OnPropertyChanged(nameof(VSZipCLGaussBlurSigmaLabel));
         OnPropertyChanged(nameof(TAAmbkTitle));
-        OnPropertyChanged(nameof(TAAmbkHint));
         OnPropertyChanged(nameof(TAAmbkAaPlanesLabel));
         OnPropertyChanged(nameof(TAAmbkStrengthLabel));
         OnPropertyChanged(nameof(TAAmbkCycleLabel));
