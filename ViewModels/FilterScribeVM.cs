@@ -34,8 +34,8 @@ public class FilterScribeVM : BaseVM
     private readonly Func<string[]>? _getConcatFilePaths;
     private readonly Func<bool>? _isRepartRoute;
     private readonly Action<string?, string?>? _applyScriptFilters;
-    private readonly string? _vspipePath;
-    private readonly string? _vspipeY4mArg;
+    private readonly Func<string?>? _getVspipePath;
+    private readonly Func<string?>? _getVspipeY4mArg;
     private readonly Func<long>? _getTotalFrames;
     private readonly Func<string?>? _getAvs2yuvPath;
     private readonly Func<string?>? _getAvs2pipemodPath;
@@ -6444,8 +6444,8 @@ public class FilterScribeVM : BaseVM
         Func<string[]>? getConcatFilePaths = null,
         Func<bool>? isRepartRoute = null,
         Action<string?, string?>? applyScriptFilters = null,
-        string? vspipePath = null,
-        string? vspipeY4mArg = null,
+        Func<string?>? getVspipePath = null,
+        Func<string?>? getVspipeY4mArg = null,
         Func<long>? getTotalFrames = null,
         Func<string?>? getAvs2yuvPath = null,
         Func<string?>? getAvs2pipemodPath = null,
@@ -6470,8 +6470,8 @@ public class FilterScribeVM : BaseVM
         _getConcatFilePaths = getConcatFilePaths;
         _isRepartRoute = isRepartRoute;
         _applyScriptFilters = applyScriptFilters;
-        _vspipePath = vspipePath;
-        _vspipeY4mArg = vspipeY4mArg;
+        _getVspipePath = getVspipePath;
+        _getVspipeY4mArg = getVspipeY4mArg;
         _getTotalFrames = getTotalFrames;
         _getAvs2yuvPath = getAvs2yuvPath;
         _getAvs2pipemodPath = getAvs2pipemodPath;
@@ -7219,7 +7219,7 @@ public class FilterScribeVM : BaseVM
     /// <summary>The executables the dropdown of one tab lists, existing files only.</summary>
     private string[] GetFrameServerToolPaths(FrameServerKind kind) => kind switch
     {
-        FrameServerKind.VapourSynth => ExistingTools(_vspipePath),
+        FrameServerKind.VapourSynth => ExistingTools(_getVspipePath?.Invoke()),
         FrameServerKind.FFmpeg => ExistingTools(_getFfmpegPath?.Invoke()),
         _ => ExistingTools(_getAvs2yuvPath?.Invoke(), _getAvs2pipemodPath?.Invoke()),
     };
@@ -7338,7 +7338,7 @@ public class FilterScribeVM : BaseVM
     {
         if (!CanOpenVpyPreview) return null;
 
-        string? vspipePath = toolPath ?? _vspipePath;
+        string? vspipePath = toolPath ?? _getVspipePath?.Invoke();
         if (string.IsNullOrWhiteSpace(vspipePath) || !File.Exists(vspipePath))
         {
             new OpenErrModalCmd(
@@ -7348,7 +7348,8 @@ public class FilterScribeVM : BaseVM
             return null;
         }
 
-        if (string.IsNullOrWhiteSpace(_vspipeY4mArg))
+        string? vspipeY4mArg = _getVspipeY4mArg?.Invoke();
+        if (string.IsNullOrWhiteSpace(vspipeY4mArg))
         {
             new OpenErrModalCmd(
                 _modalNavS,
@@ -7394,7 +7395,7 @@ public class FilterScribeVM : BaseVM
         return new FrameServerPreviewRequest(
             new VspipeFrameServerRunner(
                 vspipePath,
-                _vspipeY4mArg,
+                vspipeY4mArg,
                 script,
                 buildPreviewScript,
                 previewFrameWidth,

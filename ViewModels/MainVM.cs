@@ -567,8 +567,8 @@ public class MainVM : BaseVM
                  _repartAvsFilterInput = avs ?? string.Empty;
                  _repartVpyFilterInput = vpy ?? string.Empty;
              },
-             _appDataM.Tools.VspipePath,
-             _appDataM.Tools.VspipeY4mArg,
+             () => _appDataM.Tools.VspipePath,
+             () => _appDataM.Tools.VspipeY4mArg,
              () => EncodingPipeline.GetSourceTotalFrames(
                  _srcVideoAnalysis.RawJson,
                  _srcVideoAnalysis.ConcatTotalFrames) ?? 0,
