@@ -244,6 +244,52 @@ public class FilterScribeVM : BaseVM
     private const double LevelsGammaScale = 0.1;
     // Plane bitmask behind the Levels plane checkboxes; default is plane 0 only.
     private const int LevelsGammaPlanesDefault = 1;
+    // vsTAAmbk_lite is a VapourSynth-only Python AA script; the lite kernel only supports
+    // Eedi3 (2) or disabled (0), so the AA plane checkboxes map to aatype/aatypeu/aatypev
+    // = 2/0. Float parameters use 0.1-scaled integer slider ticks.
+    private const string TAAmbkModuleName = "vsTAAmbk_lite";
+    private const string TAAmbkImportDisplayPrefix = "$ Import: ";
+    private const int TAAmbkAaTypeEnabledValue = 2;
+    private const int TAAmbkAaTypeDisabledValue = 0;
+    private const int TAAmbkStrengthMinimumTick = 0;
+    private const int TAAmbkStrengthMaximumTick = 5;
+    private const int TAAmbkStrengthDefaultTick = 0;
+    private const double TAAmbkStrengthScale = 0.1;
+    private const int TAAmbkCycleMinimum = 0;
+    private const int TAAmbkCycleMaximum = 5;
+    private const int TAAmbkCycleDefault = 0;
+    private const int TAAmbkMTypeMinimum = 0;
+    private const int TAAmbkMTypeMaximum = 6;
+    private const int TAAmbkMTypeDefault = 1;
+    private const int TAAmbkMThrMinimum = 0;
+    private const int TAAmbkMThrMaximum = 255;
+    private const int TAAmbkMThrDefault = 24;
+    private const int TAAmbkTxtMaskMinimum = 0;
+    private const int TAAmbkTxtMaskMaximum = 255;
+    private const int TAAmbkTxtMaskDefault = 0;
+    private const int TAAmbkTxtFadeMinimum = 0;
+    private const int TAAmbkTxtFadeMaximum = 60;
+    private const int TAAmbkTxtFadeDefault = 0;
+    private const int TAAmbkThinMinimum = 0;
+    private const int TAAmbkThinMaximum = 16;
+    private const int TAAmbkThinDefault = 0;
+    private const int TAAmbkSharpMinimumTick = 1;
+    private const int TAAmbkSharpMaximumTick = 9;
+    private const int TAAmbkSharpDefaultTick = 5;
+    private const double TAAmbkSharpScale = 0.1;
+    private const string TAAmbkSharpOffValue = "off";
+    private const string TAAmbkSharpConvolutionValue = "convolution";
+    private const string TAAmbkSharpContraValue = "contra";
+    private const int TAAmbkAaRepairMinimum = -24;
+    private const int TAAmbkAaRepairMaximum = 24;
+    private const int TAAmbkAaRepairDefault = 0;
+    private const string TAAmbkPostAaAutoValue = "auto";
+    private const string TAAmbkPostAaOnValue = "on";
+    private const string TAAmbkPostAaOffValue = "off";
+    private const int TAAmbkStabilizeMinimum = 0;
+    private const int TAAmbkStabilizeMaximum = 3;
+    private const int TAAmbkStabilizeDefault = 0;
+    private const bool TAAmbkDown8Default = true;
     private ColorSpaceAnalysisM _colorSpaceAnalysis = ColorSpaceConverter.Analyze(null);
     private PixelFormatDescriptor _sourceFormat = PixelFormatDescriptor.Empty;
     private int _sourceBitDepth;
@@ -374,6 +420,22 @@ public class FilterScribeVM : BaseVM
     private bool _levelsGammaBlacken;
     private int _levelsGammaTick = LevelsGammaWhitenTickDefault;
     private int _levelsGammaPlanes = LevelsGammaPlanesDefault;
+    private bool _taaMbkAaY = true;
+    private bool _taaMbkAaU = true;
+    private bool _taaMbkAaV = true;
+    private int _taaMbkStrength = TAAmbkStrengthDefaultTick;
+    private int _taaMbkCycle = TAAmbkCycleDefault;
+    private int _taaMbkMType = TAAmbkMTypeDefault;
+    private int _taaMbkMThr = TAAmbkMThrDefault;
+    private int _taaMbkTxtMask = TAAmbkTxtMaskDefault;
+    private int _taaMbkTxtFade = TAAmbkTxtFadeDefault;
+    private int _taaMbkThin = TAAmbkThinDefault;
+    private string _taaMbkSharp = TAAmbkSharpOffValue;
+    private int _taaMbkSharpStrength = TAAmbkSharpDefaultTick;
+    private int _taaMbkAaRepair = TAAmbkAaRepairDefault;
+    private string _taaMbkPostAa = TAAmbkPostAaAutoValue;
+    private int _taaMbkStabilize = TAAmbkStabilizeDefault;
+    private bool _taaMbkDown8 = TAAmbkDown8Default;
     private bool _blurUseAsSharpen;
     private int _blurRadius = BlurNormalRadiusDefault;
     private (int Min, int Max, List<string> Labels)? _blurRadiusTickLabelCache;
@@ -675,6 +737,7 @@ public class FilterScribeVM : BaseVM
             nameof(ResolutionStep),
             nameof(IsRgbToYuvConversionApplicable),
             nameof(ScaleNotApplicableText));
+        RefreshTAAmbkSourceDependentProperties();
     }
 
     private void NotifyResolutionFilterProperties()
@@ -2770,6 +2833,528 @@ public class FilterScribeVM : BaseVM
         OnPropertyChanged(nameof(NlmVulkanFilterDisplay));
         OnPropertyChanged(nameof(CanInsertNlmVulkanFilter));
     }
+
+    #region vsTAAmbk_lite (VapourSynth)
+
+    private static readonly List<int> TAAmbkStrengthTickValuesList =
+        GenerateTickValues(TAAmbkStrengthMinimumTick, TAAmbkStrengthMaximumTick, 6);
+    private static readonly List<int> TAAmbkCycleTickValuesList =
+        GenerateTickValues(TAAmbkCycleMinimum, TAAmbkCycleMaximum, 6);
+    private static readonly List<int> TAAmbkMTypeTickValuesList =
+        [TAAmbkMTypeMinimum, 1, 2, 3, 4, 5, TAAmbkMTypeMaximum];
+    private static readonly List<int> TAAmbkMThrTickValuesList =
+        GenerateTickValues(TAAmbkMThrMinimum, TAAmbkMThrMaximum, 5);
+    private static readonly List<int> TAAmbkTxtMaskTickValuesList =
+        GenerateTickValues(TAAmbkTxtMaskMinimum, TAAmbkTxtMaskMaximum, 5);
+    private static readonly List<int> TAAmbkTxtFadeTickValuesList =
+        GenerateTickValues(TAAmbkTxtFadeMinimum, TAAmbkTxtFadeMaximum, 5);
+    private static readonly List<int> TAAmbkThinTickValuesList =
+        GenerateTickValues(TAAmbkThinMinimum, TAAmbkThinMaximum, 5);
+    private static readonly List<int> TAAmbkSharpStrengthTickValuesList =
+        GenerateTickValues(TAAmbkSharpMinimumTick, TAAmbkSharpMaximumTick, 5);
+    private static readonly List<int> TAAmbkAaRepairTickValuesList =
+        GenerateTickValues(TAAmbkAaRepairMinimum, TAAmbkAaRepairMaximum, 5);
+    private static readonly List<int> TAAmbkStabilizeTickValuesList =
+        [TAAmbkStabilizeMinimum, 1, 2, TAAmbkStabilizeMaximum];
+    private static readonly List<string> TAAmbkStrengthTickLabelsList =
+        GenerateScaledTickLabels(TAAmbkStrengthTickValuesList, TAAmbkStrengthScale);
+    private static readonly List<string> TAAmbkCycleTickLabelsList =
+        GenerateIntegerTickLabels(TAAmbkCycleTickValuesList);
+    private static readonly List<string> TAAmbkMTypeTickLabelsList =
+        GenerateIntegerTickLabels(TAAmbkMTypeTickValuesList);
+    private static readonly List<string> TAAmbkMThrTickLabelsList =
+        GenerateIntegerTickLabels(TAAmbkMThrTickValuesList);
+    private static readonly List<string> TAAmbkTxtMaskTickLabelsList =
+        GenerateIntegerTickLabels(TAAmbkTxtMaskTickValuesList);
+    private static readonly List<string> TAAmbkTxtFadeTickLabelsList =
+        GenerateIntegerTickLabels(TAAmbkTxtFadeTickValuesList);
+    private static readonly List<string> TAAmbkThinTickLabelsList =
+        GenerateIntegerTickLabels(TAAmbkThinTickValuesList);
+    private static readonly List<string> TAAmbkSharpStrengthTickLabelsList =
+        GenerateScaledTickLabels(TAAmbkSharpStrengthTickValuesList, TAAmbkSharpScale);
+    private static readonly List<string> TAAmbkAaRepairTickLabelsList =
+        GenerateIntegerTickLabels(TAAmbkAaRepairTickValuesList);
+    private static readonly List<string> TAAmbkStabilizeTickLabelsList =
+        GenerateIntegerTickLabels(TAAmbkStabilizeTickValuesList);
+
+    public static List<int> TAAmbkStrengthTickValues => TAAmbkStrengthTickValuesList;
+    public static List<string> TAAmbkStrengthTickLabels => TAAmbkStrengthTickLabelsList;
+    public static List<int> TAAmbkCycleTickValues => TAAmbkCycleTickValuesList;
+    public static List<string> TAAmbkCycleTickLabels => TAAmbkCycleTickLabelsList;
+    public static List<int> TAAmbkMTypeTickValues => TAAmbkMTypeTickValuesList;
+    public static List<string> TAAmbkMTypeTickLabels => TAAmbkMTypeTickLabelsList;
+    public static List<int> TAAmbkMThrTickValues => TAAmbkMThrTickValuesList;
+    public static List<string> TAAmbkMThrTickLabels => TAAmbkMThrTickLabelsList;
+    public static List<int> TAAmbkTxtMaskTickValues => TAAmbkTxtMaskTickValuesList;
+    public static List<string> TAAmbkTxtMaskTickLabels => TAAmbkTxtMaskTickLabelsList;
+    public static List<int> TAAmbkTxtFadeTickValues => TAAmbkTxtFadeTickValuesList;
+    public static List<string> TAAmbkTxtFadeTickLabels => TAAmbkTxtFadeTickLabelsList;
+    public static List<int> TAAmbkThinTickValues => TAAmbkThinTickValuesList;
+    public static List<string> TAAmbkThinTickLabels => TAAmbkThinTickLabelsList;
+    public static List<int> TAAmbkSharpStrengthTickValues => TAAmbkSharpStrengthTickValuesList;
+    public static List<string> TAAmbkSharpStrengthTickLabels => TAAmbkSharpStrengthTickLabelsList;
+    public static List<int> TAAmbkAaRepairTickValues => TAAmbkAaRepairTickValuesList;
+    public static List<string> TAAmbkAaRepairTickLabels => TAAmbkAaRepairTickLabelsList;
+    public static List<int> TAAmbkStabilizeTickValues => TAAmbkStabilizeTickValuesList;
+    public static List<string> TAAmbkStabilizeTickLabels => TAAmbkStabilizeTickLabelsList;
+
+    public static string TAAmbkTitle =>
+        FilterScribeModalLangProvider.Current["SrcScribe.TAAmbkTitle"];
+    public static string TAAmbkHint =>
+        FilterScribeModalLangProvider.Current["SrcScribe.TAAmbkHint"];
+    public static string TAAmbkAaPlanesLabel =>
+        FilterScribeModalLangProvider.Current["SrcScribe.TAAmbkAaPlanesLabel"];
+    public static string TAAmbkStrengthLabel =>
+        FilterScribeModalLangProvider.Current["SrcScribe.TAAmbkStrengthLabel"];
+    public static string TAAmbkCycleLabel =>
+        FilterScribeModalLangProvider.Current["SrcScribe.TAAmbkCycleLabel"];
+    public static string TAAmbkMTypeLabel =>
+        FilterScribeModalLangProvider.Current["SrcScribe.TAAmbkMTypeLabel"];
+    public static string TAAmbkMThrLabel =>
+        FilterScribeModalLangProvider.Current["SrcScribe.TAAmbkMThrLabel"];
+    public static string TAAmbkTxtMaskLabel =>
+        FilterScribeModalLangProvider.Current["SrcScribe.TAAmbkTxtMaskLabel"];
+    public static string TAAmbkTxtFadeLabel =>
+        FilterScribeModalLangProvider.Current["SrcScribe.TAAmbkTxtFadeLabel"];
+    public static string TAAmbkThinLabel =>
+        FilterScribeModalLangProvider.Current["SrcScribe.TAAmbkThinLabel"];
+    public static string TAAmbkSharpLabel =>
+        FilterScribeModalLangProvider.Current["SrcScribe.TAAmbkSharpLabel"];
+    public static string TAAmbkSharpOffLabel =>
+        FilterScribeModalLangProvider.Current["SrcScribe.TAAmbkSharpOffLabel"];
+    public static string TAAmbkSharpConvolutionLabel =>
+        FilterScribeModalLangProvider.Current["SrcScribe.TAAmbkSharpConvolutionLabel"];
+    public static string TAAmbkSharpContraLabel =>
+        FilterScribeModalLangProvider.Current["SrcScribe.TAAmbkSharpContraLabel"];
+    public static string TAAmbkSharpStrengthLabel =>
+        FilterScribeModalLangProvider.Current["SrcScribe.TAAmbkSharpStrengthLabel"];
+    public static string TAAmbkAaRepairLabel =>
+        FilterScribeModalLangProvider.Current["SrcScribe.TAAmbkAaRepairLabel"];
+    public static string TAAmbkPostAaLabel =>
+        FilterScribeModalLangProvider.Current["SrcScribe.TAAmbkPostAaLabel"];
+    public static string TAAmbkPostAaAutoLabel =>
+        FilterScribeModalLangProvider.Current["SrcScribe.TAAmbkPostAaAutoLabel"];
+    public static string TAAmbkPostAaOnLabel =>
+        FilterScribeModalLangProvider.Current["SrcScribe.TAAmbkPostAaOnLabel"];
+    public static string TAAmbkPostAaOffLabel =>
+        FilterScribeModalLangProvider.Current["SrcScribe.TAAmbkPostAaOffLabel"];
+    public static string TAAmbkStabilizeLabel =>
+        FilterScribeModalLangProvider.Current["SrcScribe.TAAmbkStabilizeLabel"];
+    public static string TAAmbkDown8Label =>
+        FilterScribeModalLangProvider.Current["SrcScribe.TAAmbkDown8Label"];
+
+    public bool IsTAAmbkAvailable =>
+        HasSource
+        && _hasSourceAnalysis
+        && Environment.Is64BitProcess
+        && !FFProbePixelFormatRules.IsRgb(_sourceFormat)
+        && (_sourceFormat.LooksLikeGray || _sourceFormat.IsYuvName);
+    public bool IsTAAmbkUvAvailable => IsTAAmbkAvailable && _sourceFormat.IsYuvName;
+    public bool IsTAAmbkTextMaskAvailable => IsTAAmbkUvAvailable;
+    public bool CanInsertTAAmbkFilter => IsTAAmbkAvailable;
+
+    public bool IsTAAmbkAaY
+    {
+        get => _taaMbkAaY;
+        set
+        {
+            if (!SetProperty(ref _taaMbkAaY, value)) return;
+            NotifyTAAmbkFilterProperties();
+        }
+    }
+
+    public bool IsTAAmbkAaU
+    {
+        get => _taaMbkAaU;
+        set
+        {
+            if (!IsTAAmbkUvAvailable)
+            {
+                OnPropertyChanged(nameof(IsTAAmbkAaU));
+                return;
+            }
+            if (!SetProperty(ref _taaMbkAaU, value)) return;
+            NotifyTAAmbkFilterProperties();
+        }
+    }
+
+    public bool IsTAAmbkAaV
+    {
+        get => _taaMbkAaV;
+        set
+        {
+            if (!IsTAAmbkUvAvailable)
+            {
+                OnPropertyChanged(nameof(IsTAAmbkAaV));
+                return;
+            }
+            if (!SetProperty(ref _taaMbkAaV, value)) return;
+            NotifyTAAmbkFilterProperties();
+        }
+    }
+
+    public int TAAmbkStrength
+    {
+        get => _taaMbkStrength;
+        set
+        {
+            int clamped = Math.Clamp(value, TAAmbkStrengthMinimumTick, TAAmbkStrengthMaximumTick);
+            if (!SetProperty(ref _taaMbkStrength, clamped)) return;
+            OnPropertyChanged(nameof(TAAmbkStrengthText));
+            NotifyTAAmbkFilterProperties();
+        }
+    }
+
+    public string TAAmbkStrengthText =>
+        FormatTrimmedDecimal(TAAmbkStrength * TAAmbkStrengthScale);
+
+    public int TAAmbkCycle
+    {
+        get => _taaMbkCycle;
+        set
+        {
+            int clamped = Math.Clamp(value, TAAmbkCycleMinimum, TAAmbkCycleMaximum);
+            if (!SetProperty(ref _taaMbkCycle, clamped)) return;
+            NotifyTAAmbkFilterProperties();
+        }
+    }
+
+    public int TAAmbkMType
+    {
+        get => _taaMbkMType;
+        set
+        {
+            int clamped = Math.Clamp(value, TAAmbkMTypeMinimum, TAAmbkMTypeMaximum);
+            if (!SetProperty(ref _taaMbkMType, clamped)) return;
+            NotifyTAAmbkFilterProperties();
+        }
+    }
+
+    public int TAAmbkMThr
+    {
+        get => _taaMbkMThr;
+        set
+        {
+            int clamped = Math.Clamp(value, TAAmbkMThrMinimum, TAAmbkMThrMaximum);
+            if (!SetProperty(ref _taaMbkMThr, clamped)) return;
+            NotifyTAAmbkFilterProperties();
+        }
+    }
+
+    public int TAAmbkTxtMask
+    {
+        get => _taaMbkTxtMask;
+        set
+        {
+            int clamped = Math.Clamp(value, TAAmbkTxtMaskMinimum, TAAmbkTxtMaskMaximum);
+            if (!SetProperty(ref _taaMbkTxtMask, clamped)) return;
+            OnPropertyChanged(nameof(IsTAAmbkTxtFadeEnabled));
+            NotifyTAAmbkFilterProperties();
+        }
+    }
+
+    public bool IsTAAmbkTxtFadeEnabled => TAAmbkTxtMask > 0;
+
+    public int TAAmbkTxtFade
+    {
+        get => _taaMbkTxtFade;
+        set
+        {
+            int clamped = Math.Clamp(value, TAAmbkTxtFadeMinimum, TAAmbkTxtFadeMaximum);
+            if (!SetProperty(ref _taaMbkTxtFade, clamped)) return;
+            NotifyTAAmbkFilterProperties();
+        }
+    }
+
+    public int TAAmbkThin
+    {
+        get => _taaMbkThin;
+        set
+        {
+            int clamped = Math.Clamp(value, TAAmbkThinMinimum, TAAmbkThinMaximum);
+            if (!SetProperty(ref _taaMbkThin, clamped)) return;
+            NotifyTAAmbkFilterProperties();
+        }
+    }
+
+    public bool IsTAAmbkSharpOff
+    {
+        get => _taaMbkSharp == TAAmbkSharpOffValue;
+        set
+        {
+            if (value) SetTAAmbkSharp(TAAmbkSharpOffValue);
+            else RefreshTAAmbkSharpSelection();
+        }
+    }
+
+    public bool IsTAAmbkSharpConvolution
+    {
+        get => _taaMbkSharp == TAAmbkSharpConvolutionValue;
+        set
+        {
+            if (value) SetTAAmbkSharp(TAAmbkSharpConvolutionValue);
+            else RefreshTAAmbkSharpSelection();
+        }
+    }
+
+    public bool IsTAAmbkSharpContra
+    {
+        get => _taaMbkSharp == TAAmbkSharpContraValue;
+        set
+        {
+            if (value) SetTAAmbkSharp(TAAmbkSharpContraValue);
+            else RefreshTAAmbkSharpSelection();
+        }
+    }
+
+    public bool IsTAAmbkSharpStrengthEnabled =>
+        _taaMbkSharp == TAAmbkSharpConvolutionValue;
+
+    private void SetTAAmbkSharp(string value)
+    {
+        _taaMbkSharp = value;
+        RefreshTAAmbkSharpSelection();
+        NotifyTAAmbkFilterProperties();
+    }
+
+    private void RefreshTAAmbkSharpSelection() =>
+        NotifyProperties(
+            nameof(IsTAAmbkSharpOff),
+            nameof(IsTAAmbkSharpConvolution),
+            nameof(IsTAAmbkSharpContra),
+            nameof(IsTAAmbkSharpStrengthEnabled));
+
+    public int TAAmbkSharpStrength
+    {
+        get => _taaMbkSharpStrength;
+        set
+        {
+            int clamped = Math.Clamp(value, TAAmbkSharpMinimumTick, TAAmbkSharpMaximumTick);
+            if (!SetProperty(ref _taaMbkSharpStrength, clamped)) return;
+            OnPropertyChanged(nameof(TAAmbkSharpStrengthText));
+            NotifyTAAmbkFilterProperties();
+        }
+    }
+
+    public string TAAmbkSharpStrengthText =>
+        FormatTrimmedDecimal(TAAmbkSharpStrength * TAAmbkSharpScale);
+
+    public int TAAmbkAaRepair
+    {
+        get => _taaMbkAaRepair;
+        set
+        {
+            int clamped = Math.Clamp(value, TAAmbkAaRepairMinimum, TAAmbkAaRepairMaximum);
+            if (!SetProperty(ref _taaMbkAaRepair, clamped)) return;
+            NotifyTAAmbkFilterProperties();
+        }
+    }
+
+    public bool IsTAAmbkPostAaAuto
+    {
+        get => _taaMbkPostAa == TAAmbkPostAaAutoValue;
+        set
+        {
+            if (value) SetTAAmbkPostAa(TAAmbkPostAaAutoValue);
+            else RefreshTAAmbkPostAaSelection();
+        }
+    }
+
+    public bool IsTAAmbkPostAaOn
+    {
+        get => _taaMbkPostAa == TAAmbkPostAaOnValue;
+        set
+        {
+            if (value) SetTAAmbkPostAa(TAAmbkPostAaOnValue);
+            else RefreshTAAmbkPostAaSelection();
+        }
+    }
+
+    public bool IsTAAmbkPostAaOff
+    {
+        get => _taaMbkPostAa == TAAmbkPostAaOffValue;
+        set
+        {
+            if (value) SetTAAmbkPostAa(TAAmbkPostAaOffValue);
+            else RefreshTAAmbkPostAaSelection();
+        }
+    }
+
+    private void SetTAAmbkPostAa(string value)
+    {
+        _taaMbkPostAa = value;
+        RefreshTAAmbkPostAaSelection();
+        NotifyTAAmbkFilterProperties();
+    }
+
+    private void RefreshTAAmbkPostAaSelection() =>
+        NotifyProperties(
+            nameof(IsTAAmbkPostAaAuto),
+            nameof(IsTAAmbkPostAaOn),
+            nameof(IsTAAmbkPostAaOff));
+
+    public int TAAmbkStabilize
+    {
+        get => _taaMbkStabilize;
+        set
+        {
+            int clamped = Math.Clamp(value, TAAmbkStabilizeMinimum, TAAmbkStabilizeMaximum);
+            if (!SetProperty(ref _taaMbkStabilize, clamped)) return;
+            NotifyTAAmbkFilterProperties();
+        }
+    }
+
+    public bool IsTAAmbkDown8
+    {
+        get => _taaMbkDown8;
+        set
+        {
+            if (!SetProperty(ref _taaMbkDown8, value)) return;
+            NotifyTAAmbkFilterProperties();
+        }
+    }
+
+    private int TAAmbkEffectiveAaTypeY =>
+        _taaMbkAaY ? TAAmbkAaTypeEnabledValue : TAAmbkAaTypeDisabledValue;
+    private int TAAmbkEffectiveAaTypeU => IsTAAmbkUvAvailable
+        ? (_taaMbkAaU ? TAAmbkAaTypeEnabledValue : TAAmbkAaTypeDisabledValue)
+        : TAAmbkEffectiveAaTypeY;
+    private int TAAmbkEffectiveAaTypeV => IsTAAmbkUvAvailable
+        ? (_taaMbkAaV ? TAAmbkAaTypeEnabledValue : TAAmbkAaTypeDisabledValue)
+        : TAAmbkEffectiveAaTypeY;
+    private bool TAAmbkAnyAaEnabled =>
+        TAAmbkEffectiveAaTypeY != 0
+        || (IsTAAmbkUvAvailable && (TAAmbkEffectiveAaTypeU != 0 || TAAmbkEffectiveAaTypeV != 0));
+
+    private int TAAmbkDefaultMType => TAAmbkAnyAaEnabled ? 1 : 0;
+    private bool TAAmbkNeedsTCanny => _taaMbkMType is 1 or 5 or 6;
+    private bool TAAmbkNeedsRgvs =>
+        _taaMbkMType is 3 or 4 or 5 or 6
+        || _taaMbkSharp == TAAmbkSharpContraValue
+        || _taaMbkAaRepair != 0;
+    private bool TAAmbkTxtMaskApplied => IsTAAmbkUvAvailable && _taaMbkTxtMask > 0;
+    private bool TAAmbkNeedsFmtconv =>
+        TAAmbkTxtMaskApplied
+        || (_sourceBitDepth > 0 && _sourceBitDepth != 8
+            && ((TAAmbkAnyAaEnabled && (_taaMbkDown8 || _taaMbkStrength > 0))
+                || _taaMbkMType != 0));
+
+    private string BuildTAAmbkPluginLoads()
+    {
+        string pluginsDir = BundledToolPathResolver.ResolveFolder("x64-AVS-VS-plugins");
+        List<string> lines = [];
+        if (TAAmbkAnyAaEnabled)
+            lines.Add($"core.std.LoadPlugin(r\"{Path.Combine(pluginsDir, "eedi3m.dll")}\")");
+        if (TAAmbkNeedsTCanny)
+            lines.Add($"core.std.LoadPlugin(r\"{Path.Combine(pluginsDir, "TCanny.dll")}\")");
+        if (TAAmbkNeedsRgvs)
+            lines.Add($"core.std.LoadPlugin(r\"{Path.Combine(pluginsDir, "RemoveGrainVS_x64.dll")}\")");
+        if (_taaMbkThin != 0)
+            lines.Add($"core.std.LoadPlugin(r\"{Path.Combine(pluginsDir, "awarp.dll")}\")");
+        if (_taaMbkStabilize != 0)
+            lines.Add($"core.std.LoadPlugin(r\"{Path.Combine(pluginsDir, "mvutensils", "mvutensils.dll")}\")");
+        if (TAAmbkNeedsFmtconv)
+        {
+            lines.Add($"if not hasattr(core, 'fmtc'):\r\n" +
+                $"    core.std.LoadPlugin(r\"{Path.Combine(pluginsDir, "fmtconv.dll")}\")");
+        }
+        return string.Join("\r\n", lines);
+    }
+
+    private string BuildTAAmbkCall()
+    {
+        List<string> args = [];
+        int aatype = TAAmbkEffectiveAaTypeY;
+        int aatypeu = TAAmbkEffectiveAaTypeU;
+        int aatypev = TAAmbkEffectiveAaTypeV;
+        if (aatype != TAAmbkAaTypeEnabledValue)
+            args.Add($"aatype={aatype}");
+        if (IsTAAmbkUvAvailable && aatypeu != aatype)
+            args.Add($"aatypeu={aatypeu}");
+        if (IsTAAmbkUvAvailable && aatypev != aatype)
+            args.Add($"aatypev={aatypev}");
+        if (_taaMbkStrength != TAAmbkStrengthDefaultTick)
+            args.Add($"strength={TAAmbkStrengthText}");
+        if (_taaMbkCycle != TAAmbkCycleDefault)
+            args.Add($"cycle={_taaMbkCycle}");
+        if (_taaMbkMType != TAAmbkDefaultMType)
+            args.Add($"mtype={_taaMbkMType}");
+        if (_taaMbkMThr != TAAmbkMThrDefault)
+            args.Add($"mthr={_taaMbkMThr}");
+        if (TAAmbkTxtMaskApplied)
+        {
+            args.Add($"txtmask={_taaMbkTxtMask}");
+            if (_taaMbkTxtFade > 0)
+                args.Add($"txtfade={_taaMbkTxtFade}");
+        }
+        if (_taaMbkThin != TAAmbkThinDefault)
+            args.Add($"thin={_taaMbkThin}");
+        if (_taaMbkSharp == TAAmbkSharpContraValue)
+            args.Add("sharp=-1");
+        else if (_taaMbkSharp == TAAmbkSharpConvolutionValue)
+            args.Add($"sharp={TAAmbkSharpStrengthText}");
+        if (_taaMbkAaRepair != TAAmbkAaRepairDefault)
+            args.Add($"aarepair={_taaMbkAaRepair}");
+        if (_taaMbkPostAa == TAAmbkPostAaOnValue)
+            args.Add("postaa=True");
+        else if (_taaMbkPostAa == TAAmbkPostAaOffValue)
+            args.Add("postaa=False");
+        if (_taaMbkStabilize != TAAmbkStabilizeDefault)
+            args.Add($"stabilize={_taaMbkStabilize}");
+        if (!_taaMbkDown8)
+            args.Add("down8=False");
+        string argList = args.Count == 0 ? string.Empty : ", " + string.Join(", ", args);
+        return $"src = taa.TAAmbk(src{argList})";
+    }
+
+    private string BuildTAAmbkFilterBody()
+    {
+        string loads = BuildTAAmbkPluginLoads();
+        string call = BuildTAAmbkCall();
+        return loads.Length == 0 ? call : $"{loads}\r\n{call}";
+    }
+
+    public string TAAmbkFilter
+    {
+        get
+        {
+            if (!IsTAAmbkAvailable) return LangProviderBase.NAText;
+            string scriptsDir = BundledToolPathResolver.ResolveFolder("AVS-VS-scripts");
+            string preamble =
+                "import sys\r\n" +
+                $"sys.path.insert(0, r\"{scriptsDir}\")\r\n" +
+                $"import {TAAmbkModuleName} as taa";
+            return $"{preamble}\r\n{BuildTAAmbkFilterBody()}";
+        }
+    }
+
+    public string TAAmbkFilterDisplay
+    {
+        get
+        {
+            if (!IsTAAmbkAvailable) return LangProviderBase.NAText;
+            string importLine = $"{TAAmbkImportDisplayPrefix}{TAAmbkModuleName}";
+            return $"{importLine}\r\n{BuildPluginLoadDisplay(BuildTAAmbkFilterBody())}";
+        }
+    }
+
+    private void NotifyTAAmbkFilterProperties()
+    {
+        OnPropertyChanged(nameof(TAAmbkFilter));
+        OnPropertyChanged(nameof(TAAmbkFilterDisplay));
+        OnPropertyChanged(nameof(CanInsertTAAmbkFilter));
+    }
+
+    private void RefreshTAAmbkSourceDependentProperties() =>
+        NotifyProperties(
+            nameof(IsTAAmbkAvailable),
+            nameof(IsTAAmbkUvAvailable),
+            nameof(IsTAAmbkTextMaskAvailable),
+            nameof(CanInsertTAAmbkFilter),
+            nameof(TAAmbkFilter),
+            nameof(TAAmbkFilterDisplay));
+
+    #endregion
 
     public static string BlurSharpenTitle => FilterScribeModalLangProvider.Current["SrcScribe.BlurSharpenTitle"];
 
@@ -6111,10 +6696,18 @@ public class FilterScribeVM : BaseVM
             if (IsPluginLoadLine(trimmed) && scriptLines.Contains(trimmed, StringComparer.Ordinal))
                 continue;
 
+            if (IsTAAmbkPreambleLine(trimmed) && scriptLines.Contains(trimmed, StringComparer.Ordinal))
+                continue;
+
             kept.Add(lines[i]);
         }
         return string.Join("\r\n", kept);
     }
+
+    private static bool IsTAAmbkPreambleLine(string trimmedLine) =>
+        trimmedLine == "import sys"
+        || trimmedLine == $"import {TAAmbkModuleName} as taa"
+        || trimmedLine.StartsWith("sys.path.insert(0, r\"", StringComparison.Ordinal);
 
     private void AppendFFmpegFilter(string? filter)
     {
@@ -6602,6 +7195,7 @@ public class FilterScribeVM : BaseVM
         OnPropertyChanged(nameof(VSZipCLHasRgbSource));
         OnPropertyChanged(nameof(VSZipCLRgbHint));
         RefreshVSZipCLSourceDependentProperties();
+        RefreshTAAmbkSourceDependentProperties();
         OnPropertyChanged(nameof(CanInsertVSZipCLFilter));
         NotifyCasPlanesAvailability();
         NotifyLevelsGammaPlanesAvailability();
@@ -6812,6 +7406,7 @@ public class FilterScribeVM : BaseVM
         RecomputeCrop();
         OnPropertyChanged(nameof(AviSynthAssRenderFilter));
         NotifyNlmVulkanProperties();
+        RefreshTAAmbkSourceDependentProperties();
     }
 
     private void ParseFrameRateInfo(string? sourceFfprobeJson)
@@ -6861,6 +7456,7 @@ public class FilterScribeVM : BaseVM
             _unsharpAlphaEnabled = false;
         }
         NotifyUnsharpFilterProperties();
+        RefreshTAAmbkSourceDependentProperties();
         UpdateFinishButtonState();
     }
 
@@ -7490,6 +8086,28 @@ public class FilterScribeVM : BaseVM
         OnPropertyChanged(nameof(VSZipCLNLMeansWRefLabel));
         OnPropertyChanged(nameof(VSZipCLNLMeansChannelsLabel));
         OnPropertyChanged(nameof(VSZipCLGaussBlurSigmaLabel));
+        OnPropertyChanged(nameof(TAAmbkTitle));
+        OnPropertyChanged(nameof(TAAmbkHint));
+        OnPropertyChanged(nameof(TAAmbkAaPlanesLabel));
+        OnPropertyChanged(nameof(TAAmbkStrengthLabel));
+        OnPropertyChanged(nameof(TAAmbkCycleLabel));
+        OnPropertyChanged(nameof(TAAmbkMTypeLabel));
+        OnPropertyChanged(nameof(TAAmbkMThrLabel));
+        OnPropertyChanged(nameof(TAAmbkTxtMaskLabel));
+        OnPropertyChanged(nameof(TAAmbkTxtFadeLabel));
+        OnPropertyChanged(nameof(TAAmbkThinLabel));
+        OnPropertyChanged(nameof(TAAmbkSharpLabel));
+        OnPropertyChanged(nameof(TAAmbkSharpOffLabel));
+        OnPropertyChanged(nameof(TAAmbkSharpConvolutionLabel));
+        OnPropertyChanged(nameof(TAAmbkSharpContraLabel));
+        OnPropertyChanged(nameof(TAAmbkSharpStrengthLabel));
+        OnPropertyChanged(nameof(TAAmbkAaRepairLabel));
+        OnPropertyChanged(nameof(TAAmbkPostAaLabel));
+        OnPropertyChanged(nameof(TAAmbkPostAaAutoLabel));
+        OnPropertyChanged(nameof(TAAmbkPostAaOnLabel));
+        OnPropertyChanged(nameof(TAAmbkPostAaOffLabel));
+        OnPropertyChanged(nameof(TAAmbkStabilizeLabel));
+        OnPropertyChanged(nameof(TAAmbkDown8Label));
         OnPropertyChanged(nameof(ColorSpaceConvertTitle));
         OnPropertyChanged(nameof(ColorSpaceSourceHint));
         OnPropertyChanged(nameof(DenoiseTitle));

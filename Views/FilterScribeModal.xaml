@@ -1230,6 +1230,196 @@
                             Style="{StaticResource FilterRowButton}" />
                 </StackPanel>
 
+                <!-- vsTAAmbk_lite: VapourSynth-only anti-aliasing script; Eedi3 (2) or off (0) per plane -->
+                <StackPanel Visibility="{Binding IsVpyTabSelected, Converter={StaticResource BoolToVisibility}}">
+                    <TextBlock Text="{Binding TAAmbkTitle}"
+                               Style="{StaticResource H3}"
+                               Margin="0 15 0 0" />
+                    <comps:HintPanel Margin="0 2.5 0 0"
+                                     Text="{Binding TAAmbkHint}" />
+                    <StackPanel Orientation="Horizontal"
+                                Margin="1 5 0 0">
+                        <TextBlock Text="{Binding TAAmbkAaPlanesLabel}"
+                                   Foreground="{DynamicResource GlobalSecondary}"
+                                   VerticalAlignment="Center"
+                                   Margin="0 0 10 0" />
+                        <CheckBox Content="Y"
+                                  IsChecked="{Binding IsTAAmbkAaY, Mode=TwoWay}"
+                                  Foreground="{DynamicResource GlobalSecondary}"
+                                  VerticalAlignment="Center"
+                                  Margin="0 0 10 0" />
+                        <CheckBox Content="U"
+                                  IsChecked="{Binding IsTAAmbkAaU, Mode=TwoWay}"
+                                  Foreground="{DynamicResource GlobalSecondary}"
+                                  VerticalAlignment="Center"
+                                  Margin="0 0 10 0"
+                                  Visibility="{Binding IsTAAmbkUvAvailable, Converter={StaticResource BoolToVisibility}}" />
+                        <CheckBox Content="V"
+                                  IsChecked="{Binding IsTAAmbkAaV, Mode=TwoWay}"
+                                  Foreground="{DynamicResource GlobalSecondary}"
+                                  VerticalAlignment="Center"
+                                  Visibility="{Binding IsTAAmbkUvAvailable, Converter={StaticResource BoolToVisibility}}" />
+                    </StackPanel>
+                    <!-- strength: ticks 0..5 scaled by 0.1 (0.0..0.5) -->
+                    <comps:IntegerSlider Margin="0 5 0 0"
+                                         Label="{Binding TAAmbkStrengthLabel}"
+                                         Minimum="0"
+                                         Maximum="5"
+                                         Value="{Binding TAAmbkStrength, Mode=TwoWay}"
+                                         ValueText="{Binding TAAmbkStrengthText, Mode=OneWay}"
+                                         TickLabels="{Binding TAAmbkStrengthTickLabels}"
+                                         TickLabelValues="{Binding TAAmbkStrengthTickValues}"
+                                         TickCount="6"
+                                         Step="1" />
+                    <!-- cycle 0..5 -->
+                    <comps:IntegerSlider Margin="0 5 0 0"
+                                         Label="{Binding TAAmbkCycleLabel}"
+                                         Minimum="0"
+                                         Maximum="5"
+                                         Value="{Binding TAAmbkCycle, Mode=TwoWay}"
+                                         TickLabels="{Binding TAAmbkCycleTickLabels}"
+                                         TickLabelValues="{Binding TAAmbkCycleTickValues}"
+                                         TickCount="6"
+                                         Step="1" />
+                    <!-- mtype 0..6: 0 off, 1 Canny, 2 Robert, 3 Prewitt, 4 TEdge, 5/6 Canny continuous -->
+                    <comps:IntegerSlider Margin="0 5 0 0"
+                                         Label="{Binding TAAmbkMTypeLabel}"
+                                         Minimum="0"
+                                         Maximum="6"
+                                         Value="{Binding TAAmbkMType, Mode=TwoWay}"
+                                         TickLabels="{Binding TAAmbkMTypeTickLabels}"
+                                         TickLabelValues="{Binding TAAmbkMTypeTickValues}"
+                                         TickCount="7"
+                                         Step="1" />
+                    <!-- mthr 0..255, script default 24 -->
+                    <comps:IntegerSlider Margin="0 5 0 0"
+                                         Label="{Binding TAAmbkMThrLabel}"
+                                         Minimum="0"
+                                         Maximum="255"
+                                         Value="{Binding TAAmbkMThr, Mode=TwoWay}"
+                                         TickLabels="{Binding TAAmbkMThrTickLabels}"
+                                         TickLabelValues="{Binding TAAmbkMThrTickValues}"
+                                         TickCount="5"
+                                         Step="1" />
+                    <!-- txtmask/txtfade: YUV only -->
+                    <comps:IntegerSlider Margin="0 5 0 0"
+                                         Label="{Binding TAAmbkTxtMaskLabel}"
+                                         Minimum="0"
+                                         Maximum="255"
+                                         Value="{Binding TAAmbkTxtMask, Mode=TwoWay}"
+                                         TickLabels="{Binding TAAmbkTxtMaskTickLabels}"
+                                         TickLabelValues="{Binding TAAmbkTxtMaskTickValues}"
+                                         TickCount="5"
+                                         Step="1"
+                                         Visibility="{Binding IsTAAmbkTextMaskAvailable, Converter={StaticResource BoolToVisibility}}" />
+                    <comps:IntegerSlider Margin="0 5 0 0"
+                                         Label="{Binding TAAmbkTxtFadeLabel}"
+                                         Minimum="0"
+                                         Maximum="60"
+                                         Value="{Binding TAAmbkTxtFade, Mode=TwoWay}"
+                                         IsEnabled="{Binding IsTAAmbkTxtFadeEnabled}"
+                                         TickLabels="{Binding TAAmbkTxtFadeTickLabels}"
+                                         TickLabelValues="{Binding TAAmbkTxtFadeTickValues}"
+                                         TickCount="5"
+                                         Step="1"
+                                         Visibility="{Binding IsTAAmbkTextMaskAvailable, Converter={StaticResource BoolToVisibility}}" />
+                    <!-- thin 0..16 -->
+                    <comps:IntegerSlider Margin="0 5 0 0"
+                                         Label="{Binding TAAmbkThinLabel}"
+                                         Minimum="0"
+                                         Maximum="16"
+                                         Value="{Binding TAAmbkThin, Mode=TwoWay}"
+                                         TickLabels="{Binding TAAmbkThinTickLabels}"
+                                         TickLabelValues="{Binding TAAmbkThinTickValues}"
+                                         TickCount="5"
+                                         Step="1" />
+                    <!-- sharp: off / convolution 0.1..0.9 / contra-sharpen -1 -->
+                    <StackPanel Orientation="Horizontal"
+                                Margin="1 5 0 0">
+                        <TextBlock Text="{Binding TAAmbkSharpLabel}"
+                                   Foreground="{DynamicResource GlobalSecondary}"
+                                   VerticalAlignment="Center"
+                                   Margin="0 0 10 0" />
+                        <CheckBox Content="{Binding TAAmbkSharpOffLabel}"
+                                  IsChecked="{Binding IsTAAmbkSharpOff, Mode=TwoWay}"
+                                  Foreground="{DynamicResource GlobalSecondary}"
+                                  VerticalAlignment="Center"
+                                  Margin="0 0 10 0" />
+                        <CheckBox Content="{Binding TAAmbkSharpConvolutionLabel}"
+                                  IsChecked="{Binding IsTAAmbkSharpConvolution, Mode=TwoWay}"
+                                  Foreground="{DynamicResource GlobalSecondary}"
+                                  VerticalAlignment="Center"
+                                  Margin="0 0 10 0" />
+                        <CheckBox Content="{Binding TAAmbkSharpContraLabel}"
+                                  IsChecked="{Binding IsTAAmbkSharpContra, Mode=TwoWay}"
+                                  Foreground="{DynamicResource GlobalSecondary}"
+                                  VerticalAlignment="Center" />
+                    </StackPanel>
+                    <comps:IntegerSlider Margin="0 5 0 0"
+                                         Label="{Binding TAAmbkSharpStrengthLabel}"
+                                         Minimum="1"
+                                         Maximum="9"
+                                         Value="{Binding TAAmbkSharpStrength, Mode=TwoWay}"
+                                         ValueText="{Binding TAAmbkSharpStrengthText, Mode=OneWay}"
+                                         IsEnabled="{Binding IsTAAmbkSharpStrengthEnabled}"
+                                         Visibility="{Binding IsTAAmbkSharpStrengthEnabled, Converter={StaticResource BoolToVisibility}}"
+                                         TickLabels="{Binding TAAmbkSharpStrengthTickLabels}"
+                                         TickLabelValues="{Binding TAAmbkSharpStrengthTickValues}"
+                                         TickCount="5"
+                                         Step="1" />
+                    <!-- aarepair -24..24; sign selects repair direction -->
+                    <comps:IntegerSlider Margin="0 5 0 0"
+                                         Label="{Binding TAAmbkAaRepairLabel}"
+                                         Minimum="-24"
+                                         Maximum="24"
+                                         Value="{Binding TAAmbkAaRepair, Mode=TwoWay}"
+                                         TickLabels="{Binding TAAmbkAaRepairTickLabels}"
+                                         TickLabelValues="{Binding TAAmbkAaRepairTickValues}"
+                                         TickCount="5"
+                                         Step="1" />
+                    <!-- postaa: auto (script default) / on / off -->
+                    <StackPanel Orientation="Horizontal"
+                                Margin="1 5 0 0">
+                        <TextBlock Text="{Binding TAAmbkPostAaLabel}"
+                                   Foreground="{DynamicResource GlobalSecondary}"
+                                   VerticalAlignment="Center"
+                                   Margin="0 0 10 0" />
+                        <CheckBox Content="{Binding TAAmbkPostAaAutoLabel}"
+                                  IsChecked="{Binding IsTAAmbkPostAaAuto, Mode=TwoWay}"
+                                  Foreground="{DynamicResource GlobalSecondary}"
+                                  VerticalAlignment="Center"
+                                  Margin="0 0 10 0" />
+                        <CheckBox Content="{Binding TAAmbkPostAaOnLabel}"
+                                  IsChecked="{Binding IsTAAmbkPostAaOn, Mode=TwoWay}"
+                                  Foreground="{DynamicResource GlobalSecondary}"
+                                  VerticalAlignment="Center"
+                                  Margin="0 0 10 0" />
+                        <CheckBox Content="{Binding TAAmbkPostAaOffLabel}"
+                                  IsChecked="{Binding IsTAAmbkPostAaOff, Mode=TwoWay}"
+                                  Foreground="{DynamicResource GlobalSecondary}"
+                                  VerticalAlignment="Center" />
+                    </StackPanel>
+                    <!-- stabilize 0..3 -->
+                    <comps:IntegerSlider Margin="0 5 0 0"
+                                         Label="{Binding TAAmbkStabilizeLabel}"
+                                         Minimum="0"
+                                         Maximum="3"
+                                         Value="{Binding TAAmbkStabilize, Mode=TwoWay}"
+                                         TickLabels="{Binding TAAmbkStabilizeTickLabels}"
+                                         TickLabelValues="{Binding TAAmbkStabilizeTickValues}"
+                                         TickCount="4"
+                                         Step="1" />
+                    <CheckBox Content="{Binding TAAmbkDown8Label}"
+                              IsChecked="{Binding IsTAAmbkDown8, Mode=TwoWay}"
+                              Margin="0 5 0 0"
+                              Foreground="{DynamicResource GlobalSecondary}" />
+                    <Button Content="{Binding TAAmbkFilterDisplay}"
+                            Command="{Binding InsertSelectedFilterCommand}"
+                            CommandParameter="{Binding TAAmbkFilter}"
+                            IsEnabled="{Binding CanInsertTAAmbkFilter}"
+                            Style="{StaticResource FilterRowButton}" />
+                </StackPanel>
+
                 <StackPanel Visibility="{Binding IsCropSectionVisible, Converter={StaticResource BoolToVisibility}}">
                     <TextBlock Text="{Binding CropTitle}"
                                Style="{StaticResource H3}"
