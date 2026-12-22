@@ -634,7 +634,7 @@ public sealed class RepartLangProvider(string languageCode) : LangProviderBase(l
             ["ChangeDividerKindChapter"] = "Сменить на метку главы",
             ["DeleteDividerShort"] = "Удалить",
             ["MaskedArea"] = "Замаскировано",
-            ["TimelineZoom"] = "Масштаб шкалы времени",
+            ["TimelineZoom"] = "Масштаб времени",
             ["ViewZoom"] = "Диапазон",
             ["ExcludedCount"] = "Исключено несовместимых источников: {0}",
             ["Ready"] = "Дважды щёлкните, чтобы создать разделитель, щёлкните по разделителю для предпросмотра",
