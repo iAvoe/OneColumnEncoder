@@ -1,5 +1,4 @@
 using System.IO;
-using System.Security.Cryptography;
 using System.Text.RegularExpressions;
 using static OneColumnEncoder.Models.JsonProviderM;
 
@@ -677,6 +676,12 @@ public static partial class RepartSrcValidator
     private static bool SameRate((int num, int den) left, (int num, int den) right) =>
         (long)left.num * right.den == (long)right.num * left.den;
 
+    // Decode-structure signature only: codec/profile/level/dimensions/frame
+    // rate/color metadata. The SPS/PPS extradata is deliberately not hashed —
+    // encoder-side tuning (weighted prediction, reference-frame config, …) can
+    // differ between episodes mastered from the same source without affecting
+    // concat/repartition compatibility, and hashing it caused false
+    // SignatureMismatch exclusions.
     private static RepartVideoFormatSignature BuildSignature(JsonElement stream, int frameRateNumerator, int frameRateDenominator)
     {
         string normalizedRate = FrameRate.NormalizeFrameRate($"{frameRateNumerator}/{frameRateDenominator}");
@@ -699,8 +704,7 @@ public static partial class RepartSrcValidator
         Get(stream, "color_space"),
         Get(stream, "color_transfer"),
         Get(stream, "color_primaries"),
-        Get(stream, "chroma_location"),
-        Hash(Get(stream, "extradata")));
+        Get(stream, "chroma_location"));
     }
 
     private static string Get(JsonElement element, string propertyName) =>
@@ -771,10 +775,6 @@ public static partial class RepartSrcValidator
         string.IsNullOrWhiteSpace(fieldOrder)
         || fieldOrder.Equals("progressive", StringComparison.OrdinalIgnoreCase)
         || fieldOrder.Equals("unknown", StringComparison.OrdinalIgnoreCase);
-
-    private static string Hash(string value) => string.IsNullOrWhiteSpace(value)
-        ? string.Empty
-        : Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(value)));
 }
 
 // Formats an exclusion into either a bare reason line or a full per-source dialog

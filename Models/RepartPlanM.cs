@@ -24,8 +24,7 @@ public sealed record RepartVideoFormatSignature(
     string ColorSpace,
     string ColorTransfer,
     string ColorPrimaries,
-    string ChromaLocation,
-    string ExtradataHash)
+    string ChromaLocation)
 {
     public string Display => string.Join(", ",
         $"{CodecName}/{Profile}",
