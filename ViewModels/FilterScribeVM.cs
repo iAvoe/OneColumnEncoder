@@ -245,13 +245,15 @@ public class FilterScribeVM : BaseVM
     private const double LevelsGammaScale = 0.1;
     // Plane bitmask behind the Levels plane checkboxes; default is plane 0 only.
     private const int LevelsGammaPlanesDefault = 1;
-    // vsTAAmbk_lite is a VapourSynth-only Python AA script; the lite kernel only supports
-    // Eedi3 (2) or disabled (0), so the AA plane checkboxes map to aatype/aatypeu/aatypev
-    // = 2/0. Float parameters use 0.1-scaled integer slider ticks.
+    // vsTAAmbk_lite is a VapourSynth-only Python AA script; the AA kernel supports
+    // Eedi3 (2) and NNEDI3 (3) via vszip, or disabled (0), so the AA plane checkboxes map
+    // to aatype/aatypeu/aatypev = kernel/0. Float parameters use 0.1-scaled integer slider ticks.
     private const string TAAmbkModuleName = "vsTAAmbk_lite";
     private const string TAAmbkImportDisplayPrefix = "$ Import: ";
-    private const int TAAmbkAaTypeEnabledValue = 2;
     private const int TAAmbkAaTypeDisabledValue = 0;
+    private const int TAAmbkAaTypeEedi3Value = 2;
+    private const int TAAmbkAaTypeNnedi3Value = 3;
+    private const int TAAmbkAaTypeDefaultValue = TAAmbkAaTypeNnedi3Value;
     private const int TAAmbkStrengthMinimumTick = 0;
     private const int TAAmbkStrengthMaximumTick = 5;
     private const int TAAmbkStrengthDefaultTick = 0;
@@ -424,6 +426,7 @@ public class FilterScribeVM : BaseVM
     private bool _taaMbkAaY = true;
     private bool _taaMbkAaU = true;
     private bool _taaMbkAaV = true;
+    private int _taaMbkAaType = TAAmbkAaTypeDefaultValue;
     private int _taaMbkStrength = TAAmbkStrengthDefaultTick;
     private int _taaMbkCycle = TAAmbkCycleDefault;
     private int _taaMbkMType = TAAmbkMTypeDefault;
@@ -2900,6 +2903,12 @@ public class FilterScribeVM : BaseVM
         FilterScribeModalLangProvider.Current["SrcScribe.TAAmbkTitle"];
     public static string TAAmbkAaPlanesLabel =>
         FilterScribeModalLangProvider.Current["SrcScribe.TAAmbkAaPlanesLabel"];
+    public static string TAAmbkKernelLabel =>
+        FilterScribeModalLangProvider.Current["SrcScribe.TAAmbkKernelLabel"];
+    public static string TAAmbkKernelEedi3Label =>
+        FilterScribeModalLangProvider.Current["SrcScribe.TAAmbkKernelEedi3Label"];
+    public static string TAAmbkKernelNnedi3Label =>
+        FilterScribeModalLangProvider.Current["SrcScribe.TAAmbkKernelNnedi3Label"];
     public static string TAAmbkStrengthLabel =>
         FilterScribeModalLangProvider.Current["SrcScribe.TAAmbkStrengthLabel"];
     public static string TAAmbkCycleLabel =>
@@ -2992,6 +3001,39 @@ public class FilterScribeVM : BaseVM
             NotifyTAAmbkFilterProperties();
         }
     }
+
+    public bool IsTAAmbkKernelEedi3
+    {
+        get => _taaMbkAaType == TAAmbkAaTypeEedi3Value;
+        set
+        {
+            if (value) SetTAAmbkAaType(TAAmbkAaTypeEedi3Value);
+            else RefreshTAAmbkKernelSelection();
+        }
+    }
+
+    public bool IsTAAmbkKernelNnedi3
+    {
+        get => _taaMbkAaType == TAAmbkAaTypeNnedi3Value;
+        set
+        {
+            if (value) SetTAAmbkAaType(TAAmbkAaTypeNnedi3Value);
+            else RefreshTAAmbkKernelSelection();
+        }
+    }
+
+    private void SetTAAmbkAaType(int value)
+    {
+        if (_taaMbkAaType == value) return;
+        _taaMbkAaType = value;
+        RefreshTAAmbkKernelSelection();
+        NotifyTAAmbkFilterProperties();
+    }
+
+    private void RefreshTAAmbkKernelSelection() =>
+        NotifyProperties(
+            nameof(IsTAAmbkKernelEedi3),
+            nameof(IsTAAmbkKernelNnedi3));
 
     public int TAAmbkStrength
     {
@@ -3233,12 +3275,12 @@ public class FilterScribeVM : BaseVM
     }
 
     private int TAAmbkEffectiveAaTypeY =>
-        _taaMbkAaY ? TAAmbkAaTypeEnabledValue : TAAmbkAaTypeDisabledValue;
+        _taaMbkAaY ? _taaMbkAaType : TAAmbkAaTypeDisabledValue;
     private int TAAmbkEffectiveAaTypeU => IsTAAmbkUvAvailable
-        ? (_taaMbkAaU ? TAAmbkAaTypeEnabledValue : TAAmbkAaTypeDisabledValue)
+        ? (_taaMbkAaU ? _taaMbkAaType : TAAmbkAaTypeDisabledValue)
         : TAAmbkEffectiveAaTypeY;
     private int TAAmbkEffectiveAaTypeV => IsTAAmbkUvAvailable
-        ? (_taaMbkAaV ? TAAmbkAaTypeEnabledValue : TAAmbkAaTypeDisabledValue)
+        ? (_taaMbkAaV ? _taaMbkAaType : TAAmbkAaTypeDisabledValue)
         : TAAmbkEffectiveAaTypeY;
     private bool TAAmbkAnyAaEnabled =>
         TAAmbkEffectiveAaTypeY != 0
@@ -3265,8 +3307,8 @@ public class FilterScribeVM : BaseVM
         List<string> lines = [];
         if (TAAmbkAnyAaEnabled)
         {
-            // vsTAAmbk_lite uses vszip's EEDI3 (core.vszip.EEDI3), which replaced the
-            // original eedi3m plugin; vszip ships per-ISA builds in its subfolder.
+            // vsTAAmbk_lite uses vszip's EEDI3/NNEDI3 (core.vszip.EEDI3 / core.vszip.NNEDI3),
+            // which replaced the original eedi3m plugin; vszip ships per-ISA builds in its subfolder.
             string vszipDir = Path.Combine(pluginsDir, "vszip");
             lines.Add($"core.std.LoadPlugin(r\"{Path.Combine(vszipDir, ResolveIsaBuildDll(vszipDir, "vszip", "vszip.zn4"))}\")");
         }
@@ -3317,7 +3359,7 @@ public class FilterScribeVM : BaseVM
         int aatype = TAAmbkEffectiveAaTypeY;
         int aatypeu = TAAmbkEffectiveAaTypeU;
         int aatypev = TAAmbkEffectiveAaTypeV;
-        if (aatype != TAAmbkAaTypeEnabledValue)
+        if (aatype != TAAmbkAaTypeDefaultValue)
             args.Add($"aatype={aatype}");
         if (IsTAAmbkUvAvailable && aatypeu != aatype)
             args.Add($"aatypeu={aatypeu}");
@@ -8138,6 +8180,9 @@ public class FilterScribeVM : BaseVM
         OnPropertyChanged(nameof(VSZipCLGaussBlurSigmaLabel));
         OnPropertyChanged(nameof(TAAmbkTitle));
         OnPropertyChanged(nameof(TAAmbkAaPlanesLabel));
+        OnPropertyChanged(nameof(TAAmbkKernelLabel));
+        OnPropertyChanged(nameof(TAAmbkKernelEedi3Label));
+        OnPropertyChanged(nameof(TAAmbkKernelNnedi3Label));
         OnPropertyChanged(nameof(TAAmbkStrengthLabel));
         OnPropertyChanged(nameof(TAAmbkCycleLabel));
         OnPropertyChanged(nameof(TAAmbkMTypeLabel));

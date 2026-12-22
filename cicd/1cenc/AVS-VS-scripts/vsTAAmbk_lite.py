@@ -156,6 +156,36 @@ class AAEedi3(AAParent):
         return self.output(aaed)
 
 
+class AANnedi3(AAParent):
+    def __init__(self, clip, strength=0, down8=False, **args):
+        super(AANnedi3, self).__init__(clip, strength, down8)
+        # Keep the defaults used by vsTAAmbk's original AANnedi3 rather than
+        # vszip.NNEDI3's own defaults (nsize=6, qual=1). Parameter meanings and
+        # value ranges match classic nnedi3/znedi3: nsize 0-6, nns 0-4,
+        # qual 1-2, etype 0-1, pscrn 0-4.
+        self.nnedi3_args = {
+            'nsize': args.get('nsize', 3),
+            'nns': args.get('nns', 1),
+            'qual': args.get('qual', 2),
+        }
+        for key in ('etype', 'pscrn', 'int16_predictor'):
+            if key in args:
+                self.nnedi3_args[key] = args[key]
+
+        if not (hasattr(self.core, 'vszip') and hasattr(self.core.vszip, 'NNEDI3')):
+            raise RuntimeError(MODULE_NAME + ': vszip plugin (vszip.NNEDI3) is required.')
+        self.nnedi3 = self.core.vszip.NNEDI3
+
+    def out(self):
+        aaed = self.nnedi3(self.aa_clip, field=1, dh=True, **self.nnedi3_args)
+        aaed = self.resize(aaed, self.clip_width, self.clip_height, shift=-0.5)
+        aaed = self.core.std.Transpose(aaed)
+        aaed = self.nnedi3(aaed, field=1, dh=True, **self.nnedi3_args)
+        aaed = self.resize(aaed, self.clip_height, self.clip_width, shift=-0.5)
+        aaed = self.core.std.Transpose(aaed)
+        return self.output(aaed)
+
+
 def mask_sobel(mthr, **kwargs):
     core = vs.core
     canny = core.tcanny.TCanny
@@ -375,7 +405,7 @@ def aa_cycle(clip, aa_class, cycle, *args, **kwargs):
     return aaed if cycle <= 0 else aa_cycle(aaed, aa_class, cycle - 1, *args, **kwargs)
 
 
-def TAAmbk(clip, aatype=2, aatypeu=None, aatypev=None, strength=0.0, cycle=0, mtype=None, mclip=None,
+def TAAmbk(clip, aatype=3, aatypeu=None, aatypev=None, strength=0.0, cycle=0, mtype=None, mclip=None,
            mthr=None, mlthresh=None, mpand=(0, 0), txtmask=0, txtfade=0, thin=0, sharp=0,
            aarepair=0, postaa=None, src=None, stabilize=0, down8=True, showmask=0, **kwargs):
     core = vs.core
@@ -399,12 +429,15 @@ def TAAmbk(clip, aatype=2, aatypeu=None, aatypev=None, strength=0.0, cycle=0, mt
     aa_kernel = {
         0: lambda c, *args, **kw: type('', (), {'out': lambda: c}),
         2: AAEedi3,
+        3: AANnedi3,
         'Eedi3': AAEedi3,
+        'Nnedi3': AANnedi3,
     }
 
     def _resolve_aa_class(aa_val):
         if aa_val not in aa_kernel:
-            raise ValueError(MODULE_NAME + ': only Eedi3 (2 / "Eedi3") or disabled (0) is supported.')
+            raise ValueError(
+                MODULE_NAME + ': only Eedi3 (2 / "Eedi3"), Nnedi3 (3 / "Nnedi3") or disabled (0) is supported.')
         return aa_kernel[aa_val]
 
     if clip.format.color_family is vs.YUV:
