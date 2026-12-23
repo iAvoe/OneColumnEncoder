@@ -122,6 +122,7 @@ public abstract class LangProviderBase
     public string SelectAllText => this["Select All"];
     public string Hue => this["Hue"];
     public string Brightness => this["Brightness"];
+    public string ScreenBrightnessUnsupported => this["ScreenBrightnessUnsupported"];
     public string Contrast => this["Contrast"];
     public string Saturation => this["Saturation"];
     public string GammaMapping => this["GammaMapping"];
@@ -198,6 +199,7 @@ public abstract class LangProviderBase
             ["HDR"] = "HDR",
             ["Hue"] = "Hue",
             ["Brightness"] = "Brightness",
+            ["ScreenBrightnessUnsupported"] = "Hardware brightness control is not supported on the current monitor(s)",
             ["Contrast"] = "Contrast",
             ["Saturation"] = "Saturation",
             ["GammaMapping"] = "gamma",
@@ -284,6 +286,7 @@ public abstract class LangProviderBase
             ["HDR"] = "HDR",
             ["Hue"] = "色调",
             ["Brightness"] = "亮度",
+            ["ScreenBrightnessUnsupported"] = "当前显示器不支持硬件亮度控制",
             ["Contrast"] = "对比度",
             ["Saturation"] = "饱和度",
             ["GammaMapping"] = "伽马映射",
@@ -370,6 +373,7 @@ public abstract class LangProviderBase
             ["HDR"] = "HDR",
             ["Hue"] = "色調",
             ["Brightness"] = "亮度",
+            ["ScreenBrightnessUnsupported"] = "目前顯示器不支援硬體亮度控制",
             ["Contrast"] = "對比度",
             ["Saturation"] = "飽和度",
             ["GammaMapping"] = "伽馬映射",
@@ -456,6 +460,7 @@ public abstract class LangProviderBase
             ["HDR"] = "HDR",
             ["Hue"] = "Teinte",
             ["Brightness"] = "Luminosité",
+            ["ScreenBrightnessUnsupported"] = "Le contrôle matériel de la luminosité n'est pas pris en charge par le(s) moniteur(s) actuel(s)",
             ["Contrast"] = "Contraste",
             ["Saturation"] = "Saturation",
             ["GammaMapping"] = "gamma",
@@ -542,6 +547,7 @@ public abstract class LangProviderBase
             ["HDR"] = "HDR",
             ["Hue"] = "Tono",
             ["Brightness"] = "Brillo",
+            ["ScreenBrightnessUnsupported"] = "El control de brillo por hardware no es compatible con el monitor o monitores actuales",
             ["Contrast"] = "Contraste",
             ["Saturation"] = "Saturación",
             ["GammaMapping"] = "gamma",
@@ -628,6 +634,7 @@ public abstract class LangProviderBase
             ["HDR"] = "HDR",
             ["Hue"] = "色相",
             ["Brightness"] = "輝度",
+            ["ScreenBrightnessUnsupported"] = "現在のモニターはハードウェア輝度制御に対応していません",
             ["Contrast"] = "コントラスト",
             ["Saturation"] = "彩度",
             ["GammaMapping"] = "gamma",
@@ -714,6 +721,7 @@ public abstract class LangProviderBase
             ["HDR"] = "HDR",
             ["Hue"] = "Оттенок",
             ["Brightness"] = "Яркость",
+            ["ScreenBrightnessUnsupported"] = "Аппаратное управление яркостью не поддерживается текущими мониторами",
             ["Contrast"] = "Контраст",
             ["Saturation"] = "Насыщенность",
             ["GammaMapping"] = "gamma",
@@ -800,6 +808,7 @@ public abstract class LangProviderBase
             ["HDR"] = "HDR",
             ["Hue"] = "Farbton",
             ["Brightness"] = "Helligkeit",
+            ["ScreenBrightnessUnsupported"] = "Die aktuelle(n) Monitor(e) unterstützen keine Hardware-Helligkeitssteuerung",
             ["Contrast"] = "Kontrast",
             ["Saturation"] = "Sättigung",
             ["GammaMapping"] = "Gamma",
@@ -886,6 +895,7 @@ public abstract class LangProviderBase
             ["HDR"] = "HDR",
             ["Hue"] = "색조",
             ["Brightness"] = "밝기",
+            ["ScreenBrightnessUnsupported"] = "현재 모니터가 하드웨어 밝기 제어를 지원하지 않습니다",
             ["Contrast"] = "대비",
             ["Saturation"] = "포화도",
             ["GammaMapping"] = "gamma",
@@ -972,6 +982,7 @@ public abstract class LangProviderBase
             ["HDR"] = "HDR",
             ["Hue"] = "Tom",
             ["Brightness"] = "Brilho",
+            ["ScreenBrightnessUnsupported"] = "O controle de brilho por hardware não é compatível com o(s) monitor(es) atual(is)",
             ["Contrast"] = "Contraste",
             ["Saturation"] = "Saturação",
             ["GammaMapping"] = "gamma",

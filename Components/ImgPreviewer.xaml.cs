@@ -18,13 +18,121 @@ public partial class ImgPreviewer : UserControl
     private IPreviewViewModel? _subscribedVm;
     private bool _isFitQueued;
     private bool _userZoomChosen;
+    private ScreenBrightnessSession? _brightnessSession;
+    private DispatcherTimer? _brightnessApplyTimer;
+    private Window? _brightnessHostWindow;
+    private int _pendingBrightness;
+    private bool _isUpdatingBrightness;
 
     public ImgPreviewer()
     {
         InitializeComponent();
-        Loaded += (_, _) => ApplyAutoZoom();
+        Loaded += OnLoaded;
         DataContextChanged += OnDataContextChanged;
-        Unloaded += (_, _) => UnsubscribeViewModel();
+        Unloaded += OnUnloaded;
+    }
+
+    private void OnLoaded(object sender, RoutedEventArgs e)
+    {
+        ApplyAutoZoom();
+        DetachBrightnessLifecycle();
+        AttachBrightnessLifecycle();
+        InitializeScreenBrightness();
+    }
+
+    private void OnUnloaded(object sender, RoutedEventArgs e)
+    {
+        UnsubscribeViewModel();
+        RestoreScreenBrightness();
+        DetachBrightnessLifecycle();
+    }
+
+    private void AttachBrightnessLifecycle()
+    {
+        _brightnessHostWindow = Window.GetWindow(this);
+        if (_brightnessHostWindow != null)
+            _brightnessHostWindow.Closed += OnBrightnessHostClosed;
+        if (Application.Current != null)
+            Application.Current.Exit += OnApplicationExit;
+    }
+
+    private void DetachBrightnessLifecycle()
+    {
+        if (_brightnessHostWindow != null)
+        {
+            _brightnessHostWindow.Closed -= OnBrightnessHostClosed;
+            _brightnessHostWindow = null;
+        }
+        if (Application.Current != null)
+            Application.Current.Exit -= OnApplicationExit;
+    }
+
+    private void OnBrightnessHostClosed(object? sender, EventArgs e) => RestoreScreenBrightness();
+
+    private void OnApplicationExit(object? sender, ExitEventArgs e) => RestoreScreenBrightness();
+
+    private void InitializeScreenBrightness()
+    {
+        RestoreScreenBrightness();
+        _brightnessSession = ScreenBrightnessSession.TryOpen();
+
+        _isUpdatingBrightness = true;
+        try
+        {
+            if (_brightnessSession is { IsSupported: true } session)
+            {
+                BrightnessSlider.Minimum = session.Minimum;
+                BrightnessSlider.Maximum = session.Maximum;
+                BrightnessSlider.Value = session.InitialBrightness;
+                BrightnessValueText.Text = session.InitialBrightness.ToString(CultureInfo.CurrentCulture);
+                BrightnessGroup.IsEnabled = true;
+            }
+            else
+            {
+                BrightnessSlider.Minimum = 0;
+                BrightnessSlider.Maximum = 100;
+                BrightnessSlider.Value = 0;
+                BrightnessValueText.Text = "0";
+                BrightnessGroup.IsEnabled = false;
+            }
+        }
+        finally
+        {
+            _isUpdatingBrightness = false;
+        }
+    }
+
+    private void RestoreScreenBrightness()
+    {
+        _brightnessApplyTimer?.Stop();
+        _brightnessSession?.Dispose();
+        _brightnessSession = null;
+    }
+
+    private void BrightnessSlider_ValueChanged(object sender, RoutedPropertyChangedEventArgs<double> e)
+    {
+        if (_isUpdatingBrightness) return;
+
+        int value = (int)Math.Round(BrightnessSlider.Value);
+        BrightnessValueText.Text = value.ToString(CultureInfo.CurrentCulture);
+        if (_brightnessSession is not { IsSupported: true }) return;
+
+        _pendingBrightness = value;
+        if (_brightnessApplyTimer == null)
+        {
+            _brightnessApplyTimer = new DispatcherTimer(DispatcherPriority.Input, Dispatcher)
+            {
+                Interval = TimeSpan.FromMilliseconds(40)
+            };
+            _brightnessApplyTimer.Tick += (_, _) =>
+            {
+                _brightnessApplyTimer?.Stop();
+                _brightnessSession?.Apply(_pendingBrightness);
+            };
+        }
+
+        _brightnessApplyTimer.Stop();
+        _brightnessApplyTimer.Start();
     }
 
     public void ZoomIn() => SetZoom(_zoom + 0.01d, GetViewportCenter());

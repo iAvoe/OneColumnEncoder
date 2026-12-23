@@ -304,6 +304,8 @@ public class FrameServerPreviewerVM : BaseVM, IPreviewViewModel
     public const string WatermarkResultText = "RESULT";
     public string LeftWatermarkText => WatermarkSourceText;
     public string RightWatermarkText => WatermarkResultText;
+    public string ScreenBrightnessLabel => Lang.Brightness;
+    public string ScreenBrightnessUnsupportedHint => Lang.ScreenBrightnessUnsupported;
 
     public FrameServerPreviewerVM(
         ModalNavS modalNavS,
@@ -618,6 +620,8 @@ public class FrameServerPreviewerVM : BaseVM, IPreviewViewModel
         {
             StatusText = BuildStatusText();
             FrameServerLogText = _isReadyState ? Lang.StatusReady : BuildLogText();
+            OnPropertyChanged(nameof(ScreenBrightnessLabel));
+            OnPropertyChanged(nameof(ScreenBrightnessUnsupportedHint));
         });
     }
 

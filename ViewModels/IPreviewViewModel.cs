@@ -39,6 +39,12 @@ public interface IPreviewViewModel : INotifyPropertyChanged
     /// </summary>
     string RightWatermarkText { get; }
 
+    /// <summary>Label of the temporary screen brightness slider inside the previewer control bar.</summary>
+    string ScreenBrightnessLabel { get; }
+
+    /// <summary>Tooltip shown when hardware brightness control is unavailable on the current monitors.</summary>
+    string ScreenBrightnessUnsupportedHint { get; }
+
     void SetFitMode(bool isFitMode);
     void SetZoomPercent(int percent);
 }

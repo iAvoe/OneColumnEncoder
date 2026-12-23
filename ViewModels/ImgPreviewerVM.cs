@@ -65,6 +65,8 @@ public class ImgPreviewerVM : BaseVM, IPreviewViewModel
     public string PreviewHintText => Lang.PreviewHintText;
     public string SsimulacraScoreHint => Lang.SsimulacraScoreHint;
     public string ButteraugliScoreHint => Lang.ButteraugliScoreHint;
+    public string ScreenBrightnessLabel => Lang.Brightness;
+    public string ScreenBrightnessUnsupportedHint => Lang.ScreenBrightnessUnsupported;
 
     // Encoder A/B preview: source frame against the encoded frame.
     // Watermark words are constants, uppercase English in every language, never translated
@@ -650,6 +652,8 @@ public class ImgPreviewerVM : BaseVM, IPreviewViewModel
         OnPropertyChanged(nameof(PreviewHintText));
         OnPropertyChanged(nameof(SsimulacraScoreHint));
         OnPropertyChanged(nameof(ButteraugliScoreHint));
+        OnPropertyChanged(nameof(ScreenBrightnessLabel));
+        OnPropertyChanged(nameof(ScreenBrightnessUnsupportedHint));
         RefreshSsimulacra2Status();
         RefreshButteraugliStatus();
     }
