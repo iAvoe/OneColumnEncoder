@@ -432,3 +432,4 @@
 - 项目结构和版本规范化建议、UX 测试验证：[dtlnor](https://github.com/dtlnor)
 - 部分 ZH-TW 繁简转换：[Processed by 繁化姬](https://zhconvert.org)
 - Markdown 表格整理：[Markdown Table Formatter by alanwsmith](http://markdowntable.com/)
+- 屏幕亮度调节代码（图片预览器）：[GitHub/own3mall](https://github.com/own3mall/Simple-Screen-Brightness-Adjuster/tree/master/SimpleScreenBright)

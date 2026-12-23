@@ -426,8 +426,9 @@ In summary, the best approach for other platforms is to reimplement the project'
 
 ## Contributors
 
-- i7 14700K 和無引導新手 UX 測試驗證：[Whithost](http://272960162.qzone.qq.com)
-- Windows 11 25H2 驗證：[Lofu](https://github.com/Ronifue)
-- 項目結構和版本規範化建議、UX 測試驗證：[dtlnor](https://github.com/dtlnor)
+- i7 14700K and zero-instruction UX testing and validation: [Whithost](http://272960162.qzone.qq.com)
+- Windows 11 25H2 validation: [Lofu](https://github.com/Ronifue)
+- Project file structure advise, UX testing and validation: [dtlnor](https://github.com/dtlnor)
 - Occasional zh-TW conversions from zh-CN：[Processed by 繁化姬](https://zhconvert.org)
 - Markdown table formatting: [Markdown Table Formatter by alanwsmith](http://markdowntable.com/)
+- Screen brightness adjust code (Image Previewer): [GitHub/own3mall](https://github.com/own3mall/Simple-Screen-Brightness-Adjuster/tree/master/SimpleScreenBright)
