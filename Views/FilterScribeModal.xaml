@@ -2163,10 +2163,32 @@
                                       IsChecked="{Binding BlurUseAsSharpen, Mode=TwoWay}"
                                       Foreground="{DynamicResource GlobalSecondary}" />
                         </StackPanel>
-                        <!-- Blur filter, fixed parameters -->
+                        <!-- vszip BoxBlur: real integer radius (hradius/vradius) and cycles
+                             (hpasses/vpasses), both 1..64 stepping by 1 -->
+                        <StackPanel Visibility="{Binding IsVpyTabSelected, Converter={StaticResource BoolToVisibility}}"
+                                    Margin="0 15 0 0">
+                            <comps:IntegerSlider Label="{Binding VSZipBlurRadiusLabel}"
+                                                 Minimum="1"
+                                                 Maximum="64"
+                                                 Value="{Binding VSZipBlurRadius, Mode=TwoWay}"
+                                                 TickLabels="{Binding VSZipBlurRadiusTickLabels}"
+                                                 TickLabelValues="{Binding VSZipBlurRadiusTickValues}"
+                                                 TickCount="5"
+                                                 Step="1" />
+                            <comps:IntegerSlider Margin="0 5 0 0"
+                                                 Label="{Binding VSZipBlurCyclesLabel}"
+                                                 Minimum="1"
+                                                 Maximum="64"
+                                                 Value="{Binding VSZipBlurCycles, Mode=TwoWay}"
+                                                 TickLabels="{Binding VSZipBlurCyclesTickLabels}"
+                                                 TickLabelValues="{Binding VSZipBlurCyclesTickValues}"
+                                                 TickCount="5"
+                                                 Step="1" />
+                        </StackPanel>
+                        <!-- Blur filter insert button (params from the sliders above) -->
                         <Button Content="{Binding SelectedBlurFilterDisplay}"
                                 Command="{Binding InsertSelectedFilterCommand}"
-                                CommandParameter="{Binding SelectedBlurFilterDisplay}"
+                                CommandParameter="{Binding SelectedBlurFilter}"
                                 Visibility="{Binding IsScriptTabSelected, Converter={StaticResource BoolToVisibility}}"
                                 ToolTip="Blur"
                                 Style="{StaticResource FilterRowButton}" />

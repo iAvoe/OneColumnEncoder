@@ -116,6 +116,12 @@ public class FilterScribeVM : BaseVM
     private const int BlurSharpenRadiusMaximum = -1;
     private const int BlurSharpenRadiusDefault = -1;
     private const string BlurSharpenClampedRadiusText = "-1.0";
+    // vszip BoxBlur: the radius is a real integer pixel radius (hradius/vradius) and cycles
+    // drive hpasses/vpasses; unlike nlmeans_vulkan's pseudo-radius both step by 1.
+    private const int VSZipBlurRadiusMinimum = 1;
+    private const int VSZipBlurRadiusMaximum = 64;
+    private const int VSZipBlurCyclesMinimum = 1;
+    private const int VSZipBlurCyclesMaximum = 64;
     // ffmpeg histeq/cas sliders keep integer ticks and scale the emitted value to a decimal.
     private const int HisteqStrengthMinimumValue = 1;
     private const int HisteqStrengthMaximumValue = 10;
@@ -442,6 +448,8 @@ public class FilterScribeVM : BaseVM
     private bool _taaMbkDown8 = TAAmbkDown8Default;
     private bool _blurUseAsSharpen;
     private int _blurRadius = BlurNormalRadiusDefault;
+    private int _vszipBlurRadius = VSZipBlurRadiusMinimum;
+    private int _vszipBlurCycles = VSZipBlurCyclesMinimum;
     private (int Min, int Max, List<string> Labels)? _blurRadiusTickLabelCache;
     private (int Min, int Max, List<int> Values)? _blurRadiusTickValueCache;
     private (int Min, int Max, List<string> Labels)? _asharpMaxStrengthTickLabelCache;
@@ -515,7 +523,10 @@ public class FilterScribeVM : BaseVM
         GetSelectedTabFilter(AviSynthChroma420Filter, VapourSynthChroma420Filter, FFmpegChroma420Filter);
 
     public string SelectedBlurFilterDisplay =>
-        GetSelectedTabFilter(AviSynthBlurFilter, VapourSynthBlurFilter, LangProviderBase.NAText);
+        GetSelectedTabFilter(AviSynthBlurFilter, VapourSynthBlurFilterDisplay, LangProviderBase.NAText);
+
+    public string SelectedBlurFilter =>
+        GetSelectedTabFilter(AviSynthBlurFilter, VSZipBlurFilter, LangProviderBase.NAText);
 
     public string SelectedAsharpFilterDisplay =>
         GetSelectedTabFilter(AviSynthAsharpFilterDisplay, VapourSynthASharpFilterDisplay, LangProviderBase.NAText);
@@ -674,6 +685,7 @@ public class FilterScribeVM : BaseVM
             nameof(SelectedChroma420FilterDisplay),
             nameof(SelectedChroma420Filter),
             nameof(SelectedBlurFilterDisplay),
+            nameof(SelectedBlurFilter),
             nameof(SelectedAsharpFilterDisplay),
             nameof(SelectedAsharpFilter),
             nameof(SelectedCasFilterDisplay),
@@ -3308,9 +3320,8 @@ public class FilterScribeVM : BaseVM
         if (TAAmbkAnyAaEnabled)
         {
             // vsTAAmbk_lite uses vszip's EEDI3/NNEDI3 (core.vszip.EEDI3 / core.vszip.NNEDI3),
-            // which replaced the original eedi3m plugin; vszip ships per-ISA builds in its subfolder.
-            string vszipDir = Path.Combine(pluginsDir, "vszip");
-            lines.Add($"core.std.LoadPlugin(r\"{Path.Combine(vszipDir, ResolveIsaBuildDll(vszipDir, "vszip", "vszip.zn4"))}\")");
+            // which replaced the original eedi3m plugin.
+            lines.Add(BuildVszipPluginLoad(pluginsDir));
         }
         if (TAAmbkNeedsTCanny)
             lines.Add($"core.std.LoadPlugin(r\"{Path.Combine(pluginsDir, "TCanny.dll")}\")");
@@ -3351,6 +3362,14 @@ public class FilterScribeVM : BaseVM
             File.Exists(Path.Combine(pluginDir, $"{stem}.avx2.dll")))
             return $"{stem}.avx2.dll";
         return $"{stem}.dll";
+    }
+
+    // vszip ships per-ISA builds in its own subfolder (x64 only); every filter that calls
+    // core.vszip.* (TAAmbk AA, blur BoxBlur) shares this load line.
+    private static string BuildVszipPluginLoad(string pluginsDir)
+    {
+        string vszipDir = Path.Combine(pluginsDir, "vszip");
+        return $"core.std.LoadPlugin(r\"{Path.Combine(vszipDir, ResolveIsaBuildDll(vszipDir, "vszip", "vszip.zn4"))}\")";
     }
 
     private string BuildTAAmbkCall()
@@ -3464,9 +3483,71 @@ public class FilterScribeVM : BaseVM
         FilterScribeModalLangProvider.Current["SrcScribe.BlurRadiusLabel"];
     public static string BlurAsSharpenLabel =>
         FilterScribeModalLangProvider.Current["SrcScribe.BlurAsSharpenLabel"];
+    public static string VSZipBlurRadiusLabel =>
+        FilterScribeModalLangProvider.Current["SrcScribe.VszipBlurRadiusLabel"];
+    public static string VSZipBlurCyclesLabel =>
+        FilterScribeModalLangProvider.Current["SrcScribe.VszipBlurCyclesLabel"];
 
-    public static string VapourSynthBlurFilter =>
-        "src = core.std.BoxBlur(src, hradius=1, vradius=1, hpasses=1, vpasses=1)";
+    private static readonly List<int> VSZipBlurRadiusTickValuesList =
+        GenerateTickValues(VSZipBlurRadiusMinimum, VSZipBlurRadiusMaximum, 5);
+    private static readonly List<string> VSZipBlurRadiusTickLabelsList =
+        GenerateIntegerTickLabels(VSZipBlurRadiusTickValuesList);
+    private static readonly List<int> VSZipBlurCyclesTickValuesList =
+        GenerateTickValues(VSZipBlurCyclesMinimum, VSZipBlurCyclesMaximum, 5);
+    private static readonly List<string> VSZipBlurCyclesTickLabelsList =
+        GenerateIntegerTickLabels(VSZipBlurCyclesTickValuesList);
+
+    public static List<int> VSZipBlurRadiusTickValues => VSZipBlurRadiusTickValuesList;
+    public static List<string> VSZipBlurRadiusTickLabels => VSZipBlurRadiusTickLabelsList;
+    public static List<int> VSZipBlurCyclesTickValues => VSZipBlurCyclesTickValuesList;
+    public static List<string> VSZipBlurCyclesTickLabels => VSZipBlurCyclesTickLabelsList;
+
+    // vszip's BoxBlur runs on the CPU and is faster than the std built-in, so it replaces
+    // core.std.BoxBlur; one radius slider drives hradius/vradius and one cycles slider drives
+    // hpasses/vpasses, both as real integers.
+    public string VSZipBlurFilter
+    {
+        get
+        {
+            string pluginsDir = BundledToolPathResolver.ResolveFolder("x64-AVS-VS-plugins");
+            return BuildVszipPluginLoad(pluginsDir) + "\r\n" +
+                   $"src = core.vszip.BoxBlur(src, hradius={VSZipBlurRadius}, hpasses={VSZipBlurCycles}, " +
+                   $"vradius={VSZipBlurRadius}, vpasses={VSZipBlurCycles})";
+        }
+    }
+
+    public string VapourSynthBlurFilterDisplay => BuildPluginLoadDisplay(VSZipBlurFilter);
+
+    public int VSZipBlurRadius
+    {
+        get => _vszipBlurRadius;
+        set
+        {
+            int clamped = Math.Clamp(value, VSZipBlurRadiusMinimum, VSZipBlurRadiusMaximum);
+            if (!SetProperty(ref _vszipBlurRadius, clamped)) return;
+            NotifyVSZipBlurFilterProperties();
+        }
+    }
+
+    public int VSZipBlurCycles
+    {
+        get => _vszipBlurCycles;
+        set
+        {
+            int clamped = Math.Clamp(value, VSZipBlurCyclesMinimum, VSZipBlurCyclesMaximum);
+            if (!SetProperty(ref _vszipBlurCycles, clamped)) return;
+            NotifyVSZipBlurFilterProperties();
+        }
+    }
+
+    private void NotifyVSZipBlurFilterProperties()
+    {
+        NotifyProperties(
+            nameof(VSZipBlurFilter),
+            nameof(VapourSynthBlurFilterDisplay),
+            nameof(SelectedBlurFilterDisplay),
+            nameof(SelectedBlurFilter));
+    }
 
     // AviSynth Blur() takes a float radius stepped by 0.316, so the integer slider carries the step
     // count and the text is formatted from it (5 * 0.316 = 1.58, 3 * -0.316 = -0.948).
@@ -8226,6 +8307,9 @@ public class FilterScribeVM : BaseVM
         OnPropertyChanged(nameof(AsharpBlockEdgeLabel));
         OnPropertyChanged(nameof(AsharpBlockySourceLabel));
         OnPropertyChanged(nameof(SelectedBlurFilterDisplay));
+        OnPropertyChanged(nameof(SelectedBlurFilter));
+        OnPropertyChanged(nameof(VSZipBlurRadiusLabel));
+        OnPropertyChanged(nameof(VSZipBlurCyclesLabel));
         OnPropertyChanged(nameof(SelectedAsharpFilterDisplay));
         OnPropertyChanged(nameof(BlurRadiusLabel));
         OnPropertyChanged(nameof(BlurAsSharpenLabel));
