@@ -10,7 +10,7 @@
         <Platforms>AnyCPU;x64</Platforms>
         <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
         <ApplicationIcon>favicon.ico</ApplicationIcon>
-        <Version>2.61.75</Version>
+        <Version>2.62.75</Version>
     </PropertyGroup>
 
     <ItemGroup>
