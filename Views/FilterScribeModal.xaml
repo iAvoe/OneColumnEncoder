@@ -1538,6 +1538,50 @@
                                          Text="{Binding HisteqHint}" />
                     </StackPanel>
 
+                    <StackPanel Visibility="{Binding IsVpyTabSelected, Converter={StaticResource BoolToVisibility}}">
+                        <TextBlock Text="{Binding ClaheTitle}"
+                                   Style="{StaticResource H4}"
+                                   Margin="0 10 0 0" />
+                        <comps:IntegerSlider Margin="0 5 0 0"
+                                             Label="{Binding ClaheLimitLabel}"
+                                             Minimum="{Binding ClaheLimitMinimum}"
+                                             Maximum="{Binding ClaheLimitMaximum}"
+                                             Value="{Binding ClaheLimit, Mode=TwoWay}"
+                                             TickLabels="{Binding ClaheLimitTickLabels}"
+                                             TickLabelValues="{Binding ClaheLimitTickValues}"
+                                             TickCount="5"
+                                             Step="1" />
+                        <CheckBox Content="{Binding ClaheLimitMapLabel}"
+                                  IsChecked="{Binding ClaheLimitMapToBitDepth, Mode=TwoWay}"
+                                  IsEnabled="{Binding IsClaheLimitMapToBitDepthEnabled}"
+                                  Margin="0 5 0 0"
+                                  Foreground="{DynamicResource GlobalSecondary}" />
+                        <comps:IntegerSlider Margin="0 5 0 0"
+                                             Label="{Binding ClaheTilesHorizontalLabel}"
+                                             Minimum="{Binding ClaheTilesMinimum}"
+                                             Maximum="{Binding ClaheTilesMaximum}"
+                                             Value="{Binding ClaheTilesHorizontal, Mode=TwoWay}"
+                                             TickLabels="{Binding ClaheTilesTickLabels}"
+                                             TickLabelValues="{Binding ClaheTilesTickValues}"
+                                             TickCount="5"
+                                             Step="1" />
+                        <comps:IntegerSlider Margin="0 5 0 0"
+                                             Label="{Binding ClaheTilesVerticalLabel}"
+                                             Minimum="{Binding ClaheTilesMinimum}"
+                                             Maximum="{Binding ClaheTilesMaximum}"
+                                             Value="{Binding ClaheTilesVertical, Mode=TwoWay}"
+                                             TickLabels="{Binding ClaheTilesTickLabels}"
+                                             TickLabelValues="{Binding ClaheTilesTickValues}"
+                                             TickCount="5"
+                                             Step="1" />
+                        <Button Content="{Binding ClaheFilterDisplay}"
+                                Command="{Binding InsertSelectedFilterCommand}"
+                                CommandParameter="{Binding ClaheFilter}"
+                                Style="{StaticResource FilterRowButton}" />
+                        <comps:HintPanel Margin="0 2.5 0 0"
+                                         Text="{Binding ClaheHint}" />
+                    </StackPanel>
+
                     <StackPanel Visibility="{Binding IsFFmpegTabSelected, Converter={StaticResource BoolToVisibility}}">
                         <TextBlock Text="{Binding EqTitle}"
                                    Style="{StaticResource H4}"

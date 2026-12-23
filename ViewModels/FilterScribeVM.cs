@@ -134,6 +134,13 @@ public class FilterScribeVM : BaseVM
     private const string HisteqAntibandingNoneValue = "none";
     private const string HisteqAntibandingWeakValue = "weak";
     private const string HisteqAntibandingStrongValue = "strong";
+    // vszip CLAHE: limit 0 disables the filter (effective range 1..256); horizontal/vertical tiles 0..24.
+    private const int ClaheLimitMinimumValue = 0;
+    private const int ClaheLimitMaximumValue = 256;
+    private const int ClaheLimitDefault = 7;
+    private const int ClaheTilesMinimumValue = 0;
+    private const int ClaheTilesMaximumValue = 24;
+    private const int ClaheTilesDefault = 3;
     private const int CasStrengthMinimumValue = 1;
     private const int CasStrengthMaximumValue = 10;
     private const int CasStrengthDefault = 2;
@@ -302,6 +309,7 @@ public class FilterScribeVM : BaseVM
     private ColorSpaceAnalysisM _colorSpaceAnalysis = ColorSpaceConverter.Analyze(null);
     private PixelFormatDescriptor _sourceFormat = PixelFormatDescriptor.Empty;
     private int _sourceBitDepth;
+    private string? _sourceColorRange;
     private bool _hasSourceAnalysis;
     private bool _sourceIsProgressive = true;
     private string _colorSpacePeakNits = string.Empty;
@@ -335,6 +343,10 @@ public class FilterScribeVM : BaseVM
     private int _histeqStrength = HisteqStrengthDefault;
     private int _histeqIntensity = HisteqIntensityDefault;
     private string _histeqAntibanding = HisteqAntibandingNoneValue;
+    private int _claheLimit = ClaheLimitDefault;
+    private bool _claheLimitMapToBitDepth = true;
+    private int _claheTilesHorizontal = ClaheTilesDefault;
+    private int _claheTilesVertical = ClaheTilesDefault;
     private int _casStrength = CasStrengthDefault;
     private int _casPlanes = CasPlanesDefault;
     private bool _avsCasApplyY = true;
@@ -3933,6 +3945,145 @@ public class FilterScribeVM : BaseVM
     public string CasFilter => $"-filter:v \"{CasFilterChain}\"";
     public string CasFilterDisplay => CasFilterChain;
 
+    public static string ClaheTitle => FilterScribeModalLangProvider.Current["SrcScribe.ClaheTitle"];
+    public static string ClaheLimitLabel => FilterScribeModalLangProvider.Current["SrcScribe.ClaheLimitLabel"];
+    public static string ClaheLimitMapLabel => FilterScribeModalLangProvider.Current["SrcScribe.ClaheLimitMapLabel"];
+    public static string ClaheTilesHorizontalLabel => FilterScribeModalLangProvider.Current["SrcScribe.ClaheTilesHorizontalLabel"];
+    public static string ClaheTilesVerticalLabel => FilterScribeModalLangProvider.Current["SrcScribe.ClaheTilesVerticalLabel"];
+
+    private static readonly List<int> ClaheLimitTickValuesList =
+        GenerateTickValues(ClaheLimitMinimumValue, ClaheLimitMaximumValue, 5);
+    private static readonly List<string> ClaheLimitTickLabelsList =
+        GenerateIntegerTickLabels(ClaheLimitTickValuesList);
+    private static readonly List<int> ClaheTilesTickValuesList =
+        GenerateTickValues(ClaheTilesMinimumValue, ClaheTilesMaximumValue, 5);
+    private static readonly List<string> ClaheTilesTickLabelsList =
+        GenerateIntegerTickLabels(ClaheTilesTickValuesList);
+
+    public static int ClaheLimitMinimum => ClaheLimitMinimumValue;
+    public static int ClaheLimitMaximum => ClaheLimitMaximumValue;
+    public static int ClaheTilesMinimum => ClaheTilesMinimumValue;
+    public static int ClaheTilesMaximum => ClaheTilesMaximumValue;
+    public static List<int> ClaheLimitTickValues => ClaheLimitTickValuesList;
+    public static List<string> ClaheLimitTickLabels => ClaheLimitTickLabelsList;
+    public static List<int> ClaheTilesTickValues => ClaheTilesTickValuesList;
+    public static List<string> ClaheTilesTickLabels => ClaheTilesTickLabelsList;
+
+    private bool ClaheSourceIsFullRange
+    {
+        get
+        {
+            string? range = _sourceColorRange;
+            if (range is "pc" or "full" or "jpeg") return true;
+            if (range is "tv" or "limited" or "mpeg") return false;
+            return _sourceFormat.LooksLikeRgb;
+        }
+    }
+
+    public string ClaheHint
+    {
+        get
+        {
+            FilterScribeModalLangProvider provider = FilterScribeModalLangProvider.Current;
+            bool fullRange = ClaheSourceIsFullRange;
+            string range = provider[fullRange ? "SrcScribe.ClaheRangeFull" : "SrcScribe.ClaheRangeLimited"];
+            string ratio = provider[fullRange ? "SrcScribe.ClaheRatioFull" : "SrcScribe.ClaheRatioLimited"];
+            return string.Format(provider["SrcScribe.ClaheHint"], range, ratio);
+        }
+    }
+
+    private int ClaheEffectiveLimit
+    {
+        get
+        {
+            if (!_claheLimitMapToBitDepth) return _claheLimit;
+            // vszip quantizes float sources to 16-bit histogram bins.
+            int bitDepth = _sourceBitDepth switch
+            {
+                >= 8 and <= 16 => _sourceBitDepth,
+                32 => 16,
+                _ => 8
+            };
+            long mapped = (long)_claheLimit * (1L << bitDepth) / 256L;
+            return (int)Math.Clamp(mapped, 0L, int.MaxValue);
+        }
+    }
+
+    public int ClaheLimit
+    {
+        get => _claheLimit;
+        set
+        {
+            int clamped = Math.Clamp(value, ClaheLimitMinimum, ClaheLimitMaximum);
+            if (!SetProperty(ref _claheLimit, clamped)) return;
+            NotifyClaheFilterProperties();
+        }
+    }
+
+    public bool ClaheLimitMapToBitDepth
+    {
+        get => _claheLimitMapToBitDepth;
+        set
+        {
+            if (!SetProperty(ref _claheLimitMapToBitDepth, value)) return;
+            NotifyClaheFilterProperties();
+        }
+    }
+
+    // 8-bit sources already use the slider value directly, so the bit-depth mapping is inert.
+    public bool IsClaheLimitMapToBitDepthEnabled => _sourceBitDepth != 8;
+
+    public int ClaheTilesHorizontal
+    {
+        get => _claheTilesHorizontal;
+        set
+        {
+            int clamped = Math.Clamp(value, ClaheTilesMinimum, ClaheTilesMaximum);
+            if (!SetProperty(ref _claheTilesHorizontal, clamped)) return;
+            NotifyClaheFilterProperties();
+        }
+    }
+
+    public int ClaheTilesVertical
+    {
+        get => _claheTilesVertical;
+        set
+        {
+            int clamped = Math.Clamp(value, ClaheTilesMinimum, ClaheTilesMaximum);
+            if (!SetProperty(ref _claheTilesVertical, clamped)) return;
+            NotifyClaheFilterProperties();
+        }
+    }
+
+    public string ClaheFilter
+    {
+        get
+        {
+            int horizontalTiles = _claheTilesHorizontal;
+            int verticalTiles = _claheTilesVertical;
+            if (_claheLimit == 0 || (horizontalTiles == 0 && verticalTiles == 0))
+                return LangProviderBase.NAText;
+
+            string pluginsDir = BundledToolPathResolver.ResolveFolder("x64-AVS-VS-plugins");
+            return BuildVszipPluginLoad(pluginsDir) + "\r\n" +
+                $"src = core.vszip.CLAHE(src, limit={ClaheEffectiveLimit}, tiles=[{horizontalTiles},{verticalTiles}])";
+        }
+    }
+
+    public string ClaheFilterDisplay => BuildPluginLoadDisplay(ClaheFilter);
+
+    private void NotifyClaheFilterProperties()
+    {
+        NotifyProperties(
+            nameof(ClaheLimit),
+            nameof(ClaheLimitMapToBitDepth),
+            nameof(ClaheTilesHorizontal),
+            nameof(ClaheTilesVertical),
+            nameof(ClaheFilter),
+            nameof(ClaheFilterDisplay),
+            nameof(ClaheHint));
+    }
+
     /// <summary>
     /// AviSynth CAS (CAS_avs.dll). sharpness is shared with the ffmpeg cas slider, and the
     /// y/u/v flags use the same 3 = process / 2 = skip values as the AviSynth hqdn3d checkboxes.
@@ -7308,6 +7459,7 @@ public class FilterScribeVM : BaseVM
     private void ParseColorSpaceInfo(string? sourceFfprobeJson)
     {
         _sourceBitDepth = FFProbeSrcVal.ReadBitDepthFromJson(sourceFfprobeJson);
+        _sourceColorRange = FFProbeHdrInfoReader.Read(sourceFfprobeJson ?? string.Empty).ColorRange;
         _colorSpaceAnalysis = ColorSpaceConverter.Analyze(sourceFfprobeJson);
         _sourceFormat = PixelFormatDescriptor.Create(_colorSpaceAnalysis.PixelFormat);
         _sourceIsProgressive = string.IsNullOrWhiteSpace(sourceFfprobeJson) || FFProbeSrcVal.Analyze(sourceFfprobeJson).IsProgressive;
@@ -7316,6 +7468,10 @@ public class FilterScribeVM : BaseVM
         if (!FFProbePixelFormatRules.HasAlphaPlane(_sourceFormat))
             _unsharpAlphaEnabled = false;
         OnPropertyChanged(nameof(AviSynthTweakFilter));
+        OnPropertyChanged(nameof(ClaheFilter));
+        OnPropertyChanged(nameof(ClaheFilterDisplay));
+        OnPropertyChanged(nameof(ClaheHint));
+        OnPropertyChanged(nameof(IsClaheLimitMapToBitDepthEnabled));
         OnPropertyChanged(nameof(IsColorSpacePeakNitsVisible));
         OnPropertyChanged(nameof(ColorSpaceSourceHint));
         OnPropertyChanged(nameof(IsLowToHighColorFilterVisible));
@@ -8318,6 +8474,12 @@ public class FilterScribeVM : BaseVM
         OnPropertyChanged(nameof(HisteqIntensityLabel));
         OnPropertyChanged(nameof(HisteqAntibandingLabel));
         OnPropertyChanged(nameof(HisteqHint));
+        OnPropertyChanged(nameof(ClaheTitle));
+        OnPropertyChanged(nameof(ClaheLimitLabel));
+        OnPropertyChanged(nameof(ClaheLimitMapLabel));
+        OnPropertyChanged(nameof(ClaheTilesHorizontalLabel));
+        OnPropertyChanged(nameof(ClaheTilesVerticalLabel));
+        OnPropertyChanged(nameof(ClaheHint));
         OnPropertyChanged(nameof(EqTitle));
         OnPropertyChanged(nameof(EqBrightnessLabel));
         OnPropertyChanged(nameof(EqContrastLabel));
