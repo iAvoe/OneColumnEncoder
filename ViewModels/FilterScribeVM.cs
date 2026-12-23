@@ -4033,6 +4033,8 @@ public class FilterScribeVM : BaseVM
     // 8-bit sources already use the slider value directly, so the bit-depth mapping is inert.
     public bool IsClaheLimitMapToBitDepthEnabled => _sourceBitDepth != 8;
 
+    public string ClaheLimitText => ClaheEffectiveLimit.ToString(CultureInfo.InvariantCulture);
+
     public int ClaheTilesHorizontal
     {
         get => _claheTilesHorizontal;
@@ -4077,6 +4079,7 @@ public class FilterScribeVM : BaseVM
         NotifyProperties(
             nameof(ClaheLimit),
             nameof(ClaheLimitMapToBitDepth),
+            nameof(ClaheLimitText),
             nameof(ClaheTilesHorizontal),
             nameof(ClaheTilesVertical),
             nameof(ClaheFilter),
@@ -7470,6 +7473,7 @@ public class FilterScribeVM : BaseVM
         OnPropertyChanged(nameof(AviSynthTweakFilter));
         OnPropertyChanged(nameof(ClaheFilter));
         OnPropertyChanged(nameof(ClaheFilterDisplay));
+        OnPropertyChanged(nameof(ClaheLimitText));
         OnPropertyChanged(nameof(ClaheHint));
         OnPropertyChanged(nameof(IsClaheLimitMapToBitDepthEnabled));
         OnPropertyChanged(nameof(IsColorSpacePeakNitsVisible));

@@ -1547,6 +1547,7 @@
                                              Minimum="{Binding ClaheLimitMinimum}"
                                              Maximum="{Binding ClaheLimitMaximum}"
                                              Value="{Binding ClaheLimit, Mode=TwoWay}"
+                                             ValueText="{Binding ClaheLimitText, Mode=OneWay}"
                                              TickLabels="{Binding ClaheLimitTickLabels}"
                                              TickLabelValues="{Binding ClaheLimitTickValues}"
                                              TickCount="5"
