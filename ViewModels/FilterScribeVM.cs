@@ -8317,10 +8317,15 @@ public class FilterScribeVM : BaseVM
 
         int fpsnum = _isFrameRateVariable && _vpyEnableFpsParams ? _frameRateNum : 0;
         int fpsden = _isFrameRateVariable && _vpyEnableFpsParams ? _frameRateDen : 0;
+        // The toggles are read when the script is built, so they apply to the next preview only.
+        // The overlay itself is generated into the VapourSynth script; FFmpeg is not used here.
+        (bool histogramEnabled, bool histogramRgbEnabled) = _previewVms.TryGetValue(FrameServerKind.VapourSynth, out FrameServerPreviewerVM? previewer)
+            ? (previewer.HistogramEnabled, previewer.HistogramRgbEnabled)
+            : (false, false);
         string[]? concatPaths = GetPreviewConcatSourcePaths();
         string script = concatPaths != null
-            ? ScriptTemplate.BuildConcatVpyPreviewScript(concatPaths, VpyUserInput, fpsnum, fpsden, VpySourceFormat)
-            : ScriptTemplate.BuildVpyPreviewScript(srcPath, VpyUserInput, fpsnum, fpsden, VpySourceFormat);
+            ? ScriptTemplate.BuildConcatVpyPreviewScript(concatPaths, VpyUserInput, fpsnum, fpsden, VpySourceFormat, histogramEnabled, histogramRgbEnabled)
+            : ScriptTemplate.BuildVpyPreviewScript(srcPath, VpyUserInput, fpsnum, fpsden, VpySourceFormat, histogramEnabled, histogramRgbEnabled);
 
         long total = _getTotalFrames?.Invoke() ?? 0;
         int frameCount = (int)Math.Min(total > 0 ? total : 1, int.MaxValue);
@@ -8335,7 +8340,9 @@ public class FilterScribeVM : BaseVM
                 VpyUserInput,
                 fpsnum,
                 fpsden,
-                string.Equals(path, srcPath, StringComparison.OrdinalIgnoreCase) ? VpySourceFormat : null);
+                string.Equals(path, srcPath, StringComparison.OrdinalIgnoreCase) ? VpySourceFormat : null,
+                histogramEnabled,
+                histogramRgbEnabled);
 
         (int previewFrameWidth, int previewFrameHeight) = GetPreviewOutputResolution();
 

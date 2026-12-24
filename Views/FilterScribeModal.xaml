@@ -2849,7 +2849,7 @@
                                        Margin="2.5 0 0 0" />
                         </StackPanel>
                     </Button>
-                    <!-- Histogram overlay toggles: only the FFmpeg preview can bake them into the frame -->
+                    <!-- Histogram overlay toggles: FFmpeg and VapourSynth previews can bake them into the frame -->
                     <CheckBox Margin="5 0 0 0"
                               VerticalAlignment="Center"
                               IsChecked="{Binding PreviewVM.HistogramEnabled, Mode=TwoWay}"

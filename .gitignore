@@ -12,6 +12,7 @@
 *.opencode
 vsTAAmbkLite
 SimpleScreenBright
+vsview_histogram
 
 # User-specific files (MonoDevelop/Xamarin Studio)
 *.userprefs

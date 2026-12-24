@@ -190,7 +190,7 @@ public class FrameServerPreviewerVM : BaseVM, IPreviewViewModel
         private set => SetProperty(ref _inspectButtonText, value);
     }
 
-    /// <summary>Whether the next preview frame bakes the histogram overlay (FFmpeg preview only).</summary>
+    /// <summary>Whether the next preview frame bakes the histogram overlay (FFmpeg and VapourSynth previews).</summary>
     private bool _histogramEnabled;
     public bool HistogramEnabled
     {
@@ -211,8 +211,8 @@ public class FrameServerPreviewerVM : BaseVM, IPreviewViewModel
         set => SetProperty(ref _histogramRgbEnabled, value);
     }
 
-    /// <summary>Only the FFmpeg preview renders through ffmpeg, the other frame servers have no histogram pass.</summary>
-    public bool CanUseHistogram => _kind == FrameServerKind.FFmpeg;
+    /// <summary>Only FFmpeg and VapourSynth previews support baking the histogram overlay.</summary>
+    public bool CanUseHistogram => _kind is FrameServerKind.FFmpeg or FrameServerKind.VapourSynth;
 
     public string HistogramButtonText => Lang.HistogramButtonText;
     public string HistogramHint => Lang.HistogramHint;
