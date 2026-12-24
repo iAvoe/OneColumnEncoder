@@ -35,11 +35,11 @@ public class SampleClipVM : BaseVM, IClipRangeSelectorDragAware
     public string StartTimeLabel => Lang.StartTimeLabel;
     public string ClipDurationLabel => Lang.ClipDurationLabel;
     public string EndTimeLabel => Lang.EndTimeLabel;
-    public string TimeFormatText => Lang.TimeFormatText;
+    public string TimeFormatText => LangProviderBase.TimeFormatText;
     public string StartFrameLabel => Lang.StartFrameLabel;
     public string ClipFrameCountLabel => Lang.ClipFrameCountLabel;
     public string EndFrameLabel => Lang.EndFrameLabel;
-    public string FrameFormatText => Lang.FrameFormatText;
+    public string FrameFormatText => LangProviderBase.FrameFormatText;
     public string Note2Text => Lang.Note2Text;
     public ObservableCollection<ColumnTextItemM> SummaryColumns { get; } = [];
     public ObservableCollection<string> AxisLabels { get; } = [];

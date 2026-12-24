@@ -739,9 +739,7 @@ public class FilterScribeVM : BaseVM
         ClearFiltersCommand?.OnCanExecuteChanged();
 
         // Every tab previews with its own frame server, the panel shows the one of the selected tab.
-        // Rebuilding the executable list here covers both opening the window and switching tabs.
         PreviewVM = PreviewerFor(CurrentPreviewKind);
-        PreviewVM.RefreshTools();
         RefreshPreviewCommandStates();
     }
 
@@ -7317,10 +7315,8 @@ public class FilterScribeVM : BaseVM
         FrameServerPreviewerVM previewer = new(
             _modalNavS,
             kind,
-            toolPath => BuildPreviewRequest(kind, toolPath),
+            () => BuildPreviewRequest(kind, ResolvePreviewToolPath(kind)),
             () => CanPreviewKind(kind),
-            () => GetFrameServerToolPaths(kind),
-            paths => GetPreferredFrameServerToolPath(kind, paths),
             () => _getTotalFrames?.Invoke() ?? 0,
             PreviewFramePosition);
 
@@ -8154,7 +8150,11 @@ public class FilterScribeVM : BaseVM
         _ => BuildAvsPreviewRequest(toolPath),
     };
 
-    /// <summary>The executables the dropdown of one tab lists, existing files only.</summary>
+    /// <summary>The executable the next preview of one tab runs through, resolved on every preview.</summary>
+    private string? ResolvePreviewToolPath(FrameServerKind kind) =>
+        GetPreferredFrameServerToolPath(kind, GetFrameServerToolPaths(kind));
+
+    /// <summary>The executables one tab can run the preview through, existing files only.</summary>
     private string[] GetFrameServerToolPaths(FrameServerKind kind) => kind switch
     {
         FrameServerKind.VapourSynth => ExistingTools(_getVspipePath?.Invoke()),

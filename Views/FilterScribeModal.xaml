@@ -2801,8 +2801,7 @@
             <Grid Grid.Row="2"
                   Margin="0 7.5 0 0">
                 <Grid.ColumnDefinitions>
-                    <!-- Frame step / preview buttons, Inspect Button, Frame server App Dropdown -->
-                    <ColumnDefinition Width="Auto" />
+                    <!-- Frame step / preview buttons and the Inspect Button -->
                     <ColumnDefinition Width="Auto" />
                     <ColumnDefinition Width="Auto" />
                     <!-- Splits the row so the confirm buttons stay right aligned, the zoom buttons live inside ImgPreviewer -->
@@ -2826,7 +2825,7 @@
                         Height="30"
                         Width="100"
                         Margin="2.5 0 0 0"
-                        Style="{StaticResource SecondaryButton}"
+                        Style="{StaticResource NormalButton}"
                         Command="{Binding PreviewVM.InspectFrameDataCommand}">
                     <StackPanel Orientation="Horizontal"
                                 VerticalAlignment="Center"
@@ -2849,16 +2848,8 @@
                                    Margin="2.5 0 0 0" />
                     </StackPanel>
                 </Button>
-                <ComboBox Grid.Column="2"
-                          Margin="5 0 0 0"
-                          MinWidth="130"
-                          ItemsSource="{Binding PreviewVM.FrameServerTools}"
-                          SelectedItem="{Binding PreviewVM.SelectedPreviewTool, Mode=TwoWay}"
-                          DisplayMemberPath="Title"
-                          Style="{StaticResource RoundedDropdownMenu}"
-                          ToolTip="{Binding SelectedItem.FullPath, RelativeSource={RelativeSource Self}}" />
-                <Rectangle Grid.Column="3" />
-                <comps:ThreeButtonGroup Grid.Column="4"
+                <Rectangle Grid.Column="2" />
+                <comps:ThreeButtonGroup Grid.Column="3"
                                         ButtonHeight="30"
                                         DataContext="{Binding FinishScribeButtons}"
                                         Button1Command="{Binding Cmd1}"

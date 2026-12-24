@@ -10,18 +10,6 @@ public class PreviewSourceItem(string fullPath)
 }
 
 /// <summary>
-/// A frame server executable the preview of the selected tab can run through. The shared
-/// RoundedDropdownMenu style greys out separator entries through an IsSeparator trigger, so the
-/// item carries it too, even though this list never holds a separator.
-/// </summary>
-public class FrameServerToolItem(string fullPath)
-{
-    public string FullPath { get; } = fullPath;
-    public string Title { get; } = Path.GetFileName(fullPath);
-    public bool IsSeparator { get; } = false;
-}
-
-/// <summary>
 /// One render's worth of frame server state, rebuilt from the current script on every preview,
 /// so the previewer never renders a stale version of the filters.
 /// </summary>
@@ -33,10 +21,10 @@ public sealed record FrameServerPreviewRequest(
 
 /// <summary>
 /// Single view model behind the preview column of the FilterScribeModal window: the frame server
-/// preview itself, the frame slider, the frame server executable dropdown and the view controls.
-/// Only the frame server changes between VapourSynth, AviSynth and FFmpeg, that part lives in the
-/// IFrameServerPreviewRunner, everything else here is shared. The window's confirm buttons stay
-/// with the window's own view model, this one only carries what the preview itself needs.
+/// preview itself, the frame slider and the view controls. Only the frame server changes between
+/// VapourSynth, AviSynth and FFmpeg, that part lives in the IFrameServerPreviewRunner, everything
+/// else here is shared. The window's confirm buttons stay with the window's own view model, this
+/// one only carries what the preview itself needs.
 /// </summary>
 public class FrameServerPreviewerVM : BaseVM, IPreviewViewModel
 {
@@ -55,10 +43,8 @@ public class FrameServerPreviewerVM : BaseVM, IPreviewViewModel
     private readonly ModalNavS _modalNavS;
     private readonly FrameServerKind _kind;
     private readonly SynchronizationContext? _uiContext;
-    private readonly Func<string?, FrameServerPreviewRequest?> _createRequest;
+    private readonly Func<FrameServerPreviewRequest?> _createRequest;
     private readonly Func<bool>? _canPreview;
-    private readonly Func<IReadOnlyList<string>> _getToolPaths;
-    private readonly Func<IReadOnlyList<string>, string?>? _getPreferredToolPath;
     /// <summary>Total frames of the current source as the host knows it, 0 while still unknown.</summary>
     private readonly Func<long> _getFrameCount;
     /// <summary>Frame range and frame position, shared with the previewers of the other frame servers.</summary>
@@ -72,7 +58,6 @@ public class FrameServerPreviewerVM : BaseVM, IPreviewViewModel
 #pragma warning disable IDE0044 // Add readonly modifier, in case the user somehow launches multiple previews (should be impossible in current design)
     private bool _suppressSwitch;
 #pragma warning restore IDE0044
-    private bool _suppressToolChange;
     private bool _isReadyState;
     private PreviewTextState _statusState = PreviewTextState.Ready;
     private string? _statusDetail;
@@ -89,62 +74,6 @@ public class FrameServerPreviewerVM : BaseVM, IPreviewViewModel
     /// <summary>Window title, hardcoded in English on purpose, see LangProviderBase guidelines.</summary>
     public string WindowTitle => FrameServerTitles.For(_kind);
 
-    /// <summary>Every executable the selected tab can serve the preview through, vspipe.exe for example.</summary>
-    public ObservableCollection<FrameServerToolItem> FrameServerTools { get; } = [];
-
-    private FrameServerToolItem? _selectedPreviewTool;
-    /// <summary>The executable the next preview of this tab runs through.</summary>
-    public FrameServerToolItem? SelectedPreviewTool
-    {
-        get => _selectedPreviewTool;
-        set
-        {
-            if (!SetProperty(ref _selectedPreviewTool, value) || _suppressToolChange) return;
-
-            // The frame still on screen was rendered by the previously selected executable
-            InvalidateRenderedFrame();
-        }
-    }
-
-    /// <summary>
-    /// Rebuilds the executable list from the paths the host knows right now, keeping the current
-    /// selection when it is still available. Called when the window opens and on every tab switch.
-    /// </summary>
-    public void RefreshTools()
-    {
-        string? previousPath = _selectedPreviewTool?.FullPath;
-        string[] paths = [.. _getToolPaths()];
-
-        bool sameTools = paths.Length == FrameServerTools.Count;
-        for (int i = 0; sameTools && i < paths.Length; i++)
-            sameTools = FrameServerTools[i].FullPath.Equals(paths[i], StringComparison.OrdinalIgnoreCase);
-
-        if (!sameTools)
-        {
-            _suppressToolChange = true;
-            try
-            {
-                FrameServerTools.Clear();
-                foreach (string path in paths)
-                    FrameServerTools.Add(new FrameServerToolItem(path));
-
-                SelectedPreviewTool = ResolveTool(previousPath, paths);
-            }
-            finally
-            {
-                _suppressToolChange = false;
-            }
-        }
-        else if (_selectedPreviewTool == null)
-        {
-            SelectedPreviewTool = ResolveTool(null, paths);
-        }
-
-        if (previousPath != null &&
-            !string.Equals(previousPath, _selectedPreviewTool?.FullPath, StringComparison.OrdinalIgnoreCase))
-            InvalidateRenderedFrame();
-    }
-
     /// <summary>
     /// Seeds the frame range from the host before the first preview, so the frame slider already
     /// carries the source's total frames when the window opens. After a preview the frame count the
@@ -159,19 +88,6 @@ public class FrameServerPreviewerVM : BaseVM, IPreviewViewModel
         long hostTotal = _getFrameCount();
         if (hostTotal <= 0) return;
         _framePosition.ApplyFrameCount((int)Math.Clamp(hostTotal, 1, int.MaxValue));
-    }
-
-    /// <summary>Keeps the selection, otherwise takes the host's preferred executable, otherwise the first one.</summary>
-    private FrameServerToolItem? ResolveTool(string? preferredPath, IReadOnlyList<string> paths)
-    {
-        FrameServerToolItem? match = FrameServerTools.FirstOrDefault(tool =>
-            tool.FullPath.Equals(preferredPath, StringComparison.OrdinalIgnoreCase));
-        if (match != null) return match;
-
-        string? hostPreferredPath = _getPreferredToolPath?.Invoke(paths);
-        return FrameServerTools.FirstOrDefault(tool =>
-                   tool.FullPath.Equals(hostPreferredPath, StringComparison.OrdinalIgnoreCase))
-               ?? FrameServerTools.FirstOrDefault();
     }
 
     private void InvalidateRenderedFrame()
@@ -318,10 +234,8 @@ public class FrameServerPreviewerVM : BaseVM, IPreviewViewModel
     public FrameServerPreviewerVM(
         ModalNavS modalNavS,
         FrameServerKind kind,
-        Func<string?, FrameServerPreviewRequest?> createRequest,
+        Func<FrameServerPreviewRequest?> createRequest,
         Func<bool>? canPreview = null,
-        Func<IReadOnlyList<string>>? getToolPaths = null,
-        Func<IReadOnlyList<string>, string?>? getPreferredToolPath = null,
         Func<long>? getFrameCount = null,
         PreviewFramePositionVM? framePosition = null)
     {
@@ -329,8 +243,6 @@ public class FrameServerPreviewerVM : BaseVM, IPreviewViewModel
         _kind = kind;
         _createRequest = createRequest;
         _canPreview = canPreview;
-        _getToolPaths = getToolPaths ?? (() => []);
-        _getPreferredToolPath = getPreferredToolPath;
         _getFrameCount = getFrameCount ?? (() => 0);
         _framePosition = framePosition ?? new PreviewFramePositionVM();
         _uiContext = SynchronizationContext.Current;
@@ -354,7 +266,6 @@ public class FrameServerPreviewerVM : BaseVM, IPreviewViewModel
         _framePosition.PropertyChanged += OnFramePositionPropertyChanged;
 
         SetReadyTexts();
-        RefreshTools();
         RefreshFrameStepState();
         UILangProvider.CurrentChanged += OnLanguageChanged;
     }
@@ -415,11 +326,8 @@ public class FrameServerPreviewerVM : BaseVM, IPreviewViewModel
             return;
         }
 
-        // The dropdown can end up without a selection, the executable list being rebuilt around it
-        // for example, then the host has nothing to build a frame server from. Ask for the paths again.
-        if (SelectedPreviewTool == null) RefreshTools();
-
-        FrameServerPreviewRequest? request = _createRequest(SelectedPreviewTool?.FullPath);
+        // The host picks the frame server executable itself, the previewer only asks for the request.
+        FrameServerPreviewRequest? request = _createRequest();
         if (request == null)
         {
             // The window shows the frame server log, not the status line, so put the reason there,
