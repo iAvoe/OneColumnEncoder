@@ -26,7 +26,7 @@ public class FrameServerPreviewerLangProvider(string languageCode) : LangProvide
             ["FrameServer.DebugTotalFrames"] = "TotalFrames: {0}",
             ["FrameServer.DebugMaxPositionSeconds"] = "MaxPositionSeconds: {0}",
             ["FrameServer.InspectButtonText"] = "Inspect",
-            ["FrameServer.PreviousFrameButtonText"] = "Previous frame",
+            ["FrameServer.PreviousFrameButtonText"] = "Prev. frame",
             ["FrameServer.NextFrameButtonText"] = "Next frame",
         },
         ["zh-cn"] = new()
@@ -156,8 +156,8 @@ public class FrameServerPreviewerLangProvider(string languageCode) : LangProvide
             ["FrameServer.DebugTotalFrames"] = "TotalFrames: {0}",
             ["FrameServer.DebugMaxPositionSeconds"] = "MaxPositionSeconds: {0}",
             ["FrameServer.InspectButtonText"] = "Осмотреть",
-            ["FrameServer.PreviousFrameButtonText"] = "Пред.",
-            ["FrameServer.NextFrameButtonText"] = "След.",
+            ["FrameServer.PreviousFrameButtonText"] = "Пред. кадр",
+            ["FrameServer.NextFrameButtonText"] = "След. кадр",
         };
         Data["de"] = new(Data["en"])
         {
@@ -177,8 +177,8 @@ public class FrameServerPreviewerLangProvider(string languageCode) : LangProvide
             ["FrameServer.DebugTotalFrames"] = "TotalFrames: {0}",
             ["FrameServer.DebugMaxPositionSeconds"] = "MaxPositionSeconds: {0}",
             ["FrameServer.InspectButtonText"] = "Untersuchen",
-            ["FrameServer.PreviousFrameButtonText"] = "Vorh.",
-            ["FrameServer.NextFrameButtonText"] = "Näch.",
+            ["FrameServer.PreviousFrameButtonText"] = "Vorh. Bild",
+            ["FrameServer.NextFrameButtonText"] = "Nächst. Bild",
         };
         Data["ko"] = new(Data["en"])
         {
