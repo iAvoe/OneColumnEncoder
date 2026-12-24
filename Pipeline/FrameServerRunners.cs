@@ -1,5 +1,4 @@
 using OneColumnEncoder.ConcatManagement;
-using OneColumnEncoder.Models.Lang;
 using System.IO;
 
 namespace OneColumnEncoder.Pipeline;

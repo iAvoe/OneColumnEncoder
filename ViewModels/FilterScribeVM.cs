@@ -1,9 +1,8 @@
-using OneColumnEncoder.CPU;
 using OneColumnEncoder.Components;
+using OneColumnEncoder.CPU;
 using OneColumnEncoder.Models.Analysis;
 using OneColumnEncoder.ScriptGeneration;
 using System.IO;
-using System.Runtime.CompilerServices;
 
 namespace OneColumnEncoder.ViewModels;
 
