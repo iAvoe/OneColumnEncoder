@@ -69,11 +69,28 @@ public sealed class VspipeFrameServerRunner(
 
     public override void AppendDebugInfo(StringBuilder builder)
     {
-        builder.AppendLine($"vspipe path: {vspipePath}");
-        builder.AppendLine($"vspipe y4m arg: {vspipeY4mArg}");
+        FrameServerPreviewerLangProvider lang = FrameServerPreviewerLangProvider.Current;
+        builder.AppendLine(string.Format(CultureInfo.CurrentCulture, lang.DebugVspipePath, vspipePath));
+        builder.AppendLine(string.Format(CultureInfo.CurrentCulture, lang.DebugVspipeY4mArg, vspipeY4mArg));
         builder.AppendLine();
-        builder.AppendLine("Preview script:");
+        builder.AppendLine(lang.DebugPreviewScript);
         builder.AppendLine(_scriptContent);
+    }
+
+    /// <summary>
+    /// The two single-frame invocations for <paramref name="frame"/> (output 0 = source, output 1 = filtered),
+    /// built with the same arguments as the render pass so the shown command matches the frame on screen.
+    /// </summary>
+    public string? GetCommandLinePreview(int frame)
+    {
+        List<string> lines = [];
+        foreach (int outputIndex in new[] { 0, 1 })
+        {
+            string outputY4mPath = Path.Combine(_workDirectory, $"output-{outputIndex}.y4m");
+            string[] args = FrameServerPipeline.BuildVspipeY4mArgs(ScriptPath, outputIndex, frame, vspipeY4mArg, outputY4mPath);
+            lines.Add($"{FFmpegFrameServerRunner.QuoteArgument(vspipePath)} {string.Join(' ', args.Select(FFmpegFrameServerRunner.QuoteArgument))}");
+        }
+        return string.Join(Environment.NewLine, lines);
     }
 
     public override void Dispose()
@@ -193,10 +210,31 @@ public sealed class AvsFrameServerRunner(
 
     public override void AppendDebugInfo(StringBuilder builder)
     {
-        builder.AppendLine($"avs preview tool: {toolPath}");
+        FrameServerPreviewerLangProvider lang = FrameServerPreviewerLangProvider.Current;
+        builder.AppendLine(string.Format(CultureInfo.CurrentCulture, lang.DebugAvsToolPath, toolPath));
         builder.AppendLine();
-        builder.AppendLine("Preview script:");
+        builder.AppendLine(lang.DebugPreviewScript);
         builder.AppendLine(_scriptContent);
+    }
+
+    /// <summary>
+    /// The two single-frame invocations for <paramref name="frame"/> (source.avs, then preview.avs),
+    /// built with the same arguments as the render pass so the shown command matches the frame on screen.
+    /// </summary>
+    public string? GetCommandLinePreview(int frame)
+    {
+        bool isAvs2pipemod = _toolName.Equals("avs2pipemod", StringComparison.OrdinalIgnoreCase);
+
+        string BuildArgs(string scriptPath) => isAvs2pipemod
+            ? string.Join(' ', FrameServerPipeline.BuildAvs2pipemodY4mArgs(scriptPath, frame).Select(FFmpegFrameServerRunner.QuoteArgument))
+            : string.Join(' ', FrameServerPipeline.BuildAvs2yuvY4mArgs(scriptPath, frame).Select(FFmpegFrameServerRunner.QuoteArgument));
+
+        string sourceScript = Path.Combine(_workDirectory, "source.avs");
+        string previewScript = Path.Combine(_workDirectory, "preview.avs");
+
+        return string.Join(Environment.NewLine,
+            $"{FFmpegFrameServerRunner.QuoteArgument(toolPath)} {BuildArgs(sourceScript)}",
+            $"{FFmpegFrameServerRunner.QuoteArgument(toolPath)} {BuildArgs(previewScript)}");
     }
 
     public override void Dispose()
@@ -313,15 +351,16 @@ public sealed class FFmpegFrameServerRunner(
 
     public void AppendDebugInfo(StringBuilder builder)
     {
-        builder.AppendLine($"ffmpeg path: {ffmpegPath}");
+        FrameServerPreviewerLangProvider lang = FrameServerPreviewerLangProvider.Current;
+        builder.AppendLine(string.Format(CultureInfo.CurrentCulture, lang.DebugFfmpegPath, ffmpegPath));
         if (_concatFilePaths.Length >= 2)
         {
-            builder.AppendLine($"concat sources: {_concatFilePaths.Length}");
+            builder.AppendLine(string.Format(CultureInfo.CurrentCulture, lang.DebugConcatSources, _concatFilePaths.Length));
             foreach (string path in _concatFilePaths)
                 builder.AppendLine($"  {path}");
         }
         builder.AppendLine();
-        builder.AppendLine("FFmpeg filter args:");
+        builder.AppendLine(lang.DebugFilterArgs);
         // No args must not look like a broken empty panel: say so instead.
         string? rawArgs = getFilterArgs();
         builder.AppendLine(string.IsNullOrWhiteSpace(rawArgs) ? $"({FilterScribeModalLangProvider.Current.EmptyText})" : rawArgs);
@@ -397,7 +436,7 @@ public sealed class FFmpegFrameServerRunner(
         return string.Join(Environment.NewLine, lines);
     }
 
-    private static string QuoteArgument(string value) =>
+    internal static string QuoteArgument(string value) =>
         value.Contains(' ') && !(value.StartsWith('"') && value.EndsWith('"'))
             ? $"\"{value}\""
             : value;
