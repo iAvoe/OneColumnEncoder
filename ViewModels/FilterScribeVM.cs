@@ -8260,9 +8260,19 @@ public class FilterScribeVM : BaseVM
         long total = _getTotalFrames?.Invoke() ?? 0;
         int frameCount = (int)Math.Min(total > 0 ? total : 1, int.MaxValue);
         string[] previewSourcePaths = GetPreviewSourcePaths();
+        // The toggles are read when the runner is built, so they apply to the next preview only.
+        (bool histogramEnabled, bool histogramRgbEnabled) = _previewVms.TryGetValue(FrameServerKind.FFmpeg, out FrameServerPreviewerVM? previewer)
+            ? (previewer.HistogramEnabled, previewer.HistogramRgbEnabled)
+            : (false, false);
 
         return new FrameServerPreviewRequest(
-            new FFmpegFrameServerRunner(toolPath, () => FFmpegFreeText, _sourceFfprobeJson, GetPreviewConcatSourcePaths()),
+            new FFmpegFrameServerRunner(
+                toolPath,
+                () => FFmpegFreeText,
+                _sourceFfprobeJson,
+                GetPreviewConcatSourcePaths(),
+                histogramEnabled,
+                histogramRgbEnabled),
             srcPath,
             frameCount,
             previewSourcePaths);

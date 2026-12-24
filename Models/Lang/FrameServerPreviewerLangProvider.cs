@@ -28,6 +28,10 @@ public class FrameServerPreviewerLangProvider(string languageCode) : LangProvide
             ["FrameServer.InspectButtonText"] = "Inspect",
             ["FrameServer.PreviousFrameButtonText"] = "Prev. frame",
             ["FrameServer.NextFrameButtonText"] = "Next frame",
+            ["FrameServer.HistogramButtonText"] = "Histogram",
+            ["FrameServer.HistogramHint"] = "Overlay a stacked histogram on the next preview (FFmpeg tab only)",
+            ["FrameServer.HistogramRgbButtonText"] = "RGB mode",
+            ["FrameServer.HistogramRgbHint"] = "Compute the histogram in RGB (gbrp) with colored components; requires Histogram",
         },
         ["zh-cn"] = new()
         {
@@ -49,6 +53,10 @@ public class FrameServerPreviewerLangProvider(string languageCode) : LangProvide
             ["FrameServer.InspectButtonText"] = "检查",
             ["FrameServer.PreviousFrameButtonText"] = "上一帧",
             ["FrameServer.NextFrameButtonText"] = "下一帧",
+            ["FrameServer.HistogramButtonText"] = "直方图",
+            ["FrameServer.HistogramHint"] = "在下一次预览帧右上角叠加堆叠直方图（仅 FFmpeg 标签页）",
+            ["FrameServer.HistogramRgbButtonText"] = "RGB 模式",
+            ["FrameServer.HistogramRgbHint"] = "以 RGB（gbrp）计算直方图并使用彩色分量；需勾选“直方图”",
         },
         ["zh-tw"] = new()
         {
@@ -70,6 +78,10 @@ public class FrameServerPreviewerLangProvider(string languageCode) : LangProvide
             ["FrameServer.InspectButtonText"] = "檢查",
             ["FrameServer.PreviousFrameButtonText"] = "上一幀",
             ["FrameServer.NextFrameButtonText"] = "下一幀",
+            ["FrameServer.HistogramButtonText"] = "直方圖",
+            ["FrameServer.HistogramHint"] = "在下一次預覽幀右上角疊加堆疊直方圖（僅 FFmpeg 分頁）",
+            ["FrameServer.HistogramRgbButtonText"] = "RGB 模式",
+            ["FrameServer.HistogramRgbHint"] = "以 RGB（gbrp）計算直方圖並使用彩色分量；需勾選「直方圖」",
         },
     };
 
@@ -95,6 +107,10 @@ public class FrameServerPreviewerLangProvider(string languageCode) : LangProvide
             ["FrameServer.InspectButtonText"] = "Inspecter",
             ["FrameServer.PreviousFrameButtonText"] = "Préc.",
             ["FrameServer.NextFrameButtonText"] = "Suiv.",
+            ["FrameServer.HistogramButtonText"] = "Histogramme",
+            ["FrameServer.HistogramHint"] = "Superposer un histogramme empilé au prochain aperçu (onglet FFmpeg uniquement)",
+            ["FrameServer.HistogramRgbButtonText"] = "Mode RGB",
+            ["FrameServer.HistogramRgbHint"] = "Calcule l'histogramme en RVB (gbrp) avec des composants colorés ; nécessite Histogramme",
         };
         Data["es"] = new(Data["en"])
         {
@@ -116,6 +132,10 @@ public class FrameServerPreviewerLangProvider(string languageCode) : LangProvide
             ["FrameServer.InspectButtonText"] = "Inspeccionar",
             ["FrameServer.PreviousFrameButtonText"] = "Anterior",
             ["FrameServer.NextFrameButtonText"] = "Siguiente",
+            ["FrameServer.HistogramButtonText"] = "Histograma",
+            ["FrameServer.HistogramHint"] = "Superponer un histograma apilado en la próxima vista previa (solo pestaña FFmpeg)",
+            ["FrameServer.HistogramRgbButtonText"] = "Modo RGB",
+            ["FrameServer.HistogramRgbHint"] = "Calcular el histograma en RGB (gbrp) con componentes de color; requiere Histograma",
         };
         Data["ja"] = new(Data["en"])
         {
@@ -137,6 +157,10 @@ public class FrameServerPreviewerLangProvider(string languageCode) : LangProvide
             ["FrameServer.InspectButtonText"] = "検査",
             ["FrameServer.PreviousFrameButtonText"] = "前のフレーム",
             ["FrameServer.NextFrameButtonText"] = "次のフレーム",
+            ["FrameServer.HistogramButtonText"] = "ヒストグラム",
+            ["FrameServer.HistogramHint"] = "次回のプレビューの右上に積み上げヒストグラムを重ねます（FFmpeg タブのみ）",
+            ["FrameServer.HistogramRgbButtonText"] = "RGB モード",
+            ["FrameServer.HistogramRgbHint"] = "RGB (gbrp) でカラー成分のヒストグラムを計算します。「ヒストグラム」のチェックが必要です",
         };
         Data["ru"] = new(Data["en"])
         {
@@ -158,6 +182,10 @@ public class FrameServerPreviewerLangProvider(string languageCode) : LangProvide
             ["FrameServer.InspectButtonText"] = "Осмотреть",
             ["FrameServer.PreviousFrameButtonText"] = "Пред. кадр",
             ["FrameServer.NextFrameButtonText"] = "След. кадр",
+            ["FrameServer.HistogramButtonText"] = "Гистограмма",
+            ["FrameServer.HistogramHint"] = "Наложить стековую гистограмму на следующий кадр предпросмотра (только вкладка FFmpeg)",
+            ["FrameServer.HistogramRgbButtonText"] = "RGB-режим",
+            ["FrameServer.HistogramRgbHint"] = "Считать гистограмму в RGB (gbrp) с цветными компонентами; требуется гистограмма",
         };
         Data["de"] = new(Data["en"])
         {
@@ -179,6 +207,10 @@ public class FrameServerPreviewerLangProvider(string languageCode) : LangProvide
             ["FrameServer.InspectButtonText"] = "Untersuchen",
             ["FrameServer.PreviousFrameButtonText"] = "Vorh. Bild",
             ["FrameServer.NextFrameButtonText"] = "Nächst. Bild",
+            ["FrameServer.HistogramButtonText"] = "Histogramm",
+            ["FrameServer.HistogramHint"] = "Ein gestapeltes Histogramm auf die nächste Vorschau legen (nur FFmpeg-Tab)",
+            ["FrameServer.HistogramRgbButtonText"] = "RGB-Modus",
+            ["FrameServer.HistogramRgbHint"] = "Histogramm in RGB (gbrp) mit farbigen Komponenten berechnen; erfordert Histogramm",
         };
         Data["ko"] = new(Data["en"])
         {
@@ -200,6 +232,10 @@ public class FrameServerPreviewerLangProvider(string languageCode) : LangProvide
             ["FrameServer.InspectButtonText"] = "검사",
             ["FrameServer.PreviousFrameButtonText"] = "이전 프레임",
             ["FrameServer.NextFrameButtonText"] = "다음 프레임",
+            ["FrameServer.HistogramButtonText"] = "히스토그램",
+            ["FrameServer.HistogramHint"] = "다음 미리보기 프레임 오른쪽 위에 스택 히스토그램을 겹칩니다 (FFmpeg 탭 전용)",
+            ["FrameServer.HistogramRgbButtonText"] = "RGB 모드",
+            ["FrameServer.HistogramRgbHint"] = "RGB(gbrp)에서 컬러 성분의 히스토그램을 계산합니다; '히스토그램' 체크가 필요합니다",
         };
         Data["pt-br"] = new(Data["en"])
         {
@@ -221,6 +257,10 @@ public class FrameServerPreviewerLangProvider(string languageCode) : LangProvide
             ["FrameServer.InspectButtonText"] = "Inspecionar",
             ["FrameServer.PreviousFrameButtonText"] = "Anterior",
             ["FrameServer.NextFrameButtonText"] = "Próximo",
+            ["FrameServer.HistogramButtonText"] = "Histograma",
+            ["FrameServer.HistogramHint"] = "Sobrepor um histograma empilhado na próxima visualização (apenas aba FFmpeg)",
+            ["FrameServer.HistogramRgbButtonText"] = "Modo RGB",
+            ["FrameServer.HistogramRgbHint"] = "Calcular o histograma em RGB (gbrp) com componentes coloridos; requer Histograma",
         };
     }
 
@@ -244,4 +284,8 @@ public class FrameServerPreviewerLangProvider(string languageCode) : LangProvide
     public string InspectButtonText => this["FrameServer.InspectButtonText"];
     public string PreviousFrameButtonText => this["FrameServer.PreviousFrameButtonText"];
     public string NextFrameButtonText => this["FrameServer.NextFrameButtonText"];
+    public string HistogramButtonText => this["FrameServer.HistogramButtonText"];
+    public string HistogramHint => this["FrameServer.HistogramHint"];
+    public string HistogramRgbButtonText => this["FrameServer.HistogramRgbButtonText"];
+    public string HistogramRgbHint => this["FrameServer.HistogramRgbHint"];
 }

@@ -190,6 +190,35 @@ public class FrameServerPreviewerVM : BaseVM, IPreviewViewModel
         private set => SetProperty(ref _inspectButtonText, value);
     }
 
+    /// <summary>Whether the next preview frame bakes the histogram overlay (FFmpeg preview only).</summary>
+    private bool _histogramEnabled;
+    public bool HistogramEnabled
+    {
+        get => _histogramEnabled;
+        set
+        {
+            if (!SetProperty(ref _histogramEnabled, value)) return;
+            // RGB mode only makes sense with the histogram, so turning the histogram off clears it.
+            if (!value && _histogramRgbEnabled) HistogramRgbEnabled = false;
+        }
+    }
+
+    /// <summary>Whether the histogram is computed in RGB (gbrp) instead of the source colorspace.</summary>
+    private bool _histogramRgbEnabled;
+    public bool HistogramRgbEnabled
+    {
+        get => _histogramRgbEnabled;
+        set => SetProperty(ref _histogramRgbEnabled, value);
+    }
+
+    /// <summary>Only the FFmpeg preview renders through ffmpeg, the other frame servers have no histogram pass.</summary>
+    public bool CanUseHistogram => _kind == FrameServerKind.FFmpeg;
+
+    public string HistogramButtonText => Lang.HistogramButtonText;
+    public string HistogramHint => Lang.HistogramHint;
+    public string HistogramRgbButtonText => Lang.HistogramRgbButtonText;
+    public string HistogramRgbHint => Lang.HistogramRgbHint;
+
     private int _zoomPercent = 100;
     public int ZoomPercent
     {
@@ -610,6 +639,10 @@ public class FrameServerPreviewerVM : BaseVM, IPreviewViewModel
             StatusText = BuildStatusText();
             FrameServerLogText = _isReadyState ? Lang.StatusReady : BuildLogText();
             OnPropertyChanged(nameof(ScreenBrightnessUnsupportedHint));
+            OnPropertyChanged(nameof(HistogramButtonText));
+            OnPropertyChanged(nameof(HistogramHint));
+            OnPropertyChanged(nameof(HistogramRgbButtonText));
+            OnPropertyChanged(nameof(HistogramRgbHint));
         });
     }
 

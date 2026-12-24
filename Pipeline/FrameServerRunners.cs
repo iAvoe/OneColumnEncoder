@@ -217,7 +217,9 @@ public sealed class FFmpegFrameServerRunner(
     string ffmpegPath,
     Func<string?> getFilterArgs,
     string? sourceFfprobeJson = null,
-    string[]? concatFilePaths = null) : IFrameServerPreviewRunner
+    string[]? concatFilePaths = null,
+    bool histogramEnabled = false,
+    bool histogramRgbEnabled = false) : IFrameServerPreviewRunner
 {
     private readonly FFProbeSrcStats _sourceStats = FFProbeSourceStatsReader.Read(sourceFfprobeJson ?? string.Empty);
 
@@ -287,7 +289,8 @@ public sealed class FFmpegFrameServerRunner(
         string[]? concatInputArgs,
         CancellationToken token)
     {
-        string[] args = FrameServerPipeline.BuildFFmpegBitmapPipeArgs(sourcePath, position, filter, globalArgs, concatInputArgs);
+        string[] args = FrameServerPipeline.BuildFFmpegBitmapPipeArgs(
+            sourcePath, position, filter, globalArgs, concatInputArgs, histogramEnabled, histogramRgbEnabled);
         FFmpegProcessResultWithOutput result = await FFmpegProcessRunner
             .RunAsyncWithOutput(ffmpegPath, args, TimeSpan.FromMinutes(1), token)
             .ConfigureAwait(false);
@@ -340,20 +343,24 @@ public sealed class FFmpegFrameServerRunner(
         string[]? concatInputArgs = _isConcatInput ? ["-f", "concat", "-safe", "0"] : null;
 
         string[] args = FrameServerPipeline.BuildFFmpegBitmapPipeArgs(
-            _sourcePath, position, filter, globalArgs, concatInputArgs);
+            _sourcePath, position, filter, globalArgs, concatInputArgs, histogramEnabled, histogramRgbEnabled);
 
         // Show the video filter as FilterScribe wrote it (-filter:v / -filter_complex), not the internal -vf,
-        // and keep its value quoted.
+        // and keep its value quoted. With the histogram overlay the graph itself is shown as run.
         string filterOption = rawArgs != null && rawArgs.TrimStart().StartsWith("-filter_complex", StringComparison.OrdinalIgnoreCase)
             ? "-filter_complex"
             : "-filter:v";
         int filterIndex = -1;
         for (int i = 0; i < args.Length; i++)
         {
-            if (args[i] != "-vf") continue;
-            args[i] = filterOption;
+            if (args[i] is not ("-vf" or "-filter_complex")) continue;
             filterIndex = i;
-            if (i + 1 < args.Length) args[i + 1] = $"\"{args[i + 1]}\"";
+            if (args[i] == "-vf")
+            {
+                args[i] = filterOption;
+                if (i + 1 < args.Length) args[i + 1] = $"\"{args[i + 1]}\"";
+            }
+            break;
         }
 
         // A few logical lines only, each short enough for the debug modal so nothing soft wraps mid token:
@@ -375,7 +382,7 @@ public sealed class FFmpegFrameServerRunner(
         for (int i = 0; i < args.Length; i++)
         {
             string arg = args[i];
-            if (i == 1 || arg == "-i" || arg == filterOption || (filterIndex >= 0 && i == filterIndex + 2))
+            if (i == 1 || arg == "-i" || i == filterIndex || (filterIndex >= 0 && i == filterIndex + 2))
                 Flush();
             if (i == 0)
             {

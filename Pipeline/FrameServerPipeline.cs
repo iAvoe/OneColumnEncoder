@@ -37,12 +37,43 @@ public static partial class FrameServerPipeline
     public static string[] BuildSourceArgs(string sourceVideoPath, int previewPositionSeconds, string outputPath, string? displayFilter = null) =>
         BuildSourceArgs(sourceVideoPath, TimeSpan.FromSeconds(previewPositionSeconds), outputPath, displayFilter);
 
+    /// <summary>Logarithmic stacked histogram body of the preview overlay, all components, capped size.</summary>
+    private const string HistogramFilter =
+        "histogram=level_height=300:scale_height=24:display_mode=stack:levels_mode=logarithmic:components=7:fgopacity=0.75:bgopacity=0.20";
+
+    /// <summary>Output pad of <see cref="BuildHistogramOverlayGraph"/>.</summary>
+    public const string HistogramOutputPad = "[histout]";
+
+    /// <summary>
+    /// Histogram overlay graph: the (optionally filtered) frame is split, one copy becomes the
+    /// stacked histogram capped at 300x800, both recombine top-right with a fixed 24px margin.
+    /// RGB mode converts to gbrp and uses colored histograms, otherwise yuv444p keeps the source
+    /// colorspace. The overlay format is explicit so the base frame stays opaque (auto would pick
+    /// an alpha format and make the whole frame semi-transparent).
+    /// </summary>
+    public static string BuildHistogramOverlayGraph(string? videoFilter, bool rgbMode)
+    {
+        string input = string.IsNullOrWhiteSpace(videoFilter)
+            ? "[0:v]"
+            : $"[0:v]{videoFilter},";
+        string format = rgbMode ? "format=gbrp" : "format=yuv444p";
+        string colorsMode = rgbMode ? ":colors_mode=coloronblack" : string.Empty;
+        string overlayFormat = rgbMode ? "gbrp" : "yuv444";
+        return input
+            + "split[base][src];"
+            + $"[src]{format},{HistogramFilter}{colorsMode},"
+            + "scale='min(300,iw)':'min(800,ih)':flags=lanczos[hist];"
+            + $"[base][hist]overlay=x=W-w-24:y=24:format={overlayFormat}{HistogramOutputPad}";
+    }
+
     public static string[] BuildFFmpegBitmapPipeArgs(
         string srcPath,
         TimeSpan previewPosition,
         string? videoFilter = null,
         string? globalArgs = null,
-        string[]? inputFormatArgs = null)
+        string[]? inputFormatArgs = null,
+        bool histogramEnabled = false,
+        bool histogramRgbEnabled = false)
     {
         List<string> args =
         [
@@ -62,7 +93,9 @@ public static partial class FrameServerPipeline
 
         args.AddRange(["-ss", EncodingPipeline.FormatTimestamp(previewPosition), "-i", srcPath]);
 
-        if (!string.IsNullOrWhiteSpace(videoFilter))
+        if (histogramEnabled)
+            args.AddRange(["-filter_complex", BuildHistogramOverlayGraph(videoFilter, histogramRgbEnabled), "-map", HistogramOutputPad]);
+        else if (!string.IsNullOrWhiteSpace(videoFilter))
             args.AddRange(["-vf", videoFilter]);
 
         args.AddRange(
