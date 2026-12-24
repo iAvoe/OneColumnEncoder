@@ -8319,13 +8319,14 @@ public class FilterScribeVM : BaseVM
         int fpsden = _isFrameRateVariable && _vpyEnableFpsParams ? _frameRateDen : 0;
         // The toggles are read when the script is built, so they apply to the next preview only.
         // The overlay itself is generated into the VapourSynth script; FFmpeg is not used here.
-        (bool histogramEnabled, bool histogramRgbEnabled) = _previewVms.TryGetValue(FrameServerKind.VapourSynth, out FrameServerPreviewerVM? previewer)
-            ? (previewer.HistogramEnabled, previewer.HistogramRgbEnabled)
-            : (false, false);
+        // The RGB toggle is FFmpeg-only (the VS overlay adapts to RGB sources on its own).
+        bool histogramEnabled = _previewVms.TryGetValue(FrameServerKind.VapourSynth, out FrameServerPreviewerVM? previewer)
+            ? previewer.HistogramEnabled
+            : false;
         string[]? concatPaths = GetPreviewConcatSourcePaths();
         string script = concatPaths != null
-            ? ScriptTemplate.BuildConcatVpyPreviewScript(concatPaths, VpyUserInput, fpsnum, fpsden, VpySourceFormat, histogramEnabled, histogramRgbEnabled)
-            : ScriptTemplate.BuildVpyPreviewScript(srcPath, VpyUserInput, fpsnum, fpsden, VpySourceFormat, histogramEnabled, histogramRgbEnabled);
+            ? ScriptTemplate.BuildConcatVpyPreviewScript(concatPaths, VpyUserInput, fpsnum, fpsden, VpySourceFormat, histogramEnabled)
+            : ScriptTemplate.BuildVpyPreviewScript(srcPath, VpyUserInput, fpsnum, fpsden, VpySourceFormat, histogramEnabled);
 
         long total = _getTotalFrames?.Invoke() ?? 0;
         int frameCount = (int)Math.Min(total > 0 ? total : 1, int.MaxValue);
@@ -8341,8 +8342,7 @@ public class FilterScribeVM : BaseVM
                 fpsnum,
                 fpsden,
                 string.Equals(path, srcPath, StringComparison.OrdinalIgnoreCase) ? VpySourceFormat : null,
-                histogramEnabled,
-                histogramRgbEnabled);
+                histogramEnabled);
 
         (int previewFrameWidth, int previewFrameHeight) = GetPreviewOutputResolution();
 

@@ -151,18 +151,18 @@ public static class ScriptTemplate
         return $"{BuildConcatVpySourceHeader(filePaths, fpsnum, fpsden, sourceFormat)}{content}";
     }
 
-    public static string BuildVpyPreviewScript(string srcPath, string userInput, int fpsnum = 0, int fpsden = 0, string? sourceFormat = null, bool histogramEnabled = false, bool histogramRgbEnabled = false)
-        => BuildVpyPreviewScriptBody(BuildVpySourceHeader(srcPath, fpsnum, fpsden, sourceFormat), userInput, histogramEnabled, histogramRgbEnabled);
+    public static string BuildVpyPreviewScript(string srcPath, string userInput, int fpsnum = 0, int fpsden = 0, string? sourceFormat = null, bool histogramEnabled = false)
+        => BuildVpyPreviewScriptBody(BuildVpySourceHeader(srcPath, fpsnum, fpsden, sourceFormat), userInput, histogramEnabled);
 
     /// <summary>
     /// Concat preview counterpart of <see cref="BuildVpyPreviewScript"/>: the whole spliced clip is the
     /// preview source, so a frame index taken from the concat total frame count stays inside the clip
     /// instead of falling off the end of the first segment.
     /// </summary>
-    public static string BuildConcatVpyPreviewScript(string[] filePaths, string userInput, int fpsnum = 0, int fpsden = 0, string? sourceFormat = null, bool histogramEnabled = false, bool histogramRgbEnabled = false)
-        => BuildVpyPreviewScriptBody(BuildConcatVpySourceHeader(filePaths, fpsnum, fpsden, sourceFormat), userInput, histogramEnabled, histogramRgbEnabled);
+    public static string BuildConcatVpyPreviewScript(string[] filePaths, string userInput, int fpsnum = 0, int fpsden = 0, string? sourceFormat = null, bool histogramEnabled = false)
+        => BuildVpyPreviewScriptBody(BuildConcatVpySourceHeader(filePaths, fpsnum, fpsden, sourceFormat), userInput, histogramEnabled);
 
-    private static string BuildVpyPreviewScriptBody(string header, string userInput, bool histogramEnabled, bool histogramRgbEnabled)
+    private static string BuildVpyPreviewScriptBody(string header, string userInput, bool histogramEnabled)
     {
         // With the histogram on, output 0 is set inside the overlay section so the source
         // frame gets its own histogram too (A/B bar moves compare the two histograms).
@@ -171,7 +171,7 @@ public static class ScriptTemplate
             : "\r\nref = src\r\nsrc.set_output(0)";
         string suffix = "\r\n# ...force src as the B preview output, so A/B preview can display output 1...\r\nsrc.set_output(1)";
         string histogramSection = histogramEnabled
-            ? $"\r\n{HistogramOverlayScriptProvider.BuildOverlaySection(histogramRgbEnabled)}"
+            ? $"\r\n{HistogramOverlayScriptProvider.BuildOverlaySection()}"
             : string.Empty;
 
         string content = string.IsNullOrWhiteSpace(userInput)

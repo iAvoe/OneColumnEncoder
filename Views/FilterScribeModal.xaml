@@ -2874,11 +2874,14 @@
                                        Margin="2.5 0 0 0" />
                         </StackPanel>
                     </CheckBox>
+                    <!-- RGB mode only changes the colorspace on FFmpeg; the VapourSynth overlay
+                         adapts to RGB sources on its own, so the toggle is hidden there. -->
                     <CheckBox Margin="5 0 0 0"
                               VerticalAlignment="Center"
                               Content="{Binding PreviewVM.HistogramRgbButtonText}"
                               IsChecked="{Binding PreviewVM.HistogramRgbEnabled, Mode=TwoWay}"
                               IsEnabled="{Binding PreviewVM.HistogramEnabled}"
+                              Visibility="{Binding PreviewVM.ShowsHistogramRgbToggle, Converter={StaticResource BoolToVisibility}}"
                               ToolTip="{Binding PreviewVM.HistogramRgbHint}"
                               ToolTipService.ShowOnDisabled="True" />
                 </StackPanel>

@@ -214,6 +214,11 @@ public class FrameServerPreviewerVM : BaseVM, IPreviewViewModel
     /// <summary>Only FFmpeg and VapourSynth previews support baking the histogram overlay.</summary>
     public bool CanUseHistogram => _kind is FrameServerKind.FFmpeg or FrameServerKind.VapourSynth;
 
+    /// <summary>Only FFmpeg previews offer the RGB histogram mode: its gbrp histogram changes the
+    /// colorspace, while the VapourSynth overlay adapts to RGB sources automatically, so the
+    /// toggle would be a no-op there.</summary>
+    public bool ShowsHistogramRgbToggle => _kind is FrameServerKind.FFmpeg;
+
     public string HistogramButtonText => Lang.HistogramButtonText;
     public string HistogramHint => Lang.HistogramHint;
     public string HistogramRgbButtonText => Lang.HistogramRgbButtonText;

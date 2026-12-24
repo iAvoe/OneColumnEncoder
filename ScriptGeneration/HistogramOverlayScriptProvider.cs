@@ -17,7 +17,7 @@ public static class HistogramOverlayScriptProvider
 
     public static string PluginPath => Path.Combine(LsmashPluginPathProvider.PluginsDirectory, PluginFileName);
 
-    public static string BuildOverlaySection(bool rgbMode)
+    public static string BuildOverlaySection()
     {
         return $"""
 if not hasattr(core, "hist"):
@@ -29,7 +29,8 @@ import numpy as np
 # 240 rows of the 256px scope strip it appends on the right; the rest is black.
 # Its integer samples are packed as raw values (val << (bps - 8)), which the
 # numpy blend below unpacks back to the source range.
-HIST_W = 300
+HIST_W = 600
+HIST_H = 843
 HIST_STRIP_H = 240
 MARGIN = 24
 HIST_FACTOR = 80.0
@@ -66,7 +67,7 @@ def build_overlay(clip):
     hist_full = core.hist.Levels(small, factor=HIST_FACTOR, log=HIST_LOG)
     hist_crop = core.std.CropRel(hist_full, left=small_w, right=0, top=0, bottom=hist_full.height - HIST_STRIP_H)
     hist_w = min(HIST_W, max(64, clip.width - 2 * MARGIN - 1))
-    hist_h = min(max(48, int(round(HIST_STRIP_H * hist_w / 256))), max(64, clip.height - 2 * MARGIN - 1))
+    hist_h = min(HIST_H, max(48, int(round(HIST_H * hist_w / HIST_W))), max(64, clip.height - 2 * MARGIN - 1))
     hist = core.resize.Bilinear(hist_crop, width=hist_w, height=hist_h, format=base.format)
 
     left = base.width - hist_w - MARGIN
