@@ -76,6 +76,12 @@ public interface IFrameServerPreviewRunner : IDisposable
 
     /// <summary>Frame server specific section of the frame data debug modal.</summary>
     void AppendDebugInfo(StringBuilder builder);
+
+    /// <summary>
+    /// Full command line of the frame server invocation for <paramref name="frame"/>, shown at the
+    /// top of the frame data debug modal. Null when the runner does not run a copyable command.
+    /// </summary>
+    string? GetCommandLinePreview(int frame) => null;
 }
 
 /// <summary>

@@ -51,6 +51,7 @@ internal static class SvgIconProvider
     public static ImageSource GameEyedropper { get; }
     public static ImageSource GamePrevFrame { get; }
     public static ImageSource GameNextFrame { get; }
+    public static ImageSource GameHistogram { get; }
 
     private static SolidColorBrush Brush(string hex) =>
         new((Color)ColorConverter.ConvertFromString(hex)!);
@@ -524,6 +525,9 @@ internal static class SvgIconProvider
         // GamePrevFrame.svg / GameNextFrame.svg: single paths in ~5.51x5.51 viewBoxes.
         GamePrevFrame = ViewBoxIcon("M7.156 2.6a.6.6 0 0 0-.6.6v3.6a.6.6 0 0 0 1.2 0V3.2a.6.6 0 0 0-.6-.6m-2.183.049c-.26.01-.571.257-1.193.749l-.518.41c-.655.519-.983.778-1.014 1.12a1 1 0 0 0 0 .144c.03.342.359.601 1.014 1.12l.518.41c.622.492.933.739 1.193.75a.8.8 0 0 0 .679-.33c.153-.21.153-.607.153-1.4V4.378c0-.792 0-1.188-.153-1.399a.8.8 0 0 0-.679-.33", 2.25, 2.24, 5.51, white);
         GameNextFrame = ViewBoxIcon("M2.844 2.6a.6.6 0 0 1 .6.6v3.6a.6.6 0 0 1-1.2 0V3.2a.6.6 0 0 1 .6-.6m2.183.049c.26.01.571.257 1.193.749l.518.41c.655.519.983.778 1.014 1.12a1 1 0 0 1 0 .144c-.03.342-.359.601-1.014 1.12l-.518.41c-.622.492-.933.739-1.193.75a.8.8 0 0 1-.679-.33c-.153-.21-.153-.607-.153-1.4V4.378c0-.792 0-1.188.153-1.399a.8.8 0 0 1 .679-.33", 2.24, 2.24, 5.51, white);
+
+        // GameHistogram.svg: viewBox="1.37 1.33 7.23 7.23", three vertical bars.
+        GameHistogram = ViewBoxIcon("M2.8 6.2c.248 0 .45.202.45.45v.8a.45.45 0 0 1-.9 0v-.8c0-.248.202-.45.45-.45m1.7-4c.248 0 .45.202.45.45v4.8a.45.45 0 0 1-.9 0v-4.8c0-.248.202-.45.45-.45m1.7 2c.248 0 .45.202.45.45v2.8a.45.45 0 0 1-.9 0v-2.8c0-.248.202-.45.45-.45", 1.37, 1.33, 7.23, white);
 
     }
 

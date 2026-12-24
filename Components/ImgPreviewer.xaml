@@ -437,8 +437,8 @@
                             </Style.Triggers>
                         </Style>
                     </StackPanel.Style>
-                    <TextBlock Text="{Binding ScreenBrightnessLabel}"
-                               FontSize="11"
+                    <TextBlock Text="🌤"
+                               FontSize="15"
                                VerticalAlignment="Center"
                                Foreground="{DynamicResource GlobalSecondary}" />
                     <Slider x:Name="BrightnessSlider"

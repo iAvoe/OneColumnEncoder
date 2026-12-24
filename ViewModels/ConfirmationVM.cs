@@ -1,9 +1,16 @@
 namespace OneColumnEncoder.ViewModels;
 
-public class ConfirmationVM(string windowTitle, string message, ImageSource image, ICommand cancelCmd, ICommand confirmCmd) : BaseVM
+public class ConfirmationVM(string windowTitle, string message, ImageSource image, ICommand cancelCmd, ICommand confirmCmd, double contentMaxWidth = 400) : BaseVM
 {
     public string WindowTitle { get; set; } = windowTitle;
     public string P1Text { get; } = message;
+
+    /// <summary>Max width of the message column. All modals currently use the default; the debug modal
+    /// relies on TextWrapping=Wrap instead of a wider column.</summary>
+    public double ContentMaxWidth { get; } = contentMaxWidth;
+
+    /// <summary>Dialog width derived from the message width: 400 message + 110 chrome = the original 510.</summary>
+    public double WindowWidth => ContentMaxWidth + 110;
     public static string CopyText => ConfirmDialogLangProvider.Current["ConfirmDialog.CopyText"];
     public static string CopyHint => ConfirmDialogLangProvider.Current["ConfirmDialog.CopyHint"];
     public ObservableCollection<ConfirmationContextMenuItemVM> ContextMenuItems { get; } = [];

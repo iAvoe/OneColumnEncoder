@@ -41,7 +41,7 @@
         </Grid.ColumnDefinitions>
 
         <StackPanel Grid.Column="0"
-                    MaxWidth="400"
+                    MaxWidth="{Binding ContentMaxWidth, FallbackValue=400}"
                     VerticalAlignment="Center">
             <ScrollViewer MaxHeight="500"
                           VerticalScrollBarVisibility="Auto">
@@ -49,7 +49,7 @@
                            Focusable="True"
                            Height="Auto"
                            Text="{Binding P1Text}"
-                           TextWrapping="WrapWithOverflow"
+                           TextWrapping="Wrap"
                            VerticalAlignment="Top">
                     <TextBlock.ContextMenu>
                         <ContextMenu>

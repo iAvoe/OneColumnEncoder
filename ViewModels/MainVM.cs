@@ -574,7 +574,8 @@ public class MainVM : BaseVM
                  _srcVideoAnalysis.ConcatTotalFrames) ?? 0,
              () => _appDataM.Tools.Avs2yuvPath,
              () => _appDataM.Tools.Avs2pipemodPath,
-             () => _appDataM.Tools.FFmpegPath);
+             () => _appDataM.Tools.FFmpegPath,
+             () => _scriptScribeFFmpegFilterArgs);
         OpenMuxTracks = new OpenMuxTracksCmd(
             modalNavS,
             GetCurrentMuxSourcePaths,

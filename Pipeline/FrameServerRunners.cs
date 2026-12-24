@@ -1,4 +1,5 @@
 using OneColumnEncoder.ConcatManagement;
+using OneColumnEncoder.Models.Lang;
 using System.IO;
 
 namespace OneColumnEncoder.Pipeline;
@@ -319,8 +320,81 @@ public sealed class FFmpegFrameServerRunner(
         }
         builder.AppendLine();
         builder.AppendLine("FFmpeg filter args:");
-        builder.AppendLine(getFilterArgs() ?? string.Empty);
+        // No args must not look like a broken empty panel: say so instead.
+        string? rawArgs = getFilterArgs();
+        builder.AppendLine(string.IsNullOrWhiteSpace(rawArgs) ? $"({FilterScribeModalLangProvider.Current.EmptyText})" : rawArgs);
     }
+
+    /// <summary>The filtered single frame invocation for <paramref name="frame"/>, grouped into a few logical lines.</summary>
+    public string? GetCommandLinePreview(int frame)
+    {
+        if (string.IsNullOrWhiteSpace(_sourcePath)) return null;
+
+        // Same position math as RenderAsync, so the shown command matches the frame on screen.
+        double frameRate = Math.Max(1d, _sourceStats.FrameRate);
+        TimeSpan position = TimeSpan.FromSeconds(frame / frameRate);
+
+        string? rawArgs = getFilterArgs();
+        string? filter = FrameServerPipeline.TryExtractVideoFilter(rawArgs, out string globalArgs, out string chain)
+            ? chain
+            : null;
+        string[]? concatInputArgs = _isConcatInput ? ["-f", "concat", "-safe", "0"] : null;
+
+        string[] args = FrameServerPipeline.BuildFFmpegBitmapPipeArgs(
+            _sourcePath, position, filter, globalArgs, concatInputArgs);
+
+        // Show the video filter as FilterScribe wrote it (-filter:v / -filter_complex), not the internal -vf,
+        // and keep its value quoted.
+        string filterOption = rawArgs != null && rawArgs.TrimStart().StartsWith("-filter_complex", StringComparison.OrdinalIgnoreCase)
+            ? "-filter_complex"
+            : "-filter:v";
+        int filterIndex = -1;
+        for (int i = 0; i < args.Length; i++)
+        {
+            if (args[i] != "-vf") continue;
+            args[i] = filterOption;
+            filterIndex = i;
+            if (i + 1 < args.Length) args[i + 1] = $"\"{args[i + 1]}\"";
+        }
+
+        // A few logical lines only, each short enough for the debug modal so nothing soft wraps mid token:
+        // exe + -hide_banner / rest of the pre input options / -i / filter / output options.
+        List<string> lines = [];
+        StringBuilder current = new();
+        void Flush()
+        {
+            if (current.Length == 0) return;
+            lines.Add(current.ToString());
+            current.Clear();
+        }
+        void Append(string token)
+        {
+            if (current.Length > 0) current.Append(' ');
+            current.Append(QuoteArgument(token));
+        }
+
+        for (int i = 0; i < args.Length; i++)
+        {
+            string arg = args[i];
+            if (i == 1 || arg == "-i" || arg == filterOption || (filterIndex >= 0 && i == filterIndex + 2))
+                Flush();
+            if (i == 0)
+            {
+                Append(ffmpegPath);
+                Append(arg);
+                continue;
+            }
+            Append(arg);
+        }
+        Flush();
+
+        return string.Join(Environment.NewLine, lines);
+    }
+
+    private static string QuoteArgument(string value) =>
+        value.Contains(' ') && !(value.StartsWith('"') && value.EndsWith('"'))
+            ? $"\"{value}\""
+            : value;
 
     public void Dispose()
     {

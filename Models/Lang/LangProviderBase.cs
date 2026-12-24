@@ -96,14 +96,14 @@ public abstract class LangProviderBase
     public static string UpscalerNearest => "nearest";
     public static string UpscalerOversample => "oversample";
     public static string UpscalerEwaLanczos => "ewa_lanczos";
-    public string TimeFormatText => "hh:mm:ss.sss";
-    public string FrameFormatText => "frames|fields";
-    public string X264Text => "x264";
-    public string X265Text => "x265";
-    public string SvtAv1Text => "SVT-AV1";
-    public string X264AbrValueText => "209";
-    public string X265AbrValueText => "200";
-    public string SvtAv1AbrValueText => "200";
+    public static string TimeFormatText => "hh:mm:ss.sss";
+    public static string FrameFormatText => "frames|fields";
+    public static string X264Text => "x264";
+    public static string X265Text => "x265";
+    public static string SvtAv1Text => "SVT-AV1";
+    public static string X264AbrValueText => "209";
+    public static string X265AbrValueText => "200";
+    public static string SvtAv1AbrValueText => "200";
     public string Resize => this["Resize"];
     public string Default => this["Default"];
     public string Enable => this["Enable"];
@@ -137,6 +137,7 @@ public abstract class LangProviderBase
     public string Invert => this["Invert"];
     public string Dither => this["Dither"];
     public string None => this["None"];
+    public string EmptyText => this["Empty"];
     public string Ordered => this["Ordered"];
 
     private static readonly Dictionary<string, string> SvtAv1PresetTune = new()
@@ -214,6 +215,7 @@ public abstract class LangProviderBase
             ["Invert"] = "Invert",
             ["Dither"] = "Dither",
             ["None"] = "none",
+            ["Empty"] = "Empty",
             ["Ordered"] = "ordered",
             ["Resize"] = "Resize",
             ["Downscale"] = "Downscale",
@@ -301,6 +303,7 @@ public abstract class LangProviderBase
             ["Invert"] = "反相",
             ["Dither"] = "抖动",
             ["None"] = "无",
+            ["Empty"] = "空",
             ["Ordered"] = "有序",
             ["Resize"] = "缩放",
             ["Downscale"] = "缩小",
@@ -388,6 +391,7 @@ public abstract class LangProviderBase
             ["Invert"] = "反相",
             ["Dither"] = "抖動",
             ["None"] = "無",
+            ["Empty"] = "空",
             ["Ordered"] = "有序",
             ["Resize"] = "縮放",
             ["Downscale"] = "縮小",
@@ -475,6 +479,7 @@ public abstract class LangProviderBase
             ["Invert"] = "Inverser",
             ["Dither"] = "Dithering",
             ["None"] = "aucun",
+            ["Empty"] = "Vide",
             ["Ordered"] = "ordonné",
             ["Resize"] = "Redimensionner",
             ["Downscale"] = "Réduction",
@@ -562,6 +567,7 @@ public abstract class LangProviderBase
             ["Invert"] = "Invertir",
             ["Dither"] = "Dithering",
             ["None"] = "ninguno",
+            ["Empty"] = "Vacío",
             ["Ordered"] = "ordenado",
             ["Resize"] = "Cambiar tamaño",
             ["Downscale"] = "Reducción",
@@ -649,6 +655,7 @@ public abstract class LangProviderBase
             ["Invert"] = "反転",
             ["Dither"] = "ディザー",
             ["None"] = "なし",
+            ["Empty"] = "空",
             ["Ordered"] = "ordered",
             ["Resize"] = "リサイズ",
             ["Downscale"] = "縮小",
@@ -736,6 +743,7 @@ public abstract class LangProviderBase
             ["Invert"] = "Инвертировать",
             ["Dither"] = "Дизеринг",
             ["None"] = "нет",
+            ["Empty"] = "Пусто",
             ["Ordered"] = "ordered",
             ["Resize"] = "Изменить размер",
             ["Downscale"] = "Уменьшение",
@@ -823,6 +831,7 @@ public abstract class LangProviderBase
             ["Invert"] = "Umkehren",
             ["Dither"] = "Dithering",
             ["None"] = "aus",
+            ["Empty"] = "Leer",
             ["Ordered"] = "geordnet",
             ["Resize"] = "Größe ändern",
             ["Downscale"] = "Verkleinerung",
@@ -910,6 +919,7 @@ public abstract class LangProviderBase
             ["Invert"] = "반전",
             ["Dither"] = "디더링",
             ["None"] = "없음",
+            ["Empty"] = "비어 있음",
             ["Ordered"] = "ordered",
             ["Resize"] = "크기 조절",
             ["Downscale"] = "축소",
@@ -997,6 +1007,7 @@ public abstract class LangProviderBase
             ["Invert"] = "Inverter",
             ["Dither"] = "Dithering",
             ["None"] = "nenhum",
+            ["Empty"] = "Vazio",
             ["Ordered"] = "ordenado",
             ["Resize"] = "Redimensionar",
             ["Downscale"] = "Redução",

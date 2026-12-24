@@ -7374,7 +7374,8 @@ public class FilterScribeVM : BaseVM
         Func<long>? getTotalFrames = null,
         Func<string?>? getAvs2yuvPath = null,
         Func<string?>? getAvs2pipemodPath = null,
-        Func<string?>? getFfmpegPath = null)
+        Func<string?>? getFfmpegPath = null,
+        Func<string?>? getFFmpegFilterText = null)
     {
         _modalNavS = modalNavS;
         _closeAction = closeAction;
@@ -7402,6 +7403,9 @@ public class FilterScribeVM : BaseVM
         _getAvs2pipemodPath = getAvs2pipemodPath;
         _getFfmpegPath = getFfmpegPath;
         _sourceFfprobeJson = sourceFfprobeJson;
+        // The FFmpeg free text is session level: reopening the window restores what was applied
+        // last time, so the preview and the Inspect command cannot drift apart from the box.
+        _ffmpegFreeText = getFFmpegFilterText?.Invoke() ?? string.Empty;
         _baseAvsPrefix = FilterScribeModalLangProvider.Current["SrcScribe.AvsPrefix"];
         _baseVpyPrefix = FilterScribeModalLangProvider.Current["SrcScribe.VpyPrefix"];
         _hasSourceAnalysis = !string.IsNullOrWhiteSpace(sourceFfprobeJson);

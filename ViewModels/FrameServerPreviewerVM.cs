@@ -313,7 +313,6 @@ public class FrameServerPreviewerVM : BaseVM, IPreviewViewModel
     public const string WatermarkResultText = "RESULT";
     public string LeftWatermarkText => WatermarkSourceText;
     public string RightWatermarkText => WatermarkResultText;
-    public string ScreenBrightnessLabel => Lang.Brightness;
     public string ScreenBrightnessUnsupportedHint => Lang.ScreenBrightnessUnsupported;
 
     public FrameServerPreviewerVM(
@@ -627,6 +626,10 @@ public class FrameServerPreviewerVM : BaseVM, IPreviewViewModel
     private void ShowFrameDataDebug()
     {
         StringBuilder sb = new();
+        // Full command line first, no header, so it can be copied straight out of the modal.
+        string? commandPreview = _runner?.GetCommandLinePreview(CurrentFrame);
+        if (!string.IsNullOrWhiteSpace(commandPreview))
+            sb.AppendLine(commandPreview).AppendLine();
         sb.AppendLine(string.Format(CultureInfo.CurrentCulture, Lang.DebugSourceVideo, SelectedPreviewSource?.FullPath ?? Lang.NoneText));
         sb.AppendLine(string.Format(CultureInfo.CurrentCulture, Lang.DebugTotalFrames, TotalFrames));
         sb.AppendLine(string.Format(CultureInfo.CurrentCulture, Lang.DebugMaxPositionSeconds, MaxPositionSeconds));
@@ -698,7 +701,6 @@ public class FrameServerPreviewerVM : BaseVM, IPreviewViewModel
         {
             StatusText = BuildStatusText();
             FrameServerLogText = _isReadyState ? Lang.StatusReady : BuildLogText();
-            OnPropertyChanged(nameof(ScreenBrightnessLabel));
             OnPropertyChanged(nameof(ScreenBrightnessUnsupportedHint));
         });
     }
