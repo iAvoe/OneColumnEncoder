@@ -49,6 +49,8 @@ internal static class SvgIconProvider
     public static ImageSource GameAlignVTop { get; }
     public static ImageSource GameRestore { get; }
     public static ImageSource GameEyedropper { get; }
+    public static ImageSource GamePrevFrame { get; }
+    public static ImageSource GameNextFrame { get; }
 
     private static SolidColorBrush Brush(string hex) =>
         new((Color)ColorConverter.ConvertFromString(hex)!);
@@ -518,6 +520,10 @@ internal static class SvgIconProvider
 
         // GameEyedropper.svg: viewBox="2.36 2.21 5.42 5.42", a single eyedropper path.
         GameEyedropper = ViewBoxIcon("M7.536 2.445a.814.814 0 0 1 0 1.15l-.65.65a.267.267 0 0 0 0 .378.533.533 0 0 1 0 .754l-.012.011a.55.55 0 0 1-.778 0l-.035-.035a.3.3 0 0 0-.425 0L4.078 6.913l-.051.05a1.4 1.4 0 0 1-.43.28l-.819.364a.291.291 0 0 1-.384-.384l.364-.82.03-.066a1.4 1.4 0 0 1 .25-.363l.05-.052 1.558-1.557a.3.3 0 0 0 0-.425l-.034-.035a.55.55 0 0 1 0-.778l.024-.024a.515.515 0 0 1 .728 0c.1.1.264.1.365 0l.657-.657a.814.814 0 0 1 1.15 0", 2.36, 2.21, 5.42, white);
+
+        // GamePrevFrame.svg / GameNextFrame.svg: single paths in ~5.51x5.51 viewBoxes.
+        GamePrevFrame = ViewBoxIcon("M7.156 2.6a.6.6 0 0 0-.6.6v3.6a.6.6 0 0 0 1.2 0V3.2a.6.6 0 0 0-.6-.6m-2.183.049c-.26.01-.571.257-1.193.749l-.518.41c-.655.519-.983.778-1.014 1.12a1 1 0 0 0 0 .144c.03.342.359.601 1.014 1.12l.518.41c.622.492.933.739 1.193.75a.8.8 0 0 0 .679-.33c.153-.21.153-.607.153-1.4V4.378c0-.792 0-1.188-.153-1.399a.8.8 0 0 0-.679-.33", 2.25, 2.24, 5.51, white);
+        GameNextFrame = ViewBoxIcon("M2.844 2.6a.6.6 0 0 1 .6.6v3.6a.6.6 0 0 1-1.2 0V3.2a.6.6 0 0 1 .6-.6m2.183.049c.26.01.571.257 1.193.749l.518.41c.655.519.983.778 1.014 1.12a1 1 0 0 1 0 .144c-.03.342-.359.601-1.014 1.12l-.518.41c-.622.492-.933.739-1.193.75a.8.8 0 0 1-.679-.33c-.153-.21-.153-.607-.153-1.4V4.378c0-.792 0-1.188.153-1.399a.8.8 0 0 1 .679-.33", 2.24, 2.24, 5.51, white);
 
     }
 

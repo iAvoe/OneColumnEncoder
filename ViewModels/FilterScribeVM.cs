@@ -7339,8 +7339,8 @@ public class FilterScribeVM : BaseVM
     {
         foreach (FrameServerPreviewerVM previewer in _previewVms.Values)
         {
-            previewer.PreviewCommand.OnCanExecuteChanged();
             previewer.RefreshFrameRange();
+            previewer.RefreshCommandStates();
         }
     }
 

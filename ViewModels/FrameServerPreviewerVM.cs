@@ -177,10 +177,12 @@ public class FrameServerPreviewerVM : BaseVM, IPreviewViewModel
     private void InvalidateRenderedFrame()
     {
         CancelPreview();
+        _renderedFrame = null;
         IsBusy = false;
         SourceImage = null;
         EncodedImage = null;
         SetReadyTexts();
+        RefreshFrameStepState();
     }
 
     private string _videoFilename;
@@ -227,6 +229,8 @@ public class FrameServerPreviewerVM : BaseVM, IPreviewViewModel
     public int TotalFrames => _framePosition.TotalFrames;
 
     private bool _isBusy;
+    /// <summary>Frame currently shown by SourceImage/EncodedImage, null before the first successful preview.</summary>
+    private int? _renderedFrame;
     public bool IsBusy
     {
         get => _isBusy;
@@ -236,6 +240,7 @@ public class FrameServerPreviewerVM : BaseVM, IPreviewViewModel
             OnPropertyChanged(nameof(IsIdle));
             UpdatePreviewButtonText();
             PreviewCommand?.OnCanExecuteChanged();
+            RefreshFrameStepState();
         }
     }
 
@@ -288,6 +293,10 @@ public class FrameServerPreviewerVM : BaseVM, IPreviewViewModel
 
     public ActionCmd PreviewCommand { get; }
     public ActionCmd InspectFrameDataCommand { get; }
+    public ActionCmd PreviousFrameCommand { get; }
+    public ActionCmd NextFrameCommand { get; }
+    /// <summary>Previous frame, preview/cancel and next frame buttons of the preview column.</summary>
+    public ButtonGroupVM PreviewButtons { get; }
 
     private bool _isFitMode;
     public bool IsFitMode => _isFitMode;
@@ -328,11 +337,73 @@ public class FrameServerPreviewerVM : BaseVM, IPreviewViewModel
         _uiContext = SynchronizationContext.Current;
         _videoFilename = string.Empty;
 
-        SetReadyTexts();
-        RefreshTools();
         PreviewCommand = new ActionCmd(_ => PreviewOrCancel(), _ => IsBusy || _canPreview?.Invoke() != false);
         InspectFrameDataCommand = new ActionCmd(_ => ShowFrameDataDebug());
+        PreviousFrameCommand = new ActionCmd(_ => StepFrame(-1), _ => CanStepFrame(-1));
+        NextFrameCommand = new ActionCmd(_ => StepFrame(1), _ => CanStepFrame(1));
+        PreviewButtons = ButtonGroupVM.CreateThreeButton(
+            Lang.PreviousFrameButtonText,
+            Lang["Preview"],
+            Lang.NextFrameButtonText,
+            PreviousFrameCommand,
+            PreviewCommand,
+            NextFrameCommand);
+        PreviewButtons.B3_1Icon = SvgIconProvider.GamePrevFrame;
+        PreviewButtons.B3_2Icon = SvgIconProvider.GamePlay;
+        PreviewButtons.B3_3Icon = SvgIconProvider.GameNextFrame;
+
+        _framePosition.PropertyChanged += OnFramePositionPropertyChanged;
+
+        SetReadyTexts();
+        RefreshTools();
+        RefreshFrameStepState();
         UILangProvider.CurrentChanged += OnLanguageChanged;
+    }
+
+    private bool CanStepFrame(int delta)
+    {
+        if (_isDisposed || IsBusy || _renderedFrame != CurrentFrame || _canPreview?.Invoke() == false) return false;
+
+        int target = CurrentFrame + delta;
+        return target >= 0 && target < TotalFrames;
+    }
+
+    private void StepFrame(int delta)
+    {
+        if (!CanStepFrame(delta)) return;
+
+        // Move the frame slider first, then run the ordinary preview for the new frame.
+        CurrentFrame += delta;
+        OnPropertyChanged(nameof(CurrentFrame));
+        OnPropertyChanged(nameof(PreviewPositionSeconds));
+        PreviewOrCancel();
+    }
+
+    private void OnFramePositionPropertyChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName is nameof(PreviewFramePositionVM.CurrentFrame)
+            or nameof(PreviewFramePositionVM.TotalFrames)
+            or nameof(PreviewFramePositionVM.MaxPositionSeconds))
+            RunOnUi(RefreshFrameStepState);
+    }
+
+    private void RefreshFrameStepState()
+    {
+        bool canInteract = !_isDisposed
+            && !IsBusy
+            && _renderedFrame == CurrentFrame
+            && _canPreview?.Invoke() != false;
+        PreviewButtons.B3_1IsEnabled = canInteract && CurrentFrame > 0;
+        PreviewButtons.B3_3IsEnabled = canInteract && CurrentFrame < MaxPositionSeconds;
+        PreviousFrameCommand.OnCanExecuteChanged();
+        NextFrameCommand.OnCanExecuteChanged();
+    }
+
+    /// <summary>Re-checks the preview and frame step buttons after the preview prerequisites change.</summary>
+    public void RefreshCommandStates()
+    {
+        PreviewCommand.OnCanExecuteChanged();
+        RefreshFrameStepState();
     }
 
     private void PreviewOrCancel()
@@ -430,13 +501,15 @@ public class FrameServerPreviewerVM : BaseVM, IPreviewViewModel
             SetReadyState(false);
 
             SetStatus(PreviewTextState.ExtractingSource);
-            FrameServerPreviewResult result = await runner.RenderAsync(CurrentFrame, SetLogText, token);
+            int renderedFrame = CurrentFrame;
+            FrameServerPreviewResult result = await runner.RenderAsync(renderedFrame, SetLogText, token);
 
             if (result.SourceImage == null || result.EncodedImage == null)
                 throw new FileNotFoundException(Lang.PreviewFrameFileMissing);
 
             SourceImage = result.SourceImage;
             EncodedImage = result.EncodedImage;
+            _renderedFrame = renderedFrame;
 
             SetStatus(PreviewTextState.FrameRendered);
         }
@@ -522,11 +595,13 @@ public class FrameServerPreviewerVM : BaseVM, IPreviewViewModel
     private void SwitchSource(string newPath)
     {
         CancelPreview();
+        _renderedFrame = null;
         IsBusy = false;
         SourceImage = null;
         EncodedImage = null;
         CurrentFrame = 0;
         VideoFilename = Path.GetFileName(newPath);
+        RefreshFrameStepState();
 
         try
         {
@@ -599,6 +674,9 @@ public class FrameServerPreviewerVM : BaseVM, IPreviewViewModel
     {
         PreviewButtonText = IsBusy ? Lang["Cancel"] : Lang["Preview"];
         InspectButtonText = Lang.InspectButtonText;
+        PreviewButtons.B3_1Text = Lang.PreviousFrameButtonText;
+        PreviewButtons.B3_2Text = PreviewButtonText;
+        PreviewButtons.B3_3Text = Lang.NextFrameButtonText;
     }
 
     private void RunOnUi(Action action)
@@ -631,6 +709,7 @@ public class FrameServerPreviewerVM : BaseVM, IPreviewViewModel
 
         _isDisposed = true;
         UILangProvider.CurrentChanged -= OnLanguageChanged;
+        _framePosition.PropertyChanged -= OnFramePositionPropertyChanged;
         CancelPreview();
         _runner?.Dispose();
 

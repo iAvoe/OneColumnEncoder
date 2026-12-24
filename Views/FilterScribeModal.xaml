@@ -2801,7 +2801,7 @@
             <Grid Grid.Row="2"
                   Margin="0 7.5 0 0">
                 <Grid.ColumnDefinitions>
-                    <!-- Preview Button, Inspect Button, Frame server App Dropdown -->
+                    <!-- Frame step / preview buttons, Inspect Button, Frame server App Dropdown -->
                     <ColumnDefinition Width="Auto" />
                     <ColumnDefinition Width="Auto" />
                     <ColumnDefinition Width="Auto" />
@@ -2811,32 +2811,17 @@
                     <ColumnDefinition Width="*"
                                       MinWidth="740" />
                 </Grid.ColumnDefinitions>
-                <Button Grid.Column="0"
-                        Command="{Binding PreviewVM.PreviewCommand}"
-                        Height="30"
-                        Width="120"
-                        Style="{StaticResource PrimaryButton}">
-                    <StackPanel Orientation="Horizontal"
-                                VerticalAlignment="Center"
-                                HorizontalAlignment="Center">
-                        <Rectangle Width="14"
-                                   Height="14"
-                                   VerticalAlignment="Center"
-                                   Fill="{Binding RelativeSource={RelativeSource AncestorType=Button}, Path=Foreground}">
-                            <Rectangle.OpacityMask>
-                                <ImageBrush ImageSource="{x:Static ui:SvgIconProvider.GamePlay}"
-                                            Stretch="Uniform"
-                                            AlignmentX="Center"
-                                            AlignmentY="Center" />
-                            </Rectangle.OpacityMask>
-                        </Rectangle>
-                        <TextBlock Text="{Binding PreviewVM.PreviewButtonText}"
-                                   Foreground="{Binding RelativeSource={RelativeSource AncestorType=Button}, Path=Foreground}"
-                                   VerticalAlignment="Center"
-                                   FontWeight="Normal"
-                                   Margin="2.5 0 0 0" />
-                    </StackPanel>
-                </Button>
+                <!-- 3 x 120px buttons with 5px gaps, matching the previous preview button width -->
+                <comps:ThreeButtonGroup Grid.Column="0"
+                                        Width="370"
+                                        ButtonHeight="30"
+                                        DataContext="{Binding PreviewVM.PreviewButtons}"
+                                        Button1Command="{Binding Cmd1}"
+                                        Button2Command="{Binding Cmd2}"
+                                        Button3Command="{Binding Cmd3}"
+                                        Button1IsEnabled="{Binding B3_1IsEnabled}"
+                                        Button2IsEnabled="{Binding B3_2IsEnabled}"
+                                        Button3IsEnabled="{Binding B3_3IsEnabled}" />
                 <Button Grid.Column="1"
                         Height="30"
                         Width="120"
