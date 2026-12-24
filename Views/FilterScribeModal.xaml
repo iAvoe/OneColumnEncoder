@@ -2809,7 +2809,7 @@
                     <ColumnDefinition Width="*" />
                     <!-- Right aligned ThreeButtonGroup -->
                     <ColumnDefinition Width="*"
-                                      MinWidth="740" />
+                                      MinWidth="700" />
                 </Grid.ColumnDefinitions>
                 <!-- 3 x 120px buttons with 5px gaps, matching the previous preview button width -->
                 <comps:ThreeButtonGroup Grid.Column="0"
