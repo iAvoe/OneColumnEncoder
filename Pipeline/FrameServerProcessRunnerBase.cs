@@ -109,6 +109,12 @@ public abstract class FrameServerProcessRunnerBase : IFrameServerPreviewRunner
 
     public abstract void AppendDebugInfo(StringBuilder builder);
 
+    /// <summary>
+    /// Virtual so process-based runners can override: a matching public method in a derived class
+    /// does not override a default interface member on its own.
+    /// </summary>
+    public virtual string? GetCommandLinePreview(int frame) => null;
+
     /// <summary>One render pass: the log buffer is scoped to it, every frame server starts from an empty log.</summary>
     public async Task<FrameServerPreviewResult> RenderAsync(int frame, Action<string> logSink, CancellationToken token)
     {

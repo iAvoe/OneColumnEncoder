@@ -81,7 +81,7 @@ public sealed class VspipeFrameServerRunner(
     /// The two single-frame invocations for <paramref name="frame"/> (output 0 = source, output 1 = filtered),
     /// built with the same arguments as the render pass so the shown command matches the frame on screen.
     /// </summary>
-    public string? GetCommandLinePreview(int frame)
+    public override string? GetCommandLinePreview(int frame)
     {
         List<string> lines = [];
         foreach (int outputIndex in new[] { 0, 1 })
@@ -221,7 +221,7 @@ public sealed class AvsFrameServerRunner(
     /// The two single-frame invocations for <paramref name="frame"/> (source.avs, then preview.avs),
     /// built with the same arguments as the render pass so the shown command matches the frame on screen.
     /// </summary>
-    public string? GetCommandLinePreview(int frame)
+    public override string? GetCommandLinePreview(int frame)
     {
         bool isAvs2pipemod = _toolName.Equals("avs2pipemod", StringComparison.OrdinalIgnoreCase);
 
