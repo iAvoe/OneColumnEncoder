@@ -5680,35 +5680,38 @@ public class FilterScribeVM : BaseVM
         return parts;
     }
 
-    private string AvsColorBalanceFilterChain
+    // Every tone slider of the panel sits at 0: no parts are emitted, so the plugin call is
+    // N/A instead of a bare no-op ColorBalance(). keep_luma/dither/curve_mode stay at their
+    // plugin defaults and add nothing on their own.
+    private List<string>? BuildColorBalanceCallParts(bool python)
     {
-        get
-        {
-            List<string> parts = BuildColorBalanceToneParts();
-            parts.Add($"keep_luma={(_avsColorBalanceKeepLuma ? "true" : "false")}");
-            parts.Add($"curve_mode=\"{AvsColorBalanceCurveModeValue}\"");
-            parts.Add($"dither={_avsColorBalanceDither}");
-            return "ColorBalance(" + string.Join(", ", parts) + ")";
-        }
+        List<string> parts = BuildColorBalanceToneParts();
+        if (parts.Count == 0)
+            return null;
+
+        parts.Add($"keep_luma={(_avsColorBalanceKeepLuma ? (python ? "True" : "true") : (python ? "False" : "false"))}");
+        parts.Add($"curve_mode=\"{AvsColorBalanceCurveModeValue}\"");
+        parts.Add($"dither={_avsColorBalanceDither}");
+        return parts;
     }
 
+    private string AvsColorBalanceFilterChain =>
+        BuildColorBalanceCallParts(false) is List<string> parts
+            ? "ColorBalance(" + string.Join(", ", parts) + ")"
+            : LangProviderBase.NAText;
+
     // VapourSynth takes the same parameters; only keep_luma uses the Python True/False spelling.
-    private string VapourSynthColorBalanceFilterChain
-    {
-        get
-        {
-            List<string> parts = BuildColorBalanceToneParts();
-            parts.Add($"keep_luma={(_avsColorBalanceKeepLuma ? "True" : "False")}");
-            parts.Add($"curve_mode=\"{AvsColorBalanceCurveModeValue}\"");
-            parts.Add($"dither={_avsColorBalanceDither}");
-            return $"src = core.colorbalance.ColorBalance(src, {string.Join(", ", parts)})";
-        }
-    }
+    private string VapourSynthColorBalanceFilterChain =>
+        BuildColorBalanceCallParts(true) is List<string> parts
+            ? $"src = core.colorbalance.ColorBalance(src, {string.Join(", ", parts)})"
+            : LangProviderBase.NAText;
 
     public string AviSynthColorBalanceFilter
     {
         get
         {
+            if (AvsColorBalanceFilterChain == LangProviderBase.NAText)
+                return LangProviderBase.NAText;
             string colorBalancePath = Path.Combine(ColorBalancePluginDirectory, "ColorBalance_x64.dll");
             return $"LoadPlugin(\"{colorBalancePath}\")\r\n{AvsColorBalanceFilterChain}";
         }
@@ -5720,6 +5723,8 @@ public class FilterScribeVM : BaseVM
     {
         get
         {
+            if (VapourSynthColorBalanceFilterChain == LangProviderBase.NAText)
+                return LangProviderBase.NAText;
             string colorBalancePath = Path.Combine(ColorBalancePluginDirectory, "ColorBalance_x64.dll");
             return $"core.std.LoadPlugin(path=r\"{colorBalancePath}\")\r\n{VapourSynthColorBalanceFilterChain}";
         }

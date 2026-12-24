@@ -93,8 +93,8 @@ public class FrameServerPreviewerLangProvider(string languageCode) : LangProvide
             ["FrameServer.DebugTotalFrames"] = "TotalFrames : {0}",
             ["FrameServer.DebugMaxPositionSeconds"] = "MaxPositionSeconds : {0}",
             ["FrameServer.InspectButtonText"] = "Inspecter",
-            ["FrameServer.PreviousFrameButtonText"] = "Image précédente",
-            ["FrameServer.NextFrameButtonText"] = "Image suivante",
+            ["FrameServer.PreviousFrameButtonText"] = "Préc.",
+            ["FrameServer.NextFrameButtonText"] = "Suiv.",
         };
         Data["es"] = new(Data["en"])
         {
@@ -156,8 +156,8 @@ public class FrameServerPreviewerLangProvider(string languageCode) : LangProvide
             ["FrameServer.DebugTotalFrames"] = "TotalFrames: {0}",
             ["FrameServer.DebugMaxPositionSeconds"] = "MaxPositionSeconds: {0}",
             ["FrameServer.InspectButtonText"] = "Осмотреть",
-            ["FrameServer.PreviousFrameButtonText"] = "Предыдущий кадр",
-            ["FrameServer.NextFrameButtonText"] = "Следующий кадр",
+            ["FrameServer.PreviousFrameButtonText"] = "Пред.",
+            ["FrameServer.NextFrameButtonText"] = "След.",
         };
         Data["de"] = new(Data["en"])
         {
@@ -177,8 +177,8 @@ public class FrameServerPreviewerLangProvider(string languageCode) : LangProvide
             ["FrameServer.DebugTotalFrames"] = "TotalFrames: {0}",
             ["FrameServer.DebugMaxPositionSeconds"] = "MaxPositionSeconds: {0}",
             ["FrameServer.InspectButtonText"] = "Untersuchen",
-            ["FrameServer.PreviousFrameButtonText"] = "Vorheriger Frame",
-            ["FrameServer.NextFrameButtonText"] = "Nächster Frame",
+            ["FrameServer.PreviousFrameButtonText"] = "Vorh.",
+            ["FrameServer.NextFrameButtonText"] = "Näch.",
         };
         Data["ko"] = new(Data["en"])
         {
@@ -219,8 +219,8 @@ public class FrameServerPreviewerLangProvider(string languageCode) : LangProvide
             ["FrameServer.DebugTotalFrames"] = "TotalFrames: {0}",
             ["FrameServer.DebugMaxPositionSeconds"] = "MaxPositionSeconds: {0}",
             ["FrameServer.InspectButtonText"] = "Inspecionar",
-            ["FrameServer.PreviousFrameButtonText"] = "Quadro anterior",
-            ["FrameServer.NextFrameButtonText"] = "Próximo quadro",
+            ["FrameServer.PreviousFrameButtonText"] = "Anterior",
+            ["FrameServer.NextFrameButtonText"] = "Próximo",
         };
     }
 

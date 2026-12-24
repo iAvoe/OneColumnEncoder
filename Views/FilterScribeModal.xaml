@@ -2813,7 +2813,7 @@
                 </Grid.ColumnDefinitions>
                 <!-- 3 x 120px buttons with 5px gaps, matching the previous preview button width -->
                 <comps:ThreeButtonGroup Grid.Column="0"
-                                        Width="370"
+                                        Width="364"
                                         ButtonHeight="30"
                                         DataContext="{Binding PreviewVM.PreviewButtons}"
                                         Button1Command="{Binding Cmd1}"
@@ -2824,7 +2824,7 @@
                                         Button3IsEnabled="{Binding B3_3IsEnabled}" />
                 <Button Grid.Column="1"
                         Height="30"
-                        Width="120"
+                        Width="100"
                         Margin="2.5 0 0 0"
                         Style="{StaticResource SecondaryButton}"
                         Command="{Binding PreviewVM.InspectFrameDataCommand}">

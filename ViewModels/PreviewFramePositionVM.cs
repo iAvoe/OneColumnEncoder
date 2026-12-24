@@ -87,7 +87,7 @@ public class PreviewFramePositionVM : BaseVM
     private void SetFrame(int frame)
     {
         int clamped = Math.Clamp(frame, 0, Math.Max(0, TotalFrames - 1));
-        if (SetProperty(ref _currentFrame, clamped))
+        if (SetProperty(ref _currentFrame, clamped, nameof(CurrentFrame)))
             OnPropertyChanged(nameof(PreviewPositionSeconds));
     }
 
