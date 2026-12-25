@@ -1441,39 +1441,28 @@
                               Header="{Binding CropTitle}"
                               Style="{StaticResource FilterGroupExpander}">
                         <StackPanel>
-                        <!-- Crop(left, top, right, bottom): one slider per edge, each holding the pixels removed there -->
-                        <comps:IntegerSlider Margin="0 15 0 0"
-                                             Label="L"
-                                             Minimum="{Binding CropEdgeMinimum}"
-                                             Maximum="{Binding CropLeftMaximum}"
-                                             Value="{Binding CropLeft, Mode=TwoWay}"
-                                             TickLabels="{Binding CropLeftTickLabels}"
-                                             TickCount="5"
-                                             Step="{Binding CropWidthStep}" />
-                        <comps:IntegerSlider Margin="0 5 0 0"
-                                             Label="T"
-                                             Minimum="{Binding CropEdgeMinimum}"
-                                             Maximum="{Binding CropTopMaximum}"
-                                             Value="{Binding CropTop, Mode=TwoWay}"
-                                             TickLabels="{Binding CropTopTickLabels}"
-                                             TickCount="5"
-                                             Step="{Binding CropHeightStep}" />
-                        <comps:IntegerSlider Margin="0 5 0 0"
-                                             Label="R"
-                                             Minimum="{Binding CropEdgeMinimum}"
-                                             Maximum="{Binding CropRightMaximum}"
-                                             Value="{Binding CropRight, Mode=TwoWay}"
-                                             TickLabels="{Binding CropRightTickLabels}"
-                                             TickCount="5"
-                                             Step="{Binding CropWidthStep}" />
-                        <comps:IntegerSlider Margin="0 5 0 0"
-                                             Label="B"
-                                             Minimum="{Binding CropEdgeMinimum}"
-                                             Maximum="{Binding CropBottomMaximum}"
-                                             Value="{Binding CropBottom, Mode=TwoWay}"
-                                             TickLabels="{Binding CropBottomTickLabels}"
-                                             TickCount="5"
-                                             Step="{Binding CropHeightStep}" />
+                        <!-- Crop(left, top, right, bottom): each min/max slider is the kept rectangle on one axis;
+                             the two thumbs push each other to preserve the minimum remaining size. -->
+                        <comps:IntegerMinMaxSlider Margin="0 15 0 0"
+                                                   Label="X"
+                                                   Minimum="{Binding CropHorizontalMinimum}"
+                                                   Maximum="{Binding CropHorizontalMaximum}"
+                                                   MinimumGap="{Binding CropHorizontalMinimumGap}"
+                                                   MinValue="{Binding CropHorizontalMinValue, Mode=TwoWay}"
+                                                   MaxValue="{Binding CropHorizontalMaxValue, Mode=TwoWay}"
+                                                   TickLabels="{Binding CropHorizontalTickLabels}"
+                                                   TickCount="5"
+                                                   Step="{Binding CropHorizontalStep}" />
+                        <comps:IntegerMinMaxSlider Margin="0 5 0 0"
+                                                   Label="Y"
+                                                   Minimum="{Binding CropVerticalMinimum}"
+                                                   Maximum="{Binding CropVerticalMaximum}"
+                                                   MinimumGap="{Binding CropVerticalMinimumGap}"
+                                                   MinValue="{Binding CropVerticalMinValue, Mode=TwoWay}"
+                                                   MaxValue="{Binding CropVerticalMaxValue, Mode=TwoWay}"
+                                                   TickLabels="{Binding CropVerticalTickLabels}"
+                                                   TickCount="5"
+                                                   Step="{Binding CropVerticalStep}" />
 
                         <Button Content="{Binding SelectedCropFilterDisplay}"
                                 CommandParameter="{Binding SelectedCropFilter}"

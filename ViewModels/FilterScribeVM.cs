@@ -812,14 +812,16 @@ public class FilterScribeVM : BaseVM
             nameof(AviSynthCropFilter),
             nameof(SelectedCropFilterDisplay),
             nameof(SelectedCropFilter),
-            nameof(CropLeftMaximum),
-            nameof(CropRightMaximum),
-            nameof(CropTopMaximum),
-            nameof(CropBottomMaximum),
-            nameof(CropLeftTickLabels),
-            nameof(CropRightTickLabels),
-            nameof(CropTopTickLabels),
-            nameof(CropBottomTickLabels),
+            nameof(CropHorizontalMinimum),
+            nameof(CropHorizontalMaximum),
+            nameof(CropHorizontalMinValue),
+            nameof(CropHorizontalMaxValue),
+            nameof(CropVerticalMinimum),
+            nameof(CropVerticalMaximum),
+            nameof(CropVerticalMinValue),
+            nameof(CropVerticalMaxValue),
+            nameof(CropHorizontalTickLabels),
+            nameof(CropVerticalTickLabels),
             nameof(CanInsertAviSynthCropFilter),
             nameof(CanInsertVapourSynthCropFilter),
             nameof(CanInsertFFmpegCropFilter));
@@ -993,68 +995,34 @@ public class FilterScribeVM : BaseVM
     public bool IsCropSectionVisible => HasSource && IsAvsTabSelected;
 
     // Crop is the four AviSynth parameters (left, top, right, bottom), each one the number of
-    // pixels removed from that edge, so the sliders are labelled L / T / R / B and need no text.
+    // pixels removed from that edge. The sliders expose the kept rectangle instead: one min/max
+    // pair per axis, pushing the opposite bound when the minimum remaining size is reached.
     private int _cropLeft;
     public int CropLeft
     {
         get => _cropLeft;
-        set
-        {
-            int clamped = Math.Clamp(value, CropEdgeMinimum, CropLeftMaximum);
-            if (SetProperty(ref _cropLeft, clamped))
-                OnCropEdgeChanged();
-        }
+        set => CropHorizontalMinValue = value;
     }
 
     private int _cropTop;
     public int CropTop
     {
         get => _cropTop;
-        set
-        {
-            int clamped = Math.Clamp(value, CropEdgeMinimum, CropTopMaximum);
-            if (SetProperty(ref _cropTop, clamped))
-                OnCropEdgeChanged();
-        }
+        set => CropVerticalMinValue = value;
     }
 
     private int _cropRight;
     public int CropRight
     {
         get => _cropRight;
-        set
-        {
-            int clamped = Math.Clamp(value, CropEdgeMinimum, CropRightMaximum);
-            if (SetProperty(ref _cropRight, clamped))
-                OnCropEdgeChanged();
-        }
+        set => CropHorizontalMaxValue = HasSource ? SourceWidth - value : 0;
     }
 
     private int _cropBottom;
     public int CropBottom
     {
         get => _cropBottom;
-        set
-        {
-            int clamped = Math.Clamp(value, CropEdgeMinimum, CropBottomMaximum);
-            if (SetProperty(ref _cropBottom, clamped))
-                OnCropEdgeChanged();
-        }
-    }
-
-    private void OnCropEdgeChanged()
-    {
-        // The opposite edge of the same axis loses headroom, so keep it inside its own maximum.
-        _cropRight = Math.Clamp(_cropRight, CropEdgeMinimum, CropRightMaximum);
-        _cropLeft = Math.Clamp(_cropLeft, CropEdgeMinimum, CropLeftMaximum);
-        _cropBottom = Math.Clamp(_cropBottom, CropEdgeMinimum, CropBottomMaximum);
-        _cropTop = Math.Clamp(_cropTop, CropEdgeMinimum, CropTopMaximum);
-        OnPropertyChanged(nameof(CropLeft));
-        OnPropertyChanged(nameof(CropTop));
-        OnPropertyChanged(nameof(CropRight));
-        OnPropertyChanged(nameof(CropBottom));
-        NotifyCropFilterProperties();
-        ScheduleCropRefresh();
+        set => CropVerticalMaxValue = HasSource ? SourceHeight - value : 0;
     }
 
     public static int CropWidthMinimum => 120; // Arbitrary but small enough, if user needs lower, just edit manually in textbox
@@ -1063,46 +1031,93 @@ public class FilterScribeVM : BaseVM
     public int CropWidthStep => CropCalculator.GetWidthMod(_sourceFormat);
     public int CropHeightStep => CropCalculator.GetHeightMod(_sourceFormat, _sourceIsProgressive);
 
-    // Every edge stops short of the minimum remaining size on its axis, aligned to the same mod as
-    // the axis itself so the cropped planes stay chroma-aligned.
-    public int CropLeftMaximum => CropEdgeMaximum(CropWidthStep, SourceWidth, CropWidthMinimum, _cropRight);
-    public int CropRightMaximum => CropEdgeMaximum(CropWidthStep, SourceWidth, CropWidthMinimum, _cropLeft);
-    public int CropTopMaximum => CropEdgeMaximum(CropHeightStep, SourceHeight, CropHeightMinimum, _cropBottom);
-    public int CropBottomMaximum => CropEdgeMaximum(CropHeightStep, SourceHeight, CropHeightMinimum, _cropTop);
+    public int CropHorizontalMinimum => CropEdgeMinimum;
+    public int CropHorizontalMaximum => HasSource ? SourceWidth : 0;
+    public int CropHorizontalMinimumGap => CropWidthMinimum;
+    public int CropHorizontalStep => CropWidthStep;
 
-    private static int CropEdgeMaximum(int step, int sourceSize, int minimumSize, int oppositeEdge)
+    public int CropHorizontalMinValue
     {
-        if (sourceSize <= 0)
-            return CropEdgeMinimum;
+        get => _cropLeft;
+        set
+        {
+            int rightBoundary = HasSource ? SourceWidth - _cropRight : 0;
+            int maxAllowed = Math.Max(CropEdgeMinimum, rightBoundary - CropWidthMinimum);
+            int clamped = Math.Clamp(value, CropEdgeMinimum, maxAllowed);
+            if (!SetProperty(ref _cropLeft, clamped, nameof(CropHorizontalMinValue))) return;
+            OnPropertyChanged(nameof(CropLeft));
+            OnCropBoundaryChanged();
+        }
+    }
 
-        int headroom = sourceSize - minimumSize - oppositeEdge;
-        if (headroom <= 0)
-            return CropEdgeMinimum;
+    public int CropHorizontalMaxValue
+    {
+        get => HasSource ? SourceWidth - _cropRight : 0;
+        set
+        {
+            int trackMax = HasSource ? SourceWidth : 0;
+            int minAllowed = Math.Max(CropEdgeMinimum, _cropLeft + CropWidthMinimum);
+            int clampedBoundary = Math.Clamp(value, Math.Min(minAllowed, trackMax), trackMax);
+            int newRight = Math.Max(CropEdgeMinimum, trackMax - clampedBoundary);
+            if (!SetProperty(ref _cropRight, newRight, nameof(CropHorizontalMaxValue))) return;
+            OnPropertyChanged(nameof(CropRight));
+            OnCropBoundaryChanged();
+        }
+    }
 
-        return step <= 1 ? headroom : headroom / step * step;
+    public int CropVerticalMinimum => CropEdgeMinimum;
+    public int CropVerticalMaximum => HasSource ? SourceHeight : 0;
+    public int CropVerticalMinimumGap => CropHeightMinimum;
+    public int CropVerticalStep => CropHeightStep;
+
+    public int CropVerticalMinValue
+    {
+        get => _cropTop;
+        set
+        {
+            int bottomBoundary = HasSource ? SourceHeight - _cropBottom : 0;
+            int maxAllowed = Math.Max(CropEdgeMinimum, bottomBoundary - CropHeightMinimum);
+            int clamped = Math.Clamp(value, CropEdgeMinimum, maxAllowed);
+            if (!SetProperty(ref _cropTop, clamped, nameof(CropVerticalMinValue))) return;
+            OnPropertyChanged(nameof(CropTop));
+            OnCropBoundaryChanged();
+        }
+    }
+
+    public int CropVerticalMaxValue
+    {
+        get => HasSource ? SourceHeight - _cropBottom : 0;
+        set
+        {
+            int trackMax = HasSource ? SourceHeight : 0;
+            int minAllowed = Math.Max(CropEdgeMinimum, _cropTop + CropHeightMinimum);
+            int clampedBoundary = Math.Clamp(value, Math.Min(minAllowed, trackMax), trackMax);
+            int newBottom = Math.Max(CropEdgeMinimum, trackMax - clampedBoundary);
+            if (!SetProperty(ref _cropBottom, newBottom, nameof(CropVerticalMaxValue))) return;
+            OnPropertyChanged(nameof(CropBottom));
+            OnCropBoundaryChanged();
+        }
+    }
+
+    private void OnCropBoundaryChanged()
+    {
+        OnPropertyChanged(nameof(CropWidth));
+        OnPropertyChanged(nameof(CropHeight));
+        NotifyCropFilterProperties();
+        ScheduleCropRefresh();
     }
 
     // Reusing the same list instance keeps WPF from regenerating every tick-label container
     // when only the value changed; the range is what actually defines the labels.
-    private (int Min, int Max, List<string> Labels)? _cropLeftTickLabelCache;
-    private (int Min, int Max, List<string> Labels)? _cropTopTickLabelCache;
-    private (int Min, int Max, List<string> Labels)? _cropRightTickLabelCache;
-    private (int Min, int Max, List<string> Labels)? _cropBottomTickLabelCache;
+    private (int Min, int Max, List<string> Labels)? _cropHorizontalTickLabelCache;
+    private (int Min, int Max, List<string> Labels)? _cropVerticalTickLabelCache;
 
-    public List<string> CropLeftTickLabels =>
-        GetCachedTickLabels(ref _cropLeftTickLabelCache, CropEdgeMinimum, CropLeftMaximum,
+    public List<string> CropHorizontalTickLabels =>
+        GetCachedTickLabels(ref _cropHorizontalTickLabelCache, CropHorizontalMinimum, CropHorizontalMaximum,
             static (min, max) => GenerateCropTickLabels(min, max, 5));
 
-    public List<string> CropTopTickLabels =>
-        GetCachedTickLabels(ref _cropTopTickLabelCache, CropEdgeMinimum, CropTopMaximum,
-            static (min, max) => GenerateCropTickLabels(min, max, 5));
-
-    public List<string> CropRightTickLabels =>
-        GetCachedTickLabels(ref _cropRightTickLabelCache, CropEdgeMinimum, CropRightMaximum,
-            static (min, max) => GenerateCropTickLabels(min, max, 5));
-
-    public List<string> CropBottomTickLabels =>
-        GetCachedTickLabels(ref _cropBottomTickLabelCache, CropEdgeMinimum, CropBottomMaximum,
+    public List<string> CropVerticalTickLabels =>
+        GetCachedTickLabels(ref _cropVerticalTickLabelCache, CropVerticalMinimum, CropVerticalMaximum,
             static (min, max) => GenerateCropTickLabels(min, max, 5));
 
     public int CropWidth => HasSource ? SourceWidth - _cropLeft - _cropRight : 0;
@@ -6800,6 +6815,10 @@ public class FilterScribeVM : BaseVM
         OnPropertyChanged(nameof(CropTop));
         OnPropertyChanged(nameof(CropRight));
         OnPropertyChanged(nameof(CropBottom));
+        OnPropertyChanged(nameof(CropHorizontalMinValue));
+        OnPropertyChanged(nameof(CropHorizontalMaxValue));
+        OnPropertyChanged(nameof(CropVerticalMinValue));
+        OnPropertyChanged(nameof(CropVerticalMaxValue));
         OnPropertyChanged(nameof(CropWidth));
         OnPropertyChanged(nameof(CropHeight));
     }
@@ -6808,14 +6827,12 @@ public class FilterScribeVM : BaseVM
     {
         OnPropertyChanged(nameof(CropWidthStep));
         OnPropertyChanged(nameof(CropHeightStep));
-        OnPropertyChanged(nameof(CropLeftMaximum));
-        OnPropertyChanged(nameof(CropRightMaximum));
-        OnPropertyChanged(nameof(CropTopMaximum));
-        OnPropertyChanged(nameof(CropBottomMaximum));
-        OnPropertyChanged(nameof(CropLeftTickLabels));
-        OnPropertyChanged(nameof(CropRightTickLabels));
-        OnPropertyChanged(nameof(CropTopTickLabels));
-        OnPropertyChanged(nameof(CropBottomTickLabels));
+        OnPropertyChanged(nameof(CropHorizontalStep));
+        OnPropertyChanged(nameof(CropVerticalStep));
+        OnPropertyChanged(nameof(CropHorizontalMaximum));
+        OnPropertyChanged(nameof(CropVerticalMaximum));
+        OnPropertyChanged(nameof(CropHorizontalTickLabels));
+        OnPropertyChanged(nameof(CropVerticalTickLabels));
 
         _cropLeft = 0;
         _cropTop = 0;
@@ -6825,6 +6842,10 @@ public class FilterScribeVM : BaseVM
         OnPropertyChanged(nameof(CropTop));
         OnPropertyChanged(nameof(CropRight));
         OnPropertyChanged(nameof(CropBottom));
+        OnPropertyChanged(nameof(CropHorizontalMinValue));
+        OnPropertyChanged(nameof(CropHorizontalMaxValue));
+        OnPropertyChanged(nameof(CropVerticalMinValue));
+        OnPropertyChanged(nameof(CropVerticalMaxValue));
         OnPropertyChanged(nameof(CropWidth));
         OnPropertyChanged(nameof(CropHeight));
         NotifyCropFilterProperties();
@@ -8392,14 +8413,12 @@ public class FilterScribeVM : BaseVM
         OnPropertyChanged(nameof(AviSynthCropFilter));
         OnPropertyChanged(nameof(CropWidthStep));
         OnPropertyChanged(nameof(CropHeightStep));
-        OnPropertyChanged(nameof(CropLeftMaximum));
-        OnPropertyChanged(nameof(CropRightMaximum));
-        OnPropertyChanged(nameof(CropTopMaximum));
-        OnPropertyChanged(nameof(CropBottomMaximum));
-        OnPropertyChanged(nameof(CropLeftTickLabels));
-        OnPropertyChanged(nameof(CropRightTickLabels));
-        OnPropertyChanged(nameof(CropTopTickLabels));
-        OnPropertyChanged(nameof(CropBottomTickLabels));
+        OnPropertyChanged(nameof(CropHorizontalStep));
+        OnPropertyChanged(nameof(CropVerticalStep));
+        OnPropertyChanged(nameof(CropHorizontalMaximum));
+        OnPropertyChanged(nameof(CropVerticalMaximum));
+        OnPropertyChanged(nameof(CropHorizontalTickLabels));
+        OnPropertyChanged(nameof(CropVerticalTickLabels));
         OnPropertyChanged(nameof(ResizeTitle));
         OnPropertyChanged(nameof(Downscale));
         OnPropertyChanged(nameof(ResolutionModeLabel));

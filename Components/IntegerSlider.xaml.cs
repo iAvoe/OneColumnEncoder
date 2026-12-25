@@ -2,12 +2,12 @@ using System.Windows.Controls.Primitives;
 
 namespace OneColumnEncoder.Components;
 
-public partial class IntegerSlider : UserControl
+public partial class IntegerSlider : UserControl, IIntegerSliderControl
 {
     private double _dragRatio;
     private int _dragValue;
     private double _dragPointerOffset;
-    internal const double ThumbWidth = 14d;
+    internal const double ThumbWidth = IntegerSliderMath.ThumbWidth;
 
     public IntegerSlider()
     {
@@ -89,7 +89,7 @@ public partial class IntegerSlider : UserControl
     public string ZeroText { get => (string)GetValue(ZeroTextProperty); set => SetValue(ZeroTextProperty, value); }
     public string ValueText { get => (string)GetValue(ValueTextProperty); set => SetValue(ValueTextProperty, value); }
 
-    internal double MeasuredLabelWidth => LabelTextBlock.ActualWidth;
+    public double MeasuredLabelWidth => LabelTextBlock.ActualWidth;
 
     private void Thumb_DragStarted(object sender, DragStartedEventArgs e)
     {
@@ -128,44 +128,14 @@ public partial class IntegerSlider : UserControl
         }
     }
 
-    private double GetCurrentRatio()
-    {
-        if (Maximum <= Minimum) return 0d;
-        if (IsLogarithmic) return ToLogRatio(Value);
-        return Math.Max(0d, Math.Min(1d, (Value - Minimum) / (double)(Maximum - Minimum)));
-    }
+    private double GetCurrentRatio() =>
+        IntegerSliderMath.ToRatio(Value, Minimum, Maximum, IsLogarithmic);
 
     private double GetTravelWidth() =>
-        Math.Max(1d, TrackHost.ActualWidth - ThumbWidth);
+        IntegerSliderMath.GetDragTravelWidth(TrackHost.ActualWidth);
 
-    private int RatioToValue(double ratio)
-    {
-        double next = IsLogarithmic ? FromLogRatio(ratio) : Minimum + ratio * (Maximum - Minimum);
-        int step = Math.Max(1, Step);
-        if (step > 1)
-        {
-            int offset = (int)Math.Round((next - Minimum) / (double)step) * step + Minimum;
-            return Math.Max(Minimum, Math.Min(Maximum, offset));
-        }
-        int snapped = SnapToTicks ? (int)Math.Round(next) : (int)next;
-        return Math.Max(Minimum, Math.Min(Maximum, snapped));
-    }
-
-    private double FromLogRatio(double ratio)
-    {
-        int min = Math.Max(1, Minimum);
-        int max = Math.Max(min + 1, Maximum);
-        return min * Math.Pow(max / (double)min, ratio);
-    }
-
-    // Inverse of FromLogRatio, matching the log normalisation the position converters apply.
-    private double ToLogRatio(int value)
-    {
-        int min = Math.Max(1, Minimum);
-        int max = Math.Max(min + 1, Maximum);
-        double clamped = Math.Max(min, Math.Min(max, value));
-        return Math.Max(0d, Math.Min(1d, Math.Log(clamped / (double)min) / Math.Log(max / (double)min)));
-    }
+    private int RatioToValue(double ratio) =>
+        IntegerSliderMath.RatioToValue(Minimum, Maximum, ratio, IsLogarithmic, Step, SnapToTicks);
 
     private static void OnRangeChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
     {

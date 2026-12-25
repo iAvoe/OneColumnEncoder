@@ -10,7 +10,7 @@ public class SliderValuePopupPositionConverter : IMultiValueConverter
         }
 
         double popupWidth = values[1] is double width ? width : 0d;
-        double travelWidth = Math.Max(0d, actualWidth - OneColumnEncoder.Components.IntegerSlider.ThumbWidth);
+        double travelWidth = OneColumnEncoder.Components.IntegerSliderMath.GetDisplayTravelWidth(actualWidth);
 
         if (!TryToDouble(values[2], out double minimum) ||
             !TryToDouble(values[3], out double maximum) ||
@@ -21,11 +21,9 @@ public class SliderValuePopupPositionConverter : IMultiValueConverter
         }
 
         bool isLog = values[5] is true;
-
-        double normalized = isLog
-            ? NormalizeLog(value, minimum, maximum)
-            : Math.Max(0d, Math.Min(1d, (value - minimum) / (maximum - minimum)));
-        double center = normalized * travelWidth + OneColumnEncoder.Components.IntegerSlider.ThumbWidth / 2d;
+        double normalized = OneColumnEncoder.Components.IntegerSliderMath.NormalizeRatio(
+            value, minimum, maximum, isLog);
+        double center = normalized * travelWidth + OneColumnEncoder.Components.IntegerSliderMath.ThumbWidth / 2d;
         return center - popupWidth / 2d;
     }
 
@@ -36,14 +34,6 @@ public class SliderValuePopupPositionConverter : IMultiValueConverter
             results[index] = Binding.DoNothing;
 
         return results;
-    }
-
-    private static double NormalizeLog(double value, double minimum, double maximum)
-    {
-        double logMin = Math.Max(1, minimum);
-        double logMax = Math.Max(logMin + 1, maximum);
-        double clamped = Math.Max(logMin, Math.Min(logMax, value));
-        return Math.Max(0d, Math.Min(1d, Math.Log(clamped / logMin) / Math.Log(logMax / logMin)));
     }
 
     private static bool TryToDouble(object value, out double result)

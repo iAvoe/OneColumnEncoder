@@ -18,7 +18,11 @@ This document covers the reusable `IntegerSlider` control used across the app fo
 - `Components/EncodingMonitor.xaml` for sample interval control
 - `Views/SampleClipModal.xaml` for clip duration
 - `Views/ParallelismConfModal.xaml` for thread count
-- `Views/FilterScribeModal.xaml` for crop, scale and ASharp sharpening values
+- `Views/FilterScribeModal.xaml` for scale and ASharp sharpening values
+
+`IntegerMinMaxSlider` is used alongside it for paired endpoints that must not cross:
+
+- `Views/FilterScribeModal.xaml` for the AviSynth Crop kept rectangle (X and Y axes)
 
 ## Basic binding pattern
 
@@ -45,6 +49,28 @@ positions stay correct and the popup can show a different text:
                      TickLabels="{Binding AutoLookaheadLabels}"
                      TickLabelValues="{Binding AutoLookaheadValues}" />
 ```
+
+## Min/max slider
+
+`IntegerMinMaxSlider` mirrors `IntegerSlider` (label, ticks, step snapping, logarithmic scale,
+popups) but exposes two thumbs bound to `MinValue` and `MaxValue`. `Minimum`/`Maximum` remain the
+track bounds, and `MinimumGap` is the smallest allowed distance between the two selected values.
+Dragging one thumb past that gap pushes the other thumb instead of crossing it:
+
+```xml
+<comps:IntegerMinMaxSlider Minimum="{Binding CropHorizontalMinimum}"
+                           Maximum="{Binding CropHorizontalMaximum}"
+                           MinimumGap="{Binding CropHorizontalMinimumGap}"
+                           Step="{Binding CropHorizontalStep}"
+                           MinValue="{Binding CropHorizontalMinValue, Mode=TwoWay}"
+                           MaxValue="{Binding CropHorizontalMaxValue, Mode=TwoWay}"
+                           TickLabels="{Binding CropHorizontalTickLabels}" />
+```
+
+The min/max slider uses a separate XAML/code-behind file so existing single-value `IntegerSlider`
+usages stay untouched. Shared track math lives in `Components/IntegerSliderMath.cs`; both controls
+implement `IIntegerSliderControl` so `IntegerSliderGroup` can align their labels together, and
+`SliderBindingProxy` exposes `MinMaxSlider` for tick-label containers.
 
 ## Float-valued filters without decimals
 
@@ -74,4 +100,5 @@ In `ImgPreviewerVM`, the preview slider is initialized from source ffprobe data.
 - The popup and tick labels use the same range math, so they stay aligned with the thumb.
 - Do not place a value `TextBlock` beside the slider (for example in a trailing `Auto` column). The popup already shows the current or mapped value, and a variable-width text column resizes the track, which makes the thumb travel change while dragging.
 - `Maximum` and `TickCount` changes re-clamp the current value.
+- On `IntegerMinMaxSlider`, changing either bound normalizes the pair and preserves `MinimumGap` by pushing the opposite bound.
 - Tick label containers read the slider through `SliderBindingProxy` (`Components/SliderBindingProxy.cs`) instead of `RelativeSource FindAncestor`. Container styles are applied while the container is still being generated, so ancestor lookups there fail and log "Cannot find source" binding warnings whenever `TickLabels` is replaced.

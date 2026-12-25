@@ -13,10 +13,10 @@ public class IntegerSliderGroup : StackPanel
 
     private void UpdateSliderLabelWidths()
     {
-        IntegerSlider[] sliders = [.. Children.OfType<IntegerSlider>()];
+        IIntegerSliderControl[] sliders = [.. Children.OfType<IIntegerSliderControl>()];
         if (sliders.Length == 0) return;
 
-        foreach (IntegerSlider slider in sliders)
+        foreach (IIntegerSliderControl slider in sliders)
         {
             slider.LabelWidth = double.NaN;
         }
@@ -26,7 +26,7 @@ public class IntegerSliderGroup : StackPanel
             return;
 
         labelWidth = Math.Ceiling(labelWidth);
-        foreach (IntegerSlider slider in sliders)
+        foreach (IIntegerSliderControl slider in sliders)
         {
             if (!AreClose(slider.LabelWidth, labelWidth))
                 slider.LabelWidth = labelWidth;
