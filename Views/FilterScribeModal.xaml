@@ -754,63 +754,54 @@
                                 Style="{StaticResource FilterRowButton}" />
                     </Expander>
 
-                    <Expander Header="{Binding RotateTitle}"
+                    <!-- Rotate & Flip merged into one collapsible group; the flip rows are tab-specific -->
+                    <Expander Header="{Binding RotateFlipTitle}"
                               Style="{StaticResource FilterGroupExpander}">
                         <StackPanel>
-                        <!-- Single-select rotation checkboxes; clicking the checked one again clears rotation -->
-                        <StackPanel Orientation="Horizontal"
-                                    Margin="0 15 0 0">
-                            <CheckBox Content="90°"
-                                      IsChecked="{Binding IsRotate90, Mode=TwoWay}"
-                                      Margin="0 0 20 0"
-                                      Style="{StaticResource FilterCheckBox}" />
-                            <CheckBox Content="180°"
-                                      IsChecked="{Binding IsRotate180, Mode=TwoWay}"
-                                      Margin="0 0 20 0"
-                                      Style="{StaticResource FilterCheckBox}" />
-                            <CheckBox Content="270°"
-                                      IsChecked="{Binding IsRotate270, Mode=TwoWay}"
-                                      Style="{StaticResource FilterCheckBox}" />
-                        </StackPanel>
-                        <Button Content="{Binding SelectedRotateFilterDisplay}"
-                                CommandParameter="{Binding SelectedRotateFilter}"
-                                Style="{StaticResource FilterRowButton}" />
-                        </StackPanel>
-                    </Expander>
-
-                    <!-- The writer places native flips before an existing libplacebo block. -->
-                    <Expander Visibility="{Binding IsFFmpegTabSelected, Converter={StaticResource BoolToVisibility}}"
-                              Header="{Binding FlipTitle}"
-                              Style="{StaticResource FilterGroupExpander}">
-                        <StackPanel>
-                        <StackPanel Style="{StaticResource FilterOptionRow}">
-                            <CheckBox Content="{Binding HorizontalFlipLabel}"
-                                      IsChecked="{Binding HorizontalFlipEnabled}"
-                                      Margin="0 0 20 0"
-                                      Style="{StaticResource FilterCheckBox}" />
-                            <CheckBox Content="{Binding VerticalFlipLabel}"
-                                      IsChecked="{Binding VerticalFlipEnabled}"
-                                      Style="{StaticResource FilterCheckBox}" />
-                        </StackPanel>
-                        <Button Content="{Binding FFmpegFlipFilterDisplay}"
-                                Command="{Binding InsertFFmpegFlipFilterCommand}"
-                                CommandParameter="{Binding FFmpegFlipFilter}"
-                                Style="{StaticResource FilterRowButton}" />
-                        </StackPanel>
-                    </Expander>
-
-                    <Expander Visibility="{Binding IsScriptTabSelected, Converter={StaticResource BoolToVisibility}}"
-                              Header="{Binding FlipTitle}"
-                              Style="{StaticResource FilterGroupExpander}">
-                        <StackPanel>
-                        <Button Content="{Binding SelectedHFlipFilter}"
-                                CommandParameter="{Binding SelectedHFlipFilter}"
-                                ToolTip="FlipHorizontal"
-                                Style="{StaticResource FilterRowButton}" />
-                        <Button Content="{Binding SelectedVFlipFilter}"
-                                CommandParameter="{Binding SelectedVFlipFilter}"
-                                ToolTip="FlipVertical"
-                                Style="{StaticResource FilterRowButton}" />
+                            <!-- Single-select rotation checkboxes; clicking the checked one again clears rotation -->
+                            <StackPanel Orientation="Horizontal"
+                                        Margin="0 15 0 0">
+                                <CheckBox Content="90°"
+                                          IsChecked="{Binding IsRotate90, Mode=TwoWay}"
+                                          Margin="0 0 20 0"
+                                          Style="{StaticResource FilterCheckBox}" />
+                                <CheckBox Content="180°"
+                                          IsChecked="{Binding IsRotate180, Mode=TwoWay}"
+                                          Margin="0 0 20 0"
+                                          Style="{StaticResource FilterCheckBox}" />
+                                <CheckBox Content="270°"
+                                          IsChecked="{Binding IsRotate270, Mode=TwoWay}"
+                                          Style="{StaticResource FilterCheckBox}" />
+                            </StackPanel>
+                            <Button Content="{Binding SelectedRotateFilterDisplay}"
+                                    CommandParameter="{Binding SelectedRotateFilter}"
+                                    Style="{StaticResource FilterRowButton}" />
+                            <!-- The writer places native flips before an existing libplacebo block. -->
+                            <StackPanel Visibility="{Binding IsFFmpegTabSelected, Converter={StaticResource BoolToVisibility}}">
+                                <StackPanel Style="{StaticResource FilterOptionRow}">
+                                    <CheckBox Content="{Binding HorizontalFlipLabel}"
+                                              IsChecked="{Binding HorizontalFlipEnabled}"
+                                              Margin="0 0 20 0"
+                                              Style="{StaticResource FilterCheckBox}" />
+                                    <CheckBox Content="{Binding VerticalFlipLabel}"
+                                              IsChecked="{Binding VerticalFlipEnabled}"
+                                              Style="{StaticResource FilterCheckBox}" />
+                                </StackPanel>
+                                <Button Content="{Binding FFmpegFlipFilterDisplay}"
+                                        Command="{Binding InsertFFmpegFlipFilterCommand}"
+                                        CommandParameter="{Binding FFmpegFlipFilter}"
+                                        Style="{StaticResource FilterRowButton}" />
+                            </StackPanel>
+                            <StackPanel Visibility="{Binding IsScriptTabSelected, Converter={StaticResource BoolToVisibility}}">
+                                <Button Content="{Binding SelectedHFlipFilter}"
+                                        CommandParameter="{Binding SelectedHFlipFilter}"
+                                        ToolTip="FlipHorizontal"
+                                        Style="{StaticResource FilterRowButton}" />
+                                <Button Content="{Binding SelectedVFlipFilter}"
+                                        CommandParameter="{Binding SelectedVFlipFilter}"
+                                        ToolTip="FlipVertical"
+                                        Style="{StaticResource FilterRowButton}" />
+                            </StackPanel>
                         </StackPanel>
                     </Expander>
 
