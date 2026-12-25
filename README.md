@@ -1,8 +1,8 @@
 # OneColumnEncoder
 
-OneColumnEncoder (1cenc) has the video filtering-encoding procedures presented and controlled primarily via the UI, guided by a top→down, left→right flow that minimizes what would otherwise be the numerous things to pay attention to. Allowing fast, precise, advanced, customized, validated and previewed encoding and filtering configurations, plus an easy out of box experience.
+OneColumnEncoder (1cenc) is a video encoding and filtering software; designed to provide a minimal-attention, minimal-thinking workflow, and having the details progressively presented, decided and managed. Followed by a top to down, left to right order. Allowing fast, precise, advanced, customized, validated and previewed video encoding and filtering experience.
 
-OneColumnEncoder (1cenc) 以 UI 操作主导，呈现完整的视频滤镜与编码流程，遵循从上到下、从左到右的线性操作逻辑，将原本需要同时关注的大量细节优化到极致。用户得以快速而精确地完成验证可行、且预览检查确认过的复杂自定义编码与滤镜处理配置，同时获得开箱即用的便捷体验。
+OneColumnEncoder (1cenc) 是一款视频压制与滤镜处理软件；旨在提供一种注意力需求少、思考强度最小的工作流，同时将所需的细节能够循序渐进的被呈现、决策和控制。支持高效、精确、强大、可自定义、受到验证、且预览确认的视频压制与滤镜处理体验。
 
 <p align="center"><img src="./WireframeMockups/1-Main-Page-v4A.png" alt="Main Window" width=600 /></p>
 <p align="center">
