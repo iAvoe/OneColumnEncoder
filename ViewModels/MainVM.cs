@@ -1255,8 +1255,12 @@ public class MainVM : BaseVM
         string? snapshotPath = null;
         try
         {
-            snapshotPath = ForkSnapshot.Write(BuildForkSnapshot());
-            ForkSnapshot.StartChild(snapshotPath);
+            ForkSnapshot snapshot = BuildForkSnapshot();
+            snapshotPath = ForkSnapshot.Write(snapshot);
+            Process child = ForkSnapshot.StartChild(snapshotPath);
+            // The fork's temp artifacts (isolated config folder and the cloned queue
+            // JSONs created by CloneForkFile) are only needed while the child runs.
+            child.Exited += (_, _) => DeleteForkTempArtifacts(snapshot.ConfigSubFolder, child.Id);
         }
         catch (Exception ex)
         {
@@ -1268,6 +1272,22 @@ public class MainVM : BaseVM
 
             new OpenErrModalCmd(_modalNavS, "Fork Failed", ex.Message).Execute(null);
         }
+    }
+
+    // Removes the fork-scoped temp artifacts once the child exits: its isolated
+    // config folder plus the queue JSON clones named 1cenc-fork-{childPid}-*.
+    private static void DeleteForkTempArtifacts(string configFolder, int childPid)
+    {
+        FrameServerPipeline.DeleteDirectoryQuietly(configFolder);
+        try
+        {
+            foreach (string path in Directory.EnumerateFiles(Path.GetTempPath(), $"1cenc-fork-{childPid}-*"))
+            {
+                try { File.Delete(path); }
+                catch { }
+            }
+        }
+        catch { }
     }
 
     private ForkSnapshot BuildForkSnapshot() => new()

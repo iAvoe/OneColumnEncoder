@@ -130,8 +130,11 @@ internal sealed class ForkSnapshot
 
         startInfo.ArgumentList.Add(CommandLineOption);
         startInfo.ArgumentList.Add(snapshotPath);
-        return Process.Start(startInfo)
+        Process process = Process.Start(startInfo)
             ?? throw new InvalidOperationException("The forked process could not be started.");
+        // Callers may subscribe to Exited (e.g., to clean up fork temp artifacts).
+        process.EnableRaisingEvents = true;
+        return process;
     }
 
     public void ApplyTo(AppDataM appData, AppConfM appConf)

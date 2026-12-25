@@ -33,12 +33,14 @@ public class OpenRawAnalysisCmd(
             string editorPath = string.IsNullOrWhiteSpace(_appConfM.TextEditor.TextEditorPath)
                 ? "notepad.exe"
                 : _appConfM.TextEditor.TextEditorPath;
-            Process.Start(new ProcessStartInfo
+            Process? editor = Process.Start(new ProcessStartInfo
             {
                 FileName = editorPath,
                 Arguments = $"\"{tempFile}\"",
                 UseShellExecute = true
             });
+            if (editor is { Id: > 0 })
+                PromptDeleteTempFile(editor.Id, tempFile);
         }
         catch (Exception ex)
         {
@@ -47,6 +49,43 @@ public class OpenRawAnalysisCmd(
                 UILangProvider.SrcAnalysisWindowTitle,
                 ex.Message).Execute(null);
         }
+    }
+
+    /// <summary>
+    /// Waits for the editor to release the temp file on a background thread, then asks
+    /// on the UI thread whether to delete it. Confirm deletes, Cancel keeps it in %TEMP%.
+    /// </summary>
+    private void PromptDeleteTempFile(int editorPid, string tempFile)
+    {
+        Task.Run(() =>
+        {
+            try
+            {
+                using Process editor = Process.GetProcessById(editorPid);
+                editor.WaitForExit();
+            }
+            catch (ArgumentException)
+            {
+                // The editor had already exited before tracking started.
+            }
+            catch
+            {
+                return;
+            }
+
+            Application.Current.Dispatcher.BeginInvoke(() =>
+            {
+                OpenWarnModalCmd cmd = new(_modalNavS,
+                    UILangProvider.Current["RawAnalysis.DeleteTempTitle"],
+                    string.Format(UILangProvider.Current["RawAnalysis.DeleteTempMessage"], tempFile));
+                cmd.Execute(null);
+                if (cmd.DialogResult == true)
+                {
+                    try { File.Delete(tempFile); }
+                    catch { }
+                }
+            });
+        });
     }
 
     private string GetRawJson() =>
