@@ -32,7 +32,7 @@ public class ImgPreviewerLangProvider : LangProviderBase
             ["Ssimulacra2ToolMissing"] = "SSIMULACRA2.1 tool not found. Place x64-CloudinarySSIMULACRA2.1 next to the executable and restart",
             ["Ssimulacra2ToolPresent"] = "SSIMULACRA2.1 quality metric is ready",
             ["SsimulacraScoreHint"] = "SSIMULACRA score: 100 Math Lossless | 90 VQA Lossless | 85 Marginal Loss | 80 Revealing Loss | 70 Tangible loss | 50 Substantial loss | 30 Breaking loss",
-            ["ButteraugliToolMissing"] = "Butteraugli tool not found. Place x64-GoogleButteraugli next to the executable and restart",
+            ["ButteraugliToolMissing"] = "Butteraugli tool not found. Place x86_64-ImazenButteraugli next to the executable and restart",
             ["ButteraugliToolPresent"] = "Butteraugli quality metric is ready",
             ["ButteraugliScoreHint"] = "Butteraugli score (heuristic): <1 Theoretically lossless | 1-2 Visually lossless | 2-4 Slight loss | 4-6 Noticeable loss | 6-8 Heavy loss | >8 Severe loss",
         },
@@ -61,7 +61,7 @@ public class ImgPreviewerLangProvider : LangProviderBase
             ["Ssimulacra2ToolMissing"] = "SSIMULACRA2.1 质量指标工具缺失。请将 x64-CloudinarySSIMULACRA2.1 文件夹放在程序目录旁，再重启应用",
             ["Ssimulacra2ToolPresent"] = "SSIMULACRA2.1 质量指标工具已就绪",
             ["SsimulacraScoreHint"] = "SSIMULACRA 分数：100 数据无损 | 90 视觉无损 | 85 差异极小 | 80 差异显露 | 70 差异可见 | 50 差异较大 | 30 差异巨大",
-            ["ButteraugliToolMissing"] = "Butteraugli 质量指标工具缺失。请将 x64-GoogleButteraugli 文件夹放在程序目录旁，再重启应用",
+            ["ButteraugliToolMissing"] = "Butteraugli 质量指标工具缺失。请将 x86_64-ImazenButteraugli 文件夹放在程序目录旁，再重启应用",
             ["ButteraugliToolPresent"] = "Butteraugli 质量指标工具已就绪",
             ["ButteraugliScoreHint"] = "Butteraugli 分数（经验分级）：<1 理论无损 | 1-2 视觉无损 | 2-4 轻微可见损失 | 4-6 明显损失 | 6-8 严重损失 | >8 极重损失",
         },
@@ -90,7 +90,7 @@ public class ImgPreviewerLangProvider : LangProviderBase
             ["Ssimulacra2ToolMissing"] = "SSIMULACRA2.1 質量指標工具缺失。請將 x64-CloudinarySSIMULACRA2.1 文件夾放在程序目錄旁，再重啟應用",
             ["Ssimulacra2ToolPresent"] = "SSIMULACRA2.1 質量指標工具已就緒",
             ["SsimulacraScoreHint"] = "SSIMULACRA 分數：100 數據無損 | 90 視覺無損 | 85 差異極小 | 80 差異顯露 | 70 差異可見 | 50 差異較大 | 30 差異巨大",
-            ["ButteraugliToolMissing"] = "Butteraugli 質量指標工具缺失。請將 x64-GoogleButteraugli 文件夾放在程序目錄旁，再重啟應用",
+            ["ButteraugliToolMissing"] = "Butteraugli 質量指標工具缺失。請將 x86_64-ImazenButteraugli 文件夾放在程序目錄旁，再重啟應用",
             ["ButteraugliToolPresent"] = "Butteraugli 質量指標工具已就緒",
             ["ButteraugliScoreHint"] = "Butteraugli 分數（經驗分級）：<1 理論無損 | 1-2 視覺無損 | 2-4 輕微可見損失 | 4-6 明顯損失 | 6-8 嚴重損失 | >8 極重損失",
         },
@@ -123,7 +123,7 @@ public class ImgPreviewerLangProvider : LangProviderBase
             ["Ssimulacra2ToolMissing"] = "L'outil SSIMULACRA2.1 est introuvable. Placez le fichier x64-CloudinarySSIMULACRA2.1 à côté de l'exécutable et redémarrez.",
             ["Ssimulacra2ToolPresent"] = "La métrique de qualité SSIMULACRA2.1 est prête",
             ["SsimulacraScoreHint"] = "Score SSIMULACRA : 100 Sans perte | 90 Sans perte visuelle | 85 Perte minime | 80 Légère | 70 Visible | 50 Notable | 30 Grave",
-            ["ButteraugliToolMissing"] = "L'outil Butteraugli est introuvable. Placez x64-GoogleButteraugli à côté de l'exécutable et redémarrez.",
+            ["ButteraugliToolMissing"] = "L'outil Butteraugli est introuvable. Placez x86_64-ImazenButteraugli à côté de l'exécutable et redémarrez.",
             ["ButteraugliToolPresent"] = "La métrique de qualité Butteraugli est prête",
             ["ButteraugliScoreHint"] = "Score Butteraugli (heuristique) : <1 Théoriquement sans perte | 1-2 Visuellement sans perte | 2-4 Perte légère | 4-6 Perte notable | 6-8 Perte importante | >8 Perte sévère",
         };
@@ -152,7 +152,7 @@ public class ImgPreviewerLangProvider : LangProviderBase
             ["Ssimulacra2ToolMissing"] = "No se encontró la herramienta SSIMULACRA2.1. Coloque x64-CloudinarySSIMULACRA2.1 junto al ejecutable y reinicie.",
             ["Ssimulacra2ToolPresent"] = "La métrica de calidad SSIMULACRA2.1 está lista.",
             ["SsimulacraScoreHint"] = "SSIMULACRA: 100 Sin pérdida | 90 Sin pérdida visual | 85 Pérdida mínima | 80 Notable | 70 Visible | 50 Considerable | 30 Grave",
-            ["ButteraugliToolMissing"] = "No se encontró la herramienta Butteraugli. Coloque x64-GoogleButteraugli junto al ejecutable y reinicie.",
+            ["ButteraugliToolMissing"] = "No se encontró la herramienta Butteraugli. Coloque x86_64-ImazenButteraugli junto al ejecutable y reinicie.",
             ["ButteraugliToolPresent"] = "La métrica de calidad Butteraugli está lista.",
             ["ButteraugliScoreHint"] = "Puntuación Butteraugli (heurística): <1 Sin pérdida teórica | 1-2 Sin pérdida visual | 2-4 Pérdida leve | 4-6 Pérdida notable | 6-8 Pérdida grave | >8 Pérdida severa",
         };
@@ -181,7 +181,7 @@ public class ImgPreviewerLangProvider : LangProviderBase
             ["Ssimulacra2ToolMissing"] = "SSIMULACRA2.1 ツールが見つかりません。x64-CloudinarySSIMULACRA2.1 を実行ファイルの隣に配置して再起動してください。",
             ["Ssimulacra2ToolPresent"] = "SSIMULACRA2.1 品質メトリックの準備ができました。",
             ["SsimulacraScoreHint"] = "SSIMULACRA スコア：100 数学的無損失 | 90 視覚的無損失 | 85 わずかな損失 | 80 顕著な損失 | 70 目に見える損失 | 50 大きな損失 | 30 致命的な損失",
-            ["ButteraugliToolMissing"] = "Butteraugli ツールが見つかりません。x64-GoogleButteraugli を実行ファイルの隣に配置して再起動してください。",
+            ["ButteraugliToolMissing"] = "Butteraugli ツールが見つかりません。x86_64-ImazenButteraugli を実行ファイルの隣に配置して再起動してください。",
             ["ButteraugliToolPresent"] = "Butteraugli 品質メトリックの準備ができました。",
             ["ButteraugliScoreHint"] = "Butteraugli スコア（ヒューリスティック）：<1 理論的ロスレス | 1-2 視覚的ロスレス | 2-4 軽微な損失 | 4-6 顕著な損失 | 6-8 大きな損失 | >8 深刻な損失",
         };
@@ -210,7 +210,7 @@ public class ImgPreviewerLangProvider : LangProviderBase
             ["Ssimulacra2ToolMissing"] = "Инструмент SSIMULACRA2.1 не найден. Поместите x64-CloudinarySSIMULACRA2.1 рядом с исполняемым файлом и перезапустите.",
             ["Ssimulacra2ToolPresent"] = "Метрика качества SSIMULACRA2.1 готова.",
             ["SsimulacraScoreHint"] = "Оценка SSIMULACRA: 100 Мате. без потерь | 90 Визуально без потерь | 85 Незначительные потери | 80 Заметные | 70 Видимые | 50 Значительные | 30 Критические",
-            ["ButteraugliToolMissing"] = "Инструмент Butteraugli не найден. Поместите x64-GoogleButteraugli рядом с исполняемым файлом и перезапустите.",
+            ["ButteraugliToolMissing"] = "Инструмент Butteraugli не найден. Поместите x86_64-ImazenButteraugli рядом с исполняемым файлом и перезапустите.",
             ["ButteraugliToolPresent"] = "Метрика качества Butteraugli готова.",
             ["ButteraugliScoreHint"] = "Оценка Butteraugli (эвристическая): <1 Теоретически без потерь | 1-2 Визуально без потерь | 2-4 Небольшая потеря | 4-6 Заметная потеря | 6-8 Значительная потеря | >8 Критическая потеря"
         };
@@ -239,7 +239,7 @@ public class ImgPreviewerLangProvider : LangProviderBase
             ["Ssimulacra2ToolMissing"] = "SSIMULACRA2.1-Tool nicht gefunden. x64-CloudinarySSIMULACRA2.1 neben dem Executable platzieren und neu starten.",
             ["Ssimulacra2ToolPresent"] = "SSIMULACRA2.1-Qualitätsmetrik bereit.",
             ["SsimulacraScoreHint"] = "SSIMULACRA-Punktzahl: 100 Mathematisch verlustfrei | 90 Visuell verlustfrei | 85 Minimaler Verlust | 80 Sichtbar | 70 Deutlich | 50 Erheblich | 30 Gravierend",
-            ["ButteraugliToolMissing"] = "Butteraugli-Tool nicht gefunden. x64-GoogleButteraugli neben dem Executable platzieren und neu starten.",
+            ["ButteraugliToolMissing"] = "Butteraugli-Tool nicht gefunden. x86_64-ImazenButteraugli neben dem Executable platzieren und neu starten.",
             ["ButteraugliToolPresent"] = "Butteraugli-Qualitätsmetrik bereit.",
             ["ButteraugliScoreHint"] = "Butteraugli-Punktzahl (heuristisch): <1 Theoretisch verlustfrei | 1-2 Visuell verlustfrei | 2-4 Leichter Verlust | 4-6 Deutlicher Verlust | 6-8 Schwerer Verlust | >8 Gravierender Verlust"
         };
@@ -268,7 +268,7 @@ public class ImgPreviewerLangProvider : LangProviderBase
             ["Ssimulacra2ToolMissing"] = "SSIMULACRA2.1 도구를 찾을 수 없습니다. x64-CloudinarySSIMULACRA2.1 을 실행 파일 옆에 놓고 다시 시작하세요.",
             ["Ssimulacra2ToolPresent"] = "SSIMULACRA2.1 화질 지표 준비 완료",
             ["SsimulacraScoreHint"] = "SSIMULACRA 점수: 100 수학적 무손실 | 90 시각적 무손실 | 85 미미한 손실 | 80 드러난 손실 | 70 눈에 보이는 손실 | 50 상당한 손실 | 30 치명적 손실",
-            ["ButteraugliToolMissing"] = "Butteraugli 도구를 찾을 수 없습니다. x64-GoogleButteraugli 을 실행 파일 옆에 놓고 다시 시작하세요.",
+            ["ButteraugliToolMissing"] = "Butteraugli 도구를 찾을 수 없습니다. x86_64-ImazenButteraugli 을 실행 파일 옆에 놓고 다시 시작하세요.",
             ["ButteraugliToolPresent"] = "Butteraugli 화질 지표 준비 완료",
             ["ButteraugliScoreHint"] = "Butteraugli 점수 (경험적): <1 이론적 무손실 | 1-2 시각적 무손실 | 2-4 경미한 손실 | 4-6 눈에 띄는 손실 | 6-8 심각한 손실 | >8 극심한 손실"
         };
@@ -297,7 +297,7 @@ public class ImgPreviewerLangProvider : LangProviderBase
             ["Ssimulacra2ToolMissing"] = "Ferramenta SSIMULACRA2.1 não encontrada. Coloque x64-CloudinarySSIMULACRA2.1 ao lado do executável e reinicie.",
             ["Ssimulacra2ToolPresent"] = "Métrica de qualidade SSIMULACRA2.1 está pronta.",
             ["SsimulacraScoreHint"] = "Pontuação SSIMULACRA: 100 Sem perda (matemático) | 90 Sem perda visual | 85 Perda mínima | 80 Reveladora | 70 Visível | 50 Substancial | 30 Grave",
-            ["ButteraugliToolMissing"] = "Ferramenta Butteraugli não encontrada. Coloque x64-GoogleButteraugli ao lado do executável e reinicie.",
+            ["ButteraugliToolMissing"] = "Ferramenta Butteraugli não encontrada. Coloque x86_64-ImazenButteraugli ao lado do executável e reinicie.",
             ["ButteraugliToolPresent"] = "Métrica de qualidade Butteraugli está pronta.",
             ["ButteraugliScoreHint"] = "Pontuação Butteraugli (heurística): <1 Teoricamente sem perda | 1-2 Visualmente sem perda | 2-4 Perda leve | 4-6 Perda perceptível | 6-8 Perda pesada | >8 Perda severa",
         };

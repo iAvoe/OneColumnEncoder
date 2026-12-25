@@ -126,9 +126,9 @@ The decoded image is loaded into `EncodedImage`.
 After both images are ready, the VM optionally runs external quality analyzers:
 
 - `ssimulacra2.exe` if it is present,
-- `butteraugli.exe` if it is present.
+- `butteraugli_x64.exe` / `butteraugli_x86.exe` if present (picked by process bitness).
 
-Each tool receives the source PNG and decoded PNG.
+Each tool receives the source PNG and decoded PNG (butteraugli additionally gets `-s` for score-only output).
 
 The resulting score or error text is written into the corresponding status field.
 

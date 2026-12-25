@@ -166,7 +166,7 @@ public static class AutoToolImport
     }
 
     /// <summary>
-    /// Recursively scans the bundled upstream encoder tree (x64/x86 based on process bitness)
+    /// Recursively scans the bundled upstream encoder tree (x64/x86 picked)
     /// in the app directory and the config directory (1cenc).
     /// Results are ranked: exact-name match first, then shorter full paths, then most recently modified.
     /// </summary>

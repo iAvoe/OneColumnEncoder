@@ -628,12 +628,6 @@ public class ImgPreviewerVM : BaseVM, IPreviewViewModel
 
     private void RefreshButteraugliStatus()
     {
-        if (!Butteraugli.Is64Bit)
-        {
-            ButteraugliStatusText = "";
-            return;
-        }
-
         ButteraugliStatusText = Butteraugli.IsPresent
             ? Lang.ButteraugliToolPresent
             : Lang.ButteraugliToolMissing;

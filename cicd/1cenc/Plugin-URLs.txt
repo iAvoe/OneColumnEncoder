@@ -1,3 +1,15 @@
+Metrics
+---
+
+Butteraugli
+- Imazen: https://github.com/imazen/butteraugli
+
+ssimulacra2
+- rust-av: https://github.com/rust-av/ssimulacra2
+
+Video Filters
+---
+
 fmtconv r31 (AVS+VS, x86-64)
 - https://gitlab.com/EleonoreMizo/fmtconv
 - Also used by vsTAAmbk_lite

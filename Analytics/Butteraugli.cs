@@ -4,13 +4,15 @@ namespace OneColumnEncoder.Analytics;
 
 public static class Butteraugli
 {
-    private const string ToolDirName = "x64-GoogleButteraugli";
-    private const string ExeName = "butteraugli.exe";
+    private const string ToolDirName = "x86_64-ImazenButteraugli";
 
-    public static bool Is64Bit => Environment.Is64BitProcess;
+    // The bundled folder ships both builds side by side; pick the one
+    // matching the current process bitness. The x86 build runs on 32-bit
+    // processes too (slower and heavier, but functional).
+    private static string ExeName =>
+        Environment.Is64BitProcess ? "butteraugli_x64.exe" : "butteraugli_x86.exe";
 
-    public static string? ToolDirPath =>
-        Is64Bit ? BundledToolPathResolver.ResolveFolder(ToolDirName) : null;
+    public static string? ToolDirPath => BundledToolPathResolver.ResolveFolder(ToolDirName);
 
     public static string? ToolExePath =>
         ToolDirPath != null ? Path.Combine(ToolDirPath, ExeName) : null;
@@ -36,6 +38,8 @@ public static class Butteraugli
             StandardErrorEncoding = System.Text.Encoding.UTF8,
             CreateNoWindow = true,
         };
+        // -s: quiet mode, prints only the score number (parseable below).
+        psi.ArgumentList.Add("-s");
         psi.ArgumentList.Add(srcPath);
         psi.ArgumentList.Add(distortedPath);
 
