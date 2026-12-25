@@ -221,7 +221,6 @@ public class FrameServerPreviewerVM : BaseVM, IPreviewViewModel
 
     public string HistogramButtonText => Lang.HistogramButtonText;
     public string HistogramHint => Lang.HistogramHint;
-    public string HistogramRgbButtonText => Lang.HistogramRgbButtonText;
     public string HistogramRgbHint => Lang.HistogramRgbHint;
 
     private int _zoomPercent = 100;
@@ -646,7 +645,6 @@ public class FrameServerPreviewerVM : BaseVM, IPreviewViewModel
             OnPropertyChanged(nameof(ScreenBrightnessUnsupportedHint));
             OnPropertyChanged(nameof(HistogramButtonText));
             OnPropertyChanged(nameof(HistogramHint));
-            OnPropertyChanged(nameof(HistogramRgbButtonText));
             OnPropertyChanged(nameof(HistogramRgbHint));
         });
     }

@@ -1694,6 +1694,39 @@
                                          Text="{Binding EqHint}" />
                     </StackPanel>
 
+                    <!-- ffmpeg levels (lutyuv): Photoshop-style tonal range. The min/max thumbs
+                         pick the adjusted luminance window in 0..255 space; the stretch toggle
+                         expands that window to the source range, compress folds the source
+                         range into it. The mapping checkbox mirrors the vszip CLAHE one; with
+                         both thumbs at the source extremes the mapping is identity and the row
+                         reports N/A, which disables the insert button via CanInsertFilter. -->
+                    <StackPanel Visibility="{Binding IsFFmpegTabSelected, Converter={StaticResource BoolToVisibility}}">
+                        <TextBlock Text="{Binding LevelsRangeTitle}" Style="{StaticResource FilterGroupTitle}" />
+                        <comps:IntegerMinMaxSlider Margin="0 10 0 0"
+                                                   Label="{Binding LevelsRangePointsLabel}"
+                                                   Minimum="{Binding LevelsRangeMinimum}"
+                                                   Maximum="{Binding LevelsRangeMaximum}"
+                                                   MinimumGap="{Binding LevelsRangeMinimumGap}"
+                                                   MinValue="{Binding LevelsRangeMin, Mode=TwoWay}"
+                                                   MaxValue="{Binding LevelsRangeMax, Mode=TwoWay}"
+                                                   MinValueText="{Binding LevelsRangeMinText}"
+                                                   MaxValueText="{Binding LevelsRangeMaxText}"
+                                                   TickLabels="{Binding LevelsRangeTickLabels}"
+                                                   TickCount="5"
+                                                   Step="1" />
+                        <CheckBox Content="{Binding LevelsRangeMapLabel}"
+                                  IsChecked="{Binding LevelsRangeMapToBitDepth, Mode=TwoWay}"
+                                  IsEnabled="{Binding IsLevelsRangeMapToBitDepthEnabled}"
+                                  Style="{StaticResource FilterCheckBoxBlock}" />
+                        <CheckBox Content="{Binding LevelsRangeStretchLabel}"
+                                  IsChecked="{Binding LevelsRangeStretch, Mode=TwoWay}"
+                                  Style="{StaticResource FilterCheckBoxBlock}" />
+                        <Button Content="{Binding LevelsRangeFilterDisplay}"
+                                CommandParameter="{Binding LevelsRangeFilter}"
+                                ToolTip="Levels"
+                                Style="{StaticResource FilterRowButton}" />
+                    </StackPanel>
+
                     <!-- Tweak: AviSynth built-in Tweak() and the tweak_vs.dll VapourSynth port;
                      dither has no counterpart in the VS port and stays AviSynth-only -->
                     <StackPanel Visibility="{Binding IsScriptTabSelected, Converter={StaticResource BoolToVisibility}}">
@@ -2695,7 +2728,7 @@
                          adapts to RGB sources on its own, so the toggle is hidden there. -->
                     <CheckBox Margin="5 0 0 0"
                               VerticalAlignment="Center"
-                              Content="{Binding PreviewVM.HistogramRgbButtonText}"
+                              Content="RGB"
                               IsChecked="{Binding PreviewVM.HistogramRgbEnabled, Mode=TwoWay}"
                               IsEnabled="{Binding PreviewVM.HistogramEnabled}"
                               Visibility="{Binding PreviewVM.ShowsHistogramRgbToggle, Converter={StaticResource BoolToVisibility}}"

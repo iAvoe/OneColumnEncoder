@@ -173,7 +173,7 @@ public class FilenameScribeModalLangProvider(string languageCode) : LangProvider
         {
             ["FilenameScribe.MiniHeader"] = "Имя файла",
             ["FilenameScribe.Placeholder"] = "Введите или вставьте имя вывода",
-            ["FilenameScribe.PreviewHeader"] = "Предпросмотр",
+            ["FilenameScribe.PreviewHeader"] = "Обзор",
             ["FilenameScribe.Preview30Label"] = "Список файлов ПК/планшет (30 полноразмерных символов)",
             ["FilenameScribe.Preview25Label"] = "Заголовок плеера (25 полноразмерных символов)",
             ["FilenameScribe.Preview20Label"] = "Боковая панель/плейлист плеера (20 полноразмерных символов)",
@@ -251,7 +251,7 @@ public class FilenameScribeModalLangProvider(string languageCode) : LangProvider
         {
             ["FilenameScribe.MiniHeader"] = "Nome do arquivo",
             ["FilenameScribe.Placeholder"] = "Digite ou cole o nome do arquivo de saída aqui",
-            ["FilenameScribe.PreviewHeader"] = "Visualização",
+            ["FilenameScribe.PreviewHeader"] = "Prévia",
             ["FilenameScribe.Preview30Label"] = "Lista de arquivos PC & Tablet (30 caracteres de largura total)",
             ["FilenameScribe.Preview25Label"] = "Barra de título do player (25 caracteres de largura total)",
             ["FilenameScribe.Preview20Label"] = "Barra lateral / playlist do player (20 caracteres de largura total)",

@@ -37,7 +37,6 @@ public class FrameServerPreviewerLangProvider(string languageCode) : LangProvide
             ["FrameServer.NextFrameButtonText"] = "Next frame",
             ["FrameServer.HistogramButtonText"] = "Histogram",
             ["FrameServer.HistogramHint"] = "Overlay a stacked histogram on the next preview (FFmpeg, VapourSynth and AviSynth tabs)",
-            ["FrameServer.HistogramRgbButtonText"] = "RGB mode",
             ["FrameServer.HistogramRgbHint"] = "Compute the histogram in RGB (gbrp) with colored components; requires Histogram",
         },
         ["zh-cn"] = new()
@@ -69,7 +68,6 @@ public class FrameServerPreviewerLangProvider(string languageCode) : LangProvide
             ["FrameServer.NextFrameButtonText"] = "下一帧",
             ["FrameServer.HistogramButtonText"] = "直方图",
             ["FrameServer.HistogramHint"] = "在下一次预览帧右上角叠加堆叠直方图（FFmpeg、VapourSynth 与 AviSynth 标签页）",
-            ["FrameServer.HistogramRgbButtonText"] = "RGB 模式",
             ["FrameServer.HistogramRgbHint"] = "以 RGB（gbrp）计算直方图并使用彩色分量；需勾选“直方图”",
         },
         ["zh-tw"] = new()
@@ -101,7 +99,6 @@ public class FrameServerPreviewerLangProvider(string languageCode) : LangProvide
             ["FrameServer.NextFrameButtonText"] = "下一幀",
             ["FrameServer.HistogramButtonText"] = "直方圖",
             ["FrameServer.HistogramHint"] = "在下一次預覽幀右上角疊加堆疊直方圖（FFmpeg、VapourSynth 與 AviSynth 分頁）",
-            ["FrameServer.HistogramRgbButtonText"] = "RGB 模式",
             ["FrameServer.HistogramRgbHint"] = "以 RGB（gbrp）計算直方圖並使用彩色分量；需勾選「直方圖」",
         },
     };
@@ -132,12 +129,11 @@ public class FrameServerPreviewerLangProvider(string languageCode) : LangProvide
             ["FrameServer.DebugFfmpegPath"] = "Chemin ffmpeg : {0}",
             ["FrameServer.DebugConcatSources"] = "Sources concat : {0}",
             ["FrameServer.DebugFilterArgs"] = "Arguments de filtre FFmpeg :",
-            ["FrameServer.InspectButtonText"] = "Inspecter",
+            ["FrameServer.InspectButtonText"] = "Code",
             ["FrameServer.PreviousFrameButtonText"] = "Préc.",
             ["FrameServer.NextFrameButtonText"] = "Suiv.",
-            ["FrameServer.HistogramButtonText"] = "Histogramme",
+            ["FrameServer.HistogramButtonText"] = "Histo.",
             ["FrameServer.HistogramHint"] = "Superposer un histogramme empilé au prochain aperçu (onglets FFmpeg, VapourSynth et AviSynth)",
-            ["FrameServer.HistogramRgbButtonText"] = "Mode RGB",
             ["FrameServer.HistogramRgbHint"] = "Calcule l'histogramme en RVB (gbrp) avec des composants colorés ; nécessite Histogramme",
         };
         Data["es"] = new(Data["en"])
@@ -164,12 +160,11 @@ public class FrameServerPreviewerLangProvider(string languageCode) : LangProvide
             ["FrameServer.DebugFfmpegPath"] = "Ruta de ffmpeg: {0}",
             ["FrameServer.DebugConcatSources"] = "Fuentes concat: {0}",
             ["FrameServer.DebugFilterArgs"] = "Args de filtro FFmpeg:",
-            ["FrameServer.InspectButtonText"] = "Inspeccionar",
+            ["FrameServer.InspectButtonText"] = "Código",
             ["FrameServer.PreviousFrameButtonText"] = "Anterior",
             ["FrameServer.NextFrameButtonText"] = "Siguiente",
-            ["FrameServer.HistogramButtonText"] = "Histograma",
+            ["FrameServer.HistogramButtonText"] = "Histo.",
             ["FrameServer.HistogramHint"] = "Superponer un histograma apilado en la próxima vista previa (pestañas FFmpeg, VapourSynth y AviSynth)",
-            ["FrameServer.HistogramRgbButtonText"] = "Modo RGB",
             ["FrameServer.HistogramRgbHint"] = "Calcular el histograma en RGB (gbrp) con componentes de color; requiere Histograma",
         };
         Data["ja"] = new(Data["en"])
@@ -201,7 +196,6 @@ public class FrameServerPreviewerLangProvider(string languageCode) : LangProvide
             ["FrameServer.NextFrameButtonText"] = "次のフレーム",
             ["FrameServer.HistogramButtonText"] = "ヒストグラム",
             ["FrameServer.HistogramHint"] = "次回のプレビューの右上に積み上げヒストグラムを重ねます（FFmpeg、VapourSynth、AviSynth タブ）",
-            ["FrameServer.HistogramRgbButtonText"] = "RGB モード",
             ["FrameServer.HistogramRgbHint"] = "RGB (gbrp) でカラー成分のヒストグラムを計算します。「ヒストグラム」のチェックが必要です",
         };
         Data["ru"] = new(Data["en"])
@@ -228,12 +222,11 @@ public class FrameServerPreviewerLangProvider(string languageCode) : LangProvide
             ["FrameServer.DebugFfmpegPath"] = "Путь к ffmpeg: {0}",
             ["FrameServer.DebugConcatSources"] = "Источников concat: {0}",
             ["FrameServer.DebugFilterArgs"] = "Аргументы фильтра FFmpeg:",
-            ["FrameServer.InspectButtonText"] = "Осмотреть",
+            ["FrameServer.InspectButtonText"] = "Код",
             ["FrameServer.PreviousFrameButtonText"] = "Пред. кадр",
             ["FrameServer.NextFrameButtonText"] = "След. кадр",
-            ["FrameServer.HistogramButtonText"] = "Гистограмма",
+            ["FrameServer.HistogramButtonText"] = "Гистогр.",
             ["FrameServer.HistogramHint"] = "Наложить стековую гистограмму на следующий кадр предпросмотра (вкладки FFmpeg, VapourSynth и AviSynth)",
-            ["FrameServer.HistogramRgbButtonText"] = "RGB-режим",
             ["FrameServer.HistogramRgbHint"] = "Считать гистограмму в RGB (gbrp) с цветными компонентами; требуется гистограмма",
         };
         Data["de"] = new(Data["en"])
@@ -260,12 +253,11 @@ public class FrameServerPreviewerLangProvider(string languageCode) : LangProvide
             ["FrameServer.DebugFfmpegPath"] = "ffmpeg-Pfad: {0}",
             ["FrameServer.DebugConcatSources"] = "Concat-Quellen: {0}",
             ["FrameServer.DebugFilterArgs"] = "FFmpeg-Filterargumente:",
-            ["FrameServer.InspectButtonText"] = "Untersuchen",
+            ["FrameServer.InspectButtonText"] = "Prüfen",
             ["FrameServer.PreviousFrameButtonText"] = "Vorh. Bild",
             ["FrameServer.NextFrameButtonText"] = "Nächst. Bild",
-            ["FrameServer.HistogramButtonText"] = "Histogramm",
+            ["FrameServer.HistogramButtonText"] = "Histo.",
             ["FrameServer.HistogramHint"] = "Ein gestapeltes Histogramm auf die nächste Vorschau legen (FFmpeg-, VapourSynth- und AviSynth-Tab)",
-            ["FrameServer.HistogramRgbButtonText"] = "RGB-Modus",
             ["FrameServer.HistogramRgbHint"] = "Histogramm in RGB (gbrp) mit farbigen Komponenten berechnen; erfordert Histogramm",
         };
         Data["ko"] = new(Data["en"])
@@ -297,7 +289,6 @@ public class FrameServerPreviewerLangProvider(string languageCode) : LangProvide
             ["FrameServer.NextFrameButtonText"] = "다음 프레임",
             ["FrameServer.HistogramButtonText"] = "히스토그램",
             ["FrameServer.HistogramHint"] = "다음 미리보기 프레임 오른쪽 위에 스택 히스토그램을 겹칩니다 (FFmpeg, VapourSynth 및 AviSynth 탭)",
-            ["FrameServer.HistogramRgbButtonText"] = "RGB 모드",
             ["FrameServer.HistogramRgbHint"] = "RGB(gbrp)에서 컬러 성분의 히스토그램을 계산합니다; '히스토그램' 체크가 필요합니다",
         };
         Data["pt-br"] = new(Data["en"])
@@ -324,12 +315,11 @@ public class FrameServerPreviewerLangProvider(string languageCode) : LangProvide
             ["FrameServer.DebugFfmpegPath"] = "Caminho do ffmpeg: {0}",
             ["FrameServer.DebugConcatSources"] = "Fontes concat: {0}",
             ["FrameServer.DebugFilterArgs"] = "Args de filtro do FFmpeg:",
-            ["FrameServer.InspectButtonText"] = "Inspecionar",
+            ["FrameServer.InspectButtonText"] = "Código",
             ["FrameServer.PreviousFrameButtonText"] = "Anterior",
             ["FrameServer.NextFrameButtonText"] = "Próximo",
-            ["FrameServer.HistogramButtonText"] = "Histograma",
+            ["FrameServer.HistogramButtonText"] = "Histo.",
             ["FrameServer.HistogramHint"] = "Sobrepor um histograma empilhado na próxima visualização (abas FFmpeg, VapourSynth e AviSynth)",
-            ["FrameServer.HistogramRgbButtonText"] = "Modo RGB",
             ["FrameServer.HistogramRgbHint"] = "Calcular o histograma em RGB (gbrp) com componentes coloridos; requer Histograma",
         };
     }
@@ -363,6 +353,5 @@ public class FrameServerPreviewerLangProvider(string languageCode) : LangProvide
     public string NextFrameButtonText => this["FrameServer.NextFrameButtonText"];
     public string HistogramButtonText => this["FrameServer.HistogramButtonText"];
     public string HistogramHint => this["FrameServer.HistogramHint"];
-    public string HistogramRgbButtonText => this["FrameServer.HistogramRgbButtonText"];
     public string HistogramRgbHint => this["FrameServer.HistogramRgbHint"];
 }

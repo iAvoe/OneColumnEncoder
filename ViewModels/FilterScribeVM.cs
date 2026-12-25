@@ -147,6 +147,13 @@ public class FilterScribeVM : BaseVM
     private const int CasPlanesMinimumValue = 1;
     private const int CasPlanesMaximumValue = 15;
     private const int CasPlanesDefault = 7;
+    // ffmpeg levels (lutyuv): the two thumbs pick the adjusted luminance window in 0..255 space
+    // like Photoshop's Levels; the gap (>= 2) keeps the window non-empty so the mapping stays defined.
+    private const int LevelsRangeMinimumValue = 0;
+    private const int LevelsRangeMaximumValue = 255;
+    private const int LevelsRangeMinDefault = 0;
+    private const int LevelsRangeMaxDefault = 255;
+    private const int LevelsRangeMinimumGapValue = 2;
     // ffmpeg eq: brightness ticks -10..10 scaled by 0.1 cover -1.0..1.0. Contrast switches range via
     // the extreme-value checkboxes: normal ticks -10..30 scaled by 0.1 (-1.0..3.0, step 0.1); extreme
     // positive 3..903 and extreme negative -900..-1 use step 50 and are emitted as-is. Blackening
@@ -351,6 +358,10 @@ public class FilterScribeVM : BaseVM
     private bool _avsCasApplyY = true;
     private bool _avsCasApplyU = true;
     private bool _avsCasApplyV = true;
+    private int _levelsRangeMin = LevelsRangeMinDefault;
+    private int _levelsRangeMax = LevelsRangeMaxDefault;
+    private bool _levelsRangeMapToBitDepth = true;
+    private bool _levelsRangeStretch = true;
     private int _eqBrightnessTick = EqBrightnessTickDefault;
     private bool _eqContrastExtremePositive;
     private bool _eqContrastExtremeNegative;
@@ -4004,7 +4015,8 @@ public class FilterScribeVM : BaseVM
     public static List<int> ClaheTilesTickValues => ClaheTilesTickValuesList;
     public static List<string> ClaheTilesTickLabels => ClaheTilesTickLabelsList;
 
-    private bool ClaheSourceIsFullRange
+    // Shared source-range probe: full/PC and RGB count as full range, limited/TV as limited.
+    private bool SourceIsFullRange
     {
         get
         {
@@ -4020,7 +4032,7 @@ public class FilterScribeVM : BaseVM
         get
         {
             FilterScribeModalLangProvider provider = FilterScribeModalLangProvider.Current;
-            bool fullRange = ClaheSourceIsFullRange;
+            bool fullRange = SourceIsFullRange;
             string range = provider[fullRange ? "SrcScribe.ClaheRangeFull" : "SrcScribe.ClaheRangeLimited"];
             string ratio = provider[fullRange ? "SrcScribe.ClaheRatioFull" : "SrcScribe.ClaheRatioLimited"];
             return string.Format(provider["SrcScribe.ClaheHint"], range, ratio);
@@ -4344,6 +4356,171 @@ public class FilterScribeVM : BaseVM
         OnPropertyChanged(nameof(SelectedCasFilter));
         OnPropertyChanged(nameof(SelectedCasFilterDisplay));
     }
+
+    #region Levels (ffmpeg lutyuv, Photoshop-style tonal range)
+
+    public static string LevelsRangeTitle => FilterScribeModalLangProvider.Current["SrcScribe.LevelsRangeTitle"];
+    public static string LevelsRangePointsLabel => FilterScribeModalLangProvider.Current["SrcScribe.LevelsRangePointsLabel"];
+    public static string LevelsRangeMapLabel => FilterScribeModalLangProvider.Current["SrcScribe.LevelsRangeMapLabel"];
+    public static string LevelsRangeStretchLabel => FilterScribeModalLangProvider.Current["SrcScribe.LevelsRangeStretchLabel"];
+
+    public static int LevelsRangeMinimum => LevelsRangeMinimumValue;
+    public static int LevelsRangeMaximum => LevelsRangeMaximumValue;
+    public static int LevelsRangeMinimumGap => LevelsRangeMinimumGapValue;
+
+    private static readonly List<int> LevelsRangeTickValuesList =
+        GenerateTickValues(LevelsRangeMinimumValue, LevelsRangeMaximumValue, 5);
+    private static readonly List<string> LevelsRangeTickLabelsList =
+        GenerateIntegerTickLabels(LevelsRangeTickValuesList);
+
+    public static List<int> LevelsRangeTickValues => LevelsRangeTickValuesList;
+    public static List<string> LevelsRangeTickLabels => LevelsRangeTickLabelsList;
+
+    // Same bit-depth view the vszip CLAHE limit uses: 32-bit float sources count as 16-bit.
+    private int LevelsRangeBitDepth => _sourceBitDepth switch
+    {
+        >= 8 and <= 16 => _sourceBitDepth,
+        32 => 16,
+        _ => 8
+    };
+
+    // Source luma bounds follow the pixel-format bit depth and the color range:
+    // full range 0..2^bd-1, limited range 16..235 scaled up to the bit depth.
+    private int LevelsRangeYMin => SourceIsFullRange ? 0 : 16 << (LevelsRangeBitDepth - 8);
+    private int LevelsRangeYMax => SourceIsFullRange ? (1 << LevelsRangeBitDepth) - 1 : 235 << (LevelsRangeBitDepth - 8);
+    private int LevelsRangeSrcRange => LevelsRangeYMax - LevelsRangeYMin;
+
+    // Checked: slider values map 0..255 onto the source range. Unchecked: they are raw
+    // 8-bit pixel values, only scaled up to the source bit depth.
+    private double LevelsRangeLo => _levelsRangeMapToBitDepth
+        ? LevelsRangeYMin + _levelsRangeMin * (double)LevelsRangeSrcRange / 255
+        : _levelsRangeMin * (1 << (LevelsRangeBitDepth - 8));
+    private double LevelsRangeHi => _levelsRangeMapToBitDepth
+        ? LevelsRangeYMin + _levelsRangeMax * (double)LevelsRangeSrcRange / 255
+        : _levelsRangeMax * (1 << (LevelsRangeBitDepth - 8));
+    private double LevelsRangeNewRange => LevelsRangeHi - LevelsRangeLo;
+
+    public int LevelsRangeMin
+    {
+        get => _levelsRangeMin;
+        set
+        {
+            int clamped = Math.Clamp(value, LevelsRangeMinimumValue, LevelsRangeMaximumValue);
+            if (!SetProperty(ref _levelsRangeMin, clamped)) return;
+            NotifyLevelsRangeFilterProperties();
+        }
+    }
+
+    public int LevelsRangeMax
+    {
+        get => _levelsRangeMax;
+        set
+        {
+            int clamped = Math.Clamp(value, LevelsRangeMinimumValue, LevelsRangeMaximumValue);
+            if (!SetProperty(ref _levelsRangeMax, clamped)) return;
+            NotifyLevelsRangeFilterProperties();
+        }
+    }
+
+    public bool LevelsRangeMapToBitDepth
+    {
+        get => _levelsRangeMapToBitDepth;
+        set
+        {
+            if (!SetProperty(ref _levelsRangeMapToBitDepth, value)) return;
+            NotifyLevelsRangeFilterProperties();
+        }
+    }
+
+    public bool LevelsRangeStretch
+    {
+        get => _levelsRangeStretch;
+        set
+        {
+            if (!SetProperty(ref _levelsRangeStretch, value)) return;
+            NotifyLevelsRangeFilterProperties();
+        }
+    }
+
+    // 8-bit sources already use the slider values directly, so the bit-depth mapping is inert.
+    public bool IsLevelsRangeMapToBitDepthEnabled => _sourceBitDepth != 8;
+
+    // Both thumbs at the source extremes leave the mapping identity: no filter is needed,
+    // the row reports N/A so CanInsertFilter disables it.
+    public bool IsLevelsRangeInsertEnabled =>
+        LevelsRangeLo != LevelsRangeYMin || LevelsRangeHi != LevelsRangeYMax;
+
+    // Exact mapped thumb values (source-domain), mirroring the CLAHE slider's effective-limit text.
+    public string LevelsRangeMinText => FormatLevelsValue(LevelsRangeLo);
+    public string LevelsRangeMaxText => FormatLevelsValue(LevelsRangeHi);
+
+    private static string FormatLevelsValue(double value)
+    {
+        string text = FormatTrimmedDecimal(value);
+        return text.EndsWith(".0", StringComparison.Ordinal) ? text[..^2] : text;
+    }
+
+    // Stretch expands the [lo, hi] window to the full source range; compress folds the
+    // source range into [lo, hi]. An unmoved end keeps its clip bound open to 0 / the
+    // format maximum so super-black/super-white survive. "val" is ffmpeg's internal
+    // per-pixel input variable; u/v pass through unchanged.
+    private string LevelsRangeFilterChain
+    {
+        get
+        {
+            if (!IsLevelsRangeInsertEnabled) return string.Empty;
+
+            string yMin = LevelsRangeYMin.ToString(CultureInfo.InvariantCulture);
+            string yMax = LevelsRangeYMax.ToString(CultureInfo.InvariantCulture);
+            string codeMax = ((1 << LevelsRangeBitDepth) - 1).ToString(CultureInfo.InvariantCulture);
+            string lo = FormatTrimmedDecimal(LevelsRangeLo);
+            string hi = FormatTrimmedDecimal(LevelsRangeHi);
+            string srcRange = FormatTrimmedDecimal(LevelsRangeSrcRange);
+            string newRange = FormatTrimmedDecimal(LevelsRangeNewRange);
+            bool movedLo = LevelsRangeLo != LevelsRangeYMin;
+            bool movedHi = LevelsRangeHi != LevelsRangeYMax;
+
+            string expr;
+            string floor;
+            string ceil;
+            if (_levelsRangeStretch)
+            {
+                expr = $"{yMin}+(val-{lo})*{srcRange}/{newRange}";
+                floor = movedLo ? yMin : "0";
+                ceil = movedHi ? yMax : codeMax;
+            }
+            else
+            {
+                expr = $"{lo}+(val-{yMin})*{newRange}/{srcRange}";
+                floor = movedLo ? lo : "0";
+                ceil = movedHi ? hi : codeMax;
+            }
+            return $"lutyuv=y='clip({expr},{floor},{ceil})+0.5':u=val:v=val";
+        }
+    }
+
+    public string LevelsRangeFilter => IsLevelsRangeInsertEnabled
+        ? $"-filter:v \"{LevelsRangeFilterChain}\""
+        : LangProviderBase.NAText;
+    public string LevelsRangeFilterDisplay => IsLevelsRangeInsertEnabled
+        ? LevelsRangeFilterChain
+        : LangProviderBase.NAText;
+
+    private void NotifyLevelsRangeFilterProperties()
+    {
+        NotifyProperties(
+            nameof(LevelsRangeMin),
+            nameof(LevelsRangeMax),
+            nameof(LevelsRangeMapToBitDepth),
+            nameof(LevelsRangeStretch),
+            nameof(LevelsRangeMinText),
+            nameof(LevelsRangeMaxText),
+            nameof(IsLevelsRangeInsertEnabled),
+            nameof(LevelsRangeFilter),
+            nameof(LevelsRangeFilterDisplay));
+    }
+
+    #endregion
 
     #region FFmpeg eq filter
 
@@ -7513,6 +7690,9 @@ public class FilterScribeVM : BaseVM
         _colorSpaceAnalysis = ColorSpaceConverter.Analyze(sourceFfprobeJson);
         _sourceFormat = PixelFormatDescriptor.Create(_colorSpaceAnalysis.PixelFormat);
         _sourceIsProgressive = string.IsNullOrWhiteSpace(sourceFfprobeJson) || FFProbeSrcVal.Analyze(sourceFfprobeJson).IsProgressive;
+        // The levels mapping checkbox follows the source range: limited range gets the
+        // 0..255 → y_min..y_max compression; full range makes the mapping a no-op.
+        _levelsRangeMapToBitDepth = !SourceIsFullRange;
         if (!FFProbePixelFormatRules.SupportsUnsharpChroma(_sourceFormat))
             _unsharpChromaEnabled = false;
         if (!FFProbePixelFormatRules.HasAlphaPlane(_sourceFormat))
@@ -7523,6 +7703,13 @@ public class FilterScribeVM : BaseVM
         OnPropertyChanged(nameof(ClaheLimitText));
         OnPropertyChanged(nameof(ClaheHint));
         OnPropertyChanged(nameof(IsClaheLimitMapToBitDepthEnabled));
+        OnPropertyChanged(nameof(LevelsRangeFilter));
+        OnPropertyChanged(nameof(LevelsRangeFilterDisplay));
+        OnPropertyChanged(nameof(LevelsRangeMinText));
+        OnPropertyChanged(nameof(LevelsRangeMaxText));
+        OnPropertyChanged(nameof(LevelsRangeMapToBitDepth));
+        OnPropertyChanged(nameof(IsLevelsRangeInsertEnabled));
+        OnPropertyChanged(nameof(IsLevelsRangeMapToBitDepthEnabled));
         OnPropertyChanged(nameof(IsColorSpacePeakNitsVisible));
         OnPropertyChanged(nameof(ColorSpaceSourceHint));
         OnPropertyChanged(nameof(IsLowToHighColorFilterVisible));
@@ -8582,6 +8769,10 @@ public class FilterScribeVM : BaseVM
         OnPropertyChanged(nameof(CasTitle));
         OnPropertyChanged(nameof(CasStrengthLabel));
         OnPropertyChanged(nameof(CasPlanesLabel));
+        OnPropertyChanged(nameof(LevelsRangeTitle));
+        OnPropertyChanged(nameof(LevelsRangePointsLabel));
+        OnPropertyChanged(nameof(LevelsRangeMapLabel));
+        OnPropertyChanged(nameof(LevelsRangeStretchLabel));
         OnPropertyChanged(nameof(UnsharpTitle));
         OnPropertyChanged(nameof(UnsharpLumaMatrixWidthLabel));
         OnPropertyChanged(nameof(UnsharpLumaMatrixHeightLabel));
