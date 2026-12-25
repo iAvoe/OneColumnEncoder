@@ -12,7 +12,7 @@
                    mc:Ignorable="d"
                    Title="{Binding WindowTitle}"
                    Width="1920"
-                   Height="1080"
+                   Height="1100"
                    SizeToContent="Height"
                    WindowStartupLocation="CenterOwner"
                    Background="{DynamicResource Background}">
