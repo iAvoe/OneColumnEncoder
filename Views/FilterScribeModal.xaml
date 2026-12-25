@@ -1225,6 +1225,7 @@
                                              Minimum="0"
                                              Maximum="3"
                                              Value="{Binding VSZipCLDebandDitherAlgo, Mode=TwoWay}"
+                                             ValueText="{Binding VSZipCLDebandDitherAlgoText, Mode=OneWay}"
                                              TickLabels="{Binding VSZipCLDebandDitherAlgoTickLabels}"
                                              TickLabelValues="{Binding VSZipCLDebandDitherAlgoTickValues}"
                                              TickCount="4"

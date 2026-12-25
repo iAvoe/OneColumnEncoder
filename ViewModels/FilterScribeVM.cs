@@ -2092,8 +2092,6 @@ public class FilterScribeVM : BaseVM
         GenerateScaledTickLabels(VSZipCLDebandRadiusTickValuesList, VSZipCLDebandFloatScale);
     private static readonly List<string> VSZipCLDebandGrainTickLabelsList =
         GenerateScaledTickLabels(VSZipCLDebandGrainTickValuesList, VSZipCLDebandFloatScale);
-    private static readonly List<string> VSZipCLDebandDitherAlgoTickLabelsList =
-        GenerateIntegerTickLabels(VSZipCLDebandDitherAlgoTickValuesList);
     private static readonly List<string> VSZipCLNLMeansTemporalRadiusTickLabelsList =
         GenerateIntegerTickLabels(VSZipCLNLMeansTemporalRadiusTickValuesList);
     private static readonly List<string> VSZipCLNLMeansSpatialRadiusTickLabelsList =
@@ -2123,7 +2121,22 @@ public class FilterScribeVM : BaseVM
     public static List<int> VSZipCLDebandGrainTickValues => VSZipCLDebandGrainTickValuesList;
     public static List<string> VSZipCLDebandGrainTickLabels => VSZipCLDebandGrainTickLabelsList;
     public static List<int> VSZipCLDebandDitherAlgoTickValues => VSZipCLDebandDitherAlgoTickValuesList;
-    public static List<string> VSZipCLDebandDitherAlgoTickLabels => VSZipCLDebandDitherAlgoTickLabelsList;
+
+    // The dither algo slider shows dithering mode names (0..3) in the tick labels and hover
+    // text instead of the raw integer; names are localized like TAAmbkMType's mask kernel names.
+    public List<string> VSZipCLDebandDitherAlgoTickLabels =>
+        [.. VSZipCLDebandDitherAlgoTickValuesList.Select(VSZipCLDebandDitherAlgoName)];
+
+    public string VSZipCLDebandDitherAlgoText => VSZipCLDebandDitherAlgoName(VSZipCLDebandDitherAlgo);
+
+    private string VSZipCLDebandDitherAlgoName(int algo) => algo switch
+    {
+        0 => VSZipCLDebandDitherAlgoBlueNoiseLabel,
+        1 => VSZipCLDebandDitherAlgoOrderedBayerLabel,
+        2 => VSZipCLDebandDitherAlgoOrderedFixedLabel,
+        3 => VSZipCLDebandDitherAlgoWhiteNoiseLabel,
+        _ => algo.ToString(CultureInfo.InvariantCulture)
+    };
     public static List<int> VSZipCLNLMeansTemporalRadiusTickValues => VSZipCLNLMeansTemporalRadiusTickValuesList;
     public static List<string> VSZipCLNLMeansTemporalRadiusTickLabels => VSZipCLNLMeansTemporalRadiusTickLabelsList;
     public static List<int> VSZipCLNLMeansSpatialRadiusTickValues => VSZipCLNLMeansSpatialRadiusTickValuesList;
@@ -2153,6 +2166,14 @@ public class FilterScribeVM : BaseVM
         FilterScribeModalLangProvider.Current["SrcScribe.VszipclDebandDitherLabel"];
     public static string VSZipCLDebandDitherAlgoLabel =>
         FilterScribeModalLangProvider.Current["SrcScribe.VszipclDebandDitherAlgoLabel"];
+    public static string VSZipCLDebandDitherAlgoBlueNoiseLabel =>
+        FilterScribeModalLangProvider.Current["SrcScribe.VszipclDebandDitherAlgoBlueNoise"];
+    public static string VSZipCLDebandDitherAlgoOrderedBayerLabel =>
+        FilterScribeModalLangProvider.Current["SrcScribe.VszipclDebandDitherAlgoOrderedBayer"];
+    public static string VSZipCLDebandDitherAlgoOrderedFixedLabel =>
+        FilterScribeModalLangProvider.Current["SrcScribe.VszipclDebandDitherAlgoOrderedFixed"];
+    public static string VSZipCLDebandDitherAlgoWhiteNoiseLabel =>
+        FilterScribeModalLangProvider.Current["SrcScribe.VszipclDebandDitherAlgoWhiteNoise"];
     public static string VSZipCLDebandPlanesLabel =>
         FilterScribeModalLangProvider.Current["SrcScribe.VszipclDebandPlanesLabel"];
     public static string VSZipCLNLMeansTemporalRadiusLabel =>
@@ -8459,6 +8480,8 @@ public class FilterScribeVM : BaseVM
         OnPropertyChanged(nameof(VSZipCLDebandGrainLabel));
         OnPropertyChanged(nameof(VSZipCLDebandDitherLabel));
         OnPropertyChanged(nameof(VSZipCLDebandDitherAlgoLabel));
+        OnPropertyChanged(nameof(VSZipCLDebandDitherAlgoTickLabels));
+        OnPropertyChanged(nameof(VSZipCLDebandDitherAlgoText));
         OnPropertyChanged(nameof(VSZipCLDebandPlanesLabel));
         OnPropertyChanged(nameof(VSZipCLNLMeansTemporalRadiusLabel));
         OnPropertyChanged(nameof(VSZipCLNLMeansSpatialRadiusLabel));
