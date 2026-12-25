@@ -8225,10 +8225,15 @@ public class FilterScribeVM : BaseVM
         string srcPath = GetPreviewSourcePath();
         int fpsnum = _isFrameRateVariable && _avsEnableFpsParams ? _frameRateNum : 0;
         int fpsden = _isFrameRateVariable && _avsEnableFpsParams ? _frameRateDen : 0;
+        // The toggle is read when the script is built, so it applies to the next preview only.
+        // Both source.avs and preview.avs get the overlay so A/B compares the two histograms.
+        bool histogramEnabled = _previewVms.TryGetValue(FrameServerKind.AviSynth, out FrameServerPreviewerVM? previewer)
+            ? previewer.HistogramEnabled
+            : false;
         string[]? concatPaths = GetPreviewConcatSourcePaths();
         string script = concatPaths != null
-            ? ScriptTemplate.BuildConcatAvsPreviewScript(concatPaths, AvsUserInput, fpsnum, fpsden, AvsSourceFormat)
-            : ScriptTemplate.BuildAvsPreviewScript(srcPath, AvsUserInput, fpsnum, fpsden, AvsSourceFormat);
+            ? ScriptTemplate.BuildConcatAvsPreviewScript(concatPaths, AvsUserInput, fpsnum, fpsden, AvsSourceFormat, histogramEnabled)
+            : ScriptTemplate.BuildAvsPreviewScript(srcPath, AvsUserInput, fpsnum, fpsden, AvsSourceFormat, histogramEnabled);
         long total = _getTotalFrames?.Invoke() ?? 0;
         int frameCount = (int)Math.Min(total > 0 ? total : 1, int.MaxValue);
         string[] previewSourcePaths = GetPreviewSourcePaths();
@@ -8236,10 +8241,10 @@ public class FilterScribeVM : BaseVM
         // the frame slider keeps addressing the spliced timeline.
         string buildScript(string path) => concatPaths != null
             ? script
-            : ScriptTemplate.BuildAvsPreviewScript(path, AvsUserInput, fpsnum, fpsden, AvsSourceFormat);
+            : ScriptTemplate.BuildAvsPreviewScript(path, AvsUserInput, fpsnum, fpsden, AvsSourceFormat, histogramEnabled);
         string buildSourceScript(string path) => concatPaths != null
-            ? ScriptTemplate.BuildConcatAvsSourceHeader(concatPaths, fpsnum, fpsden, AvsSourceFormat)
-            : ScriptTemplate.BuildAvsSourceLine(path, fpsnum, fpsden, AvsSourceFormat);
+            ? ScriptTemplate.BuildConcatAvsPreviewSourceScript(concatPaths, fpsnum, fpsden, AvsSourceFormat, histogramEnabled)
+            : ScriptTemplate.BuildAvsPreviewSourceScript(path, fpsnum, fpsden, AvsSourceFormat, histogramEnabled);
 
         return new FrameServerPreviewRequest(
             new AvsFrameServerRunner(toolPath, script, buildScript, buildSourceScript),

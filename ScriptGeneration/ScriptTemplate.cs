@@ -181,20 +181,39 @@ public static class ScriptTemplate
         return $"{header}{content}";
     }
 
-    public static string BuildAvsPreviewScript(string srcPath, string userInput, int fpsnum = 0, int fpsden = 0, string? sourceFormat = null)
-        => BuildAvsPreviewScriptBody(BuildAvsSourceLine(srcPath, fpsnum, fpsden, sourceFormat), userInput);
+    public static string BuildAvsPreviewScript(string srcPath, string userInput, int fpsnum = 0, int fpsden = 0, string? sourceFormat = null, bool histogramEnabled = false)
+        => BuildAvsPreviewScriptBody(BuildAvsSourceLine(srcPath, fpsnum, fpsden, sourceFormat), userInput, histogramEnabled);
 
     /// <summary>
     /// Concat preview counterpart of <see cref="BuildAvsPreviewScript"/>, splicing every segment so the
     /// frame index of the concat timeline resolves.
     /// </summary>
-    public static string BuildConcatAvsPreviewScript(string[] filePaths, string userInput, int fpsnum = 0, int fpsden = 0, string? sourceFormat = null)
-        => BuildAvsPreviewScriptBody(BuildConcatAvsSourceHeader(filePaths, fpsnum, fpsden, sourceFormat), userInput);
+    public static string BuildConcatAvsPreviewScript(string[] filePaths, string userInput, int fpsnum = 0, int fpsden = 0, string? sourceFormat = null, bool histogramEnabled = false)
+        => BuildAvsPreviewScriptBody(BuildConcatAvsSourceHeader(filePaths, fpsnum, fpsden, sourceFormat), userInput, histogramEnabled);
 
-    private static string BuildAvsPreviewScriptBody(string source, string userInput)
+    private static string BuildAvsPreviewScriptBody(string source, string userInput, bool histogramEnabled)
     {
-        return string.IsNullOrWhiteSpace(userInput)
+        string body = string.IsNullOrWhiteSpace(userInput)
             ? $"{source}\r\n# (no user filters)"
             : $"{source}\r\n{userInput.Trim()}";
+        return histogramEnabled
+            ? HistogramOverlayScriptProvider.BuildAvsHistogramScript(body)
+            : body;
     }
+
+    /// <summary>
+    /// Source (A) side of the AviSynth preview: the unfiltered source clip, with the same optional
+    /// histogram overlay so A/B compares the source and filtered histograms.
+    /// </summary>
+    public static string BuildAvsPreviewSourceScript(string srcPath, int fpsnum = 0, int fpsden = 0, string? sourceFormat = null, bool histogramEnabled = false)
+        => BuildAvsPreviewSourceScriptBody(BuildAvsSourceLine(srcPath, fpsnum, fpsden, sourceFormat), histogramEnabled);
+
+    /// <summary>Concat counterpart of <see cref="BuildAvsPreviewSourceScript"/> for the spliced timeline.</summary>
+    public static string BuildConcatAvsPreviewSourceScript(string[] filePaths, int fpsnum = 0, int fpsden = 0, string? sourceFormat = null, bool histogramEnabled = false)
+        => BuildAvsPreviewSourceScriptBody(BuildConcatAvsSourceHeader(filePaths, fpsnum, fpsden, sourceFormat), histogramEnabled);
+
+    private static string BuildAvsPreviewSourceScriptBody(string source, bool histogramEnabled)
+        => histogramEnabled
+            ? HistogramOverlayScriptProvider.BuildAvsHistogramScript(source)
+            : source;
 }

@@ -3,21 +3,53 @@ using System.IO;
 namespace OneColumnEncoder.ScriptGeneration;
 
 /// <summary>
-/// Builds the VapourSynth-side histogram overlay section for the preview script. The panel
-/// size follows the source frame (width ratio plus native histogram aspect, limited by the
+/// Builds the histogram overlay sections for the preview scripts. The VapourSynth overlay
+/// follows the source frame (width ratio plus native histogram aspect, limited by the
 /// source height/margins), and numpy draws the three plane histograms directly at that native
 /// output size instead of upscaling the 256px histogram plugin strip. Resizes that change bit
 /// depth are unreliable in this VapourSynth build, so the scope is computed at the source depth
 /// and the composite happens in numpy. No FFmpeg process is involved in the VapourSynth preview
 /// line. The panel is opaque (the source frame never shows through): each graph gets a colored
 /// background identifying its plane and the histogram bars are drawn white on top, like the
-/// scope reference.
+/// scope reference. The AviSynth overlay is a self-contained function call inserted after the
+/// filter chain, so the implicit Last update forwards the composited clip to the output.
 /// </summary>
 public static class HistogramOverlayScriptProvider
 {
     public const string PluginFileName = "histogram_vs.dll";
 
     public static string PluginPath => Path.Combine(LsmashPluginPathProvider.PluginsDirectory, PluginFileName);
+
+    private const string AvsHistogramFunction = """
+function AddHist(clip c) {
+    # Panel width = 15% of the current frame width, height follows the 843:600 panel aspect.
+    # Both shrink together when the source frame minus the 24px margins cannot fit the panel.
+    aw = Max(2, c.Width - 48)
+    ah = Max(2, c.Height - 48)
+    hw = Max(2, Round(c.Width * 0.15))
+    hh = Max(2, Round(hw * 843.0 / 600.0))
+    fit = Min(1.0, Min(aw / Float(hw), ah / Float(hh)))
+    # YUV 4:2:0 resizers require even dimensions.
+    hw = Max(2, Floor(hw * fit / 2.0) * 2)
+    hh = Max(2, Floor(hh * fit / 2.0) * 2)
+
+    # Histogram only (keepsource=false), aligned with the source bit depth (8-12).
+    hb = Min(12, Max(8, c.BitsPerComponent))
+    hist = c.Histogram(mode="levels", keepsource=false, bits=hb, markers=false)
+    hist = hist.BicubicResize(hw, hh)
+
+    # Top-right corner with a 24px margin; Overlay keeps the base clip format.
+    return Overlay(c, hist, x=Max(0, c.Width - hw - 24), y=24)
+}
+""";
+
+    /// <summary>
+    /// Wraps an AviSynth script body with the histogram helper and calls it as a standalone
+    /// expression after the body, so AviSynth's implicit Last update feeds the composited clip
+    /// to the output without assigning any variable.
+    /// </summary>
+    public static string BuildAvsHistogramScript(string script) =>
+        $"{AvsHistogramFunction.ReplaceLineEndings("\r\n")}\r\n{script}\r\nAddHist(Last)";
 
     public static string BuildOverlaySection()
     {
