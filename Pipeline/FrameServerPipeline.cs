@@ -37,21 +37,49 @@ public static partial class FrameServerPipeline
     public static string[] BuildSourceArgs(string sourceVideoPath, int previewPositionSeconds, string outputPath, string? displayFilter = null) =>
         BuildSourceArgs(sourceVideoPath, TimeSpan.FromSeconds(previewPositionSeconds), outputPath, displayFilter);
 
-    /// <summary>Logarithmic stacked histogram body of the preview overlay, all components, capped size.</summary>
-    private const string HistogramFilter =
-        "histogram=level_height=300:scale_height=24:display_mode=stack:levels_mode=logarithmic:components=7:fgopacity=0.75:bgopacity=0.20";
+    private const int HistogramLevelHeight = 300;
+    private const int HistogramScaleHeight = 24;
+    private const int HistogramComponents = 3;
+    private const int HistogramNativeWidth = 256;
+    private const int HistogramNativeHeight = HistogramComponents * (HistogramLevelHeight + HistogramScaleHeight);
+    private const double HistogramWidthRatio = 600.0 / 3840.0;
+    private const int HistogramMargin = 24;
+
+    /// <summary>Logarithmic stacked histogram body of the preview overlay, all components.</summary>
+    private static readonly string HistogramFilter =
+        $"histogram=level_height={HistogramLevelHeight}:scale_height={HistogramScaleHeight}:display_mode=stack:levels_mode=logarithmic:components=7";
 
     /// <summary>Output pad of <see cref="BuildHistogramOverlayGraph"/>.</summary>
     public const string HistogramOutputPad = "[histout]";
 
     /// <summary>
+    /// Computes the overlay size from the source frame: width is a fraction of the source width,
+    /// height keeps the native histogram aspect ratio, and both shrink together when the source
+    /// height (or width) minus the margins cannot fit the panel.
+    /// </summary>
+    private static (int Width, int Height) ComputeHistogramOverlaySize(int sourceWidth, int sourceHeight)
+    {
+        int safeWidth = sourceWidth > 0 ? sourceWidth : 1920;
+        int safeHeight = sourceHeight > 0 ? sourceHeight : 1080;
+        int maxWidth = Math.Max(1, safeWidth - 2 * HistogramMargin);
+        int maxHeight = Math.Max(1, safeHeight - 2 * HistogramMargin);
+        double desiredWidth = safeWidth * HistogramWidthRatio;
+        double desiredHeight = desiredWidth * HistogramNativeHeight / HistogramNativeWidth;
+        double fit = Math.Min(1.0, Math.Min(maxWidth / desiredWidth, maxHeight / desiredHeight));
+        int width = Math.Clamp((int)Math.Round(desiredWidth * fit), 1, maxWidth);
+        int height = Math.Clamp((int)Math.Round(desiredHeight * fit), 1, maxHeight);
+        return (width, height);
+    }
+
+    /// <summary>
     /// Histogram overlay graph: the (optionally filtered) frame is split, one copy becomes the
-    /// stacked histogram capped at 300x800, both recombine top-right with a fixed 24px margin.
+    /// stacked histogram scaled from its native size to the source-relative panel size, both
+    /// recombine top-right with a fixed margin.
     /// RGB mode converts to gbrp and uses colored histograms, otherwise yuv444p keeps the source
     /// colorspace. The overlay format is explicit so the base frame stays opaque (auto would pick
     /// an alpha format and make the whole frame semi-transparent).
     /// </summary>
-    public static string BuildHistogramOverlayGraph(string? videoFilter, bool rgbMode)
+    public static string BuildHistogramOverlayGraph(string? videoFilter, bool rgbMode, int sourceWidth, int sourceHeight)
     {
         string input = string.IsNullOrWhiteSpace(videoFilter)
             ? "[0:v]"
@@ -59,11 +87,12 @@ public static partial class FrameServerPipeline
         string format = rgbMode ? "format=gbrp" : "format=yuv444p";
         string colorsMode = rgbMode ? ":colors_mode=coloronblack" : string.Empty;
         string overlayFormat = rgbMode ? "gbrp" : "yuv444";
+        (int histWidth, int histHeight) = ComputeHistogramOverlaySize(sourceWidth, sourceHeight);
         return input
             + "split[base][src];"
             + $"[src]{format},{HistogramFilter}{colorsMode},"
-            + "scale='min(300,iw)':'min(800,ih)':flags=lanczos[hist];"
-            + $"[base][hist]overlay=x=W-w-24:y=24:format={overlayFormat}{HistogramOutputPad}";
+            + $"scale={histWidth}:{histHeight}:flags=lanczos[hist];"
+            + $"[base][hist]overlay=x=W-w-{HistogramMargin}:y={HistogramMargin}:format={overlayFormat}{HistogramOutputPad}";
     }
 
     public static string[] BuildFFmpegBitmapPipeArgs(
@@ -73,7 +102,9 @@ public static partial class FrameServerPipeline
         string? globalArgs = null,
         string[]? inputFormatArgs = null,
         bool histogramEnabled = false,
-        bool histogramRgbEnabled = false)
+        bool histogramRgbEnabled = false,
+        int sourceWidth = 0,
+        int sourceHeight = 0)
     {
         List<string> args =
         [
@@ -94,7 +125,7 @@ public static partial class FrameServerPipeline
         args.AddRange(["-ss", EncodingPipeline.FormatTimestamp(previewPosition), "-i", srcPath]);
 
         if (histogramEnabled)
-            args.AddRange(["-filter_complex", BuildHistogramOverlayGraph(videoFilter, histogramRgbEnabled), "-map", HistogramOutputPad]);
+            args.AddRange(["-filter_complex", BuildHistogramOverlayGraph(videoFilter, histogramRgbEnabled, sourceWidth, sourceHeight), "-map", HistogramOutputPad]);
         else if (!string.IsNullOrWhiteSpace(videoFilter))
             args.AddRange(["-vf", videoFilter]);
 

@@ -328,7 +328,8 @@ public sealed class FFmpegFrameServerRunner(
         CancellationToken token)
     {
         string[] args = FrameServerPipeline.BuildFFmpegBitmapPipeArgs(
-            sourcePath, position, filter, globalArgs, concatInputArgs, histogramEnabled, histogramRgbEnabled);
+            sourcePath, position, filter, globalArgs, concatInputArgs, histogramEnabled, histogramRgbEnabled,
+            _sourceStats.Width, _sourceStats.Height);
         FFmpegProcessResultWithOutput result = await FFmpegProcessRunner
             .RunAsyncWithOutput(ffmpegPath, args, TimeSpan.FromMinutes(1), token)
             .ConfigureAwait(false);
@@ -382,7 +383,8 @@ public sealed class FFmpegFrameServerRunner(
         string[]? concatInputArgs = _isConcatInput ? ["-f", "concat", "-safe", "0"] : null;
 
         string[] args = FrameServerPipeline.BuildFFmpegBitmapPipeArgs(
-            _sourcePath, position, filter, globalArgs, concatInputArgs, histogramEnabled, histogramRgbEnabled);
+            _sourcePath, position, filter, globalArgs, concatInputArgs, histogramEnabled, histogramRgbEnabled,
+            _sourceStats.Width, _sourceStats.Height);
 
         // Show the video filter as FilterScribe wrote it (-filter:v / -filter_complex), not the internal -vf,
         // and keep its value quoted. With the histogram overlay the graph itself is shown as run.
