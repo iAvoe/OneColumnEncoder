@@ -34,8 +34,9 @@ function AddHist(clip c) {
     hh = Max(2, Floor(hh * fit / 2.0) * 2)
 
     # Histogram only (keepsource=false), aligned with the source bit depth (8-12).
+    # markers=true (default) keeps the per-plane colored backgrounds and the calibration marks.
     hb = Min(12, Max(8, c.BitsPerComponent))
-    hist = c.Histogram(mode="levels", keepsource=false, bits=hb, markers=false)
+    hist = c.Histogram(mode="levels", keepsource=false, bits=hb)
     hist = hist.BicubicResize(hw, hh)
 
     # Top-right corner with a 24px margin; Overlay keeps the base clip format.
