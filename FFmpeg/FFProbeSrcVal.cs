@@ -49,6 +49,25 @@ public static class FFProbeSrcVal
     }
 
     /// <summary>
+    /// Returns the source stream's pix_fmt name verbatim (e.g. yuv420p10le), or null when the
+    /// source cannot be analysed. Used to pin filter-graph format boundaries to the decoded format.
+    /// </summary>
+    public static string? ReadPixelFormatName(string? rawJson)
+    {
+        if (string.IsNullOrWhiteSpace(rawJson)) return null;
+
+        try
+        {
+            using JsonDocument document = JsonDocument.Parse(rawJson);
+            if (!FrameRate.TryGetFirstVideoStream(document.RootElement, out JsonElement stream))
+                return null;
+
+            return TryGetString(stream, "pix_fmt");
+        }
+        catch { return null; }
+    }
+
+    /// <summary>
     /// Returns the LSMASH YUV444 format name needed for any RGB source (packed or
     /// planar) consumed by AviSynth or VapourSynth, or null when the source is not
     /// RGB or cannot be analysed.

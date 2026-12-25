@@ -260,6 +260,7 @@ public sealed class FFmpegFrameServerRunner(
     bool histogramRgbEnabled = false) : IFrameServerPreviewRunner
 {
     private readonly FFProbeSrcStats _sourceStats = FFProbeSourceStatsReader.Read(sourceFfprobeJson ?? string.Empty);
+    private readonly string? _sourceFormat = FFProbeSrcVal.ReadPixelFormatName(sourceFfprobeJson);
 
     /// <summary>Segments to feed through the concat demuxer, empty when the preview has one source.</summary>
     private readonly string[] _concatFilePaths = concatFilePaths ?? [];
@@ -329,7 +330,7 @@ public sealed class FFmpegFrameServerRunner(
     {
         string[] args = FrameServerPipeline.BuildFFmpegBitmapPipeArgs(
             sourcePath, position, filter, globalArgs, concatInputArgs, histogramEnabled, histogramRgbEnabled,
-            _sourceStats.Width, _sourceStats.Height);
+            _sourceStats.Width, _sourceStats.Height, _sourceFormat);
         FFmpegProcessResultWithOutput result = await FFmpegProcessRunner
             .RunAsyncWithOutput(ffmpegPath, args, TimeSpan.FromMinutes(1), token)
             .ConfigureAwait(false);
@@ -384,7 +385,7 @@ public sealed class FFmpegFrameServerRunner(
 
         string[] args = FrameServerPipeline.BuildFFmpegBitmapPipeArgs(
             _sourcePath, position, filter, globalArgs, concatInputArgs, histogramEnabled, histogramRgbEnabled,
-            _sourceStats.Width, _sourceStats.Height);
+            _sourceStats.Width, _sourceStats.Height, _sourceFormat);
 
         // Show the video filter as FilterScribe wrote it (-filter:v / -filter_complex), not the internal -vf,
         // and keep its value quoted. With the histogram overlay the graph itself is shown as run.

@@ -1,3 +1,4 @@
+using OneColumnEncoder.FFmpeg;
 using OneColumnEncoder.Models.Analysis;
 using OneColumnEncoder.Models.Encoding;
 using System.IO;
@@ -79,15 +80,37 @@ public static partial class FrameServerPipeline
     /// colorspace. The overlay format is explicit so the base frame stays opaque (auto would pick
     /// an alpha format and make the whole frame semi-transparent).
     /// </summary>
-    public static string BuildHistogramOverlayGraph(string? videoFilter, bool rgbMode, int sourceWidth, int sourceHeight)
+    public static string BuildHistogramOverlayGraph(
+        string? videoFilter,
+        bool rgbMode,
+        int sourceWidth,
+        int sourceHeight,
+        string? sourceFormat)
     {
+        (int histWidth, int histHeight) = ComputeHistogramOverlaySize(sourceWidth, sourceHeight);
+        // YUV overlay at the source bit depth: the format boundary in front of the filter chain
+        // pins the trunk to the decoded format, so ffmpeg's format negotiation cannot pull the
+        // 8-bit overlay format back through the split and starve upstream filters (lutyuv-style
+        // expressions would then evaluate 8-bit data with source-depth constants). The histogram
+        // itself is generated at the source depth; only the two split branches drop to 8-bit
+        // yuv444p for the overlay composite.
+        if (!rgbMode && !string.IsNullOrWhiteSpace(sourceFormat) && FFProbePixelFormatRules.IsYuv(sourceFormat))
+        {
+            string trunk = string.IsNullOrWhiteSpace(videoFilter)
+                ? $"[0:v]format={sourceFormat}[in];[in]split[base][src];"
+                : $"[0:v]format={sourceFormat}[in];[in]{videoFilter},split[base][src];";
+            return trunk
+                + "[base]format=yuv444p[histbase];"
+                + $"[src]{HistogramFilter},scale={histWidth}:{histHeight}:flags=lanczos,format=yuv444p[hist];"
+                + $"[histbase][hist]overlay=x=W-w-{HistogramMargin}:y={HistogramMargin}:format=yuv444{HistogramOutputPad}";
+        }
+
         string input = string.IsNullOrWhiteSpace(videoFilter)
             ? "[0:v]"
             : $"[0:v]{videoFilter},";
         string format = rgbMode ? "format=gbrp" : "format=yuv444p";
         string colorsMode = rgbMode ? ":colors_mode=coloronblack" : string.Empty;
         string overlayFormat = rgbMode ? "gbrp" : "yuv444";
-        (int histWidth, int histHeight) = ComputeHistogramOverlaySize(sourceWidth, sourceHeight);
         return input
             + "split[base][src];"
             + $"[src]{format},{HistogramFilter}{colorsMode},"
@@ -104,7 +127,8 @@ public static partial class FrameServerPipeline
         bool histogramEnabled = false,
         bool histogramRgbEnabled = false,
         int sourceWidth = 0,
-        int sourceHeight = 0)
+        int sourceHeight = 0,
+        string? sourceFormat = null)
     {
         List<string> args =
         [
@@ -125,7 +149,7 @@ public static partial class FrameServerPipeline
         args.AddRange(["-ss", EncodingPipeline.FormatTimestamp(previewPosition), "-i", srcPath]);
 
         if (histogramEnabled)
-            args.AddRange(["-filter_complex", BuildHistogramOverlayGraph(videoFilter, histogramRgbEnabled, sourceWidth, sourceHeight), "-map", HistogramOutputPad]);
+            args.AddRange(["-filter_complex", BuildHistogramOverlayGraph(videoFilter, histogramRgbEnabled, sourceWidth, sourceHeight, sourceFormat), "-map", HistogramOutputPad]);
         else if (!string.IsNullOrWhiteSpace(videoFilter))
             args.AddRange(["-vf", videoFilter]);
 
