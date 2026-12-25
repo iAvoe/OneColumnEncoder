@@ -1,0 +1,43 @@
+<UserControl x:Class="OneColumnEncoder.Components.Filters.FilterOptionalSlider"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:comps="clr-namespace:OneColumnEncoder.Components"
+             mc:Ignorable="d"
+             d:DesignHeight="90"
+             d:DesignWidth="520">
+    <!-- Enable checkbox plus an IntegerSlider that only shows while the checkbox is on.
+         Matches the hqdn3d and ASharp "optional parameter" blocks: the checkbox drives a
+         parameter whose slider collapses when the option is off. -->
+    <StackPanel>
+        <CheckBox Content="{Binding ToggleLabel, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                  IsChecked="{Binding IsToggled, RelativeSource={RelativeSource AncestorType=UserControl}, Mode=TwoWay}"
+                  Margin="0 5 0 0"
+                  Foreground="{DynamicResource GlobalSecondary}" />
+        <comps:IntegerSlider Margin="0 5 0 0"
+                             Label="{Binding Label, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                             Minimum="{Binding Minimum, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                             Maximum="{Binding Maximum, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                             Value="{Binding Value, RelativeSource={RelativeSource AncestorType=UserControl}, Mode=TwoWay}"
+                             ValueText="{Binding ValueText, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                             TickLabels="{Binding TickLabels, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                             TickLabelValues="{Binding TickLabelValues, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                             TickCount="{Binding TickCount, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                             Step="{Binding Step, RelativeSource={RelativeSource AncestorType=UserControl}}">
+            <comps:IntegerSlider.Style>
+                <Style TargetType="comps:IntegerSlider">
+                    <Setter Property="Visibility"
+                            Value="Collapsed" />
+                    <Style.Triggers>
+                        <DataTrigger Binding="{Binding IsToggled, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                     Value="True">
+                            <Setter Property="Visibility"
+                                    Value="Visible" />
+                        </DataTrigger>
+                    </Style.Triggers>
+                </Style>
+            </comps:IntegerSlider.Style>
+        </comps:IntegerSlider>
+    </StackPanel>
+</UserControl>

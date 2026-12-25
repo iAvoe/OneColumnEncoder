@@ -5,6 +5,7 @@
                    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
                    xmlns:local="clr-namespace:OneColumnEncoder.Views"
                    xmlns:comps="clr-namespace:OneColumnEncoder.Components"
+                   xmlns:filters="clr-namespace:OneColumnEncoder.Components.Filters"
                    xmlns:ui="clr-namespace:OneColumnEncoder.UI"
                    xmlns:vms="clr-namespace:OneColumnEncoder.ViewModels"
                    d:DataContext="{d:DesignInstance Type=vms:FilterScribeVM}"
@@ -26,6 +27,9 @@
                BasedOn="{StaticResource LinkButton}">
             <Setter Property="HorizontalAlignment"
                     Value="Stretch" />
+            <!-- Every filter row inserts through the same VM command; pass only the filter to insert -->
+            <Setter Property="Command"
+                    Value="{Binding InsertSelectedFilterCommand}" />
             <Setter Property="Margin"
                     Value="0 2.5 0 0" />
             <Setter Property="Padding"
@@ -137,6 +141,93 @@
             </Style.Triggers>
         </Style>
 
+        <!-- Filter subgroup (H4) title: the shared top gap lives in the style -->
+        <Style x:Key="FilterGroupTitle"
+               TargetType="TextBlock"
+               BasedOn="{StaticResource H4}">
+            <Setter Property="Margin"
+                    Value="0 10 0 0" />
+        </Style>
+
+        <!--
+        Conditional visibility for filter controls. Bind the controlling flag to Tag:
+        Tag="{Binding SomeFlag}" Style="{StaticResource FilterShownWhenTrue}".
+        -->
+        <Style x:Key="FilterShownWhenTrue"
+               TargetType="FrameworkElement">
+            <Setter Property="Visibility"
+                    Value="Collapsed" />
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding Tag, RelativeSource={RelativeSource Self}}"
+                             Value="True">
+                    <Setter Property="Visibility"
+                            Value="Visible" />
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
+
+        <Style x:Key="FilterShownWhenFalse"
+               TargetType="FrameworkElement">
+            <Setter Property="Visibility"
+                    Value="Collapsed" />
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding Tag, RelativeSource={RelativeSource Self}}"
+                             Value="False">
+                    <Setter Property="Visibility"
+                            Value="Visible" />
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
+
+        <!--
+        Shared look for filter option checkboxes and their inline rows. The block variant is
+        the standalone vertical item; the option variants sit in a horizontal option row
+        (spaced items keep the trailing gap, the last item does not).
+        -->
+        <Style x:Key="FilterCheckBox"
+               TargetType="CheckBox">
+            <Setter Property="Foreground"
+                    Value="{DynamicResource GlobalSecondary}" />
+        </Style>
+
+        <Style x:Key="FilterCheckBoxBlock"
+               TargetType="CheckBox"
+               BasedOn="{StaticResource FilterCheckBox}">
+            <Setter Property="Margin"
+                    Value="0 5 0 0" />
+        </Style>
+
+        <Style x:Key="FilterOptionCheckBox"
+               TargetType="CheckBox"
+               BasedOn="{StaticResource FilterCheckBox}">
+            <Setter Property="VerticalAlignment"
+                    Value="Center" />
+        </Style>
+
+        <Style x:Key="FilterOptionCheckBoxSpaced"
+               TargetType="CheckBox"
+               BasedOn="{StaticResource FilterOptionCheckBox}">
+            <Setter Property="Margin"
+                    Value="0 0 10 0" />
+        </Style>
+
+        <Style x:Key="FilterOptionLabel"
+               TargetType="TextBlock">
+            <Setter Property="Foreground"
+                    Value="{DynamicResource GlobalSecondary}" />
+            <Setter Property="VerticalAlignment"
+                    Value="Center" />
+            <Setter Property="Margin"
+                    Value="0 0 10 0" />
+        </Style>
+
+        <Style x:Key="FilterOptionRow"
+               TargetType="StackPanel">
+            <Setter Property="Orientation"
+                    Value="Horizontal" />
+            <Setter Property="Margin"
+                    Value="1 5 0 0" />
+        </Style>
         <!--
         Accordion section for the filter generator. The header reuses the H3 title look plus the
         MainUI ▼▼/▶▶ collapse glyphs and a 1px rule that marks the clickable header row; hovering
@@ -469,14 +560,14 @@
                                       IsChecked="{Binding AvsEnableFpsParams}"
                                       IsEnabled="{Binding IsFrameRateApplicable}"
                                       FontWeight="DemiBold"
-                                      Foreground="{DynamicResource GlobalSecondary}" />
+                                      Style="{StaticResource FilterCheckBox}" />
                             <CheckBox Grid.Column="1"
                                       Content="{Binding EnableRgbToYuvLabel}"
                                       IsChecked="{Binding AvsEnableRgbToYuv}"
                                       IsEnabled="{Binding IsRgbToYuvConversionApplicable}"
                                       FontWeight="DemiBold"
-                                      Foreground="{DynamicResource GlobalSecondary}"
-                                      Margin="15 0 0 0" />
+                                      Margin="15 0 0 0"
+                                      Style="{StaticResource FilterCheckBox}" />
                         </Grid>
                     </Grid>
                 </TabItem>
@@ -540,14 +631,14 @@
                                       IsChecked="{Binding VpyEnableFpsParams}"
                                       IsEnabled="{Binding IsFrameRateApplicable}"
                                       FontWeight="DemiBold"
-                                      Foreground="{DynamicResource GlobalSecondary}" />
+                                      Style="{StaticResource FilterCheckBox}" />
                             <CheckBox Grid.Column="1"
                                       Content="{Binding EnableRgbToYuvLabel}"
                                       IsChecked="{Binding VpyEnableRgbToYuv}"
                                       IsEnabled="{Binding IsRgbToYuvConversionApplicable}"
                                       FontWeight="DemiBold"
-                                      Foreground="{DynamicResource GlobalSecondary}"
-                                      Margin="15 0 0 0" />
+                                      Margin="15 0 0 0"
+                                      Style="{StaticResource FilterCheckBox}" />
                         </Grid>
                     </Grid>
                 </TabItem>
@@ -651,7 +742,6 @@
                               Header="VFR→CFR"
                               Style="{StaticResource FilterGroupExpander}">
                         <Button Content="{Binding FFmpegFpsFilterDisplay}"
-                                Command="{Binding InsertSelectedFilterCommand}"
                                 CommandParameter="{Binding FFmpegFpsFilter}"
                                 Style="{StaticResource FilterRowButton}" />
                     </Expander>
@@ -660,7 +750,6 @@
                               Header="{Binding SarRepairTitle}"
                               Style="{StaticResource FilterGroupExpander}">
                         <Button Content="{Binding FFmpegSarRepairFilterDisplay}"
-                                Command="{Binding InsertSelectedFilterCommand}"
                                 CommandParameter="{Binding FFmpegSarRepairFilter}"
                                 Style="{StaticResource FilterRowButton}" />
                     </Expander>
@@ -674,17 +763,16 @@
                             <CheckBox Content="90°"
                                       IsChecked="{Binding IsRotate90, Mode=TwoWay}"
                                       Margin="0 0 20 0"
-                                      Foreground="{DynamicResource GlobalSecondary}" />
+                                      Style="{StaticResource FilterCheckBox}" />
                             <CheckBox Content="180°"
                                       IsChecked="{Binding IsRotate180, Mode=TwoWay}"
                                       Margin="0 0 20 0"
-                                      Foreground="{DynamicResource GlobalSecondary}" />
+                                      Style="{StaticResource FilterCheckBox}" />
                             <CheckBox Content="270°"
                                       IsChecked="{Binding IsRotate270, Mode=TwoWay}"
-                                      Foreground="{DynamicResource GlobalSecondary}" />
+                                      Style="{StaticResource FilterCheckBox}" />
                         </StackPanel>
                         <Button Content="{Binding SelectedRotateFilterDisplay}"
-                                Command="{Binding InsertSelectedFilterCommand}"
                                 CommandParameter="{Binding SelectedRotateFilter}"
                                 Style="{StaticResource FilterRowButton}" />
                         </StackPanel>
@@ -695,15 +783,14 @@
                               Header="{Binding FlipTitle}"
                               Style="{StaticResource FilterGroupExpander}">
                         <StackPanel>
-                        <StackPanel Orientation="Horizontal"
-                                    Margin="1 5 0 0">
+                        <StackPanel Style="{StaticResource FilterOptionRow}">
                             <CheckBox Content="{Binding HorizontalFlipLabel}"
                                       IsChecked="{Binding HorizontalFlipEnabled}"
                                       Margin="0 0 20 0"
-                                      Foreground="{DynamicResource GlobalSecondary}" />
+                                      Style="{StaticResource FilterCheckBox}" />
                             <CheckBox Content="{Binding VerticalFlipLabel}"
                                       IsChecked="{Binding VerticalFlipEnabled}"
-                                      Foreground="{DynamicResource GlobalSecondary}" />
+                                      Style="{StaticResource FilterCheckBox}" />
                         </StackPanel>
                         <Button Content="{Binding FFmpegFlipFilterDisplay}"
                                 Command="{Binding InsertFFmpegFlipFilterCommand}"
@@ -717,12 +804,10 @@
                               Style="{StaticResource FilterGroupExpander}">
                         <StackPanel>
                         <Button Content="{Binding SelectedHFlipFilter}"
-                                Command="{Binding InsertSelectedFilterCommand}"
                                 CommandParameter="{Binding SelectedHFlipFilter}"
                                 ToolTip="FlipHorizontal"
                                 Style="{StaticResource FilterRowButton}" />
                         <Button Content="{Binding SelectedVFlipFilter}"
-                                Command="{Binding InsertSelectedFilterCommand}"
                                 CommandParameter="{Binding SelectedVFlipFilter}"
                                 ToolTip="FlipVertical"
                                 Style="{StaticResource FilterRowButton}" />
@@ -752,7 +837,6 @@
                                        Visibility="{Binding IsColorSpacePeakNitsVisible, Converter={StaticResource BoolToVisibility}}" />
                         </Grid>
                         <Button Content="{Binding SelectedPlaceboLoadCommandDisplay}"
-                                Command="{Binding InsertSelectedFilterCommand}"
                                 CommandParameter="{Binding SelectedPlaceboLoadCommand}"
                                 Visibility="{Binding IsScriptTabSelected, Converter={StaticResource BoolToVisibility}}"
                                 Style="{StaticResource FilterRowButton}" />
@@ -768,7 +852,6 @@
                                        VerticalAlignment="Center" />
                             <Button Grid.Column="1"
                                     Content="{Binding SelectedLowToHighColorFilterDisplay}"
-                                    Command="{Binding InsertSelectedFilterCommand}"
                                     CommandParameter="{Binding SelectedLowToHighColorFilter}"
                                     Style="{StaticResource FilterRowButton}" />
                         </Grid>
@@ -783,7 +866,6 @@
                                        VerticalAlignment="Center" />
                             <Button Grid.Column="1"
                                     Content="{Binding SelectedHighToLowColorFilterDisplay}"
-                                    Command="{Binding InsertSelectedFilterCommand}"
                                     CommandParameter="{Binding SelectedHighToLowColorFilter}"
                                     Style="{StaticResource FilterRowButton}" />
                         </Grid>
@@ -798,7 +880,6 @@
                                        VerticalAlignment="Center" />
                             <Button Grid.Column="1"
                                     Content="{Binding SelectedHdrToSdrColorFilterDisplay}"
-                                    Command="{Binding InsertSelectedFilterCommand}"
                                     CommandParameter="{Binding SelectedHdrToSdrColorFilter}"
                                     Style="{StaticResource FilterRowButton}" />
                         </Grid>
@@ -814,7 +895,6 @@
                                        TextWrapping="Wrap" />
                             <Button Grid.Column="1"
                                     Content="{Binding SelectedHighHdrToLowSdrColorFilterDisplay}"
-                                    Command="{Binding InsertSelectedFilterCommand}"
                                     CommandParameter="{Binding SelectedHighHdrToLowSdrColorFilter}"
                                     Style="{StaticResource FilterRowButton}" />
                         </Grid>
@@ -829,7 +909,6 @@
                                        VerticalAlignment="Center" />
                             <Button Grid.Column="1"
                                     Content="{Binding SelectedHlgToSdrColorFilterDisplay}"
-                                    Command="{Binding InsertSelectedFilterCommand}"
                                     CommandParameter="{Binding SelectedHlgToSdrColorFilter}"
                                     Style="{StaticResource FilterRowButton}" />
                         </Grid>
@@ -845,7 +924,6 @@
                                        TextWrapping="Wrap" />
                             <Button Grid.Column="1"
                                     Content="{Binding SelectedDoviSdrTo709ColorFilterDisplay}"
-                                    Command="{Binding InsertSelectedFilterCommand}"
                                     CommandParameter="{Binding SelectedDoviSdrTo709ColorFilter}"
                                     Style="{StaticResource FilterRowButton}" />
                         </Grid>
@@ -861,7 +939,6 @@
                                        TextWrapping="Wrap" />
                             <Button Grid.Column="1"
                                     Content="{Binding SelectedDoviHdrToSdrColorFilterDisplay}"
-                                    Command="{Binding InsertSelectedFilterCommand}"
                                     CommandParameter="{Binding SelectedDoviHdrToSdrColorFilter}"
                                     Style="{StaticResource FilterRowButton}" />
                         </Grid>
@@ -872,9 +949,7 @@
                               Style="{StaticResource FilterGroupExpander}">
                     <StackPanel>
                         <StackPanel Visibility="{Binding IsDenoiseSectionVisible, Converter={StaticResource BoolToVisibility}}">
-                        <TextBlock Text="{Binding DenoiseTitle}"
-                                   Style="{StaticResource H4}"
-                                   Margin="0 10 0 0" />
+                        <TextBlock Text="{Binding DenoiseTitle}" Style="{StaticResource FilterGroupTitle}" />
                         <!-- Unchecked cs/lt/ct are omitted from the script, and hqdn3d derives them from ls itself -->
                         <comps:HintPanel Margin="0 2.5 0 0"
                                          Text="cs=3.0×ls / 4.0; lt=6.0×ls / 4.0; ct=lt×cs/ls" />
@@ -891,104 +966,52 @@
                                                  TickLabelValues="{Binding Hqdn3dSpatialTickValues}"
                                                  TickCount="5"
                                                  Step="1" />
-                            <CheckBox Content="{Binding Hqdn3dChromaSpatialEnabledLabel}"
-                                      IsChecked="{Binding AvsHqdn3dChromaSpatialEnabled, Mode=TwoWay}"
-                                      Margin="0 5 0 0"
-                                      Foreground="{DynamicResource GlobalSecondary}" />
-                            <comps:IntegerSlider Margin="0 5 0 0"
-                                                 Label="{Binding Hqdn3dChromaSpatialLabel}"
-                                                 Minimum="{Binding Hqdn3dSpatialMinimum}"
-                                                 Maximum="{Binding Hqdn3dSpatialMaximum}"
-                                                 Value="{Binding AvsHqdn3dChromaSpatial, Mode=TwoWay}"
-                                                 ValueText="{Binding AvsHqdn3dChromaSpatialText, Mode=OneWay}"
-                                                 TickLabels="{Binding Hqdn3dSpatialTickLabels}"
-                                                 TickLabelValues="{Binding Hqdn3dSpatialTickValues}"
-                                                 TickCount="5"
-                                                 Step="1">
-                                <comps:IntegerSlider.Style>
-                                    <Style TargetType="comps:IntegerSlider">
-                                        <Setter Property="Visibility"
-                                                Value="Collapsed" />
-                                        <Style.Triggers>
-                                            <DataTrigger Binding="{Binding AvsHqdn3dChromaSpatialEnabled}"
-                                                         Value="True">
-                                                <Setter Property="Visibility"
-                                                        Value="Visible" />
-                                            </DataTrigger>
-                                        </Style.Triggers>
-                                    </Style>
-                                </comps:IntegerSlider.Style>
-                            </comps:IntegerSlider>
-                            <CheckBox Content="{Binding Hqdn3dLumaTemporalEnabledLabel}"
-                                      IsChecked="{Binding AvsHqdn3dLumaTemporalEnabled, Mode=TwoWay}"
-                                      Margin="0 5 0 0"
-                                      Foreground="{DynamicResource GlobalSecondary}" />
-                            <comps:IntegerSlider Margin="0 5 0 0"
-                                                 Label="{Binding Hqdn3dLumaTemporalLabel}"
-                                                 Minimum="{Binding Hqdn3dTemporalMinimum}"
-                                                 Maximum="{Binding Hqdn3dTemporalMaximum}"
-                                                 Value="{Binding AvsHqdn3dLumaTemporal, Mode=TwoWay}"
-                                                 ValueText="{Binding AvsHqdn3dLumaTemporalText, Mode=OneWay}"
-                                                 TickLabels="{Binding Hqdn3dTemporalTickLabels}"
-                                                 TickLabelValues="{Binding Hqdn3dTemporalTickValues}"
-                                                 TickCount="5"
-                                                 Step="1">
-                                <comps:IntegerSlider.Style>
-                                    <Style TargetType="comps:IntegerSlider">
-                                        <Setter Property="Visibility"
-                                                Value="Collapsed" />
-                                        <Style.Triggers>
-                                            <DataTrigger Binding="{Binding AvsHqdn3dLumaTemporalEnabled}"
-                                                         Value="True">
-                                                <Setter Property="Visibility"
-                                                        Value="Visible" />
-                                            </DataTrigger>
-                                        </Style.Triggers>
-                                    </Style>
-                                </comps:IntegerSlider.Style>
-                            </comps:IntegerSlider>
-                            <CheckBox Content="{Binding Hqdn3dChromaTemporalEnabledLabel}"
-                                      IsChecked="{Binding AvsHqdn3dChromaTemporalEnabled, Mode=TwoWay}"
-                                      Margin="0 5 0 0"
-                                      Foreground="{DynamicResource GlobalSecondary}" />
+                            <filters:FilterOptionalSlider ToggleLabel="{Binding Hqdn3dChromaSpatialEnabledLabel}"
+                                                          IsToggled="{Binding AvsHqdn3dChromaSpatialEnabled, Mode=TwoWay}"
+                                                          Label="{Binding Hqdn3dChromaSpatialLabel}"
+                                                          Minimum="{Binding Hqdn3dSpatialMinimum}"
+                                                          Maximum="{Binding Hqdn3dSpatialMaximum}"
+                                                          Value="{Binding AvsHqdn3dChromaSpatial, Mode=TwoWay}"
+                                                          ValueText="{Binding AvsHqdn3dChromaSpatialText, Mode=OneWay}"
+                                                          TickLabels="{Binding Hqdn3dSpatialTickLabels}"
+                                                          TickLabelValues="{Binding Hqdn3dSpatialTickValues}"
+                                                          TickCount="5"
+                                                          Step="1" />
+                            <filters:FilterOptionalSlider ToggleLabel="{Binding Hqdn3dLumaTemporalEnabledLabel}"
+                                                          IsToggled="{Binding AvsHqdn3dLumaTemporalEnabled, Mode=TwoWay}"
+                                                          Label="{Binding Hqdn3dLumaTemporalLabel}"
+                                                          Minimum="{Binding Hqdn3dTemporalMinimum}"
+                                                          Maximum="{Binding Hqdn3dTemporalMaximum}"
+                                                          Value="{Binding AvsHqdn3dLumaTemporal, Mode=TwoWay}"
+                                                          ValueText="{Binding AvsHqdn3dLumaTemporalText, Mode=OneWay}"
+                                                          TickLabels="{Binding Hqdn3dTemporalTickLabels}"
+                                                          TickLabelValues="{Binding Hqdn3dTemporalTickValues}"
+                                                          TickCount="5"
+                                                          Step="1" />
                             <!-- ct uses half-unit ticks so every value from 1.0 to 30.0 in 0.5 steps is reachable -->
-                            <comps:IntegerSlider Margin="0 5 0 0"
-                                                 Label="{Binding Hqdn3dChromaTemporalLabel}"
-                                                 Minimum="{Binding Hqdn3dChromaTemporalMinimum}"
-                                                 Maximum="{Binding Hqdn3dChromaTemporalMaximum}"
-                                                 Value="{Binding AvsHqdn3dChromaTemporalTicks, Mode=TwoWay}"
-                                                 ValueText="{Binding AvsHqdn3dChromaTemporalText, Mode=OneWay}"
-                                                 TickLabels="{Binding Hqdn3dChromaTemporalTickLabels}"
-                                                 TickLabelValues="{Binding Hqdn3dChromaTemporalTickValues}"
-                                                 TickCount="5"
-                                                 Step="1">
-                                <comps:IntegerSlider.Style>
-                                    <Style TargetType="comps:IntegerSlider">
-                                        <Setter Property="Visibility"
-                                                Value="Collapsed" />
-                                        <Style.Triggers>
-                                            <DataTrigger Binding="{Binding AvsHqdn3dChromaTemporalEnabled}"
-                                                         Value="True">
-                                                <Setter Property="Visibility"
-                                                        Value="Visible" />
-                                            </DataTrigger>
-                                        </Style.Triggers>
-                                    </Style>
-                                </comps:IntegerSlider.Style>
-                            </comps:IntegerSlider>
-                            <StackPanel Orientation="Horizontal"
-                                        Margin="1 5 0 0">
+                            <filters:FilterOptionalSlider ToggleLabel="{Binding Hqdn3dChromaTemporalEnabledLabel}"
+                                                          IsToggled="{Binding AvsHqdn3dChromaTemporalEnabled, Mode=TwoWay}"
+                                                          Label="{Binding Hqdn3dChromaTemporalLabel}"
+                                                          Minimum="{Binding Hqdn3dChromaTemporalMinimum}"
+                                                          Maximum="{Binding Hqdn3dChromaTemporalMaximum}"
+                                                          Value="{Binding AvsHqdn3dChromaTemporalTicks, Mode=TwoWay}"
+                                                          ValueText="{Binding AvsHqdn3dChromaTemporalText, Mode=OneWay}"
+                                                          TickLabels="{Binding Hqdn3dChromaTemporalTickLabels}"
+                                                          TickLabelValues="{Binding Hqdn3dChromaTemporalTickValues}"
+                                                          TickCount="5"
+                                                          Step="1" />
+                            <StackPanel Style="{StaticResource FilterOptionRow}">
                                 <CheckBox Content="Y"
                                           IsChecked="{Binding AvsHqdn3dApplyY, Mode=TwoWay}"
                                           Margin="0 0 15 0"
-                                          Foreground="{DynamicResource GlobalSecondary}" />
+                                          Style="{StaticResource FilterCheckBox}" />
                                 <CheckBox Content="U"
                                           IsChecked="{Binding AvsHqdn3dApplyU, Mode=TwoWay}"
                                           Margin="0 0 15 0"
-                                          Foreground="{DynamicResource GlobalSecondary}" />
+                                          Style="{StaticResource FilterCheckBox}" />
                                 <CheckBox Content="V"
                                           IsChecked="{Binding AvsHqdn3dApplyV, Mode=TwoWay}"
-                                          Foreground="{DynamicResource GlobalSecondary}" />
+                                          Style="{StaticResource FilterCheckBox}" />
                             </StackPanel>
                         </StackPanel>
 
@@ -1004,103 +1027,49 @@
                                                  TickLabelValues="{Binding Hqdn3dSpatialTickValues}"
                                                  TickCount="5"
                                                  Step="1" />
-                            <CheckBox Content="{Binding Hqdn3dChromaSpatialEnabledLabel}"
-                                      IsChecked="{Binding FFmpegHqdn3dChromaSpatialEnabled, Mode=TwoWay}"
-                                      Margin="0 5 0 0"
-                                      Foreground="{DynamicResource GlobalSecondary}" />
-                            <comps:IntegerSlider Margin="0 5 0 0"
-                                                 Label="{Binding Hqdn3dChromaSpatialLabel}"
-                                                 Minimum="{Binding Hqdn3dSpatialMinimum}"
-                                                 Maximum="{Binding Hqdn3dSpatialMaximum}"
-                                                 Value="{Binding FFmpegHqdn3dChromaSpatial, Mode=TwoWay}"
-                                                 ValueText="{Binding FFmpegHqdn3dChromaSpatialText, Mode=OneWay}"
-                                                 TickLabels="{Binding Hqdn3dSpatialTickLabels}"
-                                                 TickLabelValues="{Binding Hqdn3dSpatialTickValues}"
-                                                 TickCount="5"
-                                                 Step="1">
-                                <comps:IntegerSlider.Style>
-                                    <Style TargetType="comps:IntegerSlider">
-                                        <Setter Property="Visibility"
-                                                Value="Collapsed" />
-                                        <Style.Triggers>
-                                            <DataTrigger Binding="{Binding FFmpegHqdn3dChromaSpatialEnabled}"
-                                                         Value="True">
-                                                <Setter Property="Visibility"
-                                                        Value="Visible" />
-                                            </DataTrigger>
-                                        </Style.Triggers>
-                                    </Style>
-                                </comps:IntegerSlider.Style>
-                            </comps:IntegerSlider>
-                            <CheckBox Content="{Binding Hqdn3dLumaTemporalEnabledLabel}"
-                                      IsChecked="{Binding FFmpegHqdn3dLumaTmpEnabled, Mode=TwoWay}"
-                                      Margin="0 5 0 0"
-                                      Foreground="{DynamicResource GlobalSecondary}" />
-                            <comps:IntegerSlider Margin="0 5 0 0"
-                                                 Label="{Binding Hqdn3dLumaTemporalLabel}"
-                                                 Minimum="{Binding Hqdn3dTemporalMinimum}"
-                                                 Maximum="{Binding Hqdn3dTemporalMaximum}"
-                                                 Value="{Binding FFmpegHqdn3dLumaTmp, Mode=TwoWay}"
-                                                 ValueText="{Binding FFmpegHqdn3dLumaTmpText, Mode=OneWay}"
-                                                 TickLabels="{Binding Hqdn3dTemporalTickLabels}"
-                                                 TickLabelValues="{Binding Hqdn3dTemporalTickValues}"
-                                                 TickCount="5"
-                                                 Step="1">
-                                <comps:IntegerSlider.Style>
-                                    <Style TargetType="comps:IntegerSlider">
-                                        <Setter Property="Visibility"
-                                                Value="Collapsed" />
-                                        <Style.Triggers>
-                                            <DataTrigger Binding="{Binding FFmpegHqdn3dLumaTmpEnabled}"
-                                                         Value="True">
-                                                <Setter Property="Visibility"
-                                                        Value="Visible" />
-                                            </DataTrigger>
-                                        </Style.Triggers>
-                                    </Style>
-                                </comps:IntegerSlider.Style>
-                            </comps:IntegerSlider>
-                            <CheckBox Content="{Binding Hqdn3dChromaTemporalEnabledLabel}"
-                                      IsChecked="{Binding FFmpegHqdn3dChromaTmpEnabled, Mode=TwoWay}"
-                                      Margin="0 5 0 0"
-                                      Foreground="{DynamicResource GlobalSecondary}" />
+                            <filters:FilterOptionalSlider ToggleLabel="{Binding Hqdn3dChromaSpatialEnabledLabel}"
+                                                          IsToggled="{Binding FFmpegHqdn3dChromaSpatialEnabled, Mode=TwoWay}"
+                                                          Label="{Binding Hqdn3dChromaSpatialLabel}"
+                                                          Minimum="{Binding Hqdn3dSpatialMinimum}"
+                                                          Maximum="{Binding Hqdn3dSpatialMaximum}"
+                                                          Value="{Binding FFmpegHqdn3dChromaSpatial, Mode=TwoWay}"
+                                                          ValueText="{Binding FFmpegHqdn3dChromaSpatialText, Mode=OneWay}"
+                                                          TickLabels="{Binding Hqdn3dSpatialTickLabels}"
+                                                          TickLabelValues="{Binding Hqdn3dSpatialTickValues}"
+                                                          TickCount="5"
+                                                          Step="1" />
+                            <filters:FilterOptionalSlider ToggleLabel="{Binding Hqdn3dLumaTemporalEnabledLabel}"
+                                                          IsToggled="{Binding FFmpegHqdn3dLumaTmpEnabled, Mode=TwoWay}"
+                                                          Label="{Binding Hqdn3dLumaTemporalLabel}"
+                                                          Minimum="{Binding Hqdn3dTemporalMinimum}"
+                                                          Maximum="{Binding Hqdn3dTemporalMaximum}"
+                                                          Value="{Binding FFmpegHqdn3dLumaTmp, Mode=TwoWay}"
+                                                          ValueText="{Binding FFmpegHqdn3dLumaTmpText, Mode=OneWay}"
+                                                          TickLabels="{Binding Hqdn3dTemporalTickLabels}"
+                                                          TickLabelValues="{Binding Hqdn3dTemporalTickValues}"
+                                                          TickCount="5"
+                                                          Step="1" />
                             <!-- chroma_tmp uses half-unit ticks so every value from 1.0 to 30.0 in 0.5 steps is reachable -->
-                            <comps:IntegerSlider Margin="0 5 0 0"
-                                                 Label="{Binding Hqdn3dChromaTemporalLabel}"
-                                                 Minimum="{Binding Hqdn3dChromaTemporalMinimum}"
-                                                 Maximum="{Binding Hqdn3dChromaTemporalMaximum}"
-                                                 Value="{Binding FFmpegHqdn3dChromaTmpTicks, Mode=TwoWay}"
-                                                 ValueText="{Binding FFmpegHqdn3dChromaTmpText, Mode=OneWay}"
-                                                 TickLabels="{Binding Hqdn3dChromaTemporalTickLabels}"
-                                                 TickLabelValues="{Binding Hqdn3dChromaTemporalTickValues}"
-                                                 TickCount="5"
-                                                 Step="1">
-                                <comps:IntegerSlider.Style>
-                                    <Style TargetType="comps:IntegerSlider">
-                                        <Setter Property="Visibility"
-                                                Value="Collapsed" />
-                                        <Style.Triggers>
-                                            <DataTrigger Binding="{Binding FFmpegHqdn3dChromaTmpEnabled}"
-                                                         Value="True">
-                                                <Setter Property="Visibility"
-                                                        Value="Visible" />
-                                            </DataTrigger>
-                                        </Style.Triggers>
-                                    </Style>
-                                </comps:IntegerSlider.Style>
-                            </comps:IntegerSlider>
+                            <filters:FilterOptionalSlider ToggleLabel="{Binding Hqdn3dChromaTemporalEnabledLabel}"
+                                                          IsToggled="{Binding FFmpegHqdn3dChromaTmpEnabled, Mode=TwoWay}"
+                                                          Label="{Binding Hqdn3dChromaTemporalLabel}"
+                                                          Minimum="{Binding Hqdn3dChromaTemporalMinimum}"
+                                                          Maximum="{Binding Hqdn3dChromaTemporalMaximum}"
+                                                          Value="{Binding FFmpegHqdn3dChromaTmpTicks, Mode=TwoWay}"
+                                                          ValueText="{Binding FFmpegHqdn3dChromaTmpText, Mode=OneWay}"
+                                                          TickLabels="{Binding Hqdn3dChromaTemporalTickLabels}"
+                                                          TickLabelValues="{Binding Hqdn3dChromaTemporalTickValues}"
+                                                          TickCount="5"
+                                                          Step="1" />
                         </StackPanel>
 
                         <Button Content="{Binding SelectedDenoiseFilterDisplay}"
-                                Command="{Binding InsertSelectedFilterCommand}"
                                 CommandParameter="{Binding SelectedDenoiseFilter}"
                                 Style="{StaticResource FilterRowButton}" />
                     </StackPanel>
 
                     <StackPanel Visibility="{Binding IsFFmpegTabSelected, Converter={StaticResource BoolToVisibility}}">
-                        <TextBlock Text="{Binding NlmVulkanTitle}"
-                                   Style="{StaticResource H4}"
-                                   Margin="0 10 0 0" />
+                        <TextBlock Text="{Binding NlmVulkanTitle}" Style="{StaticResource FilterGroupTitle}" />
                         <ItemsControl ItemsSource="{Binding NlmSettingsListing}" />
                         <comps:IntegerSlider Margin="0 5 0 0"
                                              Label="{Binding NlmResearchRadiusLabel}"
@@ -1109,7 +1078,6 @@
                                              Value="{Binding NlmResearchRadius, Mode=TwoWay}"
                                              Step="2" />
                         <Button Content="{Binding NlmVulkanFilterDisplay}"
-                                Command="{Binding InsertSelectedFilterCommand}"
                                 CommandParameter="{Binding NlmVulkanFilter}"
                                 Style="{StaticResource FilterRowButton}" />
                         <comps:HintPanel Margin="0 2.5 0 0"
@@ -1117,9 +1085,7 @@
                     </StackPanel>
 
                     <StackPanel Visibility="{Binding IsVpyTabSelected, Converter={StaticResource BoolToVisibility}}">
-                        <TextBlock Text="{Binding VSZipCLNLMeansTitle}"
-                                   Style="{StaticResource H4}"
-                                   Margin="0 10 0 0" />
+                        <TextBlock Text="{Binding VSZipCLNLMeansTitle}" Style="{StaticResource FilterGroupTitle}" />
                         <!-- NLMeans: d 0..16, a 1..64, s 0..8, h/wref 0.1-scaled -->
                         <comps:IntegerSlider Margin="0 5 0 0"
                                              Label="{Binding VSZipCLNLMeansTemporalRadiusLabel}"
@@ -1177,43 +1143,30 @@
                                              TickLabelValues="{Binding VSZipCLNLMeansWRefTickValues}"
                                              TickCount="5"
                                              Step="1" />
-                        <StackPanel Orientation="Horizontal"
-                                    Margin="1 5 0 0">
+                        <StackPanel Style="{StaticResource FilterOptionRow}">
                             <TextBlock Text="{Binding VSZipCLNLMeansChannelsLabel}"
-                                       Foreground="{DynamicResource GlobalSecondary}"
-                                       VerticalAlignment="Center"
-                                       Margin="0 0 10 0" />
+                                       Style="{StaticResource FilterOptionLabel}" />
                             <CheckBox Content="auto"
                                       IsChecked="{Binding IsVSZipCLNLMeansChannelsAuto, Mode=TwoWay}"
-                                      Foreground="{DynamicResource GlobalSecondary}"
-                                      VerticalAlignment="Center"
-                                      Margin="0 0 10 0" />
+                                      Style="{StaticResource FilterOptionCheckBoxSpaced}" />
                             <CheckBox Content="Y"
                                       IsChecked="{Binding IsVSZipCLNLMeansChannelsY, Mode=TwoWay}"
-                                      Foreground="{DynamicResource GlobalSecondary}"
-                                      VerticalAlignment="Center"
-                                      Margin="0 0 10 0"
-                                      Visibility="{Binding IsVSZipCLNLMeansChannelsYAvailable, Converter={StaticResource BoolToVisibility}}" />
+                                      Visibility="{Binding IsVSZipCLNLMeansChannelsYAvailable, Converter={StaticResource BoolToVisibility}}"
+                                      Style="{StaticResource FilterOptionCheckBoxSpaced}" />
                             <CheckBox Content="UV"
                                       IsChecked="{Binding IsVSZipCLNLMeansChannelsUV, Mode=TwoWay}"
-                                      Foreground="{DynamicResource GlobalSecondary}"
-                                      VerticalAlignment="Center"
-                                      Margin="0 0 10 0"
-                                      Visibility="{Binding IsVSZipCLNLMeansChannelsUVAvailable, Converter={StaticResource BoolToVisibility}}" />
+                                      Visibility="{Binding IsVSZipCLNLMeansChannelsUVAvailable, Converter={StaticResource BoolToVisibility}}"
+                                      Style="{StaticResource FilterOptionCheckBoxSpaced}" />
                             <CheckBox Content="YUV"
                                       IsChecked="{Binding IsVSZipCLNLMeansChannelsYUV, Mode=TwoWay}"
-                                      Foreground="{DynamicResource GlobalSecondary}"
-                                      VerticalAlignment="Center"
-                                      Margin="0 0 10 0"
-                                      Visibility="{Binding IsVSZipCLNLMeansChannelsYUVAvailable, Converter={StaticResource BoolToVisibility}}" />
+                                      Visibility="{Binding IsVSZipCLNLMeansChannelsYUVAvailable, Converter={StaticResource BoolToVisibility}}"
+                                      Style="{StaticResource FilterOptionCheckBoxSpaced}" />
                             <CheckBox Content="RGB"
                                       IsChecked="{Binding IsVSZipCLNLMeansChannelsRGB, Mode=TwoWay}"
-                                      Foreground="{DynamicResource GlobalSecondary}"
-                                      VerticalAlignment="Center"
-                                      Visibility="{Binding IsVSZipCLNLMeansChannelsRGBAvailable, Converter={StaticResource BoolToVisibility}}" />
+                                      Visibility="{Binding IsVSZipCLNLMeansChannelsRGBAvailable, Converter={StaticResource BoolToVisibility}}"
+                                      Style="{StaticResource FilterOptionCheckBox}" />
                         </StackPanel>
                         <Button Content="{Binding VSZipCLNLMeansFilterDisplay}"
-                                Command="{Binding InsertSelectedFilterCommand}"
                                 CommandParameter="{Binding VSZipCLNLMeansFilter}"
                                 IsEnabled="{Binding CanInsertVSZipCLFilter}"
                                 Style="{StaticResource FilterRowButton}" />
@@ -1227,19 +1180,14 @@
                     <StackPanel>
 
                     <StackPanel Visibility="{Binding IsFFmpegTabSelected, Converter={StaticResource BoolToVisibility}}">
-                        <TextBlock Text="{Binding FFmpegDebandTitle}"
-                                   Style="{StaticResource H4}"
-                                   Margin="0 10 0 0" />
+                        <TextBlock Text="{Binding FFmpegDebandTitle}" Style="{StaticResource FilterGroupTitle}" />
                         <Button Content="{Binding FFmpegDebandFilterDisplay}"
-                                Command="{Binding InsertSelectedFilterCommand}"
                                 CommandParameter="{Binding FFmpegDebandFilter}"
                                 Style="{StaticResource FilterRowButton}" />
                     </StackPanel>
 
                     <StackPanel Visibility="{Binding IsVpyTabSelected, Converter={StaticResource BoolToVisibility}}">
-                        <TextBlock Text="{Binding VSZipCLDebandTitle}"
-                                   Style="{StaticResource H4}"
-                                   Margin="0 10 0 0" />
+                        <TextBlock Text="{Binding VSZipCLDebandTitle}" Style="{StaticResource FilterGroupTitle}" />
                         <!-- Deband: integer range 0..32, float controls use 0.1-scaled ticks -->
                         <comps:IntegerSlider Margin="0 5 0 0"
                                              Label="{Binding VSZipCLDebandIterationsLabel}"
@@ -1289,41 +1237,30 @@
                                              TickLabelValues="{Binding VSZipCLDebandDitherAlgoTickValues}"
                                              TickCount="4"
                                              Step="1" />
-                        <StackPanel Orientation="Horizontal"
-                                    Margin="1 5 0 0">
+                        <StackPanel Style="{StaticResource FilterOptionRow}">
                             <CheckBox Content="{Binding VSZipCLDebandDitherLabel}"
                                       IsChecked="{Binding VSZipCLDebandDither, Mode=TwoWay}"
                                       Margin="0 0 20 0"
-                                      Foreground="{DynamicResource GlobalSecondary}" />
+                                      Style="{StaticResource FilterCheckBox}" />
                             <TextBlock Text="{Binding VSZipCLDebandPlanesLabel}"
-                                       Foreground="{DynamicResource GlobalSecondary}"
-                                       VerticalAlignment="Center"
-                                       Margin="0 0 10 0" />
+                                       Style="{StaticResource FilterOptionLabel}" />
                             <CheckBox Content="0"
                                       IsChecked="{Binding IsVSZipCLDebandPlane0, Mode=TwoWay}"
-                                      Foreground="{DynamicResource GlobalSecondary}"
-                                      VerticalAlignment="Center"
-                                      Margin="0 0 10 0" />
+                                      Style="{StaticResource FilterOptionCheckBoxSpaced}" />
                             <CheckBox Content="1"
                                       IsChecked="{Binding IsVSZipCLDebandPlane1, Mode=TwoWay}"
-                                      Foreground="{DynamicResource GlobalSecondary}"
-                                      VerticalAlignment="Center"
-                                      Margin="0 0 10 0"
-                                      Visibility="{Binding IsVSZipCLDebandPlane1Available, Converter={StaticResource BoolToVisibility}}" />
+                                      Visibility="{Binding IsVSZipCLDebandPlane1Available, Converter={StaticResource BoolToVisibility}}"
+                                      Style="{StaticResource FilterOptionCheckBoxSpaced}" />
                             <CheckBox Content="2"
                                       IsChecked="{Binding IsVSZipCLDebandPlane2, Mode=TwoWay}"
-                                      Foreground="{DynamicResource GlobalSecondary}"
-                                      VerticalAlignment="Center"
-                                      Margin="0 0 10 0"
-                                      Visibility="{Binding IsVSZipCLDebandPlane2Available, Converter={StaticResource BoolToVisibility}}" />
+                                      Visibility="{Binding IsVSZipCLDebandPlane2Available, Converter={StaticResource BoolToVisibility}}"
+                                      Style="{StaticResource FilterOptionCheckBoxSpaced}" />
                             <CheckBox Content="3"
                                       IsChecked="{Binding IsVSZipCLDebandPlane3, Mode=TwoWay}"
-                                      Foreground="{DynamicResource GlobalSecondary}"
-                                      VerticalAlignment="Center"
-                                      Visibility="{Binding IsVSZipCLDebandPlane3Available, Converter={StaticResource BoolToVisibility}}" />
+                                      Visibility="{Binding IsVSZipCLDebandPlane3Available, Converter={StaticResource BoolToVisibility}}"
+                                      Style="{StaticResource FilterOptionCheckBox}" />
                         </StackPanel>
                         <Button Content="{Binding VSZipCLDebandFilterDisplay}"
-                                Command="{Binding InsertSelectedFilterCommand}"
                                 CommandParameter="{Binding VSZipCLDebandFilter}"
                                 IsEnabled="{Binding CanInsertVSZipCLFilter}"
                                 Style="{StaticResource FilterRowButton}" />
@@ -1336,22 +1273,16 @@
                               Header="{Binding TAAmbkTitle}"
                               Style="{StaticResource FilterGroupExpander}">
                         <StackPanel>
-                        <StackPanel Orientation="Horizontal"
-                                    Margin="1 5 0 0">
+                        <StackPanel Style="{StaticResource FilterOptionRow}">
                             <!-- vszip kernel: Eedi3 (2) / NNEDI3 (3) -->
                             <TextBlock Text="{Binding TAAmbkKernelLabel}"
-                                       Foreground="{DynamicResource GlobalSecondary}"
-                                       VerticalAlignment="Center"
-                                       Margin="0 0 10 0" />
+                                       Style="{StaticResource FilterOptionLabel}" />
                             <CheckBox Content="{Binding TAAmbkKernelEedi3Label}"
                                       IsChecked="{Binding IsTAAmbkKernelEedi3, Mode=TwoWay}"
-                                      Foreground="{DynamicResource GlobalSecondary}"
-                                      VerticalAlignment="Center"
-                                      Margin="0 0 10 0" />
+                                      Style="{StaticResource FilterOptionCheckBoxSpaced}" />
                             <CheckBox Content="{Binding TAAmbkKernelNnedi3Label}"
                                       IsChecked="{Binding IsTAAmbkKernelNnedi3, Mode=TwoWay}"
-                                      Foreground="{DynamicResource GlobalSecondary}"
-                                      VerticalAlignment="Center" />
+                                      Style="{StaticResource FilterOptionCheckBox}" />
                             
                             <TextBlock Text="{Binding TAAmbkAaPlanesLabel}"
                                        Foreground="{DynamicResource GlobalSecondary}"
@@ -1359,20 +1290,15 @@
                                        Margin="30 0 10 0" />
                             <CheckBox Content="Y"
                                       IsChecked="{Binding IsTAAmbkAaY, Mode=TwoWay}"
-                                      Foreground="{DynamicResource GlobalSecondary}"
-                                      VerticalAlignment="Center"
-                                      Margin="0 0 10 0" />
+                                      Style="{StaticResource FilterOptionCheckBoxSpaced}" />
                             <CheckBox Content="U"
                                       IsChecked="{Binding IsTAAmbkAaU, Mode=TwoWay}"
-                                      Foreground="{DynamicResource GlobalSecondary}"
-                                      VerticalAlignment="Center"
-                                      Margin="0 0 10 0"
-                                      Visibility="{Binding IsTAAmbkUvAvailable, Converter={StaticResource BoolToVisibility}}" />
+                                      Visibility="{Binding IsTAAmbkUvAvailable, Converter={StaticResource BoolToVisibility}}"
+                                      Style="{StaticResource FilterOptionCheckBoxSpaced}" />
                             <CheckBox Content="V"
                                       IsChecked="{Binding IsTAAmbkAaV, Mode=TwoWay}"
-                                      Foreground="{DynamicResource GlobalSecondary}"
-                                      VerticalAlignment="Center"
-                                      Visibility="{Binding IsTAAmbkUvAvailable, Converter={StaticResource BoolToVisibility}}" />
+                                      Visibility="{Binding IsTAAmbkUvAvailable, Converter={StaticResource BoolToVisibility}}"
+                                      Style="{StaticResource FilterOptionCheckBox}" />
 
                         </StackPanel>
                         <!-- strength: ticks 0..5 scaled by 0.1 (0.0..0.5) -->
@@ -1450,26 +1376,18 @@
                                              TickCount="5"
                                              Step="1" />
                         <!-- sharp: off / convolution 0.1..0.9 / contra-sharpen -1 -->
-                        <StackPanel Orientation="Horizontal"
-                                    Margin="1 5 0 0">
+                        <StackPanel Style="{StaticResource FilterOptionRow}">
                             <TextBlock Text="{Binding TAAmbkSharpLabel}"
-                                       Foreground="{DynamicResource GlobalSecondary}"
-                                       VerticalAlignment="Center"
-                                       Margin="0 0 10 0" />
+                                       Style="{StaticResource FilterOptionLabel}" />
                             <CheckBox Content="{Binding TAAmbkSharpOffLabel}"
                                       IsChecked="{Binding IsTAAmbkSharpOff, Mode=TwoWay}"
-                                      Foreground="{DynamicResource GlobalSecondary}"
-                                      VerticalAlignment="Center"
-                                      Margin="0 0 10 0" />
+                                      Style="{StaticResource FilterOptionCheckBoxSpaced}" />
                             <CheckBox Content="{Binding TAAmbkSharpConvolutionLabel}"
                                       IsChecked="{Binding IsTAAmbkSharpConvolution, Mode=TwoWay}"
-                                      Foreground="{DynamicResource GlobalSecondary}"
-                                      VerticalAlignment="Center"
-                                      Margin="0 0 10 0" />
+                                      Style="{StaticResource FilterOptionCheckBoxSpaced}" />
                             <CheckBox Content="{Binding TAAmbkSharpContraLabel}"
                                       IsChecked="{Binding IsTAAmbkSharpContra, Mode=TwoWay}"
-                                      Foreground="{DynamicResource GlobalSecondary}"
-                                      VerticalAlignment="Center" />
+                                      Style="{StaticResource FilterOptionCheckBox}" />
                         </StackPanel>
                         <comps:IntegerSlider Margin="0 5 0 0"
                                              Label="{Binding TAAmbkSharpStrengthLabel}"
@@ -1494,26 +1412,18 @@
                                              TickCount="5"
                                              Step="1" />
                         <!-- postaa: auto (script default) / on / off -->
-                        <StackPanel Orientation="Horizontal"
-                                    Margin="1 5 0 0">
+                        <StackPanel Style="{StaticResource FilterOptionRow}">
                             <TextBlock Text="{Binding TAAmbkPostAaLabel}"
-                                       Foreground="{DynamicResource GlobalSecondary}"
-                                       VerticalAlignment="Center"
-                                       Margin="0 0 10 0" />
+                                       Style="{StaticResource FilterOptionLabel}" />
                             <CheckBox Content="{Binding TAAmbkPostAaAutoLabel}"
                                       IsChecked="{Binding IsTAAmbkPostAaAuto, Mode=TwoWay}"
-                                      Foreground="{DynamicResource GlobalSecondary}"
-                                      VerticalAlignment="Center"
-                                      Margin="0 0 10 0" />
+                                      Style="{StaticResource FilterOptionCheckBoxSpaced}" />
                             <CheckBox Content="{Binding TAAmbkPostAaOnLabel}"
                                       IsChecked="{Binding IsTAAmbkPostAaOn, Mode=TwoWay}"
-                                      Foreground="{DynamicResource GlobalSecondary}"
-                                      VerticalAlignment="Center"
-                                      Margin="0 0 10 0" />
+                                      Style="{StaticResource FilterOptionCheckBoxSpaced}" />
                             <CheckBox Content="{Binding TAAmbkPostAaOffLabel}"
                                       IsChecked="{Binding IsTAAmbkPostAaOff, Mode=TwoWay}"
-                                      Foreground="{DynamicResource GlobalSecondary}"
-                                      VerticalAlignment="Center" />
+                                      Style="{StaticResource FilterOptionCheckBox}" />
                         </StackPanel>
                         <!-- stabilize 0..3 -->
                         <comps:IntegerSlider Margin="0 5 0 0"
@@ -1527,10 +1437,8 @@
                                              Step="1" />
                         <CheckBox Content="{Binding TAAmbkDown8Label}"
                                   IsChecked="{Binding IsTAAmbkDown8, Mode=TwoWay}"
-                                  Margin="0 5 0 0"
-                                  Foreground="{DynamicResource GlobalSecondary}" />
+                                  Style="{StaticResource FilterCheckBoxBlock}" />
                         <Button Content="{Binding TAAmbkFilterDisplay}"
-                                Command="{Binding InsertSelectedFilterCommand}"
                                 CommandParameter="{Binding TAAmbkFilter}"
                                 IsEnabled="{Binding CanInsertTAAmbkFilter}"
                                 Style="{StaticResource FilterRowButton}" />
@@ -1576,7 +1484,6 @@
                                              Step="{Binding CropHeightStep}" />
 
                         <Button Content="{Binding SelectedCropFilterDisplay}"
-                                Command="{Binding InsertSelectedFilterCommand}"
                                 CommandParameter="{Binding SelectedCropFilter}"
                                 Style="{StaticResource FilterRowButton}" />
                         </StackPanel>
@@ -1590,9 +1497,7 @@
                               Style="{StaticResource FilterGroupExpander}">
                     <StackPanel>
                     <StackPanel Visibility="{Binding IsFFmpegTabSelected, Converter={StaticResource BoolToVisibility}}">
-                        <TextBlock Text="{Binding HisteqTitle}"
-                                   Style="{StaticResource H4}"
-                                   Margin="0 10 0 0" />
+                        <TextBlock Text="{Binding HisteqTitle}" Style="{StaticResource FilterGroupTitle}" />
                         <!-- histeq strength: integer ticks scaled by 0.1 -->
                         <comps:IntegerSlider Margin="0 5 0 0"
                                              Label="{Binding HisteqStrengthLabel}"
@@ -1618,26 +1523,18 @@
                         <StackPanel Orientation="Horizontal"
                                     Margin="0 5 0 0">
                             <TextBlock Text="{Binding HisteqAntibandingLabel}"
-                                       Foreground="{DynamicResource GlobalSecondary}"
-                                       VerticalAlignment="Center"
-                                       Margin="0 0 10 0" />
+                                       Style="{StaticResource FilterOptionLabel}" />
                             <CheckBox Content="none"
                                       IsChecked="{Binding IsHisteqAntibandingNone, Mode=TwoWay}"
-                                      Foreground="{DynamicResource GlobalSecondary}"
-                                      VerticalAlignment="Center"
-                                      Margin="0 0 10 0" />
+                                      Style="{StaticResource FilterOptionCheckBoxSpaced}" />
                             <CheckBox Content="weak"
                                       IsChecked="{Binding IsHisteqAntibandingWeak, Mode=TwoWay}"
-                                      Foreground="{DynamicResource GlobalSecondary}"
-                                      VerticalAlignment="Center"
-                                      Margin="0 0 10 0" />
+                                      Style="{StaticResource FilterOptionCheckBoxSpaced}" />
                             <CheckBox Content="strong"
                                       IsChecked="{Binding IsHisteqAntibandingStrong, Mode=TwoWay}"
-                                      Foreground="{DynamicResource GlobalSecondary}"
-                                      VerticalAlignment="Center" />
+                                      Style="{StaticResource FilterOptionCheckBox}" />
                         </StackPanel>
                         <Button Content="{Binding HisteqFilterDisplay}"
-                                Command="{Binding InsertSelectedFilterCommand}"
                                 CommandParameter="{Binding HisteqFilter}"
                                 Style="{StaticResource FilterRowButton}" />
                         <comps:HintPanel Margin="0 2.5 0 0"
@@ -1645,9 +1542,7 @@
                     </StackPanel>
 
                     <StackPanel Visibility="{Binding IsVpyTabSelected, Converter={StaticResource BoolToVisibility}}">
-                        <TextBlock Text="{Binding ClaheTitle}"
-                                   Style="{StaticResource H4}"
-                                   Margin="0 10 0 0" />
+                        <TextBlock Text="{Binding ClaheTitle}" Style="{StaticResource FilterGroupTitle}" />
                         <comps:IntegerSlider Margin="0 5 0 0"
                                              Label="{Binding ClaheLimitLabel}"
                                              Minimum="{Binding ClaheLimitMinimum}"
@@ -1661,8 +1556,7 @@
                         <CheckBox Content="{Binding ClaheLimitMapLabel}"
                                   IsChecked="{Binding ClaheLimitMapToBitDepth, Mode=TwoWay}"
                                   IsEnabled="{Binding IsClaheLimitMapToBitDepthEnabled}"
-                                  Margin="0 5 0 0"
-                                  Foreground="{DynamicResource GlobalSecondary}" />
+                                  Style="{StaticResource FilterCheckBoxBlock}" />
                         <comps:IntegerSlider Margin="0 5 0 0"
                                              Label="{Binding ClaheTilesHorizontalLabel}"
                                              Minimum="{Binding ClaheTilesMinimum}"
@@ -1682,7 +1576,6 @@
                                              TickCount="5"
                                              Step="1" />
                         <Button Content="{Binding ClaheFilterDisplay}"
-                                Command="{Binding InsertSelectedFilterCommand}"
                                 CommandParameter="{Binding ClaheFilter}"
                                 Style="{StaticResource FilterRowButton}" />
                         <comps:HintPanel Margin="0 2.5 0 0"
@@ -1690,9 +1583,7 @@
                     </StackPanel>
 
                     <StackPanel Visibility="{Binding IsFFmpegTabSelected, Converter={StaticResource BoolToVisibility}}">
-                        <TextBlock Text="{Binding EqTitle}"
-                                   Style="{StaticResource H4}"
-                                   Margin="0 10 0 0" />
+                        <TextBlock Text="{Binding EqTitle}" Style="{StaticResource FilterGroupTitle}" />
                         <!-- brightness: ticks -10..10 scaled by 0.1, covering ffmpeg's -1.0..1.0 range -->
                         <comps:IntegerSlider Margin="0 5 0 0"
                                              Label="{Binding EqBrightnessLabel}"
@@ -1723,13 +1614,12 @@
                             <CheckBox Grid.Column="0"
                                       Content="{Binding EqContrastExtremePositiveLabel}"
                                       IsChecked="{Binding EqContrastExtremePositive, Mode=TwoWay}"
-                                      Margin="0 5 0 0"
-                                      Foreground="{DynamicResource GlobalSecondary}" />
+                                      Style="{StaticResource FilterCheckBoxBlock}" />
                             <CheckBox Grid.Column="1"
                                       Content="{Binding EqContrastExtremeNegativeLabel}"
                                       IsChecked="{Binding EqContrastExtremeNegative, Mode=TwoWay}"
                                       Margin="10 5 0 0"
-                                      Foreground="{DynamicResource GlobalSecondary}" />
+                                      Style="{StaticResource FilterCheckBox}" />
                         </Grid>
                         <!-- saturation: ticks 0..3.0 -->
                         <comps:IntegerSlider Margin="0 5 0 0"
@@ -1744,8 +1634,7 @@
                                              Step="1" />
                         <CheckBox Content="{Binding EqRgbLabel}"
                                   IsChecked="{Binding EqGammaUseRgb, Mode=TwoWay}"
-                                  Margin="0 5 0 0"
-                                  Foreground="{DynamicResource GlobalSecondary}" />
+                                  Style="{StaticResource FilterCheckBoxBlock}" />
 
                         <!-- unified gamma, hidden while RGB channels are adjusted separately -->
                         <StackPanel Visibility="{Binding IsEqUnifiedGammaVisible, Converter={StaticResource BoolToVisibility}}">
@@ -1761,8 +1650,7 @@
                                                  Step="1" />
                             <CheckBox Content="{Binding EqBlackenLabel}"
                                       IsChecked="{Binding EqGammaBlacken, Mode=TwoWay}"
-                                      Margin="0 5 0 0"
-                                      Foreground="{DynamicResource GlobalSecondary}" />
+                                      Style="{StaticResource FilterCheckBoxBlock}" />
                         </StackPanel>
                         <!-- per-channel gamma, emitted as gamma_r/gamma_g/gamma_b instead of gamma -->
                         <StackPanel Visibility="{Binding IsEqRgbGammaVisible, Converter={StaticResource BoolToVisibility}}">
@@ -1778,8 +1666,7 @@
                                                  Step="1" />
                             <CheckBox Content="{Binding EqBlackenLabel}"
                                       IsChecked="{Binding EqGammaRBlacken, Mode=TwoWay}"
-                                      Margin="0 5 0 0"
-                                      Foreground="{DynamicResource GlobalSecondary}" />
+                                      Style="{StaticResource FilterCheckBoxBlock}" />
                             <comps:IntegerSlider Margin="0 5 0 0"
                                                  Label="G"
                                                  Minimum="{Binding EqGammaGMinimum}"
@@ -1792,8 +1679,7 @@
                                                  Step="1" />
                             <CheckBox Content="{Binding EqBlackenLabel}"
                                       IsChecked="{Binding EqGammaGBlacken, Mode=TwoWay}"
-                                      Margin="0 5 0 0"
-                                      Foreground="{DynamicResource GlobalSecondary}" />
+                                      Style="{StaticResource FilterCheckBoxBlock}" />
                             <comps:IntegerSlider Margin="0 5 0 0"
                                                  Label="B"
                                                  Minimum="{Binding EqGammaBMinimum}"
@@ -1806,8 +1692,7 @@
                                                  Step="1" />
                             <CheckBox Content="{Binding EqBlackenLabel}"
                                       IsChecked="{Binding EqGammaBBlacken, Mode=TwoWay}"
-                                      Margin="0 5 0 0"
-                                      Foreground="{DynamicResource GlobalSecondary}" />
+                                      Style="{StaticResource FilterCheckBoxBlock}" />
                         </StackPanel>
                         <!-- gamma weight: shown as a percentage -->
                         <comps:IntegerSlider Margin="0 5 0 0"
@@ -1821,7 +1706,6 @@
                                              TickCount="5"
                                              Step="1" />
                         <Button Content="{Binding EqFilterDisplay}"
-                                Command="{Binding InsertSelectedFilterCommand}"
                                 CommandParameter="{Binding EqFilter}"
                                 Style="{StaticResource FilterRowButton}" />
                         <comps:HintPanel Margin="0 2.5 0 0"
@@ -1831,9 +1715,7 @@
                     <!-- Tweak: AviSynth built-in Tweak() and the tweak_vs.dll VapourSynth port;
                      dither has no counterpart in the VS port and stays AviSynth-only -->
                     <StackPanel Visibility="{Binding IsScriptTabSelected, Converter={StaticResource BoolToVisibility}}">
-                        <TextBlock Text="{Binding TweakTitle}"
-                                   Style="{StaticResource H4}"
-                                   Margin="0 10 0 0" />
+                        <TextBlock Text="{Binding TweakTitle}" Style="{StaticResource FilterGroupTitle}" />
                         <!-- hue: integer values -180..180, stepped by 3 -->
                         <comps:IntegerSlider Margin="0 5 0 0"
                                              Label="{Binding TweakHueLabel}"
@@ -1881,9 +1763,8 @@
                         <CheckBox Content="{Binding TweakDitherLabel}"
                                   IsChecked="{Binding TweakDither, Mode=TwoWay}"
                                   IsEnabled="{Binding TweakDitherEnabled}"
-                                  Margin="0 5 0 0"
                                   Visibility="{Binding IsAvsTabSelected, Converter={StaticResource BoolToVisibility}}"
-                                  Foreground="{DynamicResource GlobalSecondary}" />
+                                  Style="{StaticResource FilterCheckBoxBlock}" />
                         <!-- dither strength, only emitted while dither is on; AviSynth-only -->
                         <comps:IntegerSlider Margin="0 5 0 0"
                                              Label="{Binding TweakDitherStrengthLabel}"
@@ -1898,7 +1779,6 @@
                                              IsEnabled="{Binding TweakDither}"
                                              Visibility="{Binding IsAvsTabSelected, Converter={StaticResource BoolToVisibility}}" />
                         <Button Content="{Binding SelectedTweakFilterDisplay}"
-                                Command="{Binding InsertSelectedFilterCommand}"
                                 CommandParameter="{Binding SelectedTweakFilter}"
                                 Style="{StaticResource FilterRowButton}" />
                     </StackPanel>
@@ -1906,9 +1786,7 @@
                     <!-- gamma: VapourSynth-only std.Levels call (the AviSynth Tweak filter has no
                      gamma parameter), so the section stays hidden on the AVS and FFmpeg tabs -->
                     <StackPanel Visibility="{Binding IsVpyTabSelected, Converter={StaticResource BoolToVisibility}}">
-                        <TextBlock Text="{Binding LevelsGammaTitle}"
-                                   Style="{StaticResource H4}"
-                                   Margin="0 10 0 0" />
+                        <TextBlock Text="{Binding LevelsGammaTitle}" Style="{StaticResource FilterGroupTitle}" />
                         <!-- gamma: ticks follow the blacken checkbox, 0.1..0.9 / 1.0..2.5 -->
                         <comps:IntegerSlider Margin="0 5 0 0"
                                              Label="{Binding LevelsGammaLabel}"
@@ -1922,40 +1800,28 @@
                                              Step="1" />
                         <CheckBox Content="{Binding LevelsBlackenLabel}"
                                   IsChecked="{Binding LevelsGammaBlacken, Mode=TwoWay}"
-                                  Margin="0 5 0 0"
-                                  Foreground="{DynamicResource GlobalSecondary}" />
+                                  Style="{StaticResource FilterCheckBoxBlock}" />
                         <!-- VapourSynth Levels planes, one checkbox per plane index like the CAS group -->
-                        <StackPanel Orientation="Horizontal"
-                                    Margin="1 5 0 0">
+                        <StackPanel Style="{StaticResource FilterOptionRow}">
                             <TextBlock Text="{Binding LevelsPlanesLabel}"
-                                       Foreground="{DynamicResource GlobalSecondary}"
-                                       VerticalAlignment="Center"
-                                       Margin="0 0 10 0" />
+                                       Style="{StaticResource FilterOptionLabel}" />
                             <CheckBox Content="0"
                                       IsChecked="{Binding IsLevelsGammaPlane0, Mode=TwoWay}"
-                                      Foreground="{DynamicResource GlobalSecondary}"
-                                      VerticalAlignment="Center"
-                                      Margin="0 0 10 0" />
+                                      Style="{StaticResource FilterOptionCheckBoxSpaced}" />
                             <CheckBox Content="1"
                                       IsChecked="{Binding IsLevelsGammaPlane1, Mode=TwoWay}"
-                                      Foreground="{DynamicResource GlobalSecondary}"
-                                      VerticalAlignment="Center"
-                                      Margin="0 0 10 0"
-                                      Visibility="{Binding IsLevelsGammaPlane1Available, Converter={StaticResource BoolToVisibility}}" />
+                                      Visibility="{Binding IsLevelsGammaPlane1Available, Converter={StaticResource BoolToVisibility}}"
+                                      Style="{StaticResource FilterOptionCheckBoxSpaced}" />
                             <CheckBox Content="2"
                                       IsChecked="{Binding IsLevelsGammaPlane2, Mode=TwoWay}"
-                                      Foreground="{DynamicResource GlobalSecondary}"
-                                      VerticalAlignment="Center"
-                                      Margin="0 0 10 0"
-                                      Visibility="{Binding IsLevelsGammaPlane2Available, Converter={StaticResource BoolToVisibility}}" />
+                                      Visibility="{Binding IsLevelsGammaPlane2Available, Converter={StaticResource BoolToVisibility}}"
+                                      Style="{StaticResource FilterOptionCheckBoxSpaced}" />
                             <CheckBox Content="3"
                                       IsChecked="{Binding IsLevelsGammaPlane3, Mode=TwoWay}"
-                                      Foreground="{DynamicResource GlobalSecondary}"
-                                      VerticalAlignment="Center"
-                                      Visibility="{Binding IsLevelsGammaPlane3Available, Converter={StaticResource BoolToVisibility}}" />
+                                      Visibility="{Binding IsLevelsGammaPlane3Available, Converter={StaticResource BoolToVisibility}}"
+                                      Style="{StaticResource FilterOptionCheckBox}" />
                         </StackPanel>
                         <Button Content="{Binding VapourSynthLevelsGammaFilter}"
-                                Command="{Binding InsertSelectedFilterCommand}"
                                 CommandParameter="{Binding VapourSynthLevelsGammaFilter}"
                                 Style="{StaticResource FilterRowButton}" />
                     </StackPanel>
@@ -1968,8 +1834,7 @@
                     <StackPanel Visibility="{Binding IsFFmpegTabSelected, Converter={StaticResource BoolToVisibility}}">
                         <CheckBox Content="{Binding ColorBalanceAdvancedLabel}"
                                   IsChecked="{Binding ColorBalanceAdvanced, Mode=TwoWay}"
-                                  Margin="0 5 0 0"
-                                  Foreground="{DynamicResource GlobalSecondary}" />
+                                  Style="{StaticResource FilterCheckBoxBlock}" />
                         <!-- basic mode: R/G/B adjust shadows, midtones and highlights together -->
                         <StackPanel Visibility="{Binding IsColorBalanceBasicVisible, Converter={StaticResource BoolToVisibility}}">
                             <comps:IntegerSlider Margin="0 5 0 0"
@@ -2097,7 +1962,6 @@
                                                  Step="1" />
                         </StackPanel>
                         <Button Content="{Binding ColorBalanceFilterDisplay}"
-                                Command="{Binding InsertSelectedFilterCommand}"
                                 CommandParameter="{Binding ColorBalanceFilter}"
                                 Style="{StaticResource FilterRowButton}" />
                         <comps:HintPanel Margin="0 2.5 0 0"
@@ -2118,15 +1982,13 @@
                             <CheckBox Grid.Column="0"
                                       Content="{Binding ColorBalanceAdvancedLabel}"
                                       IsChecked="{Binding AvsColorBalanceAdvanced, Mode=TwoWay}"
-                                      VerticalAlignment="Center"
-                                      Foreground="{DynamicResource GlobalSecondary}" />
+                                      Style="{StaticResource FilterOptionCheckBox}" />
                             <!-- keep_luma checkbox, checked by default -->
                             <CheckBox Grid.Column="1"
                                       Content="{Binding AvsColorBalanceKeepLumaLabel}"
                                       IsChecked="{Binding AvsColorBalanceKeepLuma, Mode=TwoWay}"
-                                      Foreground="{DynamicResource GlobalSecondary}"
-                                      VerticalAlignment="Center"
-                                      Margin="10 0 0 0" />
+                                      Margin="10 0 0 0"
+                                      Style="{StaticResource FilterOptionCheckBox}" />
                             <TextBlock Grid.Column="3"
                                        Text="{Binding AvsColorBalanceCurveModeLabel}"
                                        Margin="10 0 0 0"
@@ -2271,26 +2133,18 @@
                         <StackPanel Orientation="Horizontal"
                                     Margin="0 10 0 0">
                             <TextBlock Text="{Binding AvsColorBalanceDitherLabel}"
-                                       Foreground="{DynamicResource GlobalSecondary}"
-                                       VerticalAlignment="Center"
-                                       Margin="0 0 10 0" />
+                                       Style="{StaticResource FilterOptionLabel}" />
                             <CheckBox Content="{Binding AvsColorBalanceDitherNoneLabel}"
                                       IsChecked="{Binding IsAvsColorBalanceDitherNone, Mode=TwoWay}"
-                                      Foreground="{DynamicResource GlobalSecondary}"
-                                      VerticalAlignment="Center"
-                                      Margin="0 0 10 0" />
+                                      Style="{StaticResource FilterOptionCheckBoxSpaced}" />
                             <CheckBox Content="{Binding AvsColorBalanceDitherOrderedLabel}"
                                       IsChecked="{Binding IsAvsColorBalanceDitherOrdered, Mode=TwoWay}"
-                                      Foreground="{DynamicResource GlobalSecondary}"
-                                      VerticalAlignment="Center"
-                                      Margin="0 0 10 0" />
+                                      Style="{StaticResource FilterOptionCheckBoxSpaced}" />
                             <CheckBox Content="Floyd-Steinberg"
                                       IsChecked="{Binding IsAvsColorBalanceDitherFloydSteinberg, Mode=TwoWay}"
-                                      Foreground="{DynamicResource GlobalSecondary}"
-                                      VerticalAlignment="Center" />
+                                      Style="{StaticResource FilterOptionCheckBox}" />
                         </StackPanel>
                         <Button Content="{Binding SelectedColorBalanceFilterDisplay}"
-                                Command="{Binding InsertSelectedFilterCommand}"
                                 CommandParameter="{Binding SelectedColorBalanceFilter}"
                                 Style="{StaticResource FilterRowButton}" />
                     </StackPanel>
@@ -2300,9 +2154,7 @@
                     <Expander Header="{Binding BlurSharpenTitle}"
                               Style="{StaticResource FilterGroupExpander}">
                     <StackPanel>
-                        <TextBlock Text="{Binding BlurTitle}"
-                                   Style="{StaticResource H4}"
-                                   Margin="0 10 0 0" />
+                        <TextBlock Text="{Binding BlurTitle}" Style="{StaticResource FilterGroupTitle}" />
                         <!-- AviSynth Blur radius, negative steps sharpen instead of blurring -->
                         <StackPanel Visibility="{Binding IsAvsTabSelected, Converter={StaticResource BoolToVisibility}}"
                                     Margin="0 5 0 0">
@@ -2317,7 +2169,7 @@
                                                  Step="1" />
                             <CheckBox Content="{Binding BlurAsSharpenLabel}"
                                       IsChecked="{Binding BlurUseAsSharpen, Mode=TwoWay}"
-                                      Foreground="{DynamicResource GlobalSecondary}" />
+                                      Style="{StaticResource FilterCheckBox}" />
                         </StackPanel>
                         <!-- vszip BoxBlur: real integer radius (hradius/vradius) and cycles
                              (hpasses/vpasses), both 1..64 stepping by 1 -->
@@ -2343,7 +2195,6 @@
                         </StackPanel>
                         <!-- Blur filter insert button (params from the sliders above) -->
                         <Button Content="{Binding SelectedBlurFilterDisplay}"
-                                Command="{Binding InsertSelectedFilterCommand}"
                                 CommandParameter="{Binding SelectedBlurFilter}"
                                 Visibility="{Binding IsScriptTabSelected, Converter={StaticResource BoolToVisibility}}"
                                 ToolTip="Blur"
@@ -2351,9 +2202,7 @@
 
                         <!-- ASharp sliders, checkbox and filter: script tabs only, ffmpeg sharpens with cas -->
                         <StackPanel Visibility="{Binding IsScriptTabSelected, Converter={StaticResource BoolToVisibility}}">
-                            <TextBlock Text="{Binding AsharpTitle}"
-                                       Style="{StaticResource H4}"
-                                       Margin="0 10 0 0" />
+                            <TextBlock Text="{Binding AsharpTitle}" Style="{StaticResource FilterGroupTitle}" />
                             <!-- ASharp strength slider -->
                             <comps:IntegerSlider Margin="0 10 0 0"
                                                  Label="{Binding AsharpMaxStrengthLabel}"
@@ -2374,37 +2223,19 @@
                                                  TickLabels="{Binding AsharpSensitivityTickLabels}"
                                                  TickCount="5"
                                                  Step="1" />
-                            <CheckBox Content="{Binding AsharpBlockySourceLabel}"
-                                      IsChecked="{Binding IsAsharpBlockySourceMitigation, Mode=TwoWay}"
-                                      Margin="0 5 0 0"
-                                      Foreground="{DynamicResource GlobalSecondary}" />
                             <!-- ASharp block edge suppression slider, only valid with blocky source mitigation -->
-                            <comps:IntegerSlider Margin="0 5 0 0"
-                                                 Label="{Binding AsharpBlockEdgeLabel}"
-                                                 Minimum="{Binding AsharpBlockEdgeMinimum}"
-                                                 Maximum="{Binding AsharpBlockEdgeMaximum}"
-                                                 Value="{Binding AsharpBlockEdge, Mode=TwoWay}"
-                                                 ValueText="{Binding AsharpBlockEdgeText, Mode=OneWay}"
-                                                 TickLabels="{Binding AsharpBlockEdgeTickLabels}"
-                                                 TickCount="4"
-                                                 Step="1">
-                                <comps:IntegerSlider.Style>
-                                    <Style TargetType="comps:IntegerSlider">
-                                        <Setter Property="Visibility"
-                                                Value="Collapsed" />
-                                        <Style.Triggers>
-                                            <DataTrigger Binding="{Binding IsAsharpBlockySourceMitigation}"
-                                                         Value="True">
-                                                <Setter Property="Visibility"
-                                                        Value="Visible" />
-                                            </DataTrigger>
-                                        </Style.Triggers>
-                                    </Style>
-                                </comps:IntegerSlider.Style>
-                            </comps:IntegerSlider>
+                            <filters:FilterOptionalSlider ToggleLabel="{Binding AsharpBlockySourceLabel}"
+                                                          IsToggled="{Binding IsAsharpBlockySourceMitigation, Mode=TwoWay}"
+                                                          Label="{Binding AsharpBlockEdgeLabel}"
+                                                          Minimum="{Binding AsharpBlockEdgeMinimum}"
+                                                          Maximum="{Binding AsharpBlockEdgeMaximum}"
+                                                          Value="{Binding AsharpBlockEdge, Mode=TwoWay}"
+                                                          ValueText="{Binding AsharpBlockEdgeText, Mode=OneWay}"
+                                                          TickLabels="{Binding AsharpBlockEdgeTickLabels}"
+                                                          TickCount="4"
+                                                          Step="1" />
                             <!-- ASharp filter, follows the sliders above -->
                             <Button Content="{Binding SelectedAsharpFilterDisplay}"
-                                    Command="{Binding InsertSelectedFilterCommand}"
                                     CommandParameter="{Binding SelectedAsharpFilter}"
                                     ToolTip="ASharp"
                                     Style="{StaticResource FilterRowButton}" />
@@ -2417,9 +2248,7 @@
                         checkboxes, and AviSynth takes its hqdn3d-style y/u/v flags.
                         -->
                         <StackPanel>
-                            <TextBlock Text="{Binding CasTitle}"
-                                       Style="{StaticResource H4}"
-                                       Margin="0 10 0 0" />
+                            <TextBlock Text="{Binding CasTitle}" Style="{StaticResource FilterGroupTitle}" />
                             <!-- cas sharpness: shared by all three tabs, integer ticks scaled by 0.1 -->
                             <comps:IntegerSlider Margin="0 10 0 0"
                                                  Label="{Binding CasStrengthLabel}"
@@ -2444,54 +2273,42 @@
                                                  Step="1"
                                                  Visibility="{Binding IsFFmpegTabSelected, Converter={StaticResource BoolToVisibility}}" />
                             <!-- AviSynth CAS y/u/v plane flags, same flags as AviSynth hqdn3d -->
-                            <StackPanel Orientation="Horizontal"
-                                        Margin="1 5 0 0"
+                            <StackPanel Style="{StaticResource FilterOptionRow}"
                                         Visibility="{Binding IsAvsTabSelected, Converter={StaticResource BoolToVisibility}}">
                                 <CheckBox Content="Y"
                                           IsChecked="{Binding AvsCasApplyY, Mode=TwoWay}"
                                           Margin="0 0 15 0"
-                                          Foreground="{DynamicResource GlobalSecondary}" />
+                                          Style="{StaticResource FilterCheckBox}" />
                                 <CheckBox Content="U"
                                           IsChecked="{Binding AvsCasApplyU, Mode=TwoWay}"
                                           Margin="0 0 15 0"
-                                          Foreground="{DynamicResource GlobalSecondary}" />
+                                          Style="{StaticResource FilterCheckBox}" />
                                 <CheckBox Content="V"
                                           IsChecked="{Binding AvsCasApplyV, Mode=TwoWay}"
-                                          Foreground="{DynamicResource GlobalSecondary}" />
+                                          Style="{StaticResource FilterCheckBox}" />
                             </StackPanel>
                             <!-- VapourSynth CAS planes, one checkbox per plane index like vs-zipcl Deband -->
-                            <StackPanel Orientation="Horizontal"
-                                        Margin="1 5 0 0"
+                            <StackPanel Style="{StaticResource FilterOptionRow}"
                                         Visibility="{Binding IsVpyTabSelected, Converter={StaticResource BoolToVisibility}}">
                                 <TextBlock Text="{Binding CasPlanesLabel}"
-                                           Foreground="{DynamicResource GlobalSecondary}"
-                                           VerticalAlignment="Center"
-                                           Margin="0 0 10 0" />
+                                           Style="{StaticResource FilterOptionLabel}" />
                                 <CheckBox Content="0"
                                           IsChecked="{Binding IsCasPlane0, Mode=TwoWay}"
-                                          Foreground="{DynamicResource GlobalSecondary}"
-                                          VerticalAlignment="Center"
-                                          Margin="0 0 10 0" />
+                                          Style="{StaticResource FilterOptionCheckBoxSpaced}" />
                                 <CheckBox Content="1"
                                           IsChecked="{Binding IsCasPlane1, Mode=TwoWay}"
-                                          Foreground="{DynamicResource GlobalSecondary}"
-                                          VerticalAlignment="Center"
-                                          Margin="0 0 10 0"
-                                          Visibility="{Binding IsCasPlane1Available, Converter={StaticResource BoolToVisibility}}" />
+                                          Visibility="{Binding IsCasPlane1Available, Converter={StaticResource BoolToVisibility}}"
+                                          Style="{StaticResource FilterOptionCheckBoxSpaced}" />
                                 <CheckBox Content="2"
                                           IsChecked="{Binding IsCasPlane2, Mode=TwoWay}"
-                                          Foreground="{DynamicResource GlobalSecondary}"
-                                          VerticalAlignment="Center"
-                                          Margin="0 0 10 0"
-                                          Visibility="{Binding IsCasPlane2Available, Converter={StaticResource BoolToVisibility}}" />
+                                          Visibility="{Binding IsCasPlane2Available, Converter={StaticResource BoolToVisibility}}"
+                                          Style="{StaticResource FilterOptionCheckBoxSpaced}" />
                                 <CheckBox Content="3"
                                           IsChecked="{Binding IsCasPlane3, Mode=TwoWay}"
-                                          Foreground="{DynamicResource GlobalSecondary}"
-                                          VerticalAlignment="Center"
-                                          Visibility="{Binding IsCasPlane3Available, Converter={StaticResource BoolToVisibility}}" />
+                                          Visibility="{Binding IsCasPlane3Available, Converter={StaticResource BoolToVisibility}}"
+                                          Style="{StaticResource FilterOptionCheckBox}" />
                             </StackPanel>
                             <Button Content="{Binding SelectedCasFilterDisplay}"
-                                    Command="{Binding InsertSelectedFilterCommand}"
                                     CommandParameter="{Binding SelectedCasFilter}"
                                     ToolTip="Contrast adaptive sharpen"
                                     Style="{StaticResource FilterRowButton}" />
@@ -2499,9 +2316,7 @@
 
                         <!-- ffmpeg unsharp, placed with the other blur/sharpen filters -->
                         <StackPanel Visibility="{Binding IsFFmpegTabSelected, Converter={StaticResource BoolToVisibility}}">
-                            <TextBlock Text="{Binding UnsharpTitle}"
-                                       Style="{StaticResource H4}"
-                                       Margin="0 10 0 0" />
+                            <TextBlock Text="{Binding UnsharpTitle}" Style="{StaticResource FilterGroupTitle}" />
                             <!-- lx: luma matrix width, 3..23 stepped by 2 -->
                             <comps:IntegerSlider Margin="0 15 0 0"
                                                  Label="{Binding UnsharpLumaMatrixWidthLabel}"
@@ -2516,8 +2331,7 @@
                             <!-- ly: reuse lx by default, otherwise an independent slider -->
                             <CheckBox Content="{Binding UnsharpReuseLumaWidthLabel}"
                                       IsChecked="{Binding UnsharpReuseLumaWidth, Mode=TwoWay}"
-                                      Margin="0 5 0 0"
-                                      Foreground="{DynamicResource GlobalSecondary}" />
+                                      Style="{StaticResource FilterCheckBoxBlock}" />
                             <comps:IntegerSlider Margin="0 5 0 0"
                                                  Label="{Binding UnsharpLumaMatrixHeightLabel}"
                                                  Minimum="{Binding UnsharpMatrixSizeMinimum}"
@@ -2526,21 +2340,9 @@
                                                  TickLabels="{Binding UnsharpMatrixSizeTickLabels}"
                                                  TickLabelValues="{Binding UnsharpMatrixSizeTickValues}"
                                                  TickCount="{Binding UnsharpMatrixSizeTickCount}"
-                                                 Step="2">
-                                <comps:IntegerSlider.Style>
-                                    <Style TargetType="comps:IntegerSlider">
-                                        <Setter Property="Visibility"
-                                                Value="Collapsed" />
-                                        <Style.Triggers>
-                                            <DataTrigger Binding="{Binding UnsharpReuseLumaWidth}"
-                                                         Value="False">
-                                                <Setter Property="Visibility"
-                                                        Value="Visible" />
-                                            </DataTrigger>
-                                        </Style.Triggers>
-                                    </Style>
-                                </comps:IntegerSlider.Style>
-                            </comps:IntegerSlider>
+                                                 Step="2"
+                                                 Tag="{Binding UnsharpReuseLumaWidth}"
+                                                 Style="{StaticResource FilterShownWhenFalse}" />
 
                             <!-- la: luma strength, 3..15 ticks scaled by 0.1 -->
                             <comps:IntegerSlider Margin="0 5 0 0"
@@ -2555,33 +2357,18 @@
                                                  Step="1" />
                             <CheckBox Content="{Binding UnsharpUseAsBlurLabel}"
                                       IsChecked="{Binding UnsharpLumaUseAsBlur, Mode=TwoWay}"
-                                      Margin="0 5 0 0"
-                                      Foreground="{DynamicResource GlobalSecondary}" />
+                                      Style="{StaticResource FilterCheckBoxBlock}" />
 
                             <!-- chroma planes: two checkboxes control the visibility of cx/cy/ca -->
                             <CheckBox Content="{Binding UnsharpChromaPlanesLabel}"
                                       IsChecked="{Binding UnsharpChromaEnabled, Mode=TwoWay}"
                                       IsEnabled="{Binding IsUnsharpChromaAvailable}"
-                                      Margin="0 5 0 0"
-                                      Foreground="{DynamicResource GlobalSecondary}" />
-                            <StackPanel>
-                                <StackPanel.Style>
-                                    <Style TargetType="StackPanel">
-                                        <Setter Property="Visibility"
-                                                Value="Collapsed" />
-                                        <Style.Triggers>
-                                            <DataTrigger Binding="{Binding UnsharpChromaEnabled}"
-                                                         Value="True">
-                                                <Setter Property="Visibility"
-                                                        Value="Visible" />
-                                            </DataTrigger>
-                                        </Style.Triggers>
-                                    </Style>
-                                </StackPanel.Style>
+                                      Style="{StaticResource FilterCheckBoxBlock}" />
+                            <StackPanel Tag="{Binding UnsharpChromaEnabled}"
+                                        Style="{StaticResource FilterShownWhenTrue}">
                                 <CheckBox Content="{Binding UnsharpChromaProportionalLabel}"
                                           IsChecked="{Binding UnsharpChromaProportional, Mode=TwoWay}"
-                                          Margin="0 5 0 0"
-                                          Foreground="{DynamicResource GlobalSecondary}" />
+                                          Style="{StaticResource FilterCheckBoxBlock}" />
                                 <!-- cx/cy are auto-derived while proportional resize is on -->
                                 <StackPanel>
                                     <StackPanel.Style>
@@ -2634,30 +2421,16 @@
                                                      Step="1" />
                                 <CheckBox Content="{Binding UnsharpUseAsBlurLabel}"
                                           IsChecked="{Binding UnsharpChromaUseAsBlur, Mode=TwoWay}"
-                                          Margin="0 5 0 0"
-                                          Foreground="{DynamicResource GlobalSecondary}" />
+                                          Style="{StaticResource FilterCheckBoxBlock}" />
                             </StackPanel>
 
                             <!-- alpha planes: same controls as chroma, without proportional resize -->
                             <CheckBox Content="{Binding UnsharpAlphaPlanesLabel}"
                                       IsChecked="{Binding UnsharpAlphaEnabled, Mode=TwoWay}"
                                       IsEnabled="{Binding IsUnsharpAlphaAvailable}"
-                                      Margin="0 5 0 0"
-                                      Foreground="{DynamicResource GlobalSecondary}" />
-                            <StackPanel>
-                                <StackPanel.Style>
-                                    <Style TargetType="StackPanel">
-                                        <Setter Property="Visibility"
-                                                Value="Collapsed" />
-                                        <Style.Triggers>
-                                            <DataTrigger Binding="{Binding UnsharpAlphaEnabled}"
-                                                         Value="True">
-                                                <Setter Property="Visibility"
-                                                        Value="Visible" />
-                                            </DataTrigger>
-                                        </Style.Triggers>
-                                    </Style>
-                                </StackPanel.Style>
+                                      Style="{StaticResource FilterCheckBoxBlock}" />
+                            <StackPanel Tag="{Binding UnsharpAlphaEnabled}"
+                                        Style="{StaticResource FilterShownWhenTrue}">
                                 <comps:IntegerSlider Margin="0 5 0 0"
                                                      Label="{Binding UnsharpAlphaMatrixWidthLabel}"
                                                      Minimum="{Binding UnsharpMatrixSizeMinimum}"
@@ -2669,8 +2442,7 @@
                                                      Step="2" />
                                 <CheckBox Content="{Binding UnsharpReuseAlphaWidthLabel}"
                                           IsChecked="{Binding UnsharpReuseAlphaWidth, Mode=TwoWay}"
-                                          Margin="0 5 0 0"
-                                          Foreground="{DynamicResource GlobalSecondary}" />
+                                          Style="{StaticResource FilterCheckBoxBlock}" />
                                 <comps:IntegerSlider Margin="0 5 0 0"
                                                      Label="{Binding UnsharpAlphaMatrixHeightLabel}"
                                                      Minimum="{Binding UnsharpMatrixSizeMinimum}"
@@ -2679,21 +2451,9 @@
                                                      TickLabels="{Binding UnsharpMatrixSizeTickLabels}"
                                                      TickLabelValues="{Binding UnsharpMatrixSizeTickValues}"
                                                      TickCount="{Binding UnsharpMatrixSizeTickCount}"
-                                                     Step="2">
-                                    <comps:IntegerSlider.Style>
-                                        <Style TargetType="comps:IntegerSlider">
-                                            <Setter Property="Visibility"
-                                                    Value="Collapsed" />
-                                            <Style.Triggers>
-                                                <DataTrigger Binding="{Binding UnsharpReuseAlphaWidth}"
-                                                             Value="False">
-                                                    <Setter Property="Visibility"
-                                                            Value="Visible" />
-                                                </DataTrigger>
-                                            </Style.Triggers>
-                                        </Style>
-                                    </comps:IntegerSlider.Style>
-                                </comps:IntegerSlider>
+                                                     Step="2"
+                                                     Tag="{Binding UnsharpReuseAlphaWidth}"
+                                                     Style="{StaticResource FilterShownWhenFalse}" />
                                 <!-- aa: alpha strength -->
                                 <comps:IntegerSlider Margin="0 5 0 0"
                                                      Label="{Binding UnsharpAlphaStrengthLabel}"
@@ -2707,21 +2467,17 @@
                                                      Step="1" />
                                 <CheckBox Content="{Binding UnsharpUseAsBlurLabel}"
                                           IsChecked="{Binding UnsharpAlphaUseAsBlur, Mode=TwoWay}"
-                                          Margin="0 5 0 0"
-                                          Foreground="{DynamicResource GlobalSecondary}" />
+                                          Style="{StaticResource FilterCheckBoxBlock}" />
                             </StackPanel>
 
                             <Button Content="{Binding UnsharpFilterDisplay}"
-                                    Command="{Binding InsertSelectedFilterCommand}"
                                     CommandParameter="{Binding UnsharpFilter}"
                                     ToolTip="Unsharp"
                                     Style="{StaticResource FilterRowButton}" />
                         </StackPanel>
 
                     <StackPanel Visibility="{Binding IsVpyTabSelected, Converter={StaticResource BoolToVisibility}}">
-                        <TextBlock Text="{Binding VSZipCLGaussBlurTitle}"
-                                   Style="{StaticResource H4}"
-                                   Margin="0 10 0 0" />
+                        <TextBlock Text="{Binding VSZipCLGaussBlurTitle}" Style="{StaticResource FilterGroupTitle}" />
                         <!-- GaussBlur: sigma 0.1..250.0 in 0.1 steps -->
                         <comps:IntegerSlider Margin="0 5 0 0"
                                              Label="{Binding VSZipCLGaussBlurSigmaLabel}"
@@ -2734,7 +2490,6 @@
                                              TickCount="5"
                                              Step="1" />
                         <Button Content="{Binding VSZipCLGaussBlurFilterDisplay}"
-                                Command="{Binding InsertSelectedFilterCommand}"
                                 CommandParameter="{Binding VSZipCLGaussBlurFilter}"
                                 IsEnabled="{Binding CanInsertVSZipCLFilter}"
                                 Style="{StaticResource FilterRowButton}" />
@@ -2755,21 +2510,9 @@
                                              Value="{Binding ResolutionWidth, Mode=TwoWay}"
                                              TickLabels="{Binding ResolutionWidthTickLabels}"
                                              TickCount="5"
-                                             Step="{Binding ResolutionStep}">
-                            <comps:IntegerSlider.Style>
-                                <Style TargetType="comps:IntegerSlider">
-                                    <Setter Property="Visibility"
-                                            Value="Collapsed" />
-                                    <Style.Triggers>
-                                        <DataTrigger Binding="{Binding IsResolutionAspectLocked}"
-                                                     Value="False">
-                                            <Setter Property="Visibility"
-                                                    Value="Visible" />
-                                        </DataTrigger>
-                                    </Style.Triggers>
-                                </Style>
-                            </comps:IntegerSlider.Style>
-                        </comps:IntegerSlider>
+                                             Step="{Binding ResolutionStep}"
+                                             Tag="{Binding IsResolutionAspectLocked}"
+                                             Style="{StaticResource FilterShownWhenFalse}" />
 
                         <comps:IntegerSlider Margin="0 5 0 0"
                                              Minimum="{Binding ResolutionHeightMinimum}"
@@ -2777,33 +2520,19 @@
                                              Value="{Binding ResolutionHeight, Mode=TwoWay}"
                                              TickLabels="{Binding ResolutionHeightTickLabels}"
                                              TickCount="5"
-                                             Step="{Binding ResolutionStep}">
-                            <comps:IntegerSlider.Style>
-                                <Style TargetType="comps:IntegerSlider">
-                                    <Setter Property="Visibility"
-                                            Value="Visible" />
-                                    <Style.Triggers>
-                                        <DataTrigger Binding="{Binding HasSource}"
-                                                     Value="False">
-                                            <Setter Property="Visibility"
-                                                    Value="Collapsed" />
-                                        </DataTrigger>
-                                    </Style.Triggers>
-                                </Style>
-                            </comps:IntegerSlider.Style>
-                        </comps:IntegerSlider>
-                        <StackPanel Orientation="Horizontal"
-                                    Margin="1 5 0 0">
+                                             Step="{Binding ResolutionStep}"
+                                             Tag="{Binding HasSource}"
+                                             Style="{StaticResource FilterShownWhenTrue}" />
+                        <StackPanel Style="{StaticResource FilterOptionRow}">
                             <CheckBox Content="{Binding ResolutionModeLabel}"
                                       IsChecked="{Binding IsResolutionUpscale, Mode=TwoWay}"
                                       Margin="0 0 20 0"
-                                      Foreground="{DynamicResource GlobalSecondary}" />
+                                      Style="{StaticResource FilterCheckBox}" />
                             <CheckBox Content="{Binding ResolutionLockAspectLabel}"
                                       IsChecked="{Binding IsResolutionAspectLocked, Mode=TwoWay}"
-                                      Foreground="{DynamicResource GlobalSecondary}" />
+                                      Style="{StaticResource FilterCheckBox}" />
                         </StackPanel>
                         <Button Content="{Binding SelectedResizeFilterDisplay}"
-                                Command="{Binding InsertSelectedFilterCommand}"
                                 CommandParameter="{Binding SelectedResizeFilter}"
                                 Style="{StaticResource FilterRowButton}" />
                         </StackPanel>
@@ -2824,7 +2553,6 @@
 
                             <Button Grid.Column="1"
                                     Content="{Binding SelectedChroma422FilterDisplay}"
-                                    Command="{Binding InsertSelectedFilterCommand}"
                                     CommandParameter="{Binding SelectedChroma422Filter}"
                                     Style="{StaticResource FilterRowButton}" />
                         </Grid>
@@ -2840,7 +2568,6 @@
 
                             <Button Grid.Column="1"
                                     Content="{Binding SelectedChroma420FilterDisplay}"
-                                    Command="{Binding InsertSelectedFilterCommand}"
                                     CommandParameter="{Binding SelectedChroma420Filter}"
                                     Style="{StaticResource FilterRowButton}" />
                         </Grid>
@@ -2850,7 +2577,6 @@
                     <Expander Header="{Binding SubtitleBurnTitle}"
                               Style="{StaticResource FilterGroupExpander}">
                         <Button Content="{Binding SelectedSubtitleFilterDisplay}"
-                                Command="{Binding InsertSelectedFilterCommand}"
                                 CommandParameter="{Binding SelectedSubtitleFilterDisplay}"
                                 Style="{StaticResource FilterRowButton}" />
                     </Expander>
