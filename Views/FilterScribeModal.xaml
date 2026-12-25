@@ -137,6 +137,114 @@
             </Style.Triggers>
         </Style>
 
+        <!--
+        Accordion section for the filter generator. The header reuses the H3 title look plus the
+        MainUI ▼▼/▶▶ collapse glyphs and a 1px rule that marks the clickable header row; hovering
+        shows a GlobalSecondary band with inverted header text. Sections
+        start collapsed and toggle through the Expander's own IsExpanded, so no view-model state
+        is needed.
+        -->
+        <Style x:Key="FilterGroupExpander"
+               TargetType="Expander">
+            <Setter Property="Margin"
+                    Value="0 10 0 0" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Expander">
+                        <StackPanel>
+                            <ToggleButton IsChecked="{Binding IsExpanded,
+                                                              RelativeSource={RelativeSource TemplatedParent},
+                                                              Mode=TwoWay}"
+                                          Focusable="False"
+                                          Cursor="Hand">
+                                <ToggleButton.Template>
+                                    <ControlTemplate TargetType="ToggleButton">
+                                        <Border Background="Transparent"
+                                                CornerRadius="2.5"
+                                                Padding="0 2.5">
+                                            <Grid>
+                                                <!-- Hover backdrop: gray band, lighter than the code-segment tan -->
+                                                <Border x:Name="HoverBackdrop"
+                                                        Background="{DynamicResource GlobalSecondary}"
+                                                        CornerRadius="2.5"
+                                                        Opacity="0"/>
+                                                <Grid Margin="0 2.5">
+                                                    <Grid.ColumnDefinitions>
+                                                        <ColumnDefinition Width="*" />
+                                                        <ColumnDefinition Width="Auto" />
+                                                    </Grid.ColumnDefinitions>
+                                                    <TextBlock x:Name="HeaderTitle"
+                                                               Grid.Column="0"
+                                                               Padding="5 2.5 0 2.5"
+                                                               Text="{Binding Header,
+                                                                              RelativeSource={RelativeSource AncestorType=Expander}}"
+                                                               Style="{StaticResource H3}"
+                                                               VerticalAlignment="Center" />
+                                                    <TextBlock x:Name="CollapseGlyph"
+                                                               Grid.Column="1"
+                                                               Text="▶▶"
+                                                               FontSize="9"
+                                                               Foreground="{DynamicResource GlobalSecondary}"
+                                                               VerticalAlignment="Center"
+                                                               Margin="10 0 5 0" />
+                                                </Grid>
+                                            </Grid>
+                                        </Border>
+                                        <ControlTemplate.Triggers>
+                                            <!-- Backdrop fades with the FilterRowButton timing; the
+                                                 title/glyph colours switch directly, no inverted copy -->
+                                            <Trigger Property="IsMouseOver"
+                                                     Value="True">
+                                                <Trigger.EnterActions>
+                                                    <BeginStoryboard x:Name="HoverBackdropStoryboard">
+                                                        <Storyboard>
+                                                            <DoubleAnimation Storyboard.TargetName="HoverBackdrop"
+                                                                             Storyboard.TargetProperty="Opacity"
+                                                                             To="1"
+                                                                             Duration="0:0:0.07" />
+                                                        </Storyboard>
+                                                    </BeginStoryboard>
+                                                </Trigger.EnterActions>
+                                                <Trigger.ExitActions>
+                                                    <StopStoryboard BeginStoryboardName="HoverBackdropStoryboard" />
+                                                </Trigger.ExitActions>
+                                                <Setter TargetName="HeaderTitle"
+                                                        Property="Foreground"
+                                                        Value="{DynamicResource Background}" />
+                                                <Setter TargetName="CollapseGlyph"
+                                                        Property="Foreground"
+                                                        Value="{DynamicResource Background}" />
+                                            </Trigger>
+                                            <Trigger Property="IsChecked"
+                                                     Value="True">
+                                                <Setter TargetName="CollapseGlyph"
+                                                        Property="Text"
+                                                        Value="▼▼" />
+                                            </Trigger>
+                                        </ControlTemplate.Triggers>
+                                    </ControlTemplate>
+                                </ToggleButton.Template>
+                            </ToggleButton>
+                            <!-- Rule marking the clickable header row in both states -->
+                            <Rectangle Height="1"
+                                       Margin="2.5 0"
+                                       Fill="{DynamicResource ProgressStripeForeground}" />
+                            <ContentPresenter x:Name="ExpandContent"
+                                              Visibility="Collapsed" />
+                        </StackPanel>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsExpanded"
+                                     Value="True">
+                                <Setter TargetName="ExpandContent"
+                                        Property="Visibility"
+                                        Value="Visible" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
         <ControlTemplate x:Key="ScribeScrollViewerTemplate"
                          TargetType="ScrollViewer">
             <Grid Background="{TemplateBinding Background}">
@@ -497,7 +605,7 @@
 
             <ScrollViewer Padding="0 0 5 0"
                           Margin="0 0 -7.5 0"
-                          VerticalScrollBarVisibility="Auto"
+                          VerticalScrollBarVisibility="Visible"
                           HorizontalScrollBarVisibility="Disabled">
                 <StackPanel>
                     <!-- Filter generator section -->
@@ -538,35 +646,28 @@
                                Style="{StaticResource H2}"
                                Margin="0 15 0 0" />
 
-                    <StackPanel Visibility="{Binding IsFFmpegTabSelected, Converter={StaticResource BoolToVisibility}}">
-                        <!-- FFMPEG VFR to CFR -->
-                        <StackPanel>
-                            <TextBlock Text="VFR→CFR"
-                                       Style="{StaticResource H3}"
-                                       Margin="0 15 0 0" />
-                            <Button Content="{Binding FFmpegFpsFilterDisplay}"
-                                    Command="{Binding InsertSelectedFilterCommand}"
-                                    CommandParameter="{Binding FFmpegFpsFilter}"
-                                    Style="{StaticResource FilterRowButton}" />
-                        </StackPanel>
-                    </StackPanel>
+                    <!-- FFMPEG VFR to CFR -->
+                    <Expander Visibility="{Binding IsFFmpegTabSelected, Converter={StaticResource BoolToVisibility}}"
+                              Header="VFR→CFR"
+                              Style="{StaticResource FilterGroupExpander}">
+                        <Button Content="{Binding FFmpegFpsFilterDisplay}"
+                                Command="{Binding InsertSelectedFilterCommand}"
+                                CommandParameter="{Binding FFmpegFpsFilter}"
+                                Style="{StaticResource FilterRowButton}" />
+                    </Expander>
 
-                    <StackPanel Visibility="{Binding IsFFmpegTabSelected, Converter={StaticResource BoolToVisibility}}">
-                        <StackPanel>
-                            <TextBlock Text="{Binding SarRepairTitle}"
-                                       Style="{StaticResource H3}"
-                                       Margin="0 15 0 0" />
-                            <Button Content="{Binding FFmpegSarRepairFilterDisplay}"
-                                    Command="{Binding InsertSelectedFilterCommand}"
-                                    CommandParameter="{Binding FFmpegSarRepairFilter}"
-                                    Style="{StaticResource FilterRowButton}" />
-                        </StackPanel>
-                    </StackPanel>
+                    <Expander Visibility="{Binding IsFFmpegTabSelected, Converter={StaticResource BoolToVisibility}}"
+                              Header="{Binding SarRepairTitle}"
+                              Style="{StaticResource FilterGroupExpander}">
+                        <Button Content="{Binding FFmpegSarRepairFilterDisplay}"
+                                Command="{Binding InsertSelectedFilterCommand}"
+                                CommandParameter="{Binding FFmpegSarRepairFilter}"
+                                Style="{StaticResource FilterRowButton}" />
+                    </Expander>
 
-                    <StackPanel>
-                        <TextBlock Text="{Binding RotateTitle}"
-                                   Style="{StaticResource H3}"
-                                   Margin="0 15 0 0" />
+                    <Expander Header="{Binding RotateTitle}"
+                              Style="{StaticResource FilterGroupExpander}">
+                        <StackPanel>
                         <!-- Single-select rotation checkboxes; clicking the checked one again clears rotation -->
                         <StackPanel Orientation="Horizontal"
                                     Margin="0 15 0 0">
@@ -586,35 +687,35 @@
                                 Command="{Binding InsertSelectedFilterCommand}"
                                 CommandParameter="{Binding SelectedRotateFilter}"
                                 Style="{StaticResource FilterRowButton}" />
-                    </StackPanel>
-
-                    <StackPanel Visibility="{Binding IsFFmpegTabSelected, Converter={StaticResource BoolToVisibility}}">
-                        <!-- The writer places native flips before an existing libplacebo block. -->
-                        <StackPanel>
-                            <TextBlock Text="{Binding FlipTitle}"
-                                       Style="{StaticResource H3}"
-                                       Margin="0 15 0 0" />
-                            <StackPanel Orientation="Horizontal"
-                                        Margin="1 5 0 0">
-                                <CheckBox Content="{Binding HorizontalFlipLabel}"
-                                          IsChecked="{Binding HorizontalFlipEnabled}"
-                                          Margin="0 0 20 0"
-                                          Foreground="{DynamicResource GlobalSecondary}" />
-                                <CheckBox Content="{Binding VerticalFlipLabel}"
-                                          IsChecked="{Binding VerticalFlipEnabled}"
-                                          Foreground="{DynamicResource GlobalSecondary}" />
-                            </StackPanel>
-                            <Button Content="{Binding FFmpegFlipFilterDisplay}"
-                                    Command="{Binding InsertFFmpegFlipFilterCommand}"
-                                    CommandParameter="{Binding FFmpegFlipFilter}"
-                                    Style="{StaticResource FilterRowButton}" />
                         </StackPanel>
-                    </StackPanel>
+                    </Expander>
 
-                    <StackPanel Visibility="{Binding IsScriptTabSelected, Converter={StaticResource BoolToVisibility}}">
-                        <TextBlock Text="{Binding FlipTitle}"
-                                   Style="{StaticResource H3}"
-                                   Margin="0 15 0 0" />
+                    <!-- The writer places native flips before an existing libplacebo block. -->
+                    <Expander Visibility="{Binding IsFFmpegTabSelected, Converter={StaticResource BoolToVisibility}}"
+                              Header="{Binding FlipTitle}"
+                              Style="{StaticResource FilterGroupExpander}">
+                        <StackPanel>
+                        <StackPanel Orientation="Horizontal"
+                                    Margin="1 5 0 0">
+                            <CheckBox Content="{Binding HorizontalFlipLabel}"
+                                      IsChecked="{Binding HorizontalFlipEnabled}"
+                                      Margin="0 0 20 0"
+                                      Foreground="{DynamicResource GlobalSecondary}" />
+                            <CheckBox Content="{Binding VerticalFlipLabel}"
+                                      IsChecked="{Binding VerticalFlipEnabled}"
+                                      Foreground="{DynamicResource GlobalSecondary}" />
+                        </StackPanel>
+                        <Button Content="{Binding FFmpegFlipFilterDisplay}"
+                                Command="{Binding InsertFFmpegFlipFilterCommand}"
+                                CommandParameter="{Binding FFmpegFlipFilter}"
+                                Style="{StaticResource FilterRowButton}" />
+                        </StackPanel>
+                    </Expander>
+
+                    <Expander Visibility="{Binding IsScriptTabSelected, Converter={StaticResource BoolToVisibility}}"
+                              Header="{Binding FlipTitle}"
+                              Style="{StaticResource FilterGroupExpander}">
+                        <StackPanel>
                         <Button Content="{Binding SelectedHFlipFilter}"
                                 Command="{Binding InsertSelectedFilterCommand}"
                                 CommandParameter="{Binding SelectedHFlipFilter}"
@@ -625,12 +726,12 @@
                                 CommandParameter="{Binding SelectedVFlipFilter}"
                                 ToolTip="FlipVertical"
                                 Style="{StaticResource FilterRowButton}" />
-                    </StackPanel>
+                        </StackPanel>
+                    </Expander>
 
-                    <StackPanel>
-                        <TextBlock Text="{Binding ColorSpaceConvertTitle}"
-                                   Style="{StaticResource H3}"
-                                   Margin="0 15 0 0" />
+                    <Expander Header="{Binding ColorSpaceConvertTitle}"
+                              Style="{StaticResource FilterGroupExpander}">
+                        <StackPanel>
                         <!-- Detected source CSP: it explains why a conversion row is not listed -->
                         <comps:HintPanel Margin="0 2.5 0 0"
                                          Text="{Binding ColorSpaceSourceHint}" />
@@ -764,13 +865,13 @@
                                     CommandParameter="{Binding SelectedDoviHdrToSdrColorFilter}"
                                     Style="{StaticResource FilterRowButton}" />
                         </Grid>
-                    </StackPanel>
+                        </StackPanel>
+                    </Expander>
 
-                    <TextBlock Text="{Binding DenoiseGroupTitle}"
-                               Style="{StaticResource H3}"
-                               Margin="0 15 0 0" />
-
-                    <StackPanel Visibility="{Binding IsDenoiseSectionVisible, Converter={StaticResource BoolToVisibility}}">
+                    <Expander Header="{Binding DenoiseGroupTitle}"
+                              Style="{StaticResource FilterGroupExpander}">
+                    <StackPanel>
+                        <StackPanel Visibility="{Binding IsDenoiseSectionVisible, Converter={StaticResource BoolToVisibility}}">
                         <TextBlock Text="{Binding DenoiseTitle}"
                                    Style="{StaticResource H4}"
                                    Margin="0 10 0 0" />
@@ -1117,11 +1218,13 @@
                                 IsEnabled="{Binding CanInsertVSZipCLFilter}"
                                 Style="{StaticResource FilterRowButton}" />
                     </StackPanel>
+                    </StackPanel>
+                    </Expander>
 
-                    <TextBlock Text="{Binding DebandTitle}"
-                               Style="{StaticResource H3}"
-                               Margin="0 15 0 0"
-                               Visibility="{Binding IsDebandSectionVisible, Converter={StaticResource BoolToVisibility}}" />
+                    <Expander Visibility="{Binding IsDebandSectionVisible, Converter={StaticResource BoolToVisibility}}"
+                              Header="{Binding DebandTitle}"
+                              Style="{StaticResource FilterGroupExpander}">
+                    <StackPanel>
 
                     <StackPanel Visibility="{Binding IsFFmpegTabSelected, Converter={StaticResource BoolToVisibility}}">
                         <TextBlock Text="{Binding FFmpegDebandTitle}"
@@ -1225,12 +1328,14 @@
                                 IsEnabled="{Binding CanInsertVSZipCLFilter}"
                                 Style="{StaticResource FilterRowButton}" />
                     </StackPanel>
+                    </StackPanel>
+                    </Expander>
 
                     <!-- vsTAAmbk_lite: VapourSynth-only anti-aliasing script; Eedi3 (2), NNEDI3 (3) or off (0) per plane -->
-                    <StackPanel Visibility="{Binding IsVpyTabSelected, Converter={StaticResource BoolToVisibility}}">
-                        <TextBlock Text="{Binding TAAmbkTitle}"
-                                   Style="{StaticResource H3}"
-                                   Margin="0 15 0 0" />
+                    <Expander Visibility="{Binding IsVpyTabSelected, Converter={StaticResource BoolToVisibility}}"
+                              Header="{Binding TAAmbkTitle}"
+                              Style="{StaticResource FilterGroupExpander}">
+                        <StackPanel>
                         <StackPanel Orientation="Horizontal"
                                     Margin="1 5 0 0">
                             <!-- vszip kernel: Eedi3 (2) / NNEDI3 (3) -->
@@ -1429,12 +1534,13 @@
                                 CommandParameter="{Binding TAAmbkFilter}"
                                 IsEnabled="{Binding CanInsertTAAmbkFilter}"
                                 Style="{StaticResource FilterRowButton}" />
-                    </StackPanel>
+                        </StackPanel>
+                    </Expander>
 
-                    <StackPanel Visibility="{Binding IsCropSectionVisible, Converter={StaticResource BoolToVisibility}}">
-                        <TextBlock Text="{Binding CropTitle}"
-                                   Style="{StaticResource H3}"
-                                   Margin="0 15 0 0" />
+                    <Expander Visibility="{Binding IsCropSectionVisible, Converter={StaticResource BoolToVisibility}}"
+                              Header="{Binding CropTitle}"
+                              Style="{StaticResource FilterGroupExpander}">
+                        <StackPanel>
                         <!-- Crop(left, top, right, bottom): one slider per edge, each holding the pixels removed there -->
                         <comps:IntegerSlider Margin="0 15 0 0"
                                              Label="L"
@@ -1473,16 +1579,16 @@
                                 Command="{Binding InsertSelectedFilterCommand}"
                                 CommandParameter="{Binding SelectedCropFilter}"
                                 Style="{StaticResource FilterRowButton}" />
-                    </StackPanel>
+                        </StackPanel>
+                    </Expander>
 
                     <TextBlock Text="{Binding PhaseStylizeTitle}"
                                Style="{StaticResource H2}"
                                Margin="0 15 0 0" />
 
-                    <TextBlock Text="{Binding ColorToneTitle}"
-                               Style="{StaticResource H3}"
-                               Margin="0 15 0 0" />
-
+                    <Expander Header="{Binding ColorToneTitle}"
+                              Style="{StaticResource FilterGroupExpander}">
+                    <StackPanel>
                     <StackPanel Visibility="{Binding IsFFmpegTabSelected, Converter={StaticResource BoolToVisibility}}">
                         <TextBlock Text="{Binding HisteqTitle}"
                                    Style="{StaticResource H4}"
@@ -1853,11 +1959,12 @@
                                 CommandParameter="{Binding VapourSynthLevelsGammaFilter}"
                                 Style="{StaticResource FilterRowButton}" />
                     </StackPanel>
+                    </StackPanel>
+                    </Expander>
 
-                    <TextBlock Text="{Binding ColorBalanceTitle}"
-                               Style="{StaticResource H3}"
-                               Margin="0 15 0 0" />
-
+                    <Expander Header="{Binding ColorBalanceTitle}"
+                              Style="{StaticResource FilterGroupExpander}">
+                    <StackPanel>
                     <StackPanel Visibility="{Binding IsFFmpegTabSelected, Converter={StaticResource BoolToVisibility}}">
                         <CheckBox Content="{Binding ColorBalanceAdvancedLabel}"
                                   IsChecked="{Binding ColorBalanceAdvanced, Mode=TwoWay}"
@@ -2187,14 +2294,18 @@
                                 CommandParameter="{Binding SelectedColorBalanceFilter}"
                                 Style="{StaticResource FilterRowButton}" />
                     </StackPanel>
+                    </StackPanel>
+                    </Expander>
 
+                    <Expander Header="{Binding BlurSharpenTitle}"
+                              Style="{StaticResource FilterGroupExpander}">
                     <StackPanel>
-                        <TextBlock Text="{Binding BlurSharpenTitle}"
-                                   Style="{StaticResource H3}"
-                                   Margin="0 15 0 0" />
+                        <TextBlock Text="{Binding BlurTitle}"
+                                   Style="{StaticResource H4}"
+                                   Margin="0 10 0 0" />
                         <!-- AviSynth Blur radius, negative steps sharpen instead of blurring -->
                         <StackPanel Visibility="{Binding IsAvsTabSelected, Converter={StaticResource BoolToVisibility}}"
-                                    Margin="0 15 0 0">
+                                    Margin="0 5 0 0">
                             <comps:IntegerSlider Label="{Binding BlurRadiusLabel}"
                                                  Minimum="{Binding BlurRadiusMinimum}"
                                                  Maximum="{Binding BlurRadiusMaximum}"
@@ -2211,7 +2322,7 @@
                         <!-- vszip BoxBlur: real integer radius (hradius/vradius) and cycles
                              (hpasses/vpasses), both 1..64 stepping by 1 -->
                         <StackPanel Visibility="{Binding IsVpyTabSelected, Converter={StaticResource BoolToVisibility}}"
-                                    Margin="0 15 0 0">
+                                    Margin="0 5 0 0">
                             <comps:IntegerSlider Label="{Binding VSZipBlurRadiusLabel}"
                                                  Minimum="1"
                                                  Maximum="64"
@@ -2606,7 +2717,6 @@
                                     ToolTip="Unsharp"
                                     Style="{StaticResource FilterRowButton}" />
                         </StackPanel>
-                    </StackPanel>
 
                     <StackPanel Visibility="{Binding IsVpyTabSelected, Converter={StaticResource BoolToVisibility}}">
                         <TextBlock Text="{Binding VSZipCLGaussBlurTitle}"
@@ -2629,16 +2739,17 @@
                                 IsEnabled="{Binding CanInsertVSZipCLFilter}"
                                 Style="{StaticResource FilterRowButton}" />
                     </StackPanel>
+                    </StackPanel>
+                    </Expander>
 
                     <TextBlock Text="{Binding PhaseOutputTitle}"
                                Style="{StaticResource H2}"
                                Margin="0 15 0 0" />
 
-                    <StackPanel>
-                        <TextBlock Text="{Binding ResizeTitle}"
-                                   Style="{StaticResource H3}"
-                                   Margin="0 15 0 0" />
-                        <comps:IntegerSlider Margin="0 15 0 0"
+                    <Expander Header="{Binding ResizeTitle}"
+                              Style="{StaticResource FilterGroupExpander}">
+                        <StackPanel>
+                        <comps:IntegerSlider Margin="0 5 0 0"
                                              Minimum="{Binding ResolutionWidthMinimum}"
                                              Maximum="{Binding ResolutionWidthMaximum}"
                                              Value="{Binding ResolutionWidth, Mode=TwoWay}"
@@ -2660,7 +2771,7 @@
                             </comps:IntegerSlider.Style>
                         </comps:IntegerSlider>
 
-                        <comps:IntegerSlider Margin="0 15 0 0"
+                        <comps:IntegerSlider Margin="0 5 0 0"
                                              Minimum="{Binding ResolutionHeightMinimum}"
                                              Maximum="{Binding ResolutionHeightMaximum}"
                                              Value="{Binding ResolutionHeight, Mode=TwoWay}"
@@ -2695,12 +2806,12 @@
                                 Command="{Binding InsertSelectedFilterCommand}"
                                 CommandParameter="{Binding SelectedResizeFilter}"
                                 Style="{StaticResource FilterRowButton}" />
-                    </StackPanel>
+                        </StackPanel>
+                    </Expander>
 
-                    <StackPanel>
-                        <TextBlock Text="{Binding ChromaSubsamplingTitle}"
-                                   Style="{StaticResource H3}"
-                                   Margin="0 15 0 0" />
+                    <Expander Header="{Binding ChromaSubsamplingTitle}"
+                              Style="{StaticResource FilterGroupExpander}">
+                        <StackPanel>
                         <Grid>
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="Auto" />
@@ -2733,24 +2844,22 @@
                                     CommandParameter="{Binding SelectedChroma420Filter}"
                                     Style="{StaticResource FilterRowButton}" />
                         </Grid>
-                    </StackPanel>
+                        </StackPanel>
+                    </Expander>
 
-                    <StackPanel>
-                        <TextBlock Text="{Binding SubtitleBurnTitle}"
-                                   Style="{StaticResource H3}"
-                                   Margin="0 15 0 0" />
+                    <Expander Header="{Binding SubtitleBurnTitle}"
+                              Style="{StaticResource FilterGroupExpander}">
                         <Button Content="{Binding SelectedSubtitleFilterDisplay}"
                                 Command="{Binding InsertSelectedFilterCommand}"
                                 CommandParameter="{Binding SelectedSubtitleFilterDisplay}"
                                 Style="{StaticResource FilterRowButton}" />
-                    </StackPanel>
+                    </Expander>
 
                     <!-- FFmpeg filter assembly reference, not a pipeline filter. -->
 
-                    <StackPanel Visibility="{Binding IsFFmpegTabSelected, Converter={StaticResource BoolToVisibility}}">
-                        <TextBlock Text="{Binding MultiFilterAssemblyTitle}"
-                                   Style="{StaticResource H3}"
-                                   Margin="0 15 0 0" />
+                    <Expander Visibility="{Binding IsFFmpegTabSelected, Converter={StaticResource BoolToVisibility}}"
+                              Header="{Binding MultiFilterAssemblyTitle}"
+                              Style="{StaticResource FilterGroupExpander}">
                         <TextBox Margin="0 2.5 0 0"
                                  IsReadOnly="True"
                                  BorderThickness="0"
@@ -2759,7 +2868,7 @@
                                  Foreground="{DynamicResource ButtonTertiary}"
                                  VerticalAlignment="Center"
                                  Text="3 -filter:v &quot;fps=_,libplacebo=color_primaries=_:color_trc=_:colorspace=_,scale=_:_&quot;&#x0a;4 -filter:v &quot;fps=_,libplacebo=reset_sar=_,libplacebo=color_primaries=_:color_trc=_:colorspace=_,scale=_:_&quot;&#x0a;5 -filter:v &quot;hqdn3d,fps=_,libplacebo=reset_sar=_,libplacebo=color_primaries=_:color_trc=_:colorspace=_,scale=_:_&quot;" />
-                    </StackPanel>
+                    </Expander>
                 </StackPanel>
             </ScrollViewer>
         </DockPanel>

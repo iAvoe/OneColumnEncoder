@@ -3478,6 +3478,8 @@ public class FilterScribeVM : BaseVM
 
     public static string BlurSharpenTitle => FilterScribeModalLangProvider.Current["SrcScribe.BlurSharpenTitle"];
 
+    public static string BlurTitle => FilterScribeModalLangProvider.Current["SrcScribe.BlurTitle"];
+
     public static string AsharpTitle =>
         FilterScribeModalLangProvider.Current["SrcScribe.ASharpTitle"];
     public static string AsharpMaxStrengthLabel =>
@@ -8487,6 +8489,7 @@ public class FilterScribeVM : BaseVM
         OnPropertyChanged(nameof(SubtitleBurnTitle));
         OnPropertyChanged(nameof(MultiFilterAssemblyTitle));
         OnPropertyChanged(nameof(BlurSharpenTitle));
+        OnPropertyChanged(nameof(BlurTitle));
         OnPropertyChanged(nameof(AsharpMaxStrengthLabel));
         OnPropertyChanged(nameof(AsharpSensitivityLabel));
         OnPropertyChanged(nameof(AsharpBlockEdgeLabel));
