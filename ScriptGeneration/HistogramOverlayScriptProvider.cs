@@ -22,11 +22,12 @@ public static class HistogramOverlayScriptProvider
 
     private const string AvsHistogramFunction = """
 function AddHist(clip c) {
-    # Panel width = 15% of the current frame width, height follows the 843:600 panel aspect.
-    # Both shrink together when the source frame minus the 24px margins cannot fit the panel.
+    # Panel width = 17% of the current frame width height follows the
+    # 843:600 panel aspect. Both shrink together when the source frame minus the 24px
+    # margins cannot fit the panel.
     aw = Max(2, c.Width - 48)
     ah = Max(2, c.Height - 48)
-    hw = Max(2, Round(c.Width * 0.15))
+    hw = Max(2, Round(c.Width * 0.17))
     hh = Max(2, Round(hw * 843.0 / 600.0))
     fit = Min(1.0, Min(aw / Float(hw), ah / Float(hh)))
     # YUV 4:2:0 resizers require even dimensions.
@@ -34,9 +35,11 @@ function AddHist(clip c) {
     hh = Max(2, Floor(hh * fit / 2.0) * 2)
 
     # Histogram only (keepsource=false), aligned with the source bit depth (8-12).
-    # markers=true (default) keeps the per-plane colored backgrounds and the calibration marks.
+    # markers=true (default) keeps the per-plane colored backgrounds and the calibration marks;
+    # crop the reserved marker strip away before stretching the graph into the panel.
     hb = Min(12, Max(8, c.BitsPerComponent))
     hist = c.Histogram(mode="levels", keepsource=false, bits=hb)
+    hist = hist.Crop(0, 0, 0, -16)
     hist = hist.BicubicResize(hw, hh)
 
     # Top-right corner with a 24px margin; Overlay keeps the base clip format.
