@@ -154,6 +154,8 @@ public class FilterScribeVM : BaseVM
     private const int LevelsRangeMinDefault = 0;
     private const int LevelsRangeMaxDefault = 255;
     private const int LevelsRangeMinimumGapValue = 2;
+    // FFmpeg Levels plane bitmask (lutyuv y/u/v): bit 0 = Y, bit 1 = U, bit 2 = V; default Y only.
+    private const int LevelsRangePlanesDefault = 1;
     // ffmpeg eq: brightness ticks -10..10 scaled by 0.1 cover -1.0..1.0. Contrast switches range via
     // the extreme-value checkboxes: normal ticks -10..30 scaled by 0.1 (-1.0..3.0, step 0.1); extreme
     // positive 3..903 and extreme negative -900..-1 use step 50 and are emitted as-is. Blackening
@@ -360,6 +362,11 @@ public class FilterScribeVM : BaseVM
     private bool _avsCasApplyV = true;
     private int _levelsRangeMin = LevelsRangeMinDefault;
     private int _levelsRangeMax = LevelsRangeMaxDefault;
+    private int _levelsRangeUChromaMin = LevelsRangeMinDefault;
+    private int _levelsRangeUChromaMax = LevelsRangeMaxDefault;
+    private int _levelsRangeVChromaMin = LevelsRangeMinDefault;
+    private int _levelsRangeVChromaMax = LevelsRangeMaxDefault;
+    private int _levelsRangePlanes = LevelsRangePlanesDefault;
     private bool _levelsRangeMapToBitDepth = true;
     private bool _levelsRangeStretch = true;
     private int _eqBrightnessTick = EqBrightnessTickDefault;
@@ -4361,6 +4368,8 @@ public class FilterScribeVM : BaseVM
 
     public static string LevelsRangeTitle => FilterScribeModalLangProvider.Current["Levels"];
     public static string LevelsRangePointsLabel => FilterScribeModalLangProvider.Current["SrcScribe.LevelsRangePointsLabel"];
+    public static string LevelsRangeUChromaPointsLabel => FilterScribeModalLangProvider.Current["SrcScribe.LevelsRangeUChromaPointsLabel"];
+    public static string LevelsRangeVChromaPointsLabel => FilterScribeModalLangProvider.Current["SrcScribe.LevelsRangeVChromaPointsLabel"];
     public static string LevelsRangeMapLabel => FilterScribeModalLangProvider.Current["SrcScribe.LevelsRangeMapLabel"];
     public static string LevelsRangeStretchLabel => FilterScribeModalLangProvider.Current["SrcScribe.LevelsRangeStretchLabel"];
 
@@ -4384,21 +4393,45 @@ public class FilterScribeVM : BaseVM
         _ => 8
     };
 
+    private int LevelsRangeCodeMax => (1 << LevelsRangeBitDepth) - 1;
+
     // Source luma bounds follow the pixel-format bit depth and the color range:
     // full range 0..2^bd-1, limited range 16..235 scaled up to the bit depth.
     private int LevelsRangeYMin => SourceIsFullRange ? 0 : 16 << (LevelsRangeBitDepth - 8);
-    private int LevelsRangeYMax => SourceIsFullRange ? (1 << LevelsRangeBitDepth) - 1 : 235 << (LevelsRangeBitDepth - 8);
-    private int LevelsRangeSrcRange => LevelsRangeYMax - LevelsRangeYMin;
+    private int LevelsRangeYMax => SourceIsFullRange ? LevelsRangeCodeMax : 235 << (LevelsRangeBitDepth - 8);
+    private int LevelsRangeYSourceRange => LevelsRangeYMax - LevelsRangeYMin;
+
+    // Chroma shares the limited-range floor (16) but reaches 240 instead of 235.
+    private int LevelsRangeChromaSourceMin => SourceIsFullRange ? 0 : 16 << (LevelsRangeBitDepth - 8);
+    private int LevelsRangeChromaSourceMax => SourceIsFullRange ? LevelsRangeCodeMax : 240 << (LevelsRangeBitDepth - 8);
+    private int LevelsRangeChromaSourceRange => LevelsRangeChromaSourceMax - LevelsRangeChromaSourceMin;
 
     // Checked: slider values map 0..255 onto the source range. Unchecked: they are raw
     // 8-bit pixel values, only scaled up to the source bit depth.
     private double LevelsRangeLo => _levelsRangeMapToBitDepth
-        ? LevelsRangeYMin + _levelsRangeMin * (double)LevelsRangeSrcRange / 255
+        ? LevelsRangeYMin + _levelsRangeMin * (double)LevelsRangeYSourceRange / 255
         : _levelsRangeMin * (1 << (LevelsRangeBitDepth - 8));
     private double LevelsRangeHi => _levelsRangeMapToBitDepth
-        ? LevelsRangeYMin + _levelsRangeMax * (double)LevelsRangeSrcRange / 255
+        ? LevelsRangeYMin + _levelsRangeMax * (double)LevelsRangeYSourceRange / 255
         : _levelsRangeMax * (1 << (LevelsRangeBitDepth - 8));
-    private double LevelsRangeNewRange => LevelsRangeHi - LevelsRangeLo;
+
+    // U and V each get their own slider window; both map through the same chroma bounds.
+    private (double lo, double hi) LevelsRangeChromaWindow(int min, int max)
+    {
+        int scale = 1 << (LevelsRangeBitDepth - 8);
+        double lo = _levelsRangeMapToBitDepth
+            ? LevelsRangeChromaSourceMin + min * (double)LevelsRangeChromaSourceRange / 255
+            : min * scale;
+        double hi = _levelsRangeMapToBitDepth
+            ? LevelsRangeChromaSourceMin + max * (double)LevelsRangeChromaSourceRange / 255
+            : max * scale;
+        return (lo, hi);
+    }
+
+    private (double lo, double hi) LevelsRangeUChromaWindow =>
+        LevelsRangeChromaWindow(_levelsRangeUChromaMin, _levelsRangeUChromaMax);
+    private (double lo, double hi) LevelsRangeVChromaWindow =>
+        LevelsRangeChromaWindow(_levelsRangeVChromaMin, _levelsRangeVChromaMax);
 
     public int LevelsRangeMin
     {
@@ -4418,6 +4451,50 @@ public class FilterScribeVM : BaseVM
         {
             int clamped = Math.Clamp(value, LevelsRangeMinimumValue, LevelsRangeMaximumValue);
             if (!SetProperty(ref _levelsRangeMax, clamped)) return;
+            NotifyLevelsRangeFilterProperties();
+        }
+    }
+
+    public int LevelsRangeUChromaMin
+    {
+        get => _levelsRangeUChromaMin;
+        set
+        {
+            int clamped = Math.Clamp(value, LevelsRangeMinimumValue, LevelsRangeMaximumValue);
+            if (!SetProperty(ref _levelsRangeUChromaMin, clamped)) return;
+            NotifyLevelsRangeFilterProperties();
+        }
+    }
+
+    public int LevelsRangeUChromaMax
+    {
+        get => _levelsRangeUChromaMax;
+        set
+        {
+            int clamped = Math.Clamp(value, LevelsRangeMinimumValue, LevelsRangeMaximumValue);
+            if (!SetProperty(ref _levelsRangeUChromaMax, clamped)) return;
+            NotifyLevelsRangeFilterProperties();
+        }
+    }
+
+    public int LevelsRangeVChromaMin
+    {
+        get => _levelsRangeVChromaMin;
+        set
+        {
+            int clamped = Math.Clamp(value, LevelsRangeMinimumValue, LevelsRangeMaximumValue);
+            if (!SetProperty(ref _levelsRangeVChromaMin, clamped)) return;
+            NotifyLevelsRangeFilterProperties();
+        }
+    }
+
+    public int LevelsRangeVChromaMax
+    {
+        get => _levelsRangeVChromaMax;
+        set
+        {
+            int clamped = Math.Clamp(value, LevelsRangeMinimumValue, LevelsRangeMaximumValue);
+            if (!SetProperty(ref _levelsRangeVChromaMax, clamped)) return;
             NotifyLevelsRangeFilterProperties();
         }
     }
@@ -4445,14 +4522,92 @@ public class FilterScribeVM : BaseVM
     // 8-bit sources already use the slider values directly, so the bit-depth mapping is inert.
     public bool IsLevelsRangeMapToBitDepthEnabled => _sourceBitDepth != 8;
 
-    // Both thumbs at the source extremes leave the mapping identity: no filter is needed,
-    // the row reports N/A so CanInsertFilter disables it.
+    /// <summary>
+    /// FFmpeg Levels plane checkboxes follow lutyuv's y/u/v inputs. Availability follows the
+    /// source plane count and at least one plane stays selected, matching the VapourSynth pickers.
+    /// </summary>
+    public bool IsLevelsRangePlaneY
+    {
+        get => (_levelsRangePlanes & LevelsRangePlaneBit(0)) != 0;
+        set => SetLevelsRangePlane(0, value);
+    }
+
+    public bool IsLevelsRangePlaneU
+    {
+        get => (_levelsRangePlanes & LevelsRangePlaneBit(1)) != 0;
+        set => SetLevelsRangePlane(1, value);
+    }
+
+    public bool IsLevelsRangePlaneV
+    {
+        get => (_levelsRangePlanes & LevelsRangePlaneBit(2)) != 0;
+        set => SetLevelsRangePlane(2, value);
+    }
+
+    public bool IsLevelsRangePlaneUAvailable => SourcePlaneCount >= 2;
+    public bool IsLevelsRangePlaneVAvailable => SourcePlaneCount >= 3;
+
+    public bool IsLevelsRangeLumaVisible => IsLevelsRangePlaneY;
+    public bool IsLevelsRangeUVisible => IsLevelsRangePlaneU;
+    public bool IsLevelsRangeVVisible => IsLevelsRangePlaneV;
+
+    private static int LevelsRangePlaneBit(int index) => 1 << index;
+
+    private bool IsLevelsRangePlaneAvailable(int index) => index switch
+    {
+        0 => true,
+        1 => IsLevelsRangePlaneUAvailable,
+        2 => IsLevelsRangePlaneVAvailable,
+        _ => false,
+    };
+
+    private bool IsLevelsRangePlaneSelected(int index) =>
+        IsLevelsRangePlaneAvailable(index) && (_levelsRangePlanes & LevelsRangePlaneBit(index)) != 0;
+
+    private void SetLevelsRangePlane(int index, bool value)
+    {
+        if (!IsLevelsRangePlaneAvailable(index))
+        {
+            NotifyLevelsRangePlaneProperties();
+            return;
+        }
+
+        int next = value
+            ? _levelsRangePlanes | LevelsRangePlaneBit(index)
+            : _levelsRangePlanes & ~LevelsRangePlaneBit(index);
+        // Keep at least one plane selected so lutyuv never ends up with an empty plane set.
+        if (next < 1)
+        {
+            NotifyLevelsRangePlaneProperties();
+            return;
+        }
+
+        if (!SetProperty(ref _levelsRangePlanes, next)) return;
+        NotifyLevelsRangeFilterProperties();
+    }
+
+    private bool LevelsRangeYIsIdentity =>
+        LevelsRangeLo == LevelsRangeYMin && LevelsRangeHi == LevelsRangeYMax;
+
+    private bool LevelsRangeUChromaIsIdentity =>
+        LevelsRangeUChromaWindow.lo == LevelsRangeChromaSourceMin && LevelsRangeUChromaWindow.hi == LevelsRangeChromaSourceMax;
+
+    private bool LevelsRangeVChromaIsIdentity =>
+        LevelsRangeVChromaWindow.lo == LevelsRangeChromaSourceMin && LevelsRangeVChromaWindow.hi == LevelsRangeChromaSourceMax;
+
+    // Selected planes whose mapping actually changes pixels; identity planes pass through.
     public bool IsLevelsRangeInsertEnabled =>
-        LevelsRangeLo != LevelsRangeYMin || LevelsRangeHi != LevelsRangeYMax;
+        (IsLevelsRangePlaneSelected(0) && !LevelsRangeYIsIdentity)
+        || (IsLevelsRangePlaneSelected(1) && !LevelsRangeUChromaIsIdentity)
+        || (IsLevelsRangePlaneSelected(2) && !LevelsRangeVChromaIsIdentity);
 
     // Exact mapped thumb values (source-domain), mirroring the CLAHE slider's effective-limit text.
     public string LevelsRangeMinText => FormatLevelsValue(LevelsRangeLo);
     public string LevelsRangeMaxText => FormatLevelsValue(LevelsRangeHi);
+    public string LevelsRangeUChromaMinText => FormatLevelsValue(LevelsRangeUChromaWindow.lo);
+    public string LevelsRangeUChromaMaxText => FormatLevelsValue(LevelsRangeUChromaWindow.hi);
+    public string LevelsRangeVChromaMinText => FormatLevelsValue(LevelsRangeVChromaWindow.lo);
+    public string LevelsRangeVChromaMaxText => FormatLevelsValue(LevelsRangeVChromaWindow.hi);
 
     private static string FormatLevelsValue(double value)
     {
@@ -4463,39 +4618,63 @@ public class FilterScribeVM : BaseVM
     // Stretch expands the [lo, hi] window to the full source range; compress folds the
     // source range into [lo, hi]. An unmoved end keeps its clip bound open to 0 / the
     // format maximum so super-black/super-white survive. "val" is ffmpeg's internal
-    // per-pixel input variable; u/v pass through unchanged.
+    // per-pixel input variable.
+    private string BuildLevelsRangeExpression(
+        double lo,
+        double hi,
+        int sourceMin,
+        int sourceMax,
+        int sourceRange,
+        double newRange)
+    {
+        string sourceMinText = sourceMin.ToString(CultureInfo.InvariantCulture);
+        string sourceMaxText = sourceMax.ToString(CultureInfo.InvariantCulture);
+        string codeMax = LevelsRangeCodeMax.ToString(CultureInfo.InvariantCulture);
+        string loText = FormatTrimmedDecimal(lo);
+        string hiText = FormatTrimmedDecimal(hi);
+        string sourceRangeText = FormatTrimmedDecimal(sourceRange);
+        string newRangeText = FormatTrimmedDecimal(newRange);
+        bool movedLo = lo != sourceMin;
+        bool movedHi = hi != sourceMax;
+
+        string expr;
+        string floor;
+        string ceil;
+        if (_levelsRangeStretch)
+        {
+            expr = $"{sourceMinText}+(val-{loText})*{sourceRangeText}/{newRangeText}";
+            floor = movedLo ? sourceMinText : "0";
+            ceil = movedHi ? sourceMaxText : codeMax;
+        }
+        else
+        {
+            expr = $"{loText}+(val-{sourceMinText})*{newRangeText}/{sourceRangeText}";
+            floor = movedLo ? loText : "0";
+            ceil = movedHi ? hiText : codeMax;
+        }
+        return $"clip({expr},{floor},{ceil})+0.5";
+    }
+
     private string LevelsRangeFilterChain
     {
         get
         {
             if (!IsLevelsRangeInsertEnabled) return string.Empty;
 
-            string yMin = LevelsRangeYMin.ToString(CultureInfo.InvariantCulture);
-            string yMax = LevelsRangeYMax.ToString(CultureInfo.InvariantCulture);
-            string codeMax = ((1 << LevelsRangeBitDepth) - 1).ToString(CultureInfo.InvariantCulture);
-            string lo = FormatTrimmedDecimal(LevelsRangeLo);
-            string hi = FormatTrimmedDecimal(LevelsRangeHi);
-            string srcRange = FormatTrimmedDecimal(LevelsRangeSrcRange);
-            string newRange = FormatTrimmedDecimal(LevelsRangeNewRange);
-            bool movedLo = LevelsRangeLo != LevelsRangeYMin;
-            bool movedHi = LevelsRangeHi != LevelsRangeYMax;
+            bool yEffective = IsLevelsRangePlaneSelected(0) && !LevelsRangeYIsIdentity;
+            (double uLo, double uHi) = LevelsRangeUChromaWindow;
+            (double vLo, double vHi) = LevelsRangeVChromaWindow;
 
-            string expr;
-            string floor;
-            string ceil;
-            if (_levelsRangeStretch)
-            {
-                expr = $"{yMin}+(val-{lo})*{srcRange}/{newRange}";
-                floor = movedLo ? yMin : "0";
-                ceil = movedHi ? yMax : codeMax;
-            }
-            else
-            {
-                expr = $"{lo}+(val-{yMin})*{newRange}/{srcRange}";
-                floor = movedLo ? lo : "0";
-                ceil = movedHi ? hi : codeMax;
-            }
-            return $"lutyuv=y='clip({expr},{floor},{ceil})+0.5':u=val:v=val";
+            string y = yEffective
+                ? $"'{BuildLevelsRangeExpression(LevelsRangeLo, LevelsRangeHi, LevelsRangeYMin, LevelsRangeYMax, LevelsRangeYSourceRange, LevelsRangeHi - LevelsRangeLo)}'"
+                : "val";
+            string u = IsLevelsRangePlaneSelected(1) && !LevelsRangeUChromaIsIdentity
+                ? $"'{BuildLevelsRangeExpression(uLo, uHi, LevelsRangeChromaSourceMin, LevelsRangeChromaSourceMax, LevelsRangeChromaSourceRange, uHi - uLo)}'"
+                : "val";
+            string v = IsLevelsRangePlaneSelected(2) && !LevelsRangeVChromaIsIdentity
+                ? $"'{BuildLevelsRangeExpression(vLo, vHi, LevelsRangeChromaSourceMin, LevelsRangeChromaSourceMax, LevelsRangeChromaSourceRange, vHi - vLo)}'"
+                : "val";
+            return $"lutyuv=y={y}:u={u}:v={v}";
         }
     }
 
@@ -4511,13 +4690,59 @@ public class FilterScribeVM : BaseVM
         NotifyProperties(
             nameof(LevelsRangeMin),
             nameof(LevelsRangeMax),
+            nameof(LevelsRangeUChromaMin),
+            nameof(LevelsRangeUChromaMax),
+            nameof(LevelsRangeVChromaMin),
+            nameof(LevelsRangeVChromaMax),
             nameof(LevelsRangeMapToBitDepth),
             nameof(LevelsRangeStretch),
             nameof(LevelsRangeMinText),
             nameof(LevelsRangeMaxText),
+            nameof(LevelsRangeUChromaMinText),
+            nameof(LevelsRangeUChromaMaxText),
+            nameof(LevelsRangeVChromaMinText),
+            nameof(LevelsRangeVChromaMaxText),
+            nameof(IsLevelsRangeMapToBitDepthEnabled),
             nameof(IsLevelsRangeInsertEnabled),
             nameof(LevelsRangeFilter),
-            nameof(LevelsRangeFilterDisplay));
+            nameof(LevelsRangeFilterDisplay),
+            nameof(IsLevelsRangePlaneY),
+            nameof(IsLevelsRangePlaneU),
+            nameof(IsLevelsRangePlaneV),
+            nameof(IsLevelsRangeLumaVisible),
+            nameof(IsLevelsRangeUVisible),
+            nameof(IsLevelsRangeVVisible));
+    }
+
+    private void NotifyLevelsRangePlaneProperties()
+    {
+        NotifyProperties(
+            nameof(IsLevelsRangePlaneY),
+            nameof(IsLevelsRangePlaneU),
+            nameof(IsLevelsRangePlaneV),
+            nameof(IsLevelsRangeLumaVisible),
+            nameof(IsLevelsRangeUVisible),
+            nameof(IsLevelsRangeVVisible));
+    }
+
+    private void NotifyLevelsRangePlanesAvailability()
+    {
+        int availableMask = 0;
+        for (int index = 0; index <= 2; index++)
+        {
+            if (IsLevelsRangePlaneAvailable(index))
+                availableMask |= LevelsRangePlaneBit(index);
+        }
+
+        // Drop selections the new source cannot carry and keep Y fallback when none remain.
+        int sanitized = _levelsRangePlanes & availableMask;
+        if (sanitized < 1) sanitized = LevelsRangePlanesDefault;
+        if (sanitized != _levelsRangePlanes) _levelsRangePlanes = sanitized;
+
+        NotifyProperties(
+            nameof(IsLevelsRangePlaneUAvailable),
+            nameof(IsLevelsRangePlaneVAvailable));
+        NotifyLevelsRangeFilterProperties();
     }
 
     #endregion
@@ -7130,6 +7355,7 @@ public class FilterScribeVM : BaseVM
             RefreshVSZipCLSourceDependentProperties();
             NotifyCasPlanesAvailability();
             NotifyLevelsGammaPlanesAvailability();
+            NotifyLevelsRangePlanesAvailability();
         }
     }
 
@@ -7703,13 +7929,7 @@ public class FilterScribeVM : BaseVM
         OnPropertyChanged(nameof(ClaheLimitText));
         OnPropertyChanged(nameof(ClaheHint));
         OnPropertyChanged(nameof(IsClaheLimitMapToBitDepthEnabled));
-        OnPropertyChanged(nameof(LevelsRangeFilter));
-        OnPropertyChanged(nameof(LevelsRangeFilterDisplay));
-        OnPropertyChanged(nameof(LevelsRangeMinText));
-        OnPropertyChanged(nameof(LevelsRangeMaxText));
-        OnPropertyChanged(nameof(LevelsRangeMapToBitDepth));
-        OnPropertyChanged(nameof(IsLevelsRangeInsertEnabled));
-        OnPropertyChanged(nameof(IsLevelsRangeMapToBitDepthEnabled));
+        NotifyLevelsRangePlanesAvailability();
         OnPropertyChanged(nameof(IsColorSpacePeakNitsVisible));
         OnPropertyChanged(nameof(ColorSpaceSourceHint));
         OnPropertyChanged(nameof(IsLowToHighColorFilterVisible));
@@ -8771,6 +8991,8 @@ public class FilterScribeVM : BaseVM
         OnPropertyChanged(nameof(CasPlanesLabel));
         OnPropertyChanged(nameof(LevelsRangeTitle));
         OnPropertyChanged(nameof(LevelsRangePointsLabel));
+        OnPropertyChanged(nameof(LevelsRangeUChromaPointsLabel));
+        OnPropertyChanged(nameof(LevelsRangeVChromaPointsLabel));
         OnPropertyChanged(nameof(LevelsRangeMapLabel));
         OnPropertyChanged(nameof(LevelsRangeStretchLabel));
         OnPropertyChanged(nameof(UnsharpTitle));

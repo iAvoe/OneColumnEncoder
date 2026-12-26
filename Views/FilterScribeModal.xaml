@@ -1810,17 +1810,35 @@
                     </StackPanel>
                     </Expander>
 
-                    <!-- ffmpeg levels (lutyuv): Photoshop-style tonal range. The min/max thumbs
-                         pick the adjusted luminance window in 0..255 space; the stretch toggle
-                         expands that window to the source range, compress folds the source
-                         range into it. The mapping checkbox mirrors the vszip CLAHE one; with
-                         both thumbs at the source extremes the mapping is identity and the row
-                         reports N/A, which disables the insert button via CanInsertFilter. -->
+                    <!-- ffmpeg levels (lutyuv): Photoshop-style tonal range. The plane checkboxes
+                         pick which lutyuv inputs are mapped (Y checked by default) and each group
+                         has its own min/max window in 0..255 space: luma uses 16..235 for limited
+                         range, chroma uses 16..240. The stretch toggle expands a selected window
+                         to the source range, compress folds the source range into it. The mapping
+                         checkbox mirrors the vszip CLAHE one; with both thumbs at the source
+                         extremes the mapping is identity and the row reports N/A, which disables
+                         the insert button via CanInsertFilter. -->
                     <Expander Visibility="{Binding IsFFmpegTabSelected, Converter={StaticResource BoolToVisibility}}"
                               Header="{Binding LevelsRangeTitle}"
                               Style="{StaticResource FilterGroupExpander}">
                         <StackPanel>
+                            <StackPanel Style="{StaticResource FilterOptionRow}">
+                                <TextBlock Text="{Binding LevelsPlanesLabel}"
+                                           Style="{StaticResource FilterOptionLabel}" />
+                                <CheckBox Content="Y"
+                                          IsChecked="{Binding IsLevelsRangePlaneY, Mode=TwoWay}"
+                                          Style="{StaticResource FilterOptionCheckBoxSpaced}" />
+                                <CheckBox Content="U"
+                                          IsChecked="{Binding IsLevelsRangePlaneU, Mode=TwoWay}"
+                                          Visibility="{Binding IsLevelsRangePlaneUAvailable, Converter={StaticResource BoolToVisibility}}"
+                                          Style="{StaticResource FilterOptionCheckBoxSpaced}" />
+                                <CheckBox Content="V"
+                                          IsChecked="{Binding IsLevelsRangePlaneV, Mode=TwoWay}"
+                                          Visibility="{Binding IsLevelsRangePlaneVAvailable, Converter={StaticResource BoolToVisibility}}"
+                                          Style="{StaticResource FilterOptionCheckBox}" />
+                            </StackPanel>
                             <comps:IntegerMinMaxSlider Margin="0 10 0 0"
+                                                       Visibility="{Binding IsLevelsRangeLumaVisible, Converter={StaticResource BoolToVisibility}}"
                                                        Label="{Binding LevelsRangePointsLabel}"
                                                        Minimum="{Binding LevelsRangeMinimum}"
                                                        Maximum="{Binding LevelsRangeMaximum}"
@@ -1829,6 +1847,32 @@
                                                        MaxValue="{Binding LevelsRangeMax, Mode=TwoWay}"
                                                        MinValueText="{Binding LevelsRangeMinText}"
                                                        MaxValueText="{Binding LevelsRangeMaxText}"
+                                                       TickLabels="{Binding LevelsRangeTickLabels}"
+                                                       TickCount="5"
+                                                       Step="1" />
+                            <comps:IntegerMinMaxSlider Margin="0 5 0 0"
+                                                       Visibility="{Binding IsLevelsRangeUVisible, Converter={StaticResource BoolToVisibility}}"
+                                                       Label="{Binding LevelsRangeUChromaPointsLabel}"
+                                                       Minimum="{Binding LevelsRangeMinimum}"
+                                                       Maximum="{Binding LevelsRangeMaximum}"
+                                                       MinimumGap="{Binding LevelsRangeMinimumGap}"
+                                                       MinValue="{Binding LevelsRangeUChromaMin, Mode=TwoWay}"
+                                                       MaxValue="{Binding LevelsRangeUChromaMax, Mode=TwoWay}"
+                                                       MinValueText="{Binding LevelsRangeUChromaMinText}"
+                                                       MaxValueText="{Binding LevelsRangeUChromaMaxText}"
+                                                       TickLabels="{Binding LevelsRangeTickLabels}"
+                                                       TickCount="5"
+                                                       Step="1" />
+                            <comps:IntegerMinMaxSlider Margin="0 5 0 0"
+                                                       Visibility="{Binding IsLevelsRangeVVisible, Converter={StaticResource BoolToVisibility}}"
+                                                       Label="{Binding LevelsRangeVChromaPointsLabel}"
+                                                       Minimum="{Binding LevelsRangeMinimum}"
+                                                       Maximum="{Binding LevelsRangeMaximum}"
+                                                       MinimumGap="{Binding LevelsRangeMinimumGap}"
+                                                       MinValue="{Binding LevelsRangeVChromaMin, Mode=TwoWay}"
+                                                       MaxValue="{Binding LevelsRangeVChromaMax, Mode=TwoWay}"
+                                                       MinValueText="{Binding LevelsRangeVChromaMinText}"
+                                                       MaxValueText="{Binding LevelsRangeVChromaMaxText}"
                                                        TickLabels="{Binding LevelsRangeTickLabels}"
                                                        TickCount="5"
                                                        Step="1" />
