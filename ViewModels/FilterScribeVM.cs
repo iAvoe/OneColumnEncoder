@@ -254,9 +254,10 @@ public class FilterScribeVM : BaseVM
     private const int TweakDitherStrengthMinimumValue = 1;
     private const int TweakDitherStrengthMaximumValue = 256;
     private const int TweakDitherStrengthDefault = 1;
-    // VapourSynth std.Levels gamma (the Tweak gamma counterpart): ticks mirror the ffmpeg eq
-    // gamma range, blacken 0.1..0.9 and whiten 1.0..2.5 scaled by 0.1. The AviSynth Tweak
-    // filter has no gamma parameter, so this control is VapourSynth-only.
+    // AviSynth Levels() and VapourSynth std.Levels gamma (the Tweak gamma counterpart): ticks
+    // mirror the ffmpeg eq gamma range, blacken 0.1..0.9 and whiten 1.0..2.5 scaled by 0.1.
+    // The AviSynth Tweak filter itself has no gamma parameter, so this control serves both
+    // native Levels filters.
     private const int LevelsGammaWhitenTickMinimum = 10;
     private const int LevelsGammaWhitenTickMaximum = 25;
     private const int LevelsGammaWhitenTickDefault = 10;
@@ -695,6 +696,11 @@ public class FilterScribeVM : BaseVM
             nameof(IsFFmpegOrVpyTabSelected),
             nameof(SelectedLevelsRangeFilter),
             nameof(SelectedLevelsRangeFilterDisplay),
+            nameof(IsLevelsRangeLumaVisible),
+            nameof(IsLevelsRangeUVisible),
+            nameof(IsLevelsRangeVVisible),
+            nameof(SelectedLevelsGammaFilter),
+            nameof(SelectedLevelsGammaFilterDisplay),
             nameof(IsDenoiseSectionVisible),
             nameof(IsDebandSectionVisible),
             nameof(SelectedRotateFilterDisplay),
@@ -4366,7 +4372,7 @@ public class FilterScribeVM : BaseVM
         OnPropertyChanged(nameof(SelectedCasFilterDisplay));
     }
 
-    #region Levels (ffmpeg lutyuv, Photoshop-style tonal range)
+    #region Levels (FFmpeg lutyuv, AVS/VS Levels, Photoshop-style tonal range)
 
     public static string LevelsRangeTitle => FilterScribeModalLangProvider.Current["Levels"];
     public static string LevelsRangePointsLabel => FilterScribeModalLangProvider.Current["SrcScribe.LevelsRangePointsLabel"];
@@ -4407,16 +4413,27 @@ public class FilterScribeVM : BaseVM
     private int LevelsRangeChromaSourceMax => SourceIsFullRange ? LevelsRangeCodeMax : 240 << (LevelsRangeBitDepth - 8);
     private int LevelsRangeChromaSourceRange => LevelsRangeChromaSourceMax - LevelsRangeChromaSourceMin;
 
-    // Slider values always map 0..255 onto the source range (limited 16..235 or full
-    // 0..2^bd-1 scaled to the bit depth); the stretch toggle alone picks the direction.
-    private double LevelsRangeLo => LevelsRangeYMin + _levelsRangeMin * (double)LevelsRangeYSourceRange / 255;
-    private double LevelsRangeHi => LevelsRangeYMin + _levelsRangeMax * (double)LevelsRangeYSourceRange / 255;
+    // The stretch checkbox also picks the slider's value domain: checked (stretch) maps
+    // 0..255 onto the source range (limited 16..235 / full 0..2^bd-1); unchecked works in
+    // raw bit-depth pixel values so the window can reach the full code range and stretch
+    // a limited source out to full range.
+    private double LevelsRangeLo => _levelsRangeStretch
+        ? LevelsRangeYMin + _levelsRangeMin * (double)LevelsRangeYSourceRange / 255
+        : _levelsRangeMin * (1 << (LevelsRangeBitDepth - 8));
+    private double LevelsRangeHi => _levelsRangeStretch
+        ? LevelsRangeYMin + _levelsRangeMax * (double)LevelsRangeYSourceRange / 255
+        : _levelsRangeMax * (1 << (LevelsRangeBitDepth - 8));
 
     // U and V each get their own slider window; both map through the same chroma bounds.
     private (double lo, double hi) LevelsRangeChromaWindow(int min, int max)
     {
-        double lo = LevelsRangeChromaSourceMin + min * (double)LevelsRangeChromaSourceRange / 255;
-        double hi = LevelsRangeChromaSourceMin + max * (double)LevelsRangeChromaSourceRange / 255;
+        int scale = 1 << (LevelsRangeBitDepth - 8);
+        double lo = _levelsRangeStretch
+            ? LevelsRangeChromaSourceMin + min * (double)LevelsRangeChromaSourceRange / 255
+            : min * scale;
+        double hi = _levelsRangeStretch
+            ? LevelsRangeChromaSourceMin + max * (double)LevelsRangeChromaSourceRange / 255
+            : max * scale;
         return (lo, hi);
     }
 
@@ -4526,9 +4543,11 @@ public class FilterScribeVM : BaseVM
     public bool IsLevelsRangePlaneUAvailable => SourcePlaneCount >= 2;
     public bool IsLevelsRangePlaneVAvailable => SourcePlaneCount >= 3;
 
-    public bool IsLevelsRangeLumaVisible => IsLevelsRangePlaneY;
-    public bool IsLevelsRangeUVisible => IsLevelsRangePlaneU;
-    public bool IsLevelsRangeVVisible => IsLevelsRangePlaneV;
+    // AviSynth Levels has no per-plane argument, so the AVS tab always shows the luma window
+    // and hides the U/V ranges along with the FFmpeg/VapourSynth plane pickers.
+    public bool IsLevelsRangeLumaVisible => IsLevelsRangePlaneY || IsAvsTabSelected;
+    public bool IsLevelsRangeUVisible => IsLevelsRangePlaneU && !IsAvsTabSelected;
+    public bool IsLevelsRangeVVisible => IsLevelsRangePlaneV && !IsAvsTabSelected;
 
     private static int LevelsRangePlaneBit(int index) => 1 << index;
 
@@ -4723,12 +4742,35 @@ public class FilterScribeVM : BaseVM
         }
     }
 
-    public string SelectedLevelsRangeFilter =>
-        GetSelectedTabFilter(LangProviderBase.NAText, VapourSynthLevelsRangeFilter, LevelsRangeFilter);
-    public string SelectedLevelsRangeFilterDisplay =>
-        GetSelectedTabFilter(LangProviderBase.NAText, VapourSynthLevelsRangeFilter, LevelsRangeFilterDisplay);
+    // AviSynth's native Levels() combines the range window and gamma in a single call.
+    // Its input_low/input_high/output_low/output_high follow the same stretch/compress
+    // orientation as std.Levels, using the luma window because Levels has no planes argument.
+    public bool IsAviSynthLevelsRangeInsertEnabled => !LevelsRangeWindowIsFull;
 
-    // The Levels expander serves the FFmpeg and VapourSynth tabs (no AviSynth variant).
+    public string AviSynthLevelsRangeFilter
+    {
+        get
+        {
+            if (!IsAviSynthLevelsRangeInsertEnabled) return LangProviderBase.NAText;
+
+            // Levels takes positional arguments only (no named parameters):
+            // Levels(input_low, gamma, input_high, output_low, output_high).
+            string codeMax = LevelsRangeCodeMax.ToString(CultureInfo.InvariantCulture);
+            string lo = FormatTrimmedDecimal(LevelsRangeLo);
+            string hi = FormatTrimmedDecimal(LevelsRangeHi);
+            string gamma = FormatTrimmedDecimal(1);
+            return _levelsRangeStretch
+                ? $"Levels({lo}, {gamma}, {hi}, 0, {codeMax})"
+                : $"Levels(0, {gamma}, {codeMax}, {lo}, {hi})";
+        }
+    }
+
+    public string SelectedLevelsRangeFilter =>
+        GetSelectedTabFilter(AviSynthLevelsRangeFilter, VapourSynthLevelsRangeFilter, LevelsRangeFilter);
+    public string SelectedLevelsRangeFilterDisplay =>
+        GetSelectedTabFilter(AviSynthLevelsRangeFilter, VapourSynthLevelsRangeFilter, LevelsRangeFilterDisplay);
+
+    // The plane pickers serve the FFmpeg and VapourSynth tabs (AviSynth Levels has no planes argument).
     public bool IsFFmpegOrVpyTabSelected => IsFFmpegTabSelected || IsVpyTabSelected;
 
     private void NotifyLevelsRangeFilterProperties()
@@ -4752,6 +4794,8 @@ public class FilterScribeVM : BaseVM
             nameof(LevelsRangeFilterDisplay),
             nameof(IsVapourSynthLevelsRangeInsertEnabled),
             nameof(VapourSynthLevelsRangeFilter),
+            nameof(IsAviSynthLevelsRangeInsertEnabled),
+            nameof(AviSynthLevelsRangeFilter),
             nameof(SelectedLevelsRangeFilter),
             nameof(SelectedLevelsRangeFilterDisplay),
             nameof(IsLevelsRangePlaneY),
@@ -5704,13 +5748,13 @@ public class FilterScribeVM : BaseVM
 
     #endregion
 
-    #region Levels gamma (VapourSynth std.Levels, Tweak gamma counterpart)
+    #region Levels gamma (AviSynth Levels / VapourSynth std.Levels, Tweak gamma counterpart)
 
     // The AviSynth Tweak filter has no gamma parameter and tweak_vs.dll intentionally leaves
-    // gamma to the native std.Levels filter, so this section is VapourSynth-only. It mirrors
-    // the ffmpeg eq gamma control, so the title reuses the shared LangProviderBase GammaMapping
-    // term (the same wording as the eq section title). The tick range follows the blacken
-    // checkbox, exactly like the eq gamma slider.
+    // gamma to the native Levels filters, so this section serves both script tabs: AviSynth
+    // Levels() and VapourSynth std.Levels. It mirrors the ffmpeg eq gamma control, so the title
+    // reuses the shared LangProviderBase GammaMapping term (the same wording as the eq section
+    // title). The tick range follows the blacken checkbox, exactly like the eq gamma slider.
     public static string LevelsGammaTitle => FilterScribeModalLangProvider.Current.GammaMapping;
     public static string LevelsGammaLabel => FilterScribeModalLangProvider.Current.GammaMapping;
     public static string LevelsBlackenLabel => FilterScribeModalLangProvider.Current["SrcScribe.EqBlackenLabel"];
@@ -5838,6 +5882,27 @@ public class FilterScribeVM : BaseVM
         }
     }
 
+    /// <summary>
+    /// AviSynth Levels gamma call. Levels has no planes argument, so only the luma gamma is
+    /// adjusted on YUV (all channels on RGB), matching the native filter's gamma handling.
+    /// The range stays identity in the current bit depth so unrelated input/output bounds do
+    /// not change pixels; coring and dither are intentionally not exposed. Levels takes
+    /// positional arguments only: Levels(input_low, gamma, input_high, output_low, output_high).
+    /// </summary>
+    public string AviSynthLevelsGammaFilter
+    {
+        get
+        {
+            string codeMax = LevelsRangeCodeMax.ToString(CultureInfo.InvariantCulture);
+            return $"Levels(0, {LevelsGammaText}, {codeMax}, 0, {codeMax})";
+        }
+    }
+
+    public string SelectedLevelsGammaFilter =>
+        GetSelectedTabFilter(AviSynthLevelsGammaFilter, VapourSynthLevelsGammaFilter, LangProviderBase.NAText);
+    public string SelectedLevelsGammaFilterDisplay =>
+        GetSelectedTabFilter(AviSynthLevelsGammaFilter, VapourSynthLevelsGammaFilter, LangProviderBase.NAText);
+
     private void NotifyLevelsGammaFilterProperties()
     {
         NotifyProperties(
@@ -5848,7 +5913,10 @@ public class FilterScribeVM : BaseVM
             nameof(LevelsGammaText),
             nameof(LevelsGammaTickValuesList),
             nameof(LevelsGammaTickLabels),
-            nameof(VapourSynthLevelsGammaFilter));
+            nameof(VapourSynthLevelsGammaFilter),
+            nameof(AviSynthLevelsGammaFilter),
+            nameof(SelectedLevelsGammaFilter),
+            nameof(SelectedLevelsGammaFilterDisplay));
         NotifyLevelsGammaPlaneProperties();
     }
 
@@ -5868,7 +5936,11 @@ public class FilterScribeVM : BaseVM
             nameof(IsLevelsGammaPlane2Available),
             nameof(IsLevelsGammaPlane3Available));
         NotifyLevelsGammaPlaneProperties();
-        OnPropertyChanged(nameof(VapourSynthLevelsGammaFilter));
+        NotifyProperties(
+            nameof(VapourSynthLevelsGammaFilter),
+            nameof(AviSynthLevelsGammaFilter),
+            nameof(SelectedLevelsGammaFilter),
+            nameof(SelectedLevelsGammaFilterDisplay));
     }
 
     #endregion

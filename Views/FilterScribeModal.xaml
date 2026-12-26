@@ -698,7 +698,8 @@
             <ScrollViewer Padding="0 0 5 0"
                           Margin="0 0 -7.5 0"
                           VerticalScrollBarVisibility="Visible"
-                          HorizontalScrollBarVisibility="Disabled">
+                          HorizontalScrollBarVisibility="Disabled"
+                          MinHeight="700">
                 <StackPanel>
                     <!-- Filter generator section -->
                     <!-- VS-zipcl shared GPU settings: apply to the GPU filter rows in the functional sections below. -->
@@ -1765,9 +1766,10 @@
                                 Style="{StaticResource FilterRowButton}" />
                     </StackPanel>
 
-                    <!-- gamma: VapourSynth-only std.Levels call (the AviSynth Tweak filter has no
-                     gamma parameter), so the section stays hidden on the AVS and FFmpeg tabs -->
-                    <StackPanel Visibility="{Binding IsVpyTabSelected, Converter={StaticResource BoolToVisibility}}">
+                    <!-- gamma: AviSynth Levels() and VapourSynth std.Levels both support a gamma
+                     parameter (the AviSynth Tweak filter has none), so this section serves both
+                     script tabs and stays hidden on FFmpeg -->
+                    <StackPanel Visibility="{Binding IsScriptTabSelected, Converter={StaticResource BoolToVisibility}}">
                         <TextBlock Text="{Binding LevelsGammaTitle}" Style="{StaticResource FilterGroupTitle}" />
                         <!-- gamma: ticks follow the blacken checkbox, 0.1..0.9 / 1.0..2.5 -->
                         <comps:IntegerSlider Margin="0 5 0 0"
@@ -1783,8 +1785,10 @@
                         <CheckBox Content="{Binding LevelsBlackenLabel}"
                                   IsChecked="{Binding LevelsGammaBlacken, Mode=TwoWay}"
                                   Style="{StaticResource FilterCheckBoxBlock}" />
-                        <!-- VapourSynth Levels planes, one checkbox per plane index like the CAS group -->
-                        <StackPanel Style="{StaticResource FilterOptionRow}">
+                        <!-- VapourSynth Levels planes, one checkbox per plane index like the CAS group;
+                             AviSynth Levels has no planes argument -->
+                        <StackPanel Visibility="{Binding IsVpyTabSelected, Converter={StaticResource BoolToVisibility}}"
+                                    Style="{StaticResource FilterOptionRow}">
                             <TextBlock Text="{Binding LevelsPlanesLabel}"
                                        Style="{StaticResource FilterOptionLabel}" />
                             <CheckBox Content="0"
@@ -1803,26 +1807,27 @@
                                       Visibility="{Binding IsLevelsGammaPlane3Available, Converter={StaticResource BoolToVisibility}}"
                                       Style="{StaticResource FilterOptionCheckBox}" />
                         </StackPanel>
-                        <Button Content="{Binding VapourSynthLevelsGammaFilter}"
-                                CommandParameter="{Binding VapourSynthLevelsGammaFilter}"
+                        <Button Content="{Binding SelectedLevelsGammaFilterDisplay}"
+                                CommandParameter="{Binding SelectedLevelsGammaFilter}"
                                 Style="{StaticResource FilterRowButton}" />
                     </StackPanel>
                     </StackPanel>
                     </Expander>
 
-                    <!-- levels: shared by the FFmpeg (lutyuv) and VapourSynth (std.Levels) tabs.
-                         The plane checkboxes pick which planes are mapped (Y checked by default)
-                         and each plane group has its own min/max window in 0..255 space. FFmpeg
-                         adds stretch/compress math; VapourSynth flips the slider window between
-                         min_in/max_in (stretch) and min_out/max_out (compress) against the full
-                         code range. With both thumbs at the source extremes the mapping is
-                         identity and the row reports N/A, which disables the insert button via
-                         CanInsertFilter. -->
-                    <Expander Visibility="{Binding IsFFmpegOrVpyTabSelected, Converter={StaticResource BoolToVisibility}}"
-                              Header="{Binding LevelsRangeTitle}"
+                    <!-- levels: shared by all three tabs: AviSynth (native Levels), FFmpeg
+                         (lutyuv) and VapourSynth (std.Levels). The plane checkboxes pick which
+                         FFmpeg/VapourSynth planes are mapped (Y checked by default) and each plane
+                         group has its own min/max window in 0..255 space; AviSynth Levels has no
+                         planes argument and uses the luma window. FFmpeg adds stretch/compress
+                         math; AviSynth and VapourSynth flip the slider window between input bounds
+                         (stretch) and output bounds (compress) against the full code range. With
+                         both thumbs at the full code extremes the mapping is identity and the row
+                         reports N/A, which disables the insert button via CanInsertFilter. -->
+                    <Expander Header="{Binding LevelsRangeTitle}"
                               Style="{StaticResource FilterGroupExpander}">
                         <StackPanel>
-                            <StackPanel Style="{StaticResource FilterOptionRow}">
+                            <StackPanel Visibility="{Binding IsFFmpegOrVpyTabSelected, Converter={StaticResource BoolToVisibility}}"
+                                        Style="{StaticResource FilterOptionRow}">
                                 <TextBlock Text="{Binding LevelsPlanesLabel}"
                                            Style="{StaticResource FilterOptionLabel}" />
                                 <CheckBox Content="Y"
