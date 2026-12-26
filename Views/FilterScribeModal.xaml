@@ -1810,15 +1810,15 @@
                     </StackPanel>
                     </Expander>
 
-                    <!-- ffmpeg levels (lutyuv): Photoshop-style tonal range. The plane checkboxes
-                         pick which lutyuv inputs are mapped (Y checked by default) and each group
-                         has its own min/max window in 0..255 space: luma uses 16..235 for limited
-                         range, chroma uses 16..240. The stretch toggle expands a selected window
-                         to the source range, compress folds the source range into it. The mapping
-                         checkbox mirrors the vszip CLAHE one; with both thumbs at the source
-                         extremes the mapping is identity and the row reports N/A, which disables
-                         the insert button via CanInsertFilter. -->
-                    <Expander Visibility="{Binding IsFFmpegTabSelected, Converter={StaticResource BoolToVisibility}}"
+                    <!-- levels: shared by the FFmpeg (lutyuv) and VapourSynth (std.Levels) tabs.
+                         The plane checkboxes pick which planes are mapped (Y checked by default)
+                         and each plane group has its own min/max window in 0..255 space. FFmpeg
+                         adds stretch/compress math; VapourSynth flips the slider window between
+                         min_in/max_in (stretch) and min_out/max_out (compress) against the full
+                         code range. With both thumbs at the source extremes the mapping is
+                         identity and the row reports N/A, which disables the insert button via
+                         CanInsertFilter. -->
+                    <Expander Visibility="{Binding IsFFmpegOrVpyTabSelected, Converter={StaticResource BoolToVisibility}}"
                               Header="{Binding LevelsRangeTitle}"
                               Style="{StaticResource FilterGroupExpander}">
                         <StackPanel>
@@ -1883,8 +1883,8 @@
                             <CheckBox Content="{Binding LevelsRangeStretchLabel}"
                                       IsChecked="{Binding LevelsRangeStretch, Mode=TwoWay}"
                                       Style="{StaticResource FilterCheckBoxBlock}" />
-                            <Button Content="{Binding LevelsRangeFilterDisplay}"
-                                    CommandParameter="{Binding LevelsRangeFilter}"
+                            <Button Content="{Binding SelectedLevelsRangeFilterDisplay}"
+                                    CommandParameter="{Binding SelectedLevelsRangeFilter}"
                                     ToolTip="Levels"
                                     Style="{StaticResource FilterRowButton}" />
                         </StackPanel>

@@ -693,6 +693,9 @@ public class FilterScribeVM : BaseVM
             nameof(IsFFmpegTabSelected),
             nameof(IsScriptTabSelected),
             nameof(IsAvsOrFFmpegTabSelected),
+            nameof(IsFFmpegOrVpyTabSelected),
+            nameof(SelectedLevelsRangeFilter),
+            nameof(SelectedLevelsRangeFilterDisplay),
             nameof(IsDenoiseSectionVisible),
             nameof(IsDebandSectionVisible),
             nameof(SelectedRotateFilterDisplay),
@@ -4685,6 +4688,73 @@ public class FilterScribeVM : BaseVM
         ? LevelsRangeFilterChain
         : LangProviderBase.NAText;
 
+    // VapourSynth std.Levels: the stretch toggle flips which side of the call the slider
+    // window sits on. Stretch expands the window to the full code range (min_in/max_in =
+    // window, min_out/max_out = 0..2^bd-1); compress folds the full code range into the
+    // window (min_in/max_in = 0..2^bd-1, min_out/max_out = window). Identity happens when
+    // the window already equals the full code range, in either direction.
+    private bool LevelsRangeWindowIsFull =>
+        LevelsRangeLo == 0 && LevelsRangeHi == LevelsRangeCodeMax;
+
+    private bool LevelsRangeVsYEffective =>
+        IsLevelsRangePlaneSelected(0) && !LevelsRangeWindowIsFull;
+
+    private bool LevelsRangeChromaWindowIsFull((double lo, double hi) window) =>
+        window.lo == 0 && window.hi == LevelsRangeCodeMax;
+
+    private bool LevelsRangeVsUEffective =>
+        IsLevelsRangePlaneSelected(1) && !LevelsRangeChromaWindowIsFull(LevelsRangeUChromaWindow);
+
+    private bool LevelsRangeVsVEffective =>
+        IsLevelsRangePlaneSelected(2) && !LevelsRangeChromaWindowIsFull(LevelsRangeVChromaWindow);
+
+    public bool IsVapourSynthLevelsRangeInsertEnabled =>
+        LevelsRangeVsYEffective || LevelsRangeVsUEffective || LevelsRangeVsVEffective;
+
+    public string VapourSynthLevelsRangeFilter
+    {
+        get
+        {
+            if (!IsVapourSynthLevelsRangeInsertEnabled) return LangProviderBase.NAText;
+
+            string codeMax = LevelsRangeCodeMax.ToString(CultureInfo.InvariantCulture);
+            List<(string lo, string hi, List<int> planes)> groups = [];
+            if (LevelsRangeVsYEffective)
+                groups.Add((FormatTrimmedDecimal(LevelsRangeLo), FormatTrimmedDecimal(LevelsRangeHi), [0]));
+            if (LevelsRangeVsUEffective)
+            {
+                (double lo, double hi) = LevelsRangeUChromaWindow;
+                groups.Add((FormatTrimmedDecimal(lo), FormatTrimmedDecimal(hi), [1]));
+            }
+            if (LevelsRangeVsVEffective)
+            {
+                (double lo, double hi) = LevelsRangeVChromaWindow;
+                groups.Add((FormatTrimmedDecimal(lo), FormatTrimmedDecimal(hi), [2]));
+            }
+
+            // Planes sharing the same window merge into one call (planes=[0, 1, 2]).
+            List<(string lo, string hi, List<int> planes)> merged = [];
+            foreach ((string lo, string hi, List<int> planes) in groups)
+            {
+                int match = merged.FindIndex(m => m.lo == lo && m.hi == hi);
+                if (match >= 0) merged[match].planes.AddRange(planes);
+                else merged.Add((lo, hi, planes));
+            }
+
+            return string.Join("\r\n", merged.Select(m => _levelsRangeStretch
+                ? $"src = core.std.Levels(src, min_in={m.lo}, max_in={m.hi}, min_out=0, max_out={codeMax}, planes=[{string.Join(", ", m.planes)}])"
+                : $"src = core.std.Levels(src, min_in=0, max_in={codeMax}, min_out={m.lo}, max_out={m.hi}, planes=[{string.Join(", ", m.planes)}])"));
+        }
+    }
+
+    public string SelectedLevelsRangeFilter =>
+        GetSelectedTabFilter(LangProviderBase.NAText, VapourSynthLevelsRangeFilter, LevelsRangeFilter);
+    public string SelectedLevelsRangeFilterDisplay =>
+        GetSelectedTabFilter(LangProviderBase.NAText, VapourSynthLevelsRangeFilter, LevelsRangeFilterDisplay);
+
+    // The Levels expander serves the FFmpeg and VapourSynth tabs (no AviSynth variant).
+    public bool IsFFmpegOrVpyTabSelected => IsFFmpegTabSelected || IsVpyTabSelected;
+
     private void NotifyLevelsRangeFilterProperties()
     {
         NotifyProperties(
@@ -4706,6 +4776,10 @@ public class FilterScribeVM : BaseVM
             nameof(IsLevelsRangeInsertEnabled),
             nameof(LevelsRangeFilter),
             nameof(LevelsRangeFilterDisplay),
+            nameof(IsVapourSynthLevelsRangeInsertEnabled),
+            nameof(VapourSynthLevelsRangeFilter),
+            nameof(SelectedLevelsRangeFilter),
+            nameof(SelectedLevelsRangeFilterDisplay),
             nameof(IsLevelsRangePlaneY),
             nameof(IsLevelsRangePlaneU),
             nameof(IsLevelsRangePlaneV),
