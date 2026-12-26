@@ -5481,12 +5481,12 @@ public class FilterScribeVM : BaseVM
     public static string CurvesTitle => FilterScribeModalLangProvider.Current["SrcScribe.CurvesTitle"];
     public static string CurvesHint => FilterScribeModalLangProvider.Current["SrcScribe.CurvesHint"];
     public static string CurvesAddLabel => Lang["Add"];
-    public static string CurvesResetLabel => Lang["Reset"];
     public static string CurvesDeleteLabel => Lang.DeleteText;
 
     public CurveModel CurvesModel => _curvesModel;
 
-    /// <summary>Fixed MaxPoints slots; the tail rows are placeholders until points fill them.</summary>
+    /// <summary>One slot per interior point; the fixed endpoints are graph-only,
+    /// the tail rows stay empty placeholders.</summary>
     public CurvePointRow[] CurvesPointRows => _curvesRows;
     public string CurvesPointCountText => string.Format(
         FilterScribeModalLangProvider.Current["SrcScribe.CurvesPointsCount"],
@@ -5706,12 +5706,13 @@ public class FilterScribeVM : BaseVM
         NotifyCurvesProperties();
     }
 
-    /// <summary>Re-wraps the fixed slots: the first rows hold the points, the tail stays empty.</summary>
+    /// <summary>Re-wraps the fixed slots: interior points fill the rows from the top,
+    /// the fixed endpoints stay graph-only and the tail stays empty.</summary>
     private void SyncCurvesRows()
     {
+        int interior = _curvesModel.Points.Count - 2;
         for (int i = 0; i < _curvesRows.Length; i++)
-            _curvesRows[i].SetPoint(
-                i < _curvesModel.Points.Count ? _curvesModel.Points[i] : null);
+            _curvesRows[i].SetPoint(i < interior ? _curvesModel.Points[i + 1] : null);
     }
 
     private void NotifyCurvesProperties()
@@ -8236,7 +8237,7 @@ public class FilterScribeVM : BaseVM
         AvsColorBalanceCurveDropdown.SelectionChangedCommand = new ActionCmd(_ => NotifyAvsColorBalanceFilterProperties());
         InsertSelectedFilterCommand = new ActionCmd(filter => AppendSelectedFilter(filter as string), CanInsertFilter);
         InsertFFmpegFlipFilterCommand = new ActionCmd(filter => AppendFFmpegNativeFilter(filter as string), CanInsertFilter);
-        _curvesRows = [.. Enumerable.Range(0, _curvesModel.MaxPoints).Select(_ => new CurvePointRow(null))];
+        _curvesRows = [.. Enumerable.Range(0, _curvesModel.MaxPoints - 2).Select(_ => new CurvePointRow(null))];
         _curvesModel.Changed += (_, _) => OnCurvesModelChanged();
         SyncCurvesRows();
         ClearFiltersCommand = new ActionCmd(_ => ClearFilters(), _ => CanClearFilters);
@@ -9350,7 +9351,6 @@ public class FilterScribeVM : BaseVM
         OnPropertyChanged(nameof(CurvesTitle));
         OnPropertyChanged(nameof(CurvesHint));
         OnPropertyChanged(nameof(CurvesAddLabel));
-        OnPropertyChanged(nameof(CurvesResetLabel));
         OnPropertyChanged(nameof(CurvesDeleteLabel));
         OnPropertyChanged(nameof(CurvesPointCountText));
         OnPropertyChanged(nameof(CurvesNotice));

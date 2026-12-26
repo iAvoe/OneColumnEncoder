@@ -2240,20 +2240,27 @@
                                     <ColumnDefinition Width="Auto" />
                                     <ColumnDefinition Width="*" />
                                 </Grid.ColumnDefinitions>
+                                <!-- Graph point editor on left side -->
                                 <filters:CurveGraph Grid.Column="0"
                                                     x:Name="CurvesGraph"
-                                                    Width="290"
+                                                    Width="245"
                                                     Model="{Binding CurvesModel}"
                                                     SelectedPoint="{Binding CurvesSelectedPoint, Mode=OneWay}"
                                                     Notice="CurvesGraph_Notice"
                                                     SelectedPointChanged="CurvesGraph_SelectedPointChanged" />
+                                <TextBlock Grid.Column="0"
+                                           Text="{Binding CurvesPointCountText}"
+                                           Foreground="{DynamicResource GlobalSecondary}"
+                                           VerticalAlignment="Top"
+                                           Background="Transparent"
+                                           Margin="32.5 12.5 0 0" />
+                                <!-- Point edit panel on right side -->
                                 <StackPanel Grid.Column="1">
-
-                                    <Grid Margin="0 2.5 0 0">
+                                    <Grid Margin="0 5 0 0">
                                         <Grid.ColumnDefinitions>
                                             <ColumnDefinition Width="*" />
                                             <ColumnDefinition Width="*" />
-                                            <ColumnDefinition Width="39" />
+                                            <ColumnDefinition Width="Auto" />
                                         </Grid.ColumnDefinitions>
                                         <TextBlock Grid.Column="0"
                                                    Margin="5 0 0 0"
@@ -2265,8 +2272,26 @@
                                                    Text="Y"
                                                    TextAlignment="Center"
                                                    Style="{StaticResource FilterOptionLabel}" />
+                                        <Button Grid.Column="2"
+                                                Height="24"
+                                                Width="32"
+                                                Margin="5 0 2.5 0"
+                                                Style="{StaticResource NormalButton}"
+                                                Click="CurvesReset_Click">
+                                            <Rectangle Width="13"
+                                                       Height="13"
+                                                       VerticalAlignment="Center"
+                                                       Fill="{Binding RelativeSource={RelativeSource AncestorType=Button}, Path=Foreground}">
+                                                <Rectangle.OpacityMask>
+                                                    <ImageBrush ImageSource="{x:Static ui:SvgIconProvider.GameRefresh}"
+                                                                Stretch="Uniform"
+                                                                AlignmentX="Center"
+                                                                AlignmentY="Center" />
+                                                </Rectangle.OpacityMask>
+                                            </Rectangle>
+                                        </Button>
                                     </Grid>
-                                    <!-- Edit points; always shows MaxPoints slots; empty tail rows render the placeholder dash -->
+                                    <!-- Edit points; one row per interior point, empty tail rows render the placeholder dash -->
                                     <ListBox x:Name="CurvesPointList"
                                              Margin="0 2.5 0 0"
                                              ItemsSource="{Binding CurvesPointRows}"
@@ -2300,7 +2325,7 @@
                                                     <TextBox Grid.Column="0"
                                                              Tag="Input"
                                                              Margin="0 0 2.5 0"
-                                                             Padding="0 2.5"
+                                                             Padding="0 4"
                                                              TextAlignment="Center"
                                                              FontFamily="{DynamicResource CodeFont}"
                                                              FontSize="11"
@@ -2312,7 +2337,7 @@
                                                     <TextBox Grid.Column="1"
                                                              Tag="Output"
                                                              Margin="2.5 0 0 0"
-                                                             Padding="0 2.5"
+                                                             Padding="0 4"
                                                              TextAlignment="Center"
                                                              FontFamily="{DynamicResource CodeFont}"
                                                              FontSize="11"
@@ -2330,8 +2355,8 @@
                                                             Padding="0"
                                                             Style="{StaticResource NormalButton}"
                                                             Click="CurvesPointDelete_Click">
-                                                        <Rectangle Width="12"
-                                                                   Height="12"
+                                                        <Rectangle Width="10"
+                                                                   Height="10"
                                                                    VerticalAlignment="Center"
                                                                    Fill="{Binding RelativeSource={RelativeSource AncestorType=Button}, Path=Foreground}">
                                                             <Rectangle.OpacityMask>
@@ -2348,7 +2373,7 @@
                                     </ListBox>
 
                                     <!-- Add point -->
-                                    <Grid Margin="0 10 0 0">
+                                    <Grid Margin="0 9 0 0">
                                         <Grid.ColumnDefinitions>
                                             <ColumnDefinition Width="*" />
                                             <ColumnDefinition Width="*" />
@@ -2357,6 +2382,7 @@
                                         <TextBox x:Name="CurvesAddInputBox"
                                                  Grid.Column="0"
                                                  Margin="5 0 2.5 0"
+                                                 Padding="0 4"
                                                  TextAlignment="Center"
                                                  FontFamily="{DynamicResource CodeFont}"
                                                  FontSize="11"
@@ -2366,6 +2392,7 @@
                                         <TextBox x:Name="CurvesAddOutputBox"
                                                  Grid.Column="1"
                                                  Margin="2.5 0 0 0"
+                                                 Padding="0 4"
                                                  TextAlignment="Center"
                                                  FontFamily="{DynamicResource CodeFont}"
                                                  FontSize="11"
@@ -2377,7 +2404,7 @@
                                                 IsEnabled="{Binding IsCurvesAddEnabled}"
                                                 Height="24"
                                                 Width="32"
-                                                Margin="5 0 02.5 0"
+                                                Margin="5 0 2.5 0"
                                                 Padding="0"
                                                 Style="{StaticResource NormalButton}"
                                                 Click="CurvesAdd_Click">
@@ -2394,33 +2421,8 @@
                                             </Rectangle>
                                         </Button>
                                     </Grid>
+                                    
                                 </StackPanel>
-                            </Grid>
-
-                            <Grid>
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="*" />
-                                    <ColumnDefinition Width="Auto" />
-                                    <ColumnDefinition Width="Auto" />
-                                </Grid.ColumnDefinitions>
-                                <TextBlock Grid.Column="0"
-                                           Text="{Binding CurvesNotice}"
-                                           Foreground="{DynamicResource BorderRed}"
-                                           VerticalAlignment="Center"
-                                           TextWrapping="Wrap" />
-                                <TextBlock Grid.Column="1"
-                                           Text="{Binding CurvesPointCountText}"
-                                           Foreground="{DynamicResource GlobalSecondary}"
-                                           VerticalAlignment="Center"
-                                           Margin="8 0 8 0" />
-                                <!-- TODO: Replace to GameReset icon and delete text resource -->
-                                <Button Grid.Column="2"
-                                        Content="{Binding CurvesResetLabel}"
-                                        Height="25"
-                                        Padding="10 0"
-                                        FontSize="11"
-                                        Style="{StaticResource NormalButton}"
-                                        Click="CurvesReset_Click" />
                             </Grid>
 
                             <Button Content="{Binding CurvesFilterDisplay}"

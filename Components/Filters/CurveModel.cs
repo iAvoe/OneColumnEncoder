@@ -93,9 +93,9 @@ public sealed class CurvePoint : INotifyPropertyChanged
 }
 
 /// <summary>
-/// One fixed slot of the curve point list. The list always shows
-/// <see cref="CurveModel.MaxPoints"/> rows; slots past the current points carry no
-/// point and render the placeholder dash while staying disabled.
+/// One fixed slot of the curve point list. The list holds one row per interior
+/// point (the fixed endpoints are graph-only); slots past the current points
+/// carry no point and render the placeholder dash while staying disabled.
 /// </summary>
 public sealed class CurvePointRow : INotifyPropertyChanged
 {
