@@ -4012,10 +4012,11 @@ public class FilterScribeVM : BaseVM
     public static string ClaheTilesHorizontalLabel => FilterScribeModalLangProvider.Current["SrcScribe.ClaheTilesHorizontalLabel"];
     public static string ClaheTilesVerticalLabel => FilterScribeModalLangProvider.Current["SrcScribe.ClaheTilesVerticalLabel"];
 
-    private static readonly List<int> ClaheLimitTickValuesList =
+    // The limit knobs stay at raw 0..256 slider positions; when the bit-depth map checkbox
+    // is on, the label text follows the same limit * 2^(bd-8) scaling ClaheEffectiveLimit
+    // applies, so the ticks agree with the popup text (mirrors the Levels range tick switch).
+    private static readonly List<int> ClaheLimitTickKnobValues =
         GenerateTickValues(ClaheLimitMinimumValue, ClaheLimitMaximumValue, 5);
-    private static readonly List<string> ClaheLimitTickLabelsList =
-        GenerateIntegerTickLabels(ClaheLimitTickValuesList);
     private static readonly List<int> ClaheTilesTickValuesList =
         GenerateTickValues(ClaheTilesMinimumValue, ClaheTilesMaximumValue, 5);
     private static readonly List<string> ClaheTilesTickLabelsList =
@@ -4025,8 +4026,10 @@ public class FilterScribeVM : BaseVM
     public static int ClaheLimitMaximum => ClaheLimitMaximumValue;
     public static int ClaheTilesMinimum => ClaheTilesMinimumValue;
     public static int ClaheTilesMaximum => ClaheTilesMaximumValue;
-    public static List<int> ClaheLimitTickValues => ClaheLimitTickValuesList;
-    public static List<string> ClaheLimitTickLabels => ClaheLimitTickLabelsList;
+    public List<int> ClaheLimitTickValues => ClaheLimitTickKnobValues;
+    public List<string> ClaheLimitTickLabels =>
+        GenerateIntegerTickLabels([.. ClaheLimitTickKnobValues.Select(value =>
+            _claheLimitMapToBitDepth ? value * (1 << (ClaheLimitBitDepth - 8)) : value)]);
     public static List<int> ClaheTilesTickValues => ClaheTilesTickValuesList;
     public static List<string> ClaheTilesTickLabels => ClaheTilesTickLabelsList;
 
@@ -4054,19 +4057,20 @@ public class FilterScribeVM : BaseVM
         }
     }
 
+    // 32-bit float sources count as 16-bit: vszip quantizes them to 16-bit histogram bins.
+    private int ClaheLimitBitDepth => _sourceBitDepth switch
+    {
+        >= 8 and <= 16 => _sourceBitDepth,
+        32 => 16,
+        _ => 8
+    };
+
     private int ClaheEffectiveLimit
     {
         get
         {
             if (!_claheLimitMapToBitDepth) return _claheLimit;
-            // vszip quantizes float sources to 16-bit histogram bins.
-            int bitDepth = _sourceBitDepth switch
-            {
-                >= 8 and <= 16 => _sourceBitDepth,
-                32 => 16,
-                _ => 8
-            };
-            long mapped = (long)_claheLimit * (1L << bitDepth) / 256L;
+            long mapped = (long)_claheLimit * (1L << ClaheLimitBitDepth) / 256L;
             return (int)Math.Clamp(mapped, 0L, int.MaxValue);
         }
     }
@@ -4142,6 +4146,7 @@ public class FilterScribeVM : BaseVM
             nameof(ClaheLimit),
             nameof(ClaheLimitMapToBitDepth),
             nameof(ClaheLimitText),
+            nameof(ClaheLimitTickLabels),
             nameof(ClaheTilesHorizontal),
             nameof(ClaheTilesVertical),
             nameof(ClaheFilter),
@@ -4384,13 +4389,28 @@ public class FilterScribeVM : BaseVM
     public static int LevelsRangeMaximum => LevelsRangeMaximumValue;
     public static int LevelsRangeMinimumGap => LevelsRangeMinimumGapValue;
 
-    private static readonly List<int> LevelsRangeTickValuesList =
+    // Tick knobs sit at fixed positions in the 0..255 slider domain; only the label text
+    // follows the stretch toggle: compress edits raw code values (0..2^bd-1, i.e. the
+    // 0..255 set at 8 bit), stretch edits the source window (the 16..235 luma set for a
+    // limited-range source). Each label is the mapped value at its knob position so the
+    // ticks agree with the popup texts in both modes.
+    private static readonly List<int> LevelsRangeTickKnobValues =
         GenerateTickValues(LevelsRangeMinimumValue, LevelsRangeMaximumValue, 5);
-    private static readonly List<string> LevelsRangeTickLabelsList =
-        GenerateIntegerTickLabels(LevelsRangeTickValuesList);
 
-    public static List<int> LevelsRangeTickValues => LevelsRangeTickValuesList;
-    public static List<string> LevelsRangeTickLabels => LevelsRangeTickLabelsList;
+    private List<string> LevelsMappedTickLabels(int sourceMin, int sourceMax) =>
+        GenerateIntegerTickLabels([.. LevelsRangeTickKnobValues.Select(value =>
+            _levelsRangeStretch
+                ? (int)Math.Round(sourceMin + value * (double)(sourceMax - sourceMin) / LevelsRangeMaximumValue)
+                : value * (1 << (LevelsRangeBitDepth - 8)))]);
+
+    public List<int> LevelsRangeTickValues => LevelsRangeTickKnobValues;
+    public List<string> LevelsRangeTickLabels =>
+        LevelsMappedTickLabels(LevelsRangeYMin, LevelsRangeYMax);
+
+    // U and V windows map through the same chroma bounds, so both chroma sliders share
+    // one tick label list.
+    public List<string> LevelsRangeChromaTickLabels =>
+        LevelsMappedTickLabels(LevelsRangeChromaSourceMin, LevelsRangeChromaSourceMax);
 
     // Same bit-depth view the vszip CLAHE limit uses: 32-bit float sources count as 16-bit.
     private int LevelsRangeBitDepth => _sourceBitDepth switch
@@ -4789,6 +4809,8 @@ public class FilterScribeVM : BaseVM
             nameof(LevelsRangeUChromaMaxText),
             nameof(LevelsRangeVChromaMinText),
             nameof(LevelsRangeVChromaMaxText),
+            nameof(LevelsRangeTickLabels),
+            nameof(LevelsRangeChromaTickLabels),
             nameof(IsLevelsRangeInsertEnabled),
             nameof(LevelsRangeFilter),
             nameof(LevelsRangeFilterDisplay),
@@ -8044,6 +8066,7 @@ public class FilterScribeVM : BaseVM
         OnPropertyChanged(nameof(ClaheFilter));
         OnPropertyChanged(nameof(ClaheFilterDisplay));
         OnPropertyChanged(nameof(ClaheLimitText));
+        OnPropertyChanged(nameof(ClaheLimitTickLabels));
         OnPropertyChanged(nameof(ClaheHint));
         OnPropertyChanged(nameof(IsClaheLimitMapToBitDepthEnabled));
         NotifyLevelsRangePlanesAvailability();
