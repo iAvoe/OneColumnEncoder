@@ -367,7 +367,6 @@ public class FilterScribeVM : BaseVM
     private int _levelsRangeVChromaMin = LevelsRangeMinDefault;
     private int _levelsRangeVChromaMax = LevelsRangeMaxDefault;
     private int _levelsRangePlanes = LevelsRangePlanesDefault;
-    private bool _levelsRangeMapToBitDepth = true;
     private bool _levelsRangeStretch = true;
     private int _eqBrightnessTick = EqBrightnessTickDefault;
     private bool _eqContrastExtremePositive;
@@ -4373,7 +4372,6 @@ public class FilterScribeVM : BaseVM
     public static string LevelsRangePointsLabel => FilterScribeModalLangProvider.Current["SrcScribe.LevelsRangePointsLabel"];
     public static string LevelsRangeUChromaPointsLabel => FilterScribeModalLangProvider.Current["SrcScribe.LevelsRangeUChromaPointsLabel"];
     public static string LevelsRangeVChromaPointsLabel => FilterScribeModalLangProvider.Current["SrcScribe.LevelsRangeVChromaPointsLabel"];
-    public static string LevelsRangeMapLabel => FilterScribeModalLangProvider.Current["SrcScribe.LevelsRangeMapLabel"];
     public static string LevelsRangeStretchLabel => FilterScribeModalLangProvider.Current["SrcScribe.LevelsRangeStretchLabel"];
 
     public static int LevelsRangeMinimum => LevelsRangeMinimumValue;
@@ -4409,25 +4407,16 @@ public class FilterScribeVM : BaseVM
     private int LevelsRangeChromaSourceMax => SourceIsFullRange ? LevelsRangeCodeMax : 240 << (LevelsRangeBitDepth - 8);
     private int LevelsRangeChromaSourceRange => LevelsRangeChromaSourceMax - LevelsRangeChromaSourceMin;
 
-    // Checked: slider values map 0..255 onto the source range. Unchecked: they are raw
-    // 8-bit pixel values, only scaled up to the source bit depth.
-    private double LevelsRangeLo => _levelsRangeMapToBitDepth
-        ? LevelsRangeYMin + _levelsRangeMin * (double)LevelsRangeYSourceRange / 255
-        : _levelsRangeMin * (1 << (LevelsRangeBitDepth - 8));
-    private double LevelsRangeHi => _levelsRangeMapToBitDepth
-        ? LevelsRangeYMin + _levelsRangeMax * (double)LevelsRangeYSourceRange / 255
-        : _levelsRangeMax * (1 << (LevelsRangeBitDepth - 8));
+    // Slider values always map 0..255 onto the source range (limited 16..235 or full
+    // 0..2^bd-1 scaled to the bit depth); the stretch toggle alone picks the direction.
+    private double LevelsRangeLo => LevelsRangeYMin + _levelsRangeMin * (double)LevelsRangeYSourceRange / 255;
+    private double LevelsRangeHi => LevelsRangeYMin + _levelsRangeMax * (double)LevelsRangeYSourceRange / 255;
 
     // U and V each get their own slider window; both map through the same chroma bounds.
     private (double lo, double hi) LevelsRangeChromaWindow(int min, int max)
     {
-        int scale = 1 << (LevelsRangeBitDepth - 8);
-        double lo = _levelsRangeMapToBitDepth
-            ? LevelsRangeChromaSourceMin + min * (double)LevelsRangeChromaSourceRange / 255
-            : min * scale;
-        double hi = _levelsRangeMapToBitDepth
-            ? LevelsRangeChromaSourceMin + max * (double)LevelsRangeChromaSourceRange / 255
-            : max * scale;
+        double lo = LevelsRangeChromaSourceMin + min * (double)LevelsRangeChromaSourceRange / 255;
+        double hi = LevelsRangeChromaSourceMin + max * (double)LevelsRangeChromaSourceRange / 255;
         return (lo, hi);
     }
 
@@ -4502,16 +4491,6 @@ public class FilterScribeVM : BaseVM
         }
     }
 
-    public bool LevelsRangeMapToBitDepth
-    {
-        get => _levelsRangeMapToBitDepth;
-        set
-        {
-            if (!SetProperty(ref _levelsRangeMapToBitDepth, value)) return;
-            NotifyLevelsRangeFilterProperties();
-        }
-    }
-
     public bool LevelsRangeStretch
     {
         get => _levelsRangeStretch;
@@ -4521,9 +4500,6 @@ public class FilterScribeVM : BaseVM
             NotifyLevelsRangeFilterProperties();
         }
     }
-
-    // 8-bit sources already use the slider values directly, so the bit-depth mapping is inert.
-    public bool IsLevelsRangeMapToBitDepthEnabled => _sourceBitDepth != 8;
 
     /// <summary>
     /// FFmpeg Levels plane checkboxes follow lutyuv's y/u/v inputs. Availability follows the
@@ -4764,7 +4740,6 @@ public class FilterScribeVM : BaseVM
             nameof(LevelsRangeUChromaMax),
             nameof(LevelsRangeVChromaMin),
             nameof(LevelsRangeVChromaMax),
-            nameof(LevelsRangeMapToBitDepth),
             nameof(LevelsRangeStretch),
             nameof(LevelsRangeMinText),
             nameof(LevelsRangeMaxText),
@@ -4772,7 +4747,6 @@ public class FilterScribeVM : BaseVM
             nameof(LevelsRangeUChromaMaxText),
             nameof(LevelsRangeVChromaMinText),
             nameof(LevelsRangeVChromaMaxText),
-            nameof(IsLevelsRangeMapToBitDepthEnabled),
             nameof(IsLevelsRangeInsertEnabled),
             nameof(LevelsRangeFilter),
             nameof(LevelsRangeFilterDisplay),
@@ -7990,9 +7964,6 @@ public class FilterScribeVM : BaseVM
         _colorSpaceAnalysis = ColorSpaceConverter.Analyze(sourceFfprobeJson);
         _sourceFormat = PixelFormatDescriptor.Create(_colorSpaceAnalysis.PixelFormat);
         _sourceIsProgressive = string.IsNullOrWhiteSpace(sourceFfprobeJson) || FFProbeSrcVal.Analyze(sourceFfprobeJson).IsProgressive;
-        // The levels mapping checkbox follows the source range: limited range gets the
-        // 0..255 → y_min..y_max compression; full range makes the mapping a no-op.
-        _levelsRangeMapToBitDepth = !SourceIsFullRange;
         if (!FFProbePixelFormatRules.SupportsUnsharpChroma(_sourceFormat))
             _unsharpChromaEnabled = false;
         if (!FFProbePixelFormatRules.HasAlphaPlane(_sourceFormat))
@@ -9067,7 +9038,6 @@ public class FilterScribeVM : BaseVM
         OnPropertyChanged(nameof(LevelsRangePointsLabel));
         OnPropertyChanged(nameof(LevelsRangeUChromaPointsLabel));
         OnPropertyChanged(nameof(LevelsRangeVChromaPointsLabel));
-        OnPropertyChanged(nameof(LevelsRangeMapLabel));
         OnPropertyChanged(nameof(LevelsRangeStretchLabel));
         OnPropertyChanged(nameof(UnsharpTitle));
         OnPropertyChanged(nameof(UnsharpLumaMatrixWidthLabel));

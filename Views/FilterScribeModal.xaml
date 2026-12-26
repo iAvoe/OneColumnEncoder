@@ -1876,10 +1876,6 @@
                                                        TickLabels="{Binding LevelsRangeTickLabels}"
                                                        TickCount="5"
                                                        Step="1" />
-                            <CheckBox Content="{Binding LevelsRangeMapLabel}"
-                                      IsChecked="{Binding LevelsRangeMapToBitDepth, Mode=TwoWay}"
-                                      IsEnabled="{Binding IsLevelsRangeMapToBitDepthEnabled}"
-                                      Style="{StaticResource FilterCheckBoxBlock}" />
                             <CheckBox Content="{Binding LevelsRangeStretchLabel}"
                                       IsChecked="{Binding LevelsRangeStretch, Mode=TwoWay}"
                                       Style="{StaticResource FilterCheckBoxBlock}" />
