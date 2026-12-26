@@ -12,7 +12,7 @@ namespace OneColumnEncoder.Components.Filters;
 /// </summary>
 public sealed class CurveGraph : FrameworkElement
 {
-    private const double Pad = 8;            // Outer margin so corner points stay fully drawn
+    private const double Pad = 7;            // Outer margin so corner points stay fully drawn
     private const double BarSize = 12;       // Black/white ramp thickness
     private const double BarGap = 5;         // Gap between ramp and plot
     private const double PointSize = 8;
@@ -225,7 +225,6 @@ public sealed class CurveGraph : FrameworkElement
         if (e.ClickCount % 2 == 0)
         {
             if (hit is not null) Delete(hit);
-            else if (Rect.Inflate(plot, 2, 2).Contains(position)) AddAt(position, plot);
             return;
         }
 
@@ -238,11 +237,16 @@ public sealed class CurveGraph : FrameworkElement
                 return;
             }
             BeginDrag(hit, position, plot);
+            return;
         }
-        else
+
+        if (Rect.Inflate(plot, 2, 2).Contains(position))
         {
-            SetSelectedPoint(null);
+            AddAt(position, plot);
+            return;
         }
+
+        SetSelectedPoint(null);
     }
 
     private void AddAt(Point position, Rect plot)
@@ -270,7 +274,7 @@ public sealed class CurveGraph : FrameworkElement
 
         if (added is null) return;
         SetSelectedPoint(added);
-        BeginDrag(added, position, plot); // keep holding the second click to drag the new point
+        BeginDrag(added, position, plot); // keep holding the click to drag the new point
     }
 
     private void Delete(CurvePoint point)

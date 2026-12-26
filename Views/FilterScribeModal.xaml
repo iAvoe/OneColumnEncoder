@@ -2373,15 +2373,16 @@
                                     </ListBox>
 
                                     <!-- Add point -->
-                                    <Grid Margin="0 9 0 0">
+                                    <Grid Margin="0 10.5 0 0">
                                         <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="5" />
                                             <ColumnDefinition Width="*" />
                                             <ColumnDefinition Width="*" />
                                             <ColumnDefinition Width="Auto" />
                                         </Grid.ColumnDefinitions>
                                         <TextBox x:Name="CurvesAddInputBox"
-                                                 Grid.Column="0"
-                                                 Margin="5 0 2.5 0"
+                                                 Grid.Column="1"
+                                                 Margin="0 0 2.5 0"
                                                  Padding="0 4"
                                                  TextAlignment="Center"
                                                  FontFamily="{DynamicResource CodeFont}"
@@ -2390,7 +2391,7 @@
                                                  Text="{Binding CurvesAddInputText, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
                                                  KeyDown="CurvesAddBox_KeyDown" />
                                         <TextBox x:Name="CurvesAddOutputBox"
-                                                 Grid.Column="1"
+                                                 Grid.Column="2"
                                                  Margin="2.5 0 0 0"
                                                  Padding="0 4"
                                                  TextAlignment="Center"
@@ -2399,13 +2400,12 @@
                                                  MaxLength="3"
                                                  Text="{Binding CurvesAddOutputText, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
                                                  KeyDown="CurvesAddBox_KeyDown" />
-                                        <Button Grid.Column="2"
+                                        <Button Grid.Column="3"
                                                 ToolTip="{Binding CurvesAddLabel}"
                                                 IsEnabled="{Binding IsCurvesAddEnabled}"
                                                 Height="24"
                                                 Width="32"
                                                 Margin="5 0 2.5 0"
-                                                Padding="0"
                                                 Style="{StaticResource NormalButton}"
                                                 Click="CurvesAdd_Click">
                                             <Rectangle Width="12"
@@ -2421,7 +2421,7 @@
                                             </Rectangle>
                                         </Button>
                                     </Grid>
-                                    
+
                                 </StackPanel>
                             </Grid>
 

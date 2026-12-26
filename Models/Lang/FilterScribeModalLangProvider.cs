@@ -172,7 +172,7 @@ public class FilterScribeModalLangProvider(string languageCode) : LangProviderBa
             ["SrcScribe.EqRgbLabel"] = "RGB channels",
             ["SrcScribe.EqHint"] = "Adjusts brightness, contrast, saturation and gamma; RGB mode splits gamma into per-channel r/g/b.",
             ["SrcScribe.CurvesTitle"] = "Curves",
-            ["SrcScribe.CurvesHint"] = "Drag points to shape the curve; double-click the graph to add a point and double-click a point to delete it. Arrow keys move by 1 level (Shift: 10). The black and white endpoints are fixed.",
+            ["SrcScribe.CurvesHint"] = "Drag points to shape the curve; click empty graph space to add a point and double-click a point to delete it. Arrow keys move by 1 level (Shift: 10). The black and white endpoints are fixed.",
 
             ["SrcScribe.CurvesPointsCount"] = "Points: {0} / {1}",
             ["SrcScribe.CurvesNoticeFull"] = "Maximum of {0} control points reached.",
@@ -384,7 +384,7 @@ public class FilterScribeModalLangProvider(string languageCode) : LangProviderBa
             ["SrcScribe.EqRgbLabel"] = "RGB 通道",
             ["SrcScribe.EqHint"] = "调整亮度、对比度、饱和度与 gamma；RGB 模式按通道拆分 gamma。",
             ["SrcScribe.CurvesTitle"] = "曲线",
-            ["SrcScribe.CurvesHint"] = "拖动控制点调整曲线；双击图表空白处添加点，双击控制点删除。方向键移动 1 级（Shift 为 10 级）。黑白端点固定，不可编辑或删除。",
+            ["SrcScribe.CurvesHint"] = "拖动控制点调整曲线；单击图表空白处添加点，双击控制点删除。方向键移动 1 级（Shift 为 10 级）。黑白端点固定，不可编辑或删除。",
 
             ["SrcScribe.CurvesPointsCount"] = "控制点：{0} / {1}",
             ["SrcScribe.CurvesNoticeFull"] = "已达到最多 {0} 个控制点的上限。",
@@ -596,7 +596,7 @@ public class FilterScribeModalLangProvider(string languageCode) : LangProviderBa
             ["SrcScribe.EqRgbLabel"] = "RGB 通道",
             ["SrcScribe.EqHint"] = "調整亮度、對比度、飽和度與 gamma；RGB 模式按通道拆分 gamma。",
             ["SrcScribe.CurvesTitle"] = "曲線",
-            ["SrcScribe.CurvesHint"] = "拖動控制點調整曲線；雙擊圖表空白處新增點，雙擊控制點刪除。方向鍵移動 1 級（Shift 為 10 級）。黑白端點固定，不可編輯或刪除。",
+            ["SrcScribe.CurvesHint"] = "拖動控制點調整曲線；單擊圖表空白處新增點，雙擊控制點刪除。方向鍵移動 1 級（Shift 為 10 級）。黑白端點固定，不可編輯或刪除。",
 
             ["SrcScribe.CurvesPointsCount"] = "控制點：{0} / {1}",
             ["SrcScribe.CurvesNoticeFull"] = "已達到最多 {0} 個控制點的上限。",
