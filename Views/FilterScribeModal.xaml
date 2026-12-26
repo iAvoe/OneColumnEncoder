@@ -1817,16 +1817,16 @@
                     <!-- levels: shared by all three tabs: AviSynth (native Levels), FFmpeg
                          (lutyuv) and VapourSynth (std.Levels). The plane checkboxes pick which
                          FFmpeg/VapourSynth planes are mapped (Y checked by default) and each plane
-                         group has its own min/max window in 0..255 space; AviSynth Levels has no
-                         planes argument and uses the luma window. FFmpeg adds stretch/compress
-                         math; AviSynth and VapourSynth flip the slider window between input bounds
-                         (stretch) and output bounds (compress) against the full code range. The
-                         tick labels follow the same toggle: compress shows the 0..255 code-value
-                         set, stretch shows the source-range set (16..235 luma / 16..240 chroma
-                         for a limited-range source); TickLabelValues keeps the labels positioned
-                         by knob value while their text shows the mode's domain. With both thumbs
-                         at the full code extremes the mapping is identity and the row
-                         reports N/A, which disables the insert button via CanInsertFilter. -->
+                         group has its own min/max output window; AviSynth Levels has no planes
+                         argument and uses the luma window. Input values stay fixed at the
+                         source's native range (limited 16..235 luma / 16..240 chroma, or
+                         0..2^bd-1 for full-range sources) while the slider and checkbox control
+                         output values: stretch maps the slider onto the full code range (ticks
+                         0..255), compress maps it onto the limited output range (ticks 16..235
+                         luma / 16..240 chroma). TickLabelValues keeps the labels positioned by
+                         knob value while their text shows that mode's output domain. When the
+                         output window equals the input window the mapping is identity and the
+                         row reports N/A, which disables the insert button via CanInsertFilter. -->
                     <Expander Header="{Binding LevelsRangeTitle}"
                               Style="{StaticResource FilterGroupExpander}">
                         <StackPanel>

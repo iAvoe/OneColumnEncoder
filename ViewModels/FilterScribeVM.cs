@@ -4389,28 +4389,29 @@ public class FilterScribeVM : BaseVM
     public static int LevelsRangeMaximum => LevelsRangeMaximumValue;
     public static int LevelsRangeMinimumGap => LevelsRangeMinimumGapValue;
 
-    // Tick knobs sit at fixed positions in the 0..255 slider domain; only the label text
-    // follows the stretch toggle: compress edits raw code values (0..2^bd-1, i.e. the
-    // 0..255 set at 8 bit), stretch edits the source window (the 16..235 luma set for a
-    // limited-range source). Each label is the mapped value at its knob position so the
-    // ticks agree with the popup texts in both modes.
+    // Tick knobs sit at fixed positions in the 0..255 slider domain; the label text shows
+    // the output code value each knob maps to in the active mode: stretch maps the knob
+    // range onto the full code range (0..2^bd-1, the 0..255 set at 8 bit), compress maps
+    // it onto the limited output range (16..235 luma / 16..240 chroma). Each label is the
+    // mapped value at its knob position so the ticks agree with the popup texts.
     private static readonly List<int> LevelsRangeTickKnobValues =
         GenerateTickValues(LevelsRangeMinimumValue, LevelsRangeMaximumValue, 5);
 
-    private List<string> LevelsMappedTickLabels(int sourceMin, int sourceMax) =>
+    private double LevelsRangeMapKnob(int knob, int domainMin, int domainMax) =>
+        domainMin + knob * (double)(domainMax - domainMin) / LevelsRangeMaximumValue;
+
+    private List<string> LevelsMappedTickLabels(int domainMin, int domainMax) =>
         GenerateIntegerTickLabels([.. LevelsRangeTickKnobValues.Select(value =>
-            _levelsRangeStretch
-                ? (int)Math.Round(sourceMin + value * (double)(sourceMax - sourceMin) / LevelsRangeMaximumValue)
-                : value * (1 << (LevelsRangeBitDepth - 8)))]);
+            (int)Math.Round(LevelsRangeMapKnob(value, domainMin, domainMax)))]);
 
     public List<int> LevelsRangeTickValues => LevelsRangeTickKnobValues;
     public List<string> LevelsRangeTickLabels =>
-        LevelsMappedTickLabels(LevelsRangeYMin, LevelsRangeYMax);
+        LevelsMappedTickLabels(LevelsRangeLumaOutMin, LevelsRangeLumaOutMax);
 
-    // U and V windows map through the same chroma bounds, so both chroma sliders share
+    // U and V windows map through the same chroma output domain, so both chroma sliders share
     // one tick label list.
     public List<string> LevelsRangeChromaTickLabels =>
-        LevelsMappedTickLabels(LevelsRangeChromaSourceMin, LevelsRangeChromaSourceMax);
+        LevelsMappedTickLabels(LevelsRangeChromaOutMin, LevelsRangeChromaOutMax);
 
     // Same bit-depth view the vszip CLAHE limit uses: 32-bit float sources count as 16-bit.
     private int LevelsRangeBitDepth => _sourceBitDepth switch
@@ -4422,8 +4423,8 @@ public class FilterScribeVM : BaseVM
 
     private int LevelsRangeCodeMax => (1 << LevelsRangeBitDepth) - 1;
 
-    // Source luma bounds follow the pixel-format bit depth and the color range:
-    // full range 0..2^bd-1, limited range 16..235 scaled up to the bit depth.
+    // Fixed input bounds follow the source's native range: full range 0..2^bd-1, limited
+    // range 16..235 scaled up to the bit depth. The slider never moves these.
     private int LevelsRangeYMin => SourceIsFullRange ? 0 : 16 << (LevelsRangeBitDepth - 8);
     private int LevelsRangeYMax => SourceIsFullRange ? LevelsRangeCodeMax : 235 << (LevelsRangeBitDepth - 8);
     private int LevelsRangeYSourceRange => LevelsRangeYMax - LevelsRangeYMin;
@@ -4433,29 +4434,21 @@ public class FilterScribeVM : BaseVM
     private int LevelsRangeChromaSourceMax => SourceIsFullRange ? LevelsRangeCodeMax : 240 << (LevelsRangeBitDepth - 8);
     private int LevelsRangeChromaSourceRange => LevelsRangeChromaSourceMax - LevelsRangeChromaSourceMin;
 
-    // The stretch checkbox also picks the slider's value domain: checked (stretch) maps
-    // 0..255 onto the source range (limited 16..235 / full 0..2^bd-1); unchecked works in
-    // raw bit-depth pixel values so the window can reach the full code range and stretch
-    // a limited source out to full range.
-    private double LevelsRangeLo => _levelsRangeStretch
-        ? LevelsRangeYMin + _levelsRangeMin * (double)LevelsRangeYSourceRange / 255
-        : _levelsRangeMin * (1 << (LevelsRangeBitDepth - 8));
-    private double LevelsRangeHi => _levelsRangeStretch
-        ? LevelsRangeYMin + _levelsRangeMax * (double)LevelsRangeYSourceRange / 255
-        : _levelsRangeMax * (1 << (LevelsRangeBitDepth - 8));
+    // The slider always controls the output window. Stretch maps the 0..255 knob domain
+    // onto the full code range (limited input expands to full output); compress maps it
+    // onto the limited output range (full input folds into limited output).
+    private int LevelsRangeLumaOutMin => _levelsRangeStretch ? 0 : 16 << (LevelsRangeBitDepth - 8);
+    private int LevelsRangeLumaOutMax => _levelsRangeStretch ? LevelsRangeCodeMax : 235 << (LevelsRangeBitDepth - 8);
+    private int LevelsRangeChromaOutMin => _levelsRangeStretch ? 0 : 16 << (LevelsRangeBitDepth - 8);
+    private int LevelsRangeChromaOutMax => _levelsRangeStretch ? LevelsRangeCodeMax : 240 << (LevelsRangeBitDepth - 8);
 
-    // U and V each get their own slider window; both map through the same chroma bounds.
-    private (double lo, double hi) LevelsRangeChromaWindow(int min, int max)
-    {
-        int scale = 1 << (LevelsRangeBitDepth - 8);
-        double lo = _levelsRangeStretch
-            ? LevelsRangeChromaSourceMin + min * (double)LevelsRangeChromaSourceRange / 255
-            : min * scale;
-        double hi = _levelsRangeStretch
-            ? LevelsRangeChromaSourceMin + max * (double)LevelsRangeChromaSourceRange / 255
-            : max * scale;
-        return (lo, hi);
-    }
+    private double LevelsRangeLo => LevelsRangeMapKnob(_levelsRangeMin, LevelsRangeLumaOutMin, LevelsRangeLumaOutMax);
+    private double LevelsRangeHi => LevelsRangeMapKnob(_levelsRangeMax, LevelsRangeLumaOutMin, LevelsRangeLumaOutMax);
+
+    // U and V each get their own slider window; both map through the same chroma output domain.
+    private (double lo, double hi) LevelsRangeChromaWindow(int min, int max) =>
+        (LevelsRangeMapKnob(min, LevelsRangeChromaOutMin, LevelsRangeChromaOutMax),
+         LevelsRangeMapKnob(max, LevelsRangeChromaOutMin, LevelsRangeChromaOutMax));
 
     private (double lo, double hi) LevelsRangeUChromaWindow =>
         LevelsRangeChromaWindow(_levelsRangeUChromaMin, _levelsRangeUChromaMax);
@@ -4619,7 +4612,7 @@ public class FilterScribeVM : BaseVM
         || (IsLevelsRangePlaneSelected(1) && !LevelsRangeUChromaIsIdentity)
         || (IsLevelsRangePlaneSelected(2) && !LevelsRangeVChromaIsIdentity);
 
-    // Exact mapped thumb values (source-domain), mirroring the CLAHE slider's effective-limit text.
+    // Exact mapped output values (code domain), mirroring the CLAHE slider's effective-limit text.
     public string LevelsRangeMinText => FormatLevelsValue(LevelsRangeLo);
     public string LevelsRangeMaxText => FormatLevelsValue(LevelsRangeHi);
     public string LevelsRangeUChromaMinText => FormatLevelsValue(LevelsRangeUChromaWindow.lo);
@@ -4633,10 +4626,10 @@ public class FilterScribeVM : BaseVM
         return text.EndsWith(".0", StringComparison.Ordinal) ? text[..^2] : text;
     }
 
-    // Stretch expands the [lo, hi] window to the full source range; compress folds the
-    // source range into [lo, hi]. An unmoved end keeps its clip bound open to 0 / the
-    // format maximum so super-black/super-white survive. "val" is ffmpeg's internal
-    // per-pixel input variable.
+    // [sourceMin, sourceMax] is the fixed input window (the source's native range); [lo, hi]
+    // is the output window the slider controls. An end that stays at the input bound keeps
+    // its clip bound open to 0 / the format maximum so super-black/super-white survive.
+    // "val" is ffmpeg's internal per-pixel input variable.
     private string BuildLevelsRangeExpression(
         double lo,
         double hi,
@@ -4646,7 +4639,6 @@ public class FilterScribeVM : BaseVM
         double newRange)
     {
         string sourceMinText = sourceMin.ToString(CultureInfo.InvariantCulture);
-        string sourceMaxText = sourceMax.ToString(CultureInfo.InvariantCulture);
         string codeMax = LevelsRangeCodeMax.ToString(CultureInfo.InvariantCulture);
         string loText = FormatTrimmedDecimal(lo);
         string hiText = FormatTrimmedDecimal(hi);
@@ -4655,21 +4647,9 @@ public class FilterScribeVM : BaseVM
         bool movedLo = lo != sourceMin;
         bool movedHi = hi != sourceMax;
 
-        string expr;
-        string floor;
-        string ceil;
-        if (_levelsRangeStretch)
-        {
-            expr = $"{sourceMinText}+(val-{loText})*{sourceRangeText}/{newRangeText}";
-            floor = movedLo ? sourceMinText : "0";
-            ceil = movedHi ? sourceMaxText : codeMax;
-        }
-        else
-        {
-            expr = $"{loText}+(val-{sourceMinText})*{newRangeText}/{sourceRangeText}";
-            floor = movedLo ? loText : "0";
-            ceil = movedHi ? hiText : codeMax;
-        }
+        string expr = $"{loText}+(val-{sourceMinText})*{newRangeText}/{sourceRangeText}";
+        string floor = movedLo ? loText : "0";
+        string ceil = movedHi ? hiText : codeMax;
         return $"clip({expr},{floor},{ceil})+0.5";
     }
 
@@ -4703,25 +4683,17 @@ public class FilterScribeVM : BaseVM
         ? LevelsRangeFilterChain
         : LangProviderBase.NAText;
 
-    // VapourSynth std.Levels: the stretch toggle flips which side of the call the slider
-    // window sits on. Stretch expands the window to the full code range (min_in/max_in =
-    // window, min_out/max_out = 0..2^bd-1); compress folds the full code range into the
-    // window (min_in/max_in = 0..2^bd-1, min_out/max_out = window). Identity happens when
-    // the window already equals the full code range, in either direction.
-    private bool LevelsRangeWindowIsFull =>
-        LevelsRangeLo == 0 && LevelsRangeHi == LevelsRangeCodeMax;
-
+    // VapourSynth std.Levels: min_in/max_in stay at the source's native input window and the
+    // slider controls min_out/max_out. Identity happens when the output window equals the
+    // input window for that plane.
     private bool LevelsRangeVsYEffective =>
-        IsLevelsRangePlaneSelected(0) && !LevelsRangeWindowIsFull;
-
-    private bool LevelsRangeChromaWindowIsFull((double lo, double hi) window) =>
-        window.lo == 0 && window.hi == LevelsRangeCodeMax;
+        IsLevelsRangePlaneSelected(0) && !LevelsRangeYIsIdentity;
 
     private bool LevelsRangeVsUEffective =>
-        IsLevelsRangePlaneSelected(1) && !LevelsRangeChromaWindowIsFull(LevelsRangeUChromaWindow);
+        IsLevelsRangePlaneSelected(1) && !LevelsRangeUChromaIsIdentity;
 
     private bool LevelsRangeVsVEffective =>
-        IsLevelsRangePlaneSelected(2) && !LevelsRangeChromaWindowIsFull(LevelsRangeVChromaWindow);
+        IsLevelsRangePlaneSelected(2) && !LevelsRangeVChromaIsIdentity;
 
     public bool IsVapourSynthLevelsRangeInsertEnabled =>
         LevelsRangeVsYEffective || LevelsRangeVsUEffective || LevelsRangeVsVEffective;
@@ -4732,40 +4704,42 @@ public class FilterScribeVM : BaseVM
         {
             if (!IsVapourSynthLevelsRangeInsertEnabled) return LangProviderBase.NAText;
 
-            string codeMax = LevelsRangeCodeMax.ToString(CultureInfo.InvariantCulture);
-            List<(string lo, string hi, List<int> planes)> groups = [];
+            string lumaInLo = LevelsRangeYMin.ToString(CultureInfo.InvariantCulture);
+            string lumaInHi = LevelsRangeYMax.ToString(CultureInfo.InvariantCulture);
+            string chromaInLo = LevelsRangeChromaSourceMin.ToString(CultureInfo.InvariantCulture);
+            string chromaInHi = LevelsRangeChromaSourceMax.ToString(CultureInfo.InvariantCulture);
+            List<(string inLo, string inHi, string lo, string hi, List<int> planes)> groups = [];
             if (LevelsRangeVsYEffective)
-                groups.Add((FormatTrimmedDecimal(LevelsRangeLo), FormatTrimmedDecimal(LevelsRangeHi), [0]));
+                groups.Add((lumaInLo, lumaInHi, FormatTrimmedDecimal(LevelsRangeLo), FormatTrimmedDecimal(LevelsRangeHi), [0]));
             if (LevelsRangeVsUEffective)
             {
                 (double lo, double hi) = LevelsRangeUChromaWindow;
-                groups.Add((FormatTrimmedDecimal(lo), FormatTrimmedDecimal(hi), [1]));
+                groups.Add((chromaInLo, chromaInHi, FormatTrimmedDecimal(lo), FormatTrimmedDecimal(hi), [1]));
             }
             if (LevelsRangeVsVEffective)
             {
                 (double lo, double hi) = LevelsRangeVChromaWindow;
-                groups.Add((FormatTrimmedDecimal(lo), FormatTrimmedDecimal(hi), [2]));
+                groups.Add((chromaInLo, chromaInHi, FormatTrimmedDecimal(lo), FormatTrimmedDecimal(hi), [2]));
             }
 
-            // Planes sharing the same window merge into one call (planes=[0, 1, 2]).
-            List<(string lo, string hi, List<int> planes)> merged = [];
-            foreach ((string lo, string hi, List<int> planes) in groups)
+            // Planes sharing the same input and output windows merge into one call.
+            List<(string inLo, string inHi, string lo, string hi, List<int> planes)> merged = [];
+            foreach ((string inLo, string inHi, string lo, string hi, List<int> planes) in groups)
             {
-                int match = merged.FindIndex(m => m.lo == lo && m.hi == hi);
+                int match = merged.FindIndex(m => m.inLo == inLo && m.inHi == inHi && m.lo == lo && m.hi == hi);
                 if (match >= 0) merged[match].planes.AddRange(planes);
-                else merged.Add((lo, hi, planes));
+                else merged.Add((inLo, inHi, lo, hi, planes));
             }
 
-            return string.Join("\r\n", merged.Select(m => _levelsRangeStretch
-                ? $"src = core.std.Levels(src, min_in={m.lo}, max_in={m.hi}, min_out=0, max_out={codeMax}, planes=[{string.Join(", ", m.planes)}])"
-                : $"src = core.std.Levels(src, min_in=0, max_in={codeMax}, min_out={m.lo}, max_out={m.hi}, planes=[{string.Join(", ", m.planes)}])"));
+            return string.Join("\r\n", merged.Select(m =>
+                $"src = core.std.Levels(src, min_in={m.inLo}, max_in={m.inHi}, min_out={m.lo}, max_out={m.hi}, planes=[{string.Join(", ", m.planes)}])"));
         }
     }
 
     // AviSynth's native Levels() combines the range window and gamma in a single call.
-    // Its input_low/input_high/output_low/output_high follow the same stretch/compress
-    // orientation as std.Levels, using the luma window because Levels has no planes argument.
-    public bool IsAviSynthLevelsRangeInsertEnabled => !LevelsRangeWindowIsFull;
+    // Input bounds stay at the source's native luma window (Levels has no planes argument)
+    // and the slider drives output_low/output_high.
+    public bool IsAviSynthLevelsRangeInsertEnabled => !LevelsRangeYIsIdentity;
 
     public string AviSynthLevelsRangeFilter
     {
@@ -4775,13 +4749,12 @@ public class FilterScribeVM : BaseVM
 
             // Levels takes positional arguments only (no named parameters):
             // Levels(input_low, gamma, input_high, output_low, output_high).
-            string codeMax = LevelsRangeCodeMax.ToString(CultureInfo.InvariantCulture);
+            string inLo = LevelsRangeYMin.ToString(CultureInfo.InvariantCulture);
+            string inHi = LevelsRangeYMax.ToString(CultureInfo.InvariantCulture);
             string lo = FormatTrimmedDecimal(LevelsRangeLo);
             string hi = FormatTrimmedDecimal(LevelsRangeHi);
             string gamma = FormatTrimmedDecimal(1);
-            return _levelsRangeStretch
-                ? $"Levels({lo}, {gamma}, {hi}, 0, {codeMax})"
-                : $"Levels(0, {gamma}, {codeMax}, {lo}, {hi})";
+            return $"Levels({inLo}, {gamma}, {inHi}, {lo}, {hi})";
         }
     }
 
