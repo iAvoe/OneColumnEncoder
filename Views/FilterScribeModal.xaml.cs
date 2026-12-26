@@ -1,4 +1,6 @@
-﻿namespace OneColumnEncoder.Views;
+﻿using OneColumnEncoder.Components.Filters;
+
+namespace OneColumnEncoder.Views;
 
 public partial class FilterScribeModal : AdaptiveWindow
 {
@@ -125,6 +127,78 @@ public partial class FilterScribeModal : AdaptiveWindow
             foreach (T descendant in EnumerateDescendants<T>(child))
                 yield return descendant;
         }
+    }
+
+    private void CurvesGraph_Notice(object? sender, CurveNoticeEventArgs e)
+    {
+        if (DataContext is FilterScribeVM vm)
+            vm.ReportCurveNotice(e.Notice);
+    }
+
+    private void CurvesGraph_SelectedPointChanged(object? sender, EventArgs e)
+    {
+        if (DataContext is FilterScribeVM vm && sender is CurveGraph graph)
+            vm.CurvesSelectedPoint = graph.SelectedPoint;
+    }
+
+    private void CurvesAdd_Click(object sender, RoutedEventArgs e)
+    {
+        if (DataContext is FilterScribeVM vm)
+            vm.AddCurvePoint();
+    }
+
+    private void CurvesAddBox_KeyDown(object sender, KeyEventArgs e)
+    {
+        if (e.Key is not (Key.Enter or Key.Return)) return;
+        e.Handled = true;
+        if (DataContext is FilterScribeVM vm)
+            vm.AddCurvePoint();
+    }
+
+    private void CurvesReset_Click(object sender, RoutedEventArgs e)
+    {
+        if (DataContext is FilterScribeVM vm)
+            vm.ResetCurve();
+    }
+
+    private void CurvesPointDelete_Click(object sender, RoutedEventArgs e)
+    {
+        if (DataContext is FilterScribeVM vm
+            && (sender as FrameworkElement)?.DataContext is CurvePointRow row)
+        {
+            vm.DeleteCurvePoint(row.Point);
+        }
+    }
+
+    private void CurvesPointBox_TextChanged(object sender, TextChangedEventArgs e)
+    {
+        if (sender is not TextBox box
+            || box.DataContext is not CurvePointRow row
+            || row.Point is not CurvePoint point
+            || DataContext is not FilterScribeVM vm)
+        {
+            return;
+        }
+
+        bool isInput = string.Equals(box.Tag as string, "Input", StringComparison.Ordinal);
+        int current = isInput ? point.Input : point.Output;
+        if (box.Text == current.ToString(CultureInfo.InvariantCulture)) return;
+
+        if (isInput) vm.SetCurvePointInput(point, box.Text);
+        else vm.SetCurvePointOutput(point, box.Text);
+    }
+
+    private void CurvesPointBox_LostFocus(object sender, RoutedEventArgs e)
+    {
+        if (sender is not TextBox box
+            || box.DataContext is not CurvePointRow row
+            || row.Point is not CurvePoint point) return;
+
+        bool isInput = string.Equals(box.Tag as string, "Input", StringComparison.Ordinal);
+        int current = isInput ? point.Input : point.Output;
+        string canonical = current.ToString(CultureInfo.InvariantCulture);
+        if (box.Text != canonical)
+            box.Text = canonical;
     }
 
     private void FFmpegFreeText_PreviewKeyDown(object sender, KeyEventArgs e)

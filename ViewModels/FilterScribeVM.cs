@@ -1,4 +1,5 @@
 using OneColumnEncoder.Components;
+using OneColumnEncoder.Components.Filters;
 using OneColumnEncoder.CPU;
 using OneColumnEncoder.Models.Analysis;
 using OneColumnEncoder.ScriptGeneration;
@@ -397,6 +398,12 @@ public class FilterScribeVM : BaseVM
     private int _colorBalanceRhTick = ColorBalanceTickDefault;
     private int _colorBalanceGhTick = ColorBalanceTickDefault;
     private int _colorBalanceBhTick = ColorBalanceTickDefault;
+    private readonly CurveModel _curvesModel = new();
+    private readonly CurvePointRow[] _curvesRows;
+    private CurvePoint? _curvesSelectedPoint;
+    private string _curvesAddInputText = string.Empty;
+    private string _curvesAddOutputText = string.Empty;
+    private CurveNotice _curvesNotice;
     // ColorBalance_x64.dll state shared by the AVS and VS tabs; the rs..bh fields mirror the ffmpeg colorbalance
     // layout (basic mode drives one channel across all three tones, advanced mode is independent),
     // keep_luma / curve_mode / dither follow the plugin defaults.
@@ -5469,6 +5476,255 @@ public class FilterScribeVM : BaseVM
 
     #endregion
 
+    #region FFmpeg curves filter
+
+    public static string CurvesTitle => FilterScribeModalLangProvider.Current["SrcScribe.CurvesTitle"];
+    public static string CurvesHint => FilterScribeModalLangProvider.Current["SrcScribe.CurvesHint"];
+    public static string CurvesAddLabel => Lang["Add"];
+    public static string CurvesResetLabel => Lang["Reset"];
+    public static string CurvesDeleteLabel => Lang.DeleteText;
+
+    public CurveModel CurvesModel => _curvesModel;
+
+    /// <summary>Fixed MaxPoints slots; the tail rows are placeholders until points fill them.</summary>
+    public CurvePointRow[] CurvesPointRows => _curvesRows;
+    public string CurvesPointCountText => string.Format(
+        FilterScribeModalLangProvider.Current["SrcScribe.CurvesPointsCount"],
+        _curvesModel.Points.Count,
+        _curvesModel.MaxPoints);
+    public bool IsCurvesAddEnabled => !_curvesModel.IsFull;
+
+    public CurvePoint? CurvesSelectedPoint
+    {
+        get => _curvesSelectedPoint;
+        set
+        {
+            if (ReferenceEquals(_curvesSelectedPoint, value)) return;
+            _curvesSelectedPoint = value;
+            OnPropertyChanged();
+            OnPropertyChanged(nameof(CurvesSelectedRow));
+        }
+    }
+
+    /// <summary>ListBox selection proxy: maps the selected slot back to its curve point,
+    /// so graph interaction and list clicks stay in sync.</summary>
+    public CurvePointRow? CurvesSelectedRow
+    {
+        get => _curvesSelectedPoint is null
+            ? null
+            : _curvesRows.FirstOrDefault(row => ReferenceEquals(row.Point, _curvesSelectedPoint));
+        set
+        {
+            CurvePoint? point = value?.Point;
+            if (!ReferenceEquals(_curvesSelectedPoint, point))
+                CurvesSelectedPoint = point;
+        }
+    }
+
+    public string CurvesAddInputText
+    {
+        get => _curvesAddInputText;
+        set
+        {
+            value ??= string.Empty;
+            if (_curvesAddInputText == value) return;
+            _curvesAddInputText = value;
+            OnPropertyChanged();
+        }
+    }
+
+    public string CurvesAddOutputText
+    {
+        get => _curvesAddOutputText;
+        set
+        {
+            value ??= string.Empty;
+            if (_curvesAddOutputText == value) return;
+            _curvesAddOutputText = value;
+            OnPropertyChanged();
+        }
+    }
+
+    public string CurvesNotice => FormatCurvesNotice(_curvesNotice);
+
+    private string? CurvesFilterChain =>
+        _curvesModel.IsIdentity
+            ? null
+            : $"curves=master='{FfmpegCurve.FormatPoints(_curvesModel.Snapshot())}'";
+
+    public string CurvesFilter =>
+        CurvesFilterChain is string chain
+            ? $"-filter:v \"{chain}\""
+            : LangProviderBase.NAText;
+    public string CurvesFilterDisplay => CurvesFilterChain ?? LangProviderBase.NAText;
+
+    public void AddCurvePoint()
+    {
+        if (!TryParseCurveLevel(_curvesAddInputText, out int input)
+            || !TryParseCurveLevel(_curvesAddOutputText, out int output))
+        {
+            SetCurvesNotice(new CurveNotice(CurveNoticeKind.InvalidNumber));
+            return;
+        }
+
+        CurveAddResult result = _curvesModel.TryAdd(input, output, out CurvePoint? added);
+        if (added is null)
+        {
+            SetCurvesNotice(result switch
+            {
+                CurveAddResult.Full => new CurveNotice(CurveNoticeKind.Full),
+                CurveAddResult.DuplicateInput => new CurveNotice(CurveNoticeKind.DuplicateInput, input),
+                CurveAddResult.EndpointLocked => new CurveNotice(CurveNoticeKind.EndpointLocked),
+                _ => new CurveNotice(CurveNoticeKind.OutOfRange),
+            });
+            return;
+        }
+
+        CurvesSelectedPoint = added;
+        _curvesAddInputText = string.Empty;
+        _curvesAddOutputText = string.Empty;
+        OnPropertyChanged(nameof(CurvesAddInputText));
+        OnPropertyChanged(nameof(CurvesAddOutputText));
+        SetCurvesNotice(default);
+    }
+
+    public void DeleteCurvePoint(CurvePoint? point)
+    {
+        if (point is null) return;
+        if (!_curvesModel.Remove(point))
+        {
+            SetCurvesNotice(new CurveNotice(CurveNoticeKind.EndpointLocked));
+            return;
+        }
+        if (ReferenceEquals(_curvesSelectedPoint, point))
+            CurvesSelectedPoint = null;
+        SetCurvesNotice(default);
+    }
+
+    public void ResetCurve()
+    {
+        _curvesModel.Reset();
+        _curvesAddInputText = string.Empty;
+        _curvesAddOutputText = string.Empty;
+        OnPropertyChanged(nameof(CurvesAddInputText));
+        OnPropertyChanged(nameof(CurvesAddOutputText));
+        if (_curvesSelectedPoint is not null && !_curvesModel.Contains(_curvesSelectedPoint))
+            CurvesSelectedPoint = null;
+        SetCurvesNotice(default);
+    }
+
+    public void SetCurvePointInput(CurvePoint point, string? text)
+    {
+        if (!TryParseCurveLevel(text, out int input))
+        {
+            SetCurvesNotice(new CurveNotice(CurveNoticeKind.InvalidNumber));
+            return;
+        }
+
+        CurveEditResult result = _curvesModel.TrySetInput(point, input, out int min, out int max);
+        switch (result)
+        {
+            case CurveEditResult.Changed:
+            case CurveEditResult.Unchanged:
+                SetCurvesNotice(default);
+                break;
+            case CurveEditResult.InputOutOfRange:
+                SetCurvesNotice(new CurveNotice(CurveNoticeKind.InputRange, input, min, max));
+                break;
+            case CurveEditResult.EndpointLocked:
+                SetCurvesNotice(new CurveNotice(CurveNoticeKind.EndpointLocked));
+                break;
+            default:
+                SetCurvesNotice(new CurveNotice(CurveNoticeKind.OutOfRange));
+                break;
+        }
+    }
+
+    public void SetCurvePointOutput(CurvePoint point, string? text)
+    {
+        if (!TryParseCurveLevel(text, out int output))
+        {
+            SetCurvesNotice(new CurveNotice(CurveNoticeKind.InvalidNumber));
+            return;
+        }
+
+        CurveEditResult result = _curvesModel.TrySetOutput(point, output);
+        switch (result)
+        {
+            case CurveEditResult.Changed:
+            case CurveEditResult.Unchanged:
+                SetCurvesNotice(default);
+                break;
+            case CurveEditResult.EndpointLocked:
+                SetCurvesNotice(new CurveNotice(CurveNoticeKind.EndpointLocked));
+                break;
+            default:
+                SetCurvesNotice(new CurveNotice(CurveNoticeKind.OutOfRange));
+                break;
+        }
+    }
+
+    public void ReportCurveNotice(CurveNotice notice) => SetCurvesNotice(notice);
+
+    private void SetCurvesNotice(CurveNotice notice)
+    {
+        if (_curvesNotice == notice) return;
+        _curvesNotice = notice;
+        OnPropertyChanged(nameof(CurvesNotice));
+    }
+
+    private string FormatCurvesNotice(CurveNotice notice)
+    {
+        FilterScribeModalLangProvider lang = FilterScribeModalLangProvider.Current;
+        return notice.Kind switch
+        {
+            CurveNoticeKind.Full => string.Format(lang["SrcScribe.CurvesNoticeFull"], _curvesModel.MaxPoints),
+            CurveNoticeKind.DuplicateInput => string.Format(lang["SrcScribe.CurvesNoticeDuplicateInput"], notice.Value),
+            CurveNoticeKind.OutOfRange => lang["SrcScribe.CurvesNoticeOutOfRange"],
+            CurveNoticeKind.EndpointLocked => lang["SrcScribe.CurvesNoticeEndpointLocked"],
+            CurveNoticeKind.InputRange => string.Format(lang["SrcScribe.CurvesNoticeInputRange"], notice.Min, notice.Max),
+            CurveNoticeKind.InvalidNumber => lang["SrcScribe.CurvesNoticeInvalidNumber"],
+            _ => string.Empty,
+        };
+    }
+
+    private static bool TryParseCurveLevel(string? text, out int value)
+    {
+        value = 0;
+        if (string.IsNullOrWhiteSpace(text)) return false;
+        return int.TryParse(text.Trim(), NumberStyles.None, CultureInfo.InvariantCulture, out value)
+            && value is >= 0 and <= FfmpegCurve.MaxLevel;
+    }
+
+    private void OnCurvesModelChanged()
+    {
+        SyncCurvesRows();
+        if (_curvesSelectedPoint is not null && !_curvesModel.Contains(_curvesSelectedPoint))
+            CurvesSelectedPoint = null;
+        // Rows shift when points are added or removed; re-query so the highlight follows the point
+        OnPropertyChanged(nameof(CurvesSelectedRow));
+        NotifyCurvesProperties();
+    }
+
+    /// <summary>Re-wraps the fixed slots: the first rows hold the points, the tail stays empty.</summary>
+    private void SyncCurvesRows()
+    {
+        for (int i = 0; i < _curvesRows.Length; i++)
+            _curvesRows[i].SetPoint(
+                i < _curvesModel.Points.Count ? _curvesModel.Points[i] : null);
+    }
+
+    private void NotifyCurvesProperties()
+    {
+        NotifyProperties(
+            nameof(CurvesPointCountText),
+            nameof(IsCurvesAddEnabled),
+            nameof(CurvesFilter),
+            nameof(CurvesFilterDisplay));
+    }
+
+    #endregion
+
     #region Tweak filter (AviSynth built-in, VapourSynth tweak_vs.dll)
 
     public static string TweakTitle =>
@@ -7980,6 +8236,9 @@ public class FilterScribeVM : BaseVM
         AvsColorBalanceCurveDropdown.SelectionChangedCommand = new ActionCmd(_ => NotifyAvsColorBalanceFilterProperties());
         InsertSelectedFilterCommand = new ActionCmd(filter => AppendSelectedFilter(filter as string), CanInsertFilter);
         InsertFFmpegFlipFilterCommand = new ActionCmd(filter => AppendFFmpegNativeFilter(filter as string), CanInsertFilter);
+        _curvesRows = [.. Enumerable.Range(0, _curvesModel.MaxPoints).Select(_ => new CurvePointRow(null))];
+        _curvesModel.Changed += (_, _) => OnCurvesModelChanged();
+        SyncCurvesRows();
         ClearFiltersCommand = new ActionCmd(_ => ClearFilters(), _ => CanClearFilters);
         ParseColorSpaceInfo(sourceFfprobeJson);
         ParseSourceResolution(sourceFfprobeJson);
@@ -9088,6 +9347,13 @@ public class FilterScribeVM : BaseVM
         OnPropertyChanged(nameof(EqBlackenLabel));
         OnPropertyChanged(nameof(EqRgbLabel));
         OnPropertyChanged(nameof(EqHint));
+        OnPropertyChanged(nameof(CurvesTitle));
+        OnPropertyChanged(nameof(CurvesHint));
+        OnPropertyChanged(nameof(CurvesAddLabel));
+        OnPropertyChanged(nameof(CurvesResetLabel));
+        OnPropertyChanged(nameof(CurvesDeleteLabel));
+        OnPropertyChanged(nameof(CurvesPointCountText));
+        OnPropertyChanged(nameof(CurvesNotice));
         OnPropertyChanged(nameof(TweakTitle));
         OnPropertyChanged(nameof(TweakHueLabel));
         OnPropertyChanged(nameof(TweakSatLabel));

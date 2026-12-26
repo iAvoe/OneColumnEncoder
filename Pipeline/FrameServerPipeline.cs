@@ -94,11 +94,16 @@ public static partial class FrameServerPipeline
         // expressions would then evaluate 8-bit data with source-depth constants). The histogram
         // itself is generated at the source depth; only the two split branches drop to 8-bit
         // yuv444p for the overlay composite.
+        //
+        // A trailing format boundary re-pins the trunk after the user filter: RGB-only filters
+        // (e.g. curves) emit a mixed-depth RGB format list through the split, and histogram's
+        // query_formats rejects any input list that mixes color families or bit depths. Re-pinning
+        // to the single source format keeps the split branches homogeneous so histogram negotiates.
         if (!rgbMode && !string.IsNullOrWhiteSpace(sourceFormat) && FFProbePixelFormatRules.IsYuv(sourceFormat))
         {
             string trunk = string.IsNullOrWhiteSpace(videoFilter)
                 ? $"[0:v]format={sourceFormat}[in];[in]split[base][src];"
-                : $"[0:v]format={sourceFormat}[in];[in]{videoFilter},split[base][src];";
+                : $"[0:v]format={sourceFormat}[in];[in]{videoFilter},format={sourceFormat},split[base][src];";
             return trunk
                 + "[base]format=yuv444p[histbase];"
                 + $"[src]{HistogramFilter},scale={histWidth}:{histHeight}:flags=lanczos,format=yuv444p[hist];"
