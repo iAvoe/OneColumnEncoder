@@ -4359,7 +4359,7 @@ public class FilterScribeVM : BaseVM
 
     #region Levels (ffmpeg lutyuv, Photoshop-style tonal range)
 
-    public static string LevelsRangeTitle => FilterScribeModalLangProvider.Current["SrcScribe.LevelsRangeTitle"];
+    public static string LevelsRangeTitle => FilterScribeModalLangProvider.Current["Levels"];
     public static string LevelsRangePointsLabel => FilterScribeModalLangProvider.Current["SrcScribe.LevelsRangePointsLabel"];
     public static string LevelsRangeMapLabel => FilterScribeModalLangProvider.Current["SrcScribe.LevelsRangeMapLabel"];
     public static string LevelsRangeStretchLabel => FilterScribeModalLangProvider.Current["SrcScribe.LevelsRangeStretchLabel"];
