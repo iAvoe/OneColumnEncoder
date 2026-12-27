@@ -171,7 +171,7 @@ public static class ScriptTemplate
             : "\r\nref = src\r\nsrc.set_output(0)";
         string suffix = "\r\n# ...force src as the B preview output, so A/B preview can display output 1...\r\nsrc.set_output(1)";
         string histogramSection = histogramEnabled
-            ? $"\r\n{HistogramOverlayScriptProvider.BuildOverlaySection()}"
+            ? $"\r\n{HistogramOverlayScriptProvider.BuildVpyHistogramScript()}"
             : string.Empty;
 
         string content = string.IsNullOrWhiteSpace(userInput)

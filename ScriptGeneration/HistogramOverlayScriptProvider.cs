@@ -11,8 +11,9 @@ namespace OneColumnEncoder.ScriptGeneration;
 /// involved in the VapourSynth preview line. The AviSynth overlay is a self-contained function
 /// call inserted after the filter chain, so the implicit Last update forwards the composited
 /// clip to the output.
+/// Both scripts scale the rendered graph into the panel with point (nearest-neighbor) resize so
+/// the histogram bars and calibration marks stay crisp instead of turning blurry.
 /// </summary>
-/// Both AviSynth and VapourSynth shoud us point resize, like core.resize.Point to avoid bluriness.
 public static class HistogramOverlayScriptProvider
 {
     public const string PluginFileName = "histogram_vs.dll";
@@ -38,7 +39,7 @@ function AddHist(clip c) {
     # scaling the 240-row graph into the panel.
     hist = __HISTOGRAM_SOURCE__.Histogram(mode="levels", factor=88, bits=8, keepsource=false)
     hist = hist.Crop(0, 0, 0, -16)
-    hist = hist.BicubicResize(hw, hh)
+    hist = hist.PointResize(hw, hh)
 
     # Top-right corner with a 24px margin; Overlay keeps the base clip format.
     return Overlay(c, hist, x=Max(0, c.Width - hw - 24), y=24)
@@ -60,8 +61,13 @@ function AddHist(clip c) {
         return $"{helper}\r\n{script}\r\nAddHist(Last)";
     }
 
-    // TODO: VapourSynth script should not be named as AviSynth, change name
-    public static string BuildOverlaySection()
+    /// <summary>
+    /// Builds the VapourSynth histogram overlay section: loads the bundled histogram plugin when
+    /// missing, renders the Levels scope at the integer scale closest to the panel width, point
+    /// resizes the cropped graph into the panel, and composites it top-right over both the A
+    /// (ref) and B (src) preview clips.
+    /// </summary>
+    public static string BuildVpyHistogramScript()
     {
         return $"""
 if not hasattr(core, "hist"):
@@ -72,7 +78,7 @@ if not hasattr(core, "hist"):
 # height follows the 843:600 panel aspect, and both shrink together so the 24px margins fit.
 # histogram_vs.dll draws the Y/U/V graphs in the top 240 rows of a 256*scale-wide scope strip
 # it appends. Pick the integer scale closest to the panel width so the graph is rendered near
-# its final size, then crop the scope strip and resize it into the panel.
+# its final size, then crop the scope strip and point resize it into the panel.
 HIST_WIDTH_RATIO = 0.17
 HIST_ASPECT = 843.0 / 600.0
 HIST_NATIVE_W = 256
@@ -112,7 +118,7 @@ def build_overlay(clip):
     hist_crop = core.std.CropRel(
         hist_full, left=base.width, right=0, top=0,
         bottom=max(0, hist_full.height - HIST_STRIP_H))
-    hist = core.resize.Bicubic(hist_crop, width=hist_w, height=hist_h, format=base.format)
+    hist = core.resize.Point(hist_crop, width=hist_w, height=hist_h, format=base.format)
 
     left = max(0, base.width - hist_w - MARGIN)
     top = min(MARGIN, max(0, base.height - hist_h))
