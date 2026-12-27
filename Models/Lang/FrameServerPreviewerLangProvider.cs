@@ -37,7 +37,7 @@ public class FrameServerPreviewerLangProvider(string languageCode) : LangProvide
             ["FrameServer.NextFrameButtonText"] = "Next frame",
             ["FrameServer.HistogramButtonText"] = "Histogram",
             ["FrameServer.HistogramHint"] = "Overlay a stacked histogram on the next preview (FFmpeg, VapourSynth and AviSynth tabs)",
-            ["FrameServer.HistogramRgbHint"] = "Compute the histogram in RGB (gbrp) with colored components; requires Histogram",
+            ["FrameServer.HistogramRgbHint"] = "Compute the histogram in RGB with colored components; requires Histogram",
         },
         ["zh-cn"] = new()
         {
@@ -68,7 +68,7 @@ public class FrameServerPreviewerLangProvider(string languageCode) : LangProvide
             ["FrameServer.NextFrameButtonText"] = "下一帧",
             ["FrameServer.HistogramButtonText"] = "直方图",
             ["FrameServer.HistogramHint"] = "在下一次预览帧右上角叠加堆叠直方图（FFmpeg、VapourSynth 与 AviSynth 标签页）",
-            ["FrameServer.HistogramRgbHint"] = "以 RGB（gbrp）计算直方图并使用彩色分量；需勾选“直方图”",
+            ["FrameServer.HistogramRgbHint"] = "以 RGB 计算直方图并使用彩色分量；需勾选“直方图”",
         },
         ["zh-tw"] = new()
         {
@@ -99,7 +99,7 @@ public class FrameServerPreviewerLangProvider(string languageCode) : LangProvide
             ["FrameServer.NextFrameButtonText"] = "下一幀",
             ["FrameServer.HistogramButtonText"] = "直方圖",
             ["FrameServer.HistogramHint"] = "在下一次預覽幀右上角疊加堆疊直方圖（FFmpeg、VapourSynth 與 AviSynth 分頁）",
-            ["FrameServer.HistogramRgbHint"] = "以 RGB（gbrp）計算直方圖並使用彩色分量；需勾選「直方圖」",
+            ["FrameServer.HistogramRgbHint"] = "以 RGB 計算直方圖並使用彩色分量；需勾選「直方圖」",
         },
     };
 
@@ -134,7 +134,7 @@ public class FrameServerPreviewerLangProvider(string languageCode) : LangProvide
             ["FrameServer.NextFrameButtonText"] = "Suiv.",
             ["FrameServer.HistogramButtonText"] = "Histo.",
             ["FrameServer.HistogramHint"] = "Superposer un histogramme empilé au prochain aperçu (onglets FFmpeg, VapourSynth et AviSynth)",
-            ["FrameServer.HistogramRgbHint"] = "Calcule l'histogramme en RVB (gbrp) avec des composants colorés ; nécessite Histogramme",
+            ["FrameServer.HistogramRgbHint"] = "Calcule l'histogramme en RVB avec des composants colorés ; nécessite Histogramme",
         };
         Data["es"] = new(Data["en"])
         {
@@ -165,7 +165,7 @@ public class FrameServerPreviewerLangProvider(string languageCode) : LangProvide
             ["FrameServer.NextFrameButtonText"] = "Siguiente",
             ["FrameServer.HistogramButtonText"] = "Histo.",
             ["FrameServer.HistogramHint"] = "Superponer un histograma apilado en la próxima vista previa (pestañas FFmpeg, VapourSynth y AviSynth)",
-            ["FrameServer.HistogramRgbHint"] = "Calcular el histograma en RGB (gbrp) con componentes de color; requiere Histograma",
+            ["FrameServer.HistogramRgbHint"] = "Calcular el histograma en RGB con componentes de color; requiere Histograma",
         };
         Data["ja"] = new(Data["en"])
         {
@@ -196,7 +196,7 @@ public class FrameServerPreviewerLangProvider(string languageCode) : LangProvide
             ["FrameServer.NextFrameButtonText"] = "次のフレーム",
             ["FrameServer.HistogramButtonText"] = "ヒストグラム",
             ["FrameServer.HistogramHint"] = "次回のプレビューの右上に積み上げヒストグラムを重ねます（FFmpeg、VapourSynth、AviSynth タブ）",
-            ["FrameServer.HistogramRgbHint"] = "RGB (gbrp) でカラー成分のヒストグラムを計算します。「ヒストグラム」のチェックが必要です",
+            ["FrameServer.HistogramRgbHint"] = "RGB でカラー成分のヒストグラムを計算します。「ヒストグラム」のチェックが必要です",
         };
         Data["ru"] = new(Data["en"])
         {
@@ -227,7 +227,7 @@ public class FrameServerPreviewerLangProvider(string languageCode) : LangProvide
             ["FrameServer.NextFrameButtonText"] = "След. кадр",
             ["FrameServer.HistogramButtonText"] = "Гистогр.",
             ["FrameServer.HistogramHint"] = "Наложить стековую гистограмму на следующий кадр предпросмотра (вкладки FFmpeg, VapourSynth и AviSynth)",
-            ["FrameServer.HistogramRgbHint"] = "Считать гистограмму в RGB (gbrp) с цветными компонентами; требуется гистограмма",
+            ["FrameServer.HistogramRgbHint"] = "Считать гистограмму в RGB с цветными компонентами; требуется гистограмма",
         };
         Data["de"] = new(Data["en"])
         {
@@ -258,7 +258,7 @@ public class FrameServerPreviewerLangProvider(string languageCode) : LangProvide
             ["FrameServer.NextFrameButtonText"] = "Nächst. Bild",
             ["FrameServer.HistogramButtonText"] = "Histo.",
             ["FrameServer.HistogramHint"] = "Ein gestapeltes Histogramm auf die nächste Vorschau legen (FFmpeg-, VapourSynth- und AviSynth-Tab)",
-            ["FrameServer.HistogramRgbHint"] = "Histogramm in RGB (gbrp) mit farbigen Komponenten berechnen; erfordert Histogramm",
+            ["FrameServer.HistogramRgbHint"] = "Histogramm in RGB mit farbigen Komponenten berechnen; erfordert Histogramm",
         };
         Data["ko"] = new(Data["en"])
         {
@@ -289,7 +289,7 @@ public class FrameServerPreviewerLangProvider(string languageCode) : LangProvide
             ["FrameServer.NextFrameButtonText"] = "다음 프레임",
             ["FrameServer.HistogramButtonText"] = "히스토그램",
             ["FrameServer.HistogramHint"] = "다음 미리보기 프레임 오른쪽 위에 스택 히스토그램을 겹칩니다 (FFmpeg, VapourSynth 및 AviSynth 탭)",
-            ["FrameServer.HistogramRgbHint"] = "RGB(gbrp)에서 컬러 성분의 히스토그램을 계산합니다; '히스토그램' 체크가 필요합니다",
+            ["FrameServer.HistogramRgbHint"] = "RGB에서 컬러 성분의 히스토그램을 계산합니다; '히스토그램' 체크가 필요합니다",
         };
         Data["pt-br"] = new(Data["en"])
         {
@@ -320,7 +320,7 @@ public class FrameServerPreviewerLangProvider(string languageCode) : LangProvide
             ["FrameServer.NextFrameButtonText"] = "Próximo",
             ["FrameServer.HistogramButtonText"] = "Histo.",
             ["FrameServer.HistogramHint"] = "Sobrepor um histograma empilhado na próxima visualização (abas FFmpeg, VapourSynth e AviSynth)",
-            ["FrameServer.HistogramRgbHint"] = "Calcular o histograma em RGB (gbrp) com componentes coloridos; requer Histograma",
+            ["FrameServer.HistogramRgbHint"] = "Calcular o histograma em RGB com componentes coloridos; requer Histograma",
         };
     }
 

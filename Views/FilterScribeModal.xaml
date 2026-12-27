@@ -2996,8 +2996,9 @@
                                        Margin="2.5 0 0 0" />
                         </StackPanel>
                     </CheckBox>
-                    <!-- RGB mode only changes the colorspace on FFmpeg; the VapourSynth overlay
-                         adapts to RGB sources on its own, so the toggle is hidden there. -->
+                    <!-- RGB mode switches FFmpeg to gbrp and converts AviSynth's histogram source
+                         to planar RGB; the VapourSynth overlay adapts to RGB sources on its own,
+                         so the toggle is hidden there. -->
                     <CheckBox Margin="5 0 0 0"
                               VerticalAlignment="Center"
                               Content="RGB"

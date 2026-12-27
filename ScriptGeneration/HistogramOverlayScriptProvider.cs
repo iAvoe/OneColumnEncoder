@@ -12,13 +12,13 @@ namespace OneColumnEncoder.ScriptGeneration;
 /// call inserted after the filter chain, so the implicit Last update forwards the composited
 /// clip to the output.
 /// </summary>
+/// Both AviSynth and VapourSynth shoud us point resize, like core.resize.Point to avoid bluriness.
 public static class HistogramOverlayScriptProvider
 {
     public const string PluginFileName = "histogram_vs.dll";
 
     public static string PluginPath => Path.Combine(LsmashPluginPathProvider.PluginsDirectory, PluginFileName);
-
-    private const string AvsHistogramFunction = """
+    private const string AvsHistogramFunctionTemplate = """
 function AddHist(clip c) {
     # Panel width = 17% of the current frame width; height follows the 843:600 panel aspect.
     # Both shrink together when the source frame minus the 24px margins cannot fit the panel.
@@ -31,11 +31,12 @@ function AddHist(clip c) {
     hw = Max(2, Floor(hw * fit / 2.0) * 2)
     hh = Max(2, Floor(hh * fit / 2.0) * 2)
 
-    # Histogram only (keepsource=false). bits=8 gives a 256-bin, 256px-wide graph matching the
-    # VapourSynth Levels scope; AviSynth has no log scaling, so its bars stay linear while VS
-    # keeps log=1. markers=true (default) keeps the colored backgrounds and calibration marks;
-    # crop the reserved 16-row strip away before scaling the 240-row graph into the panel.
-    hist = c.Histogram(mode="levels", factor=80.0, bits=8, keepsource=false)
+    # Histogram only (keepsource=false). bits=8 gives a
+    # 256-bin, 256px-wide graph matching the VapourSynth Levels scope. AviSynth has no log
+    # scaling, so its bars stay linear while VS keeps log=1. markers=true (default) keeps the
+    # colored backgrounds and calibration marks; crop the reserved 16-row strip away before
+    # scaling the 240-row graph into the panel.
+    hist = __HISTOGRAM_SOURCE__.Histogram(mode="levels", factor=88, bits=8, keepsource=false)
     hist = hist.Crop(0, 0, 0, -16)
     hist = hist.BicubicResize(hw, hh)
 
@@ -47,11 +48,19 @@ function AddHist(clip c) {
     /// <summary>
     /// Wraps an AviSynth script body with the histogram helper and calls it as a standalone
     /// expression after the body, so AviSynth's implicit Last update feeds the composited clip
-    /// to the output without assigning any variable.
+    /// to the output without assigning any variable. RGB mode converts the histogram source to
+    /// planar RGB so Histogram("levels") draws the colored R/G/B bars; the base clip stays as-is.
     /// </summary>
-    public static string BuildAvsHistogramScript(string script) =>
-        $"{AvsHistogramFunction.ReplaceLineEndings("\r\n")}\r\n{script}\r\nAddHist(Last)";
+    public static string BuildAvsHistogramScript(string script, bool histogramRgbEnabled = false)
+    {
+        string histogramSource = histogramRgbEnabled ? "c.ConvertToPlanarRGB()" : "c";
+        string helper = AvsHistogramFunctionTemplate
+            .Replace("__HISTOGRAM_SOURCE__", histogramSource)
+            .ReplaceLineEndings("\r\n");
+        return $"{helper}\r\n{script}\r\nAddHist(Last)";
+    }
 
+    // TODO: VapourSynth script should not be named as AviSynth, change name
     public static string BuildOverlaySection()
     {
         return $"""

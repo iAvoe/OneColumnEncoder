@@ -203,7 +203,7 @@ public class FrameServerPreviewerVM : BaseVM, IPreviewViewModel
         }
     }
 
-    /// <summary>Whether the histogram is computed in RGB (gbrp) instead of the source colorspace.</summary>
+    /// <summary>Whether the histogram is computed in RGB (FFmpeg gbrp, AviSynth planar RGB) instead of the source colorspace.</summary>
     private bool _histogramRgbEnabled;
     public bool HistogramRgbEnabled
     {
@@ -214,10 +214,10 @@ public class FrameServerPreviewerVM : BaseVM, IPreviewViewModel
     /// <summary>All frame server previews support baking the histogram overlay.</summary>
     public bool CanUseHistogram => _kind is FrameServerKind.FFmpeg or FrameServerKind.VapourSynth or FrameServerKind.AviSynth;
 
-    /// <summary>Only FFmpeg previews offer the RGB histogram mode: its gbrp histogram changes the
-    /// colorspace, while the VapourSynth overlay adapts to RGB sources automatically and the
-    /// AviSynth overlay keeps the base clip format, so the toggle would be a no-op there.</summary>
-    public bool ShowsHistogramRgbToggle => _kind is FrameServerKind.FFmpeg;
+    /// <summary>FFmpeg previews switch the histogram to gbrp and AviSynth previews convert the
+    /// histogram source to planar RGB for colored bars; the VapourSynth overlay adapts to RGB
+    /// sources automatically, so the toggle is hidden there.</summary>
+    public bool ShowsHistogramRgbToggle => _kind is FrameServerKind.FFmpeg or FrameServerKind.AviSynth;
 
     public string HistogramButtonText => Lang.HistogramButtonText;
     public string HistogramHint => Lang.HistogramHint;
