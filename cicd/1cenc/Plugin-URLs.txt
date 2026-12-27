@@ -39,32 +39,35 @@ Tweak (VS, x64)
 - Original C code project: https://github.com/Noctem/vapoursynth-tweak
 - https://github.com/iAvoe/Tweak_VS
 
-vsTAAmbk_lite（VS, .py）
+vsTAAmbk_lite (VS, .py)
 - Original: https://github.com/HomeOfVapourSynthEvolution/vsTAAmbk
 - Link: https://github.com/iAvoe/vsTAAmbk_lite
 
-TCanny（VS, x64）
+TCanny (VS, x64)
 - https://github.com/HomeOfVapourSynthEvolution/VapourSynth-TCanny
 - Used by vsTAAmbk_lite
 
-zsmooth（VS, x64）
+zsmooth (VS, x64)
 - https://github.com/adworacz/zsmooth
-- Used by vsTAAmbk_lite（RemoveGrain/Repair，取代已过时的 rgvs/RemoveGrainVS）
+- Used by vsTAAmbk_lite (RemoveGrain/Repair，取代已过时的 rgvs/RemoveGrainVS)
 
-AWarp（VS, x64）
+AWarp (VS, x64)
 - https://github.com/HolyWu/VapourSynth-AWarp
 - Used by vsTAAmbk_lite
 
-EEDI3M（VS, x64）
+EEDI3M (VS, x64)
 - https://github.com/HolyWu/VapourSynth-EEDI3
 - Used by vsTAAmbk_lite
 
-MVUtensils（VS, x64）
+MVUtensils (VS, x64)
 - https://github.com/myrsloik/mvutensils
 - Used by vsTAAmbk_lite
 
-histogram_vs（VS, x64）
+histogram_vs (VS, x64)
 - Original:
   - https://github.com/dubhatervapoursynth/vapoursynth-histogram
   - https://github.com/Jaded-Encoding-Thaumaturgy/vs-view/tree/main/src/plugins/histogram
-- Link: TBA
+- Updated: https://github.com/iAvoe/Histogram_VS
+
+gradation (AVS, x86_64)
+- https://github.com/magiblot/gradation

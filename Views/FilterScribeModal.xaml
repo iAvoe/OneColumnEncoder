@@ -2233,7 +2233,7 @@
 
                     <Expander Header="{Binding CurvesTitle}"
                               Style="{StaticResource FilterGroupExpander}">
-                        <StackPanel Visibility="{Binding IsFFmpegTabSelected, Converter={StaticResource BoolToVisibility}}">
+                        <StackPanel Visibility="{Binding IsAvsOrFFmpegTabSelected, Converter={StaticResource BoolToVisibility}}">
                             <!-- Graph on the left, point list on its right; only the list width shrinks -->
                             <Grid Margin="0 5 0 0">
                                 <Grid.ColumnDefinitions>
@@ -2425,8 +2425,8 @@
                                 </StackPanel>
                             </Grid>
 
-                            <Button Content="{Binding CurvesFilterDisplay}"
-                                    CommandParameter="{Binding CurvesFilter}"
+                            <Button Content="{Binding SelectedCurvesFilterDisplay}"
+                                    CommandParameter="{Binding SelectedCurvesFilter}"
                                     Style="{StaticResource FilterRowButton}" />
                             <comps:HintPanel Margin="0 2.5 0 0"
                                              Text="{Binding CurvesHint}" />

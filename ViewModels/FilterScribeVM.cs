@@ -272,7 +272,9 @@ public class FilterScribeVM : BaseVM
     // Eedi3 (2) and NNEDI3 (3) via vszip, or disabled (0), so the AA plane checkboxes map
     // to aatype/aatypeu/aatypev = kernel/0. Float parameters use 0.1-scaled integer slider ticks.
     private const string TAAmbkModuleName = "vsTAAmbk_lite";
-    private const string TAAmbkImportDisplayPrefix = "$ Import: ";
+    // Shared by every bundled-script import row (vsTAAmbk_lite, ApplyGradationCurves.avsi):
+    // the real script line is replaced by this summary on the filter row.
+    private const string ScriptImportDisplayPrefix = "$ Import: ";
     private const int TAAmbkAaTypeDisabledValue = 0;
     private const int TAAmbkAaTypeEedi3Value = 2;
     private const int TAAmbkAaTypeNnedi3Value = 3;
@@ -738,6 +740,8 @@ public class FilterScribeVM : BaseVM
             nameof(SelectedColorBalanceFilter),
             nameof(SelectedTweakFilterDisplay),
             nameof(SelectedTweakFilter),
+            nameof(SelectedCurvesFilterDisplay),
+            nameof(SelectedCurvesFilter),
             nameof(SelectedDenoiseFilterDisplay),
             nameof(SelectedDenoiseFilter),
             nameof(SelectedSubtitleFilterDisplay),
@@ -3522,7 +3526,7 @@ public class FilterScribeVM : BaseVM
         get
         {
             if (!IsTAAmbkAvailable) return LangProviderBase.NAText;
-            string importLine = $"{TAAmbkImportDisplayPrefix}{TAAmbkModuleName}";
+            string importLine = $"{ScriptImportDisplayPrefix}{TAAmbkModuleName}";
             return $"{importLine}\r\n{BuildPluginLoadDisplay(BuildTAAmbkFilterBody())}";
         }
     }
@@ -5476,7 +5480,7 @@ public class FilterScribeVM : BaseVM
 
     #endregion
 
-    #region FFmpeg curves filter
+    #region Curves filter (FFmpeg curves, AviSynth GradationCurve)
 
     public static string CurvesTitle => FilterScribeModalLangProvider.Current["SrcScribe.CurvesTitle"];
     public static string CurvesHint => FilterScribeModalLangProvider.Current["SrcScribe.CurvesHint"];
@@ -5557,6 +5561,62 @@ public class FilterScribeVM : BaseVM
             ? $"-filter:v \"{chain}\""
             : LangProviderBase.NAText;
     public string CurvesFilterDisplay => CurvesFilterChain ?? LangProviderBase.NAText;
+
+    // GradationCurve plugin: lumaPoints flattens the control points into alternating input/output
+    // levels ("0,0,107,127,255,255"); chroma planes are not exposed, so the curve applies to luma
+    // only, matching the ffmpeg master= channel. The bundled ApplyGradationCurves.avsi wraps the
+    // plugin function, so its Import line accompanies the plugin load, like the vsTAAmbk_lite
+    // script import on the VapourSynth side.
+    private string? AviSynthCurvesFilterCall =>
+        _curvesModel.IsIdentity
+            ? null
+            : "ApplyGradationCurves(lumaPoints=\"" + string.Join(",",
+                _curvesModel.Snapshot().SelectMany(point => new[]
+                {
+                    point.Input.ToString(CultureInfo.InvariantCulture),
+                    point.Output.ToString(CultureInfo.InvariantCulture)
+                })) + "\")";
+
+    private const string AviSynthCurvesScriptName = "ApplyGradationCurves.avsi";
+
+    private string AviSynthCurvesFilterLoadLine
+    {
+        get
+        {
+            bool is64Bit = Environment.Is64BitProcess;
+            string pluginsDir = BundledToolPathResolver.ResolveFolder(
+                is64Bit ? "x64-AVS-VS-plugins" : "x86-AVS-VS-plugins");
+            return $"LoadPlugin(\"{Path.Combine(pluginsDir, is64Bit ? "GradationCurve_x64.dll" : "GradationCurve_x86.dll")}\")";
+        }
+    }
+
+    public string AviSynthCurvesFilter
+    {
+        get
+        {
+            if (AviSynthCurvesFilterCall is not string call)
+                return LangProviderBase.NAText;
+            string scriptsDir = BundledToolPathResolver.ResolveFolder("AVS-VS-scripts");
+            string importLine = $"Import(\"{Path.Combine(scriptsDir, AviSynthCurvesScriptName)}\")";
+            return $"{AviSynthCurvesFilterLoadLine}\r\n{importLine}\r\n{call}";
+        }
+    }
+
+    public string AviSynthCurvesFilterDisplay
+    {
+        get
+        {
+            if (AviSynthCurvesFilterCall is not string call)
+                return LangProviderBase.NAText;
+            string body = $"{AviSynthCurvesFilterLoadLine}\r\n{call}";
+            return $"{ScriptImportDisplayPrefix}{AviSynthCurvesScriptName}\r\n{BuildPluginLoadDisplay(body)}";
+        }
+    }
+
+    public string SelectedCurvesFilterDisplay =>
+        GetSelectedTabFilter(AviSynthCurvesFilterDisplay, LangProviderBase.NAText, CurvesFilterDisplay);
+    public string SelectedCurvesFilter =>
+        GetSelectedTabFilter(AviSynthCurvesFilter, LangProviderBase.NAText, CurvesFilter);
 
     public void AddCurvePoint()
     {
@@ -5721,7 +5781,11 @@ public class FilterScribeVM : BaseVM
             nameof(CurvesPointCountText),
             nameof(IsCurvesAddEnabled),
             nameof(CurvesFilter),
-            nameof(CurvesFilterDisplay));
+            nameof(CurvesFilterDisplay),
+            nameof(AviSynthCurvesFilter),
+            nameof(AviSynthCurvesFilterDisplay),
+            nameof(SelectedCurvesFilter),
+            nameof(SelectedCurvesFilterDisplay));
     }
 
     #endregion
@@ -7818,7 +7882,8 @@ public class FilterScribeVM : BaseVM
     }
 
     // Plugin loads all point at the same bundled folder, so a load line that already
-    // exists in the script (whole-line match) is never inserted again; the fmtconv
+    // exists in the script (whole-line match) is never inserted again; script import
+    // lines (TAAmbk preamble, AviSynth Import) dedupe the same way, and the fmtconv
     // hasattr guard is dropped together with its load line to keep the block intact.
     private static string DropExistingPluginLoads(string script, string filter)
     {
@@ -7844,6 +7909,9 @@ public class FilterScribeVM : BaseVM
             if (IsPluginLoadLine(trimmed) && scriptLines.Contains(trimmed, StringComparer.Ordinal))
                 continue;
 
+            if (IsAvsScriptImportLine(trimmed) && scriptLines.Contains(trimmed, StringComparer.Ordinal))
+                continue;
+
             if (IsTAAmbkPreambleLine(trimmed) && scriptLines.Contains(trimmed, StringComparer.Ordinal))
                 continue;
 
@@ -7851,6 +7919,11 @@ public class FilterScribeVM : BaseVM
         }
         return string.Join("\r\n", kept);
     }
+
+    // AviSynth Import("...") lines dedupe like plugin loads: an identical whole line already
+    // present in the script is never inserted again.
+    private static bool IsAvsScriptImportLine(string trimmedLine) =>
+        trimmedLine.StartsWith("Import(\"", StringComparison.Ordinal);
 
     private static bool IsTAAmbkPreambleLine(string trimmedLine) =>
         trimmedLine == "import sys"
