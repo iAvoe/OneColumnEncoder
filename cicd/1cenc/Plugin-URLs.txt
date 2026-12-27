@@ -70,4 +70,4 @@ histogram_vs (VS, x64)
 - Updated: https://github.com/iAvoe/Histogram_VS
 
 gradation (AVS, x86_64)
-- https://github.com/magiblot/gradation
+- http://avisynth.nl/index.php/GradationCurve
