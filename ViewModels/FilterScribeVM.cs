@@ -5480,7 +5480,7 @@ public class FilterScribeVM : BaseVM
 
     #endregion
 
-    #region Curves filter (FFmpeg curves, AviSynth GradationCurve)
+    #region Curves filter (FFmpeg curves, AviSynth GradationCurve, VapourSynth curve_vs)
 
     public static string CurvesTitle => FilterScribeModalLangProvider.Current["SrcScribe.CurvesTitle"];
     public static string CurvesHint => FilterScribeModalLangProvider.Current["SrcScribe.CurvesHint"];
@@ -5613,10 +5613,50 @@ public class FilterScribeVM : BaseVM
         }
     }
 
+    // curve_vs.dll Curve(): y carries the same comma-separated alternating input/output
+    // flattening as the AviSynth lumaPoints string, with the levels normalized to the
+    // plugin's 0..1 key point range using the shared FFmpeg rounding, so the Y curve
+    // matches the ffmpeg master= channel ("y=[0,0,0.419608,0.49804,1,1]"); only the Y
+    // plane is exposed.
+    private string? VapourSynthCurvesFilterCall =>
+        _curvesModel.IsIdentity
+            ? null
+            : "src = core.curve.Curve(src, y=[" + string.Join(",",
+                _curvesModel.Snapshot().SelectMany(point => new[]
+                {
+                    FfmpegCurve.ToUnit(point.Input).ToString("0.######", CultureInfo.InvariantCulture),
+                    FfmpegCurve.ToUnit(point.Output).ToString("0.######", CultureInfo.InvariantCulture)
+                })) + "])";
+
+    public string VapourSynthCurvesFilter
+    {
+        get
+        {
+            if (VapourSynthCurvesFilterCall is not string call)
+                return LangProviderBase.NAText;
+            string curvePath = Path.Combine(CurvePluginDirectory, "curve_vs.dll");
+            return $"core.std.LoadPlugin(path=r\"{curvePath}\")\r\n{call}";
+        }
+    }
+
+    public string VapourSynthCurvesFilterDisplay
+    {
+        get
+        {
+            if (VapourSynthCurvesFilterCall is not string call)
+                return LangProviderBase.NAText;
+            return BuildPluginLoadDisplay(VapourSynthCurvesFilter);
+        }
+    }
+
+    // curve_vs.dll is an x64-only plugin in the bundled folder.
+    private static string CurvePluginDirectory =>
+        BundledToolPathResolver.ResolveFolder("x64-AVS-VS-plugins");
+
     public string SelectedCurvesFilterDisplay =>
-        GetSelectedTabFilter(AviSynthCurvesFilterDisplay, LangProviderBase.NAText, CurvesFilterDisplay);
+        GetSelectedTabFilter(AviSynthCurvesFilterDisplay, VapourSynthCurvesFilterDisplay, CurvesFilterDisplay);
     public string SelectedCurvesFilter =>
-        GetSelectedTabFilter(AviSynthCurvesFilter, LangProviderBase.NAText, CurvesFilter);
+        GetSelectedTabFilter(AviSynthCurvesFilter, VapourSynthCurvesFilter, CurvesFilter);
 
     public void AddCurvePoint()
     {
@@ -5784,6 +5824,8 @@ public class FilterScribeVM : BaseVM
             nameof(CurvesFilterDisplay),
             nameof(AviSynthCurvesFilter),
             nameof(AviSynthCurvesFilterDisplay),
+            nameof(VapourSynthCurvesFilter),
+            nameof(VapourSynthCurvesFilterDisplay),
             nameof(SelectedCurvesFilter),
             nameof(SelectedCurvesFilterDisplay));
     }
