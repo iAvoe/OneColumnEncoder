@@ -4,15 +4,14 @@ namespace OneColumnEncoder.ScriptGeneration;
 
 /// <summary>
 /// Builds the histogram overlay sections for the preview scripts. VapourSynth renders the scope
-/// with the bundled histogram_vs.dll (core.hist.Levels) at the horizontal scale closest to the
-/// panel width, then crops its scope strip and composites it at the same top-right panel
-/// geometry as the AviSynth helper. The panel is 17% of the source width with the 843:600
-/// aspect, and both shrink together when the 24px margins cannot fit. No FFmpeg process is
-/// involved in the VapourSynth preview line. The AviSynth overlay is a self-contained function
-/// call inserted after the filter chain, so the implicit Last update forwards the composited
-/// clip to the output.
-/// Both scripts scale the rendered graph into the panel with point (nearest-neighbor) resize so
-/// the histogram bars and calibration marks stay crisp instead of turning blurry.
+/// with the bundled histogram_vs.dll (core.hist.Levels) at the integer scale closest to the
+/// 17%-of-width panel target, then crops its scope strip and composites it at the same top-right
+/// panel geometry as the AviSynth helper. The panel keeps the graph's native width and only
+/// stretches its height with point (nearest-neighbor) resize, so the histogram bars and
+/// calibration marks stay crisp instead of turning blurry; the width is point-resized only when
+/// the 24px margins force the whole panel to shrink. No FFmpeg process is involved in the
+/// VapourSynth preview line. The AviSynth overlay is a self-contained function call inserted
+/// after the filter chain, so the implicit Last update forwards the composited clip to the output.
 /// </summary>
 public static class HistogramOverlayScriptProvider
 {
@@ -21,14 +20,15 @@ public static class HistogramOverlayScriptProvider
     public static string PluginPath => Path.Combine(LsmashPluginPathProvider.PluginsDirectory, PluginFileName);
     private const string AvsHistogramFunctionTemplate = """
 function AddHist(clip c) {
-    # Panel width = 17% of the current frame width; height follows the 843:600 panel aspect.
-    # Both shrink together when the source frame minus the 24px margins cannot fit the panel.
+    # The panel keeps the graph's native 256px width and only stretches its height with the
+    # 843:600 panel aspect, so point-resized bars stay evenly spaced and crisp. Point-resizing
+    # the width happens only when the source frame minus the 24px margins forces a shrink.
+    hw = 256
+    hh = Max(2, Round(hw * 843.0 / 600.0))
     aw = Max(2, c.Width - 48)
     ah = Max(2, c.Height - 48)
-    hw = Max(2, Round(c.Width * 0.17))
-    hh = Max(2, Round(hw * 843.0 / 600.0))
     fit = Min(1.0, Min(aw / Float(hw), ah / Float(hh)))
-    # YUV 4:2:0 resizers require even dimensions.
+    # Shrink case: YUV 4:2:0 resizers require even dimensions.
     hw = Max(2, Floor(hw * fit / 2.0) * 2)
     hh = Max(2, Floor(hh * fit / 2.0) * 2)
 
@@ -63,9 +63,9 @@ function AddHist(clip c) {
 
     /// <summary>
     /// Builds the VapourSynth histogram overlay section: loads the bundled histogram plugin when
-    /// missing, renders the Levels scope at the integer scale closest to the panel width, point
-    /// resizes the cropped graph into the panel, and composites it top-right over both the A
-    /// (ref) and B (src) preview clips.
+    /// missing, renders the Levels scope at the integer scale closest to the 17%-of-width panel
+    /// target, keeps that native width while point-stretching only the graph height into the
+    /// panel, and composites it top-right over both the A (ref) and B (src) preview clips.
     /// </summary>
     public static string BuildVpyHistogramScript()
     {
@@ -74,11 +74,12 @@ if not hasattr(core, "hist"):
     core.std.LoadPlugin(r"{PluginPath}")
 
 # ===== Histogram overlay (VapourSynth script only) =====
-# Same layout as the AviSynth AddHist helper: panel width is 17% of the source width,
-# height follows the 843:600 panel aspect, and both shrink together so the 24px margins fit.
+# Same layout as the AviSynth AddHist helper: the panel keeps the graph's native width
+# (256*scale, the integer scale closest to the 17%-of-width target), point-stretches only
+# its height to the 843:600 panel aspect, and point-resizes the whole panel down only when
+# the 24px margins cannot fit it.
 # histogram_vs.dll draws the Y/U/V graphs in the top 240 rows of a 256*scale-wide scope strip
-# it appends. Pick the integer scale closest to the panel width so the graph is rendered near
-# its final size, then crop the scope strip and point resize it into the panel.
+# it appends, so crop the scope strip and point resize its height into the panel.
 HIST_WIDTH_RATIO = 0.17
 HIST_ASPECT = 843.0 / 600.0
 HIST_NATIVE_W = 256
@@ -102,13 +103,16 @@ def build_overlay(clip):
 
     avail_w = max(2, clip.width - 2 * MARGIN)
     avail_h = max(2, clip.height - 2 * MARGIN)
-    hist_w = max(2, int(round(clip.width * HIST_WIDTH_RATIO)))
+    # Render at the integer scale closest to the 17%-of-width target and keep that native
+    # width: point-resizing the width would space the bins unevenly, so only the height is
+    # stretched. The whole panel is point-resized down only when the margins cannot fit it.
+    hist_scale = max(1, min(8, int(round(clip.width * HIST_WIDTH_RATIO / HIST_NATIVE_W))))
+    hist_w = HIST_NATIVE_W * hist_scale
     hist_h = max(2, int(round(hist_w * HIST_ASPECT)))
     fit = min(1.0, avail_w / float(hist_w), avail_h / float(hist_h))
-    # Match AviSynth's even panel dimensions for 4:2:0-safe resizing.
+    # Shrink case: even dimensions for 4:2:0-safe resizing, matching AviSynth.
     hist_w = max(2, int(hist_w * fit / 2.0) * 2)
     hist_h = max(2, int(hist_h * fit / 2.0) * 2)
-    hist_scale = max(1, min(8, int(round(hist_w / float(HIST_NATIVE_W)))))
 
     # Run Levels at full resolution: no downscaled sample copy, and the SIMD plugin
     # computes the per-plane histograms plus ticks, range bars and calibration marks.
