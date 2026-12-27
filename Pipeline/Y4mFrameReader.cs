@@ -163,6 +163,15 @@ public static class Y4mFrameReader
             return new(width, height, bitDepth, 2, 1, false);
         if (normalizedChroma.StartsWith("420", StringComparison.Ordinal))
             return new(width, height, bitDepth, 2, 2, false);
+        // Rotating a 4:2:2 (or 4:1:1) clip swaps the subsampling axes, so vspipe labels the
+        // rotated clip C440 / C411 / C410. ChromaSubsampleX/Y are the per-axis divisors:
+        // 4:4:0 halves vertically, 4:1:1 quarters horizontally, 4:1:0 does both.
+        if (normalizedChroma.StartsWith("440", StringComparison.Ordinal))
+            return new(width, height, bitDepth, 1, 2, false);
+        if (normalizedChroma.StartsWith("411", StringComparison.Ordinal))
+            return new(width, height, bitDepth, 4, 1, false);
+        if (normalizedChroma.StartsWith("410", StringComparison.Ordinal))
+            return new(width, height, bitDepth, 4, 2, false);
 
         throw new InvalidDataException($"Unsupported Y4M chroma format: {chroma}");
     }
