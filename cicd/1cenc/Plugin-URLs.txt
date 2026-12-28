@@ -69,6 +69,9 @@ histogram_vs (VS, x64)
   - https://github.com/Jaded-Encoding-Thaumaturgy/vs-view/tree/main/src/plugins/histogram
 - Updated: https://github.com/iAvoe/Histogram_VS
 
-Curve: (AVS x86_64, VS x64)
+Curve (AVS x86_64, VS x64)
 - http://avisynth.nl/index.php/GradationCurve
 - https://github.com/iAvoe/Curve_VS
+
+MMPX (AVS+VS x64)
+- https://github.com/iAvoe/MMPX_VS_AVS_Plus

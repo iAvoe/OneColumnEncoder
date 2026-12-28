@@ -2857,6 +2857,15 @@
                             <Button Content="{Binding SelectedNearestNeighborFilterDisplay}"
                                     CommandParameter="{Binding SelectedNearestNeighborFilter}"
                                     Style="{StaticResource FilterRowButton}" />
+
+                            <!-- MMPX shares the Resize group; a fixed 2x upscale with no parameters, script tabs only -->
+                            <StackPanel Visibility="{Binding IsScriptTabSelected, Converter={StaticResource BoolToVisibility}}">
+                                <TextBlock Text="{Binding MmpxTitle}"
+                                           Style="{StaticResource FilterGroupTitle}" />
+                                <Button Content="{Binding SelectedMmpxFilterDisplay}"
+                                        CommandParameter="{Binding SelectedMmpxFilter}"
+                                        Style="{StaticResource FilterRowButton}" />
+                            </StackPanel>
                         </StackPanel>
                     </Expander>
 

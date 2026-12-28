@@ -554,6 +554,12 @@ public class FilterScribeVM : BaseVM
     public string SelectedNearestNeighborFilter =>
         GetSelectedTabFilter(AviSynthNearestNeighborFilter, VapourSynthNearestNeighborFilter, FFmpegNearestNeighborFilter);
 
+    public string SelectedMmpxFilterDisplay =>
+        GetSelectedTabFilter(AviSynthMmpxFilterDisplay, VapourSynthMmpxFilterDisplay, LangProviderBase.NAText);
+
+    public string SelectedMmpxFilter =>
+        GetSelectedTabFilter(AviSynthMmpxFilter, VapourSynthMmpxFilter, LangProviderBase.NAText);
+
     public string SelectedChroma422FilterDisplay =>
         GetSelectedTabFilter(AviSynthChroma422FilterDisplay, VapourSynthChroma422FilterDisplay, FFmpegChroma422FilterDisplay);
 
@@ -734,6 +740,8 @@ public class FilterScribeVM : BaseVM
             nameof(SelectedResizeFilter),
             nameof(SelectedNearestNeighborFilterDisplay),
             nameof(SelectedNearestNeighborFilter),
+            nameof(SelectedMmpxFilterDisplay),
+            nameof(SelectedMmpxFilter),
             nameof(SelectedChroma422FilterDisplay),
             nameof(SelectedChroma422Filter),
             nameof(SelectedChroma420FilterDisplay),
@@ -7861,6 +7869,28 @@ public class FilterScribeVM : BaseVM
 
     #endregion
 
+    #region MMPX 2x upscale
+
+    // MMPX.dll is a dual AviSynth/VapourSynth plugin bundled in the x64 plugin folder: a fixed
+    // 2x upscale without parameters, so the row is a single insert button. It resamples in the
+    // source format natively and needs no bit-depth wrapper; ffmpeg has no counterpart.
+    private static string MmpxPluginPath =>
+        Path.Combine(BundledToolPathResolver.ResolveFolder("x64-AVS-VS-plugins"), "MMPX.dll");
+
+    public string AviSynthMmpxFilter =>
+        $"LoadPlugin(\"{MmpxPluginPath}\")\r\n" +
+        $"MMPX()";
+
+    public string AviSynthMmpxFilterDisplay => BuildPluginLoadDisplay(AviSynthMmpxFilter);
+
+    public string VapourSynthMmpxFilter =>
+        $"core.std.LoadPlugin(r\"{MmpxPluginPath}\")\r\n" +
+        $"src = core.mmpx.MMPX(src)";
+
+    public string VapourSynthMmpxFilterDisplay => BuildPluginLoadDisplay(VapourSynthMmpxFilter);
+
+    #endregion
+
     private void RecomputeTarget()
     {
         ResetResolutionTarget();
@@ -8378,6 +8408,7 @@ public class FilterScribeVM : BaseVM
         : LangProviderBase.MoveUpText;
     public static string ResolutionLockAspectLabel => FilterScribeModalLangProvider.Current["SrcScribe.ResolutionLockAspect"];
     public static string NearestNeighborTitle => FilterScribeModalLangProvider.Current["SrcScribe.NearestNeighborTitle"];
+    public static string MmpxTitle => FilterScribeModalLangProvider.Current["SrcScribe.MmpxTitle"];
     // The nearest-neighbor filter only ever upscales, so its checkbox label stays put instead of
     // flipping arrows like the resolution mode one.
     public string NearestNeighborModeLabel => LangProviderBase.MoveDownText;
@@ -9537,6 +9568,7 @@ public class FilterScribeVM : BaseVM
         OnPropertyChanged(nameof(ResolutionModeLabel));
         OnPropertyChanged(nameof(ResolutionLockAspectLabel));
         OnPropertyChanged(nameof(NearestNeighborTitle));
+        OnPropertyChanged(nameof(MmpxTitle));
         OnPropertyChanged(nameof(HasSource));
         OnPropertyChanged(nameof(ScaleNotApplicableText));
         OnPropertyChanged(nameof(TargetDisplay));
