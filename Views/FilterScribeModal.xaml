@@ -2822,6 +2822,41 @@
                             <Button Content="{Binding SelectedResizeFilterDisplay}"
                                     CommandParameter="{Binding SelectedResizeFilter}"
                                     Style="{StaticResource FilterRowButton}" />
+
+                            <!-- Nearest neighbor shares the Resize group; the H4 line separates the two control sets -->
+                            <TextBlock Text="{Binding NearestNeighborTitle}"
+                                       Style="{StaticResource FilterGroupTitle}" />
+                            <comps:IntegerSlider Margin="1 5 0 0"
+                                                 Minimum="{Binding NearestNeighborWidthMinimum}"
+                                                 Maximum="{Binding NearestNeighborWidthMaximum}"
+                                                 Value="{Binding NearestNeighborWidth, Mode=TwoWay}"
+                                                 TickLabels="{Binding NearestNeighborWidthTickLabels}"
+                                                 TickCount="5"
+                                                 Step="{Binding NearestNeighborStep}"
+                                                 Tag="{Binding IsNearestNeighborAspectLocked}"
+                                                 Style="{StaticResource FilterShownWhenFalse}" />
+
+                            <comps:IntegerSlider Margin="1 5 0 0"
+                                                 Minimum="{Binding NearestNeighborHeightMinimum}"
+                                                 Maximum="{Binding NearestNeighborHeightMaximum}"
+                                                 Value="{Binding NearestNeighborHeight, Mode=TwoWay}"
+                                                 TickLabels="{Binding NearestNeighborHeightTickLabels}"
+                                                 TickCount="5"
+                                                 Step="{Binding NearestNeighborStep}"
+                                                 Tag="{Binding HasSource}"
+                                                 Style="{StaticResource FilterShownWhenTrue}" />
+                            <StackPanel Style="{StaticResource FilterOptionRow}">
+                                <CheckBox Content="{Binding NearestNeighborModeLabel}"
+                                          IsChecked="{Binding IsNearestNeighborUpscale, Mode=TwoWay}"
+                                          Margin="0 0 20 0"
+                                          Style="{StaticResource FilterCheckBox}" />
+                                <CheckBox Content="{Binding ResolutionLockAspectLabel}"
+                                          IsChecked="{Binding IsNearestNeighborAspectLocked, Mode=TwoWay}"
+                                          Style="{StaticResource FilterCheckBox}" />
+                            </StackPanel>
+                            <Button Content="{Binding SelectedNearestNeighborFilterDisplay}"
+                                    CommandParameter="{Binding SelectedNearestNeighborFilter}"
+                                    Style="{StaticResource FilterRowButton}" />
                         </StackPanel>
                     </Expander>
 

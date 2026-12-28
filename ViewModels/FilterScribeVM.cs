@@ -548,6 +548,12 @@ public class FilterScribeVM : BaseVM
     public string SelectedResizeFilter =>
         GetSelectedTabFilter(AviSynthResizeFilterWithImport, VapourSynthResizeFilterWithImport, FFmpegResizeFilter);
 
+    public string SelectedNearestNeighborFilterDisplay =>
+        GetSelectedTabFilter(AviSynthNearestNeighborFilter, VapourSynthNearestNeighborFilter, FFmpegNearestNeighborFilterDisplay);
+
+    public string SelectedNearestNeighborFilter =>
+        GetSelectedTabFilter(AviSynthNearestNeighborFilter, VapourSynthNearestNeighborFilter, FFmpegNearestNeighborFilter);
+
     public string SelectedChroma422FilterDisplay =>
         GetSelectedTabFilter(AviSynthChroma422FilterDisplay, VapourSynthChroma422FilterDisplay, FFmpegChroma422FilterDisplay);
 
@@ -726,6 +732,8 @@ public class FilterScribeVM : BaseVM
             nameof(SelectedCropFilter),
             nameof(SelectedResizeFilterDisplay),
             nameof(SelectedResizeFilter),
+            nameof(SelectedNearestNeighborFilterDisplay),
+            nameof(SelectedNearestNeighborFilter),
             nameof(SelectedChroma422FilterDisplay),
             nameof(SelectedChroma422Filter),
             nameof(SelectedChroma420FilterDisplay),
@@ -7670,9 +7678,193 @@ public class FilterScribeVM : BaseVM
         LibImportProviderM.IsOpenCLAvailable
         && FFProbePixelFormatRules.IsYuvRgbOrGray(_sourceFormat);
 
+    #region Nearest-neighbor scaling
+
+    // Point-resample counterpart of the libplacebo resize group: the same slider layout, but the
+    // target starts in upscale mode and the emitted filters are the nearest-neighbor variants of
+    // each frame server (PointResize / resize.Point / scale flags=neighbor). None of them needs a
+    // plugin load or a bit-depth wrapper, they resample in the source format natively.
+    private bool _isNearestNeighborUpscale = true;
+    public bool IsNearestNeighborUpscale
+    {
+        get => _isNearestNeighborUpscale;
+        set
+        {
+            if (!SetProperty(ref _isNearestNeighborUpscale, value)) return;
+            ResetNearestNeighborTarget();
+            NotifyNearestNeighborFilterProperties();
+        }
+    }
+
+    private bool _isNearestNeighborAspectLocked = true;
+    public bool IsNearestNeighborAspectLocked
+    {
+        get => _isNearestNeighborAspectLocked;
+        set
+        {
+            if (!SetProperty(ref _isNearestNeighborAspectLocked, value)) return;
+            if (value) SetNearestNeighborHeight(_nearestNeighborHeight);
+            NotifyNearestNeighborFilterProperties();
+        }
+    }
+
+    private int _nearestNeighborWidth;
+    public int NearestNeighborWidth
+    {
+        get => _nearestNeighborWidth;
+        set
+        {
+            int clamped = ResolutionScale.EnsureEven(Math.Clamp(value, NearestNeighborWidthMinimum, NearestNeighborWidthMaximum));
+            if (!SetProperty(ref _nearestNeighborWidth, clamped)) return;
+            if (IsNearestNeighborAspectLocked)
+                SetNearestNeighborHeightFromWidth(clamped);
+            NotifyNearestNeighborFilterProperties();
+        }
+    }
+
+    private int _nearestNeighborHeight;
+    public int NearestNeighborHeight
+    {
+        get => _nearestNeighborHeight;
+        set => SetNearestNeighborHeight(value);
+    }
+
+    private void SetNearestNeighborHeight(int value)
+    {
+        int clamped = ResolutionScale.EnsureEven(Math.Clamp(value, NearestNeighborHeightMinimum, NearestNeighborHeightMaximum));
+        if (!SetProperty(ref _nearestNeighborHeight, clamped)) return;
+        if (IsNearestNeighborAspectLocked)
+            SetNearestNeighborWidthFromHeight(clamped);
+        NotifyNearestNeighborFilterProperties();
+    }
+
+    private void SetNearestNeighborHeightFromWidth(int width)
+    {
+        if (!HasSource || ScaleSourceWidth <= 0) return;
+        int height = ResolutionScale.EnsureValid((int)Math.Round(width * (double)ScaleSourceHeight / ScaleSourceWidth));
+        SetProperty(ref _nearestNeighborHeight, Math.Clamp(height, NearestNeighborHeightMinimum, NearestNeighborHeightMaximum), nameof(NearestNeighborHeight));
+    }
+
+    private void SetNearestNeighborWidthFromHeight(int height)
+    {
+        if (!HasSource || ScaleSourceHeight <= 0) return;
+        int width = ResolutionScale.EnsureValid((int)Math.Round(height * (double)ScaleSourceWidth / ScaleSourceHeight));
+        SetProperty(ref _nearestNeighborWidth, Math.Clamp(width, NearestNeighborWidthMinimum, NearestNeighborWidthMaximum), nameof(NearestNeighborWidth));
+    }
+
+    public int NearestNeighborWidthMinimum => NearestNeighborMinimum(ScaleSourceWidth);
+    public int NearestNeighborWidthMaximum => NearestNeighborMaximum(ScaleSourceWidth);
+    public int NearestNeighborHeightMinimum => NearestNeighborMinimum(ScaleSourceHeight);
+    public int NearestNeighborHeightMaximum => NearestNeighborMaximum(ScaleSourceHeight);
+    public int NearestNeighborStep => FFProbePixelFormatRules.GetResolutionScaleStep(_sourceFormat);
+
+    public List<string> NearestNeighborWidthTickLabels =>
+        GetCachedTickLabels(ref _nearestNeighborWidthTickLabelCache, NearestNeighborWidthMinimum, NearestNeighborWidthMaximum,
+            static (min, max) => ResolutionScale.GenerateHeightTickLabels(min, max, 5));
+    public List<string> NearestNeighborHeightTickLabels =>
+        GetCachedTickLabels(ref _nearestNeighborHeightTickLabelCache, NearestNeighborHeightMinimum, NearestNeighborHeightMaximum,
+            static (min, max) => ResolutionScale.GenerateHeightTickLabels(min, max, 5));
+
+    private (int Min, int Max, List<string> Labels)? _nearestNeighborWidthTickLabelCache;
+    private (int Min, int Max, List<string> Labels)? _nearestNeighborHeightTickLabelCache;
+
+    private int NearestNeighborMinimum(int sourceDimension) => IsNearestNeighborUpscale
+        ? ResolutionScale.EnsureValid(sourceDimension)
+        : ResolutionScale.MinimumTargetHeight;
+
+    private int NearestNeighborMaximum(int sourceDimension) => !HasSource
+        ? ResolutionScale.MinimumTargetHeight
+        : IsNearestNeighborUpscale
+            ? ResolutionScale.EnsureValid((int)Math.Min(int.MaxValue, (long)sourceDimension * 4))
+            : ResolutionScale.EnsureValid(sourceDimension);
+
+    public string NearestNeighborTargetDisplay => !HasSource ? "--" : $"{NearestNeighborWidth}x{NearestNeighborHeight}";
+
+    private bool HasNearestNeighborFilter => HasSource
+        && (NearestNeighborWidth != ScaleSourceWidth || NearestNeighborHeight != ScaleSourceHeight);
+
+    private void ResetNearestNeighborTarget()
+    {
+        int width = IsNearestNeighborUpscale
+            ? NearestNeighborWidthMinimum
+            : NearestNeighborWidthMaximum;
+        int height = IsNearestNeighborUpscale
+            ? NearestNeighborHeightMinimum
+            : NearestNeighborHeightMaximum;
+
+        _nearestNeighborWidth = width;
+        _nearestNeighborHeight = height;
+        if (IsNearestNeighborAspectLocked && HasSource)
+            SetNearestNeighborWidthFromHeight(height);
+
+        OnPropertyChanged(nameof(NearestNeighborWidth));
+        OnPropertyChanged(nameof(NearestNeighborHeight));
+        NotifyNearestNeighborFilterProperties();
+    }
+
+    // The AviSynth and VapourSynth templates always take both dimensions. FFmpeg's scale filter
+    // derives the missing axis from -2, so the locked case hands it the width alone and the
+    // unlocked case spells both dimensions out.
+    private string? NearestNeighborFilterChain => !HasNearestNeighborFilter
+        ? null
+        : IsNearestNeighborAspectLocked
+            ? $"scale={NearestNeighborWidth}:-2:flags=neighbor"
+            : $"scale={NearestNeighborWidth}:{NearestNeighborHeight}:flags=neighbor";
+
+    public string AviSynthNearestNeighborFilter =>
+        HasNearestNeighborFilter
+            ? $"PointResize({NearestNeighborWidth}, {NearestNeighborHeight})"
+            : LangProviderBase.NAText;
+
+    public string VapourSynthNearestNeighborFilter =>
+        HasNearestNeighborFilter
+            ? $"src = core.resize.Point(src, width={NearestNeighborWidth}, height={NearestNeighborHeight})"
+            : LangProviderBase.NAText;
+
+    public string FFmpegNearestNeighborFilter =>
+        NearestNeighborFilterChain is string filter
+            ? $"-filter:v \"{filter}\""
+            : LangProviderBase.NAText;
+
+    public string FFmpegNearestNeighborFilterDisplay =>
+        NearestNeighborFilterChain ?? LangProviderBase.NAText;
+
+    public bool CanInsertAviSynthNearestNeighborFilter => HasNearestNeighborFilter;
+    public bool CanInsertVapourSynthNearestNeighborFilter => HasNearestNeighborFilter;
+    public bool CanInsertFFmpegNearestNeighborFilter => HasNearestNeighborFilter;
+
+    private void NotifyNearestNeighborFilterProperties()
+    {
+        NotifyProperties(
+            nameof(IsNearestNeighborUpscale),
+            nameof(IsNearestNeighborAspectLocked),
+            nameof(NearestNeighborWidth),
+            nameof(NearestNeighborHeight),
+            nameof(NearestNeighborWidthMinimum),
+            nameof(NearestNeighborWidthMaximum),
+            nameof(NearestNeighborHeightMinimum),
+            nameof(NearestNeighborHeightMaximum),
+            nameof(NearestNeighborStep),
+            nameof(NearestNeighborWidthTickLabels),
+            nameof(NearestNeighborHeightTickLabels),
+            nameof(NearestNeighborTargetDisplay),
+            nameof(AviSynthNearestNeighborFilter),
+            nameof(VapourSynthNearestNeighborFilter),
+            nameof(FFmpegNearestNeighborFilter),
+            nameof(FFmpegNearestNeighborFilterDisplay),
+            nameof(CanInsertAviSynthNearestNeighborFilter),
+            nameof(CanInsertVapourSynthNearestNeighborFilter),
+            nameof(CanInsertFFmpegNearestNeighborFilter),
+            nameof(SelectedNearestNeighborFilterDisplay),
+            nameof(SelectedNearestNeighborFilter));
+    }
+
+    #endregion
+
     private void RecomputeTarget()
     {
         ResetResolutionTarget();
+        ResetNearestNeighborTarget();
         NotifyScaleFilterProperties();
     }
 
@@ -7703,6 +7895,7 @@ public class FilterScribeVM : BaseVM
         OnPropertyChanged(nameof(ResolutionWidthTickLabels));
         OnPropertyChanged(nameof(ResolutionHeightTickLabels));
         ResetResolutionTarget();
+        ResetNearestNeighborTarget();
         NotifyScaleFilterProperties();
     }
 
@@ -8184,6 +8377,10 @@ public class FilterScribeVM : BaseVM
         ? LangProviderBase.MoveDownText
         : LangProviderBase.MoveUpText;
     public static string ResolutionLockAspectLabel => FilterScribeModalLangProvider.Current["SrcScribe.ResolutionLockAspect"];
+    public static string NearestNeighborTitle => FilterScribeModalLangProvider.Current["SrcScribe.NearestNeighborTitle"];
+    // The nearest-neighbor filter only ever upscales, so its checkbox label stays put instead of
+    // flipping arrows like the resolution mode one.
+    public string NearestNeighborModeLabel => LangProviderBase.MoveDownText;
     public static string FFmpegFreeTextHint => FilterScribeModalLangProvider.Current["SrcScribe.FFmpegFreeTextHint"];
     public static string SarRepairTitle => FilterScribeModalLangProvider.Current["SrcScribe.SarRepairTitle"];
     public static string DebandTitle => FilterScribeModalLangProvider.Current["SrcScribe.DebandTitle"];
@@ -9339,6 +9536,7 @@ public class FilterScribeVM : BaseVM
         OnPropertyChanged(nameof(Downscale));
         OnPropertyChanged(nameof(ResolutionModeLabel));
         OnPropertyChanged(nameof(ResolutionLockAspectLabel));
+        OnPropertyChanged(nameof(NearestNeighborTitle));
         OnPropertyChanged(nameof(HasSource));
         OnPropertyChanged(nameof(ScaleNotApplicableText));
         OnPropertyChanged(nameof(TargetDisplay));
