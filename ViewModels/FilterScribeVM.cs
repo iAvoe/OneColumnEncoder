@@ -318,6 +318,23 @@ public class FilterScribeVM : BaseVM
     private const int TAAmbkStabilizeMaximum = 3;
     private const int TAAmbkStabilizeDefault = 0;
     private const bool TAAmbkDown8Default = true;
+    // FFmpeg native rotate (arbitrary degrees): the ±180° half turn is split into
+    // FreeRotateTotalDivisions equal wedges (16 × 22.5°). The coarse slider steps one wedge per
+    // tick (0..7 per direction) and the fine slider spans exactly one wedge (0.01..22.50°); both
+    // derive from the same wedge size so changing the division count keeps their ticks in sync.
+    private const int FreeRotateTotalDivisions = 16;
+    private const int FreeRotateHalfTurnDivisions = FreeRotateTotalDivisions / 2;
+    private const int FreeRotateHundredthsPerDegree = 100;
+    private const int FreeRotateHalfTurnHundredths = 180 * FreeRotateHundredthsPerDegree;
+    private const int FreeRotateCoarseStepHundredths =
+        FreeRotateHalfTurnHundredths / FreeRotateHalfTurnDivisions;
+    private const int FreeRotateFineTickMinimum = 1;
+    private const int FreeRotateFineTickMaximum = FreeRotateCoarseStepHundredths;
+    private const int FreeRotateFineTickDefault = 100;
+    private const double FreeRotateFineScale = 0.01;
+    private const int FreeRotateCoarseTickMinimum = 0;
+    private const int FreeRotateCoarseTickMaximum = FreeRotateHalfTurnDivisions - 1;
+    private const int FreeRotateCoarseTickDefault = 0;
     private ColorSpaceAnalysisM _colorSpaceAnalysis = ColorSpaceConverter.Analyze(null);
     private PixelFormatDescriptor _sourceFormat = PixelFormatDescriptor.Empty;
     private int _sourceBitDepth;
@@ -1582,6 +1599,9 @@ public class FilterScribeVM : BaseVM
     public static bool DebandEnabled => true;
 
     private int _rotateMode;
+    private int _freeRotateFineTick = FreeRotateFineTickDefault;
+    private int _freeRotateCoarseTick = FreeRotateCoarseTickDefault;
+    private bool _freeRotateNegative;
     public int RotateMode
     {
         get => _rotateMode;
@@ -1648,6 +1668,101 @@ public class FilterScribeVM : BaseVM
     public bool CanInsertFFmpegRotateFilter => RotateMode > 0;
     public bool CanInsertFFmpegUpscaleFilter => HasUpscaleOutput;
     public bool CanInsertFFmpegFlipFilter => HorizontalFlipEnabled || VerticalFlipEnabled;
+
+    public static string FreeRotateTitle => Lang.FreeRotate;
+    public static string FreeRotateFineLabel => FilterScribeModalLangProvider.Current["SrcScribe.FreeRotateFineLabel"];
+    public static string FreeRotateCoarseLabel => FilterScribeModalLangProvider.Current["SrcScribe.FreeRotateCoarseLabel"];
+    public static string FreeRotateNegativeLabel => FilterScribeModalLangProvider.Current["SrcScribe.FreeRotateNegativeLabel"];
+    public static string FreeRotateHint => FilterScribeModalLangProvider.Current["SrcScribe.FreeRotateHint"];
+
+    private static readonly List<int> FreeRotateFineTickValues =
+        GenerateTickValues(FreeRotateFineTickMinimum, FreeRotateFineTickMaximum, 5);
+    private static readonly List<int> FreeRotateCoarseTickValues =
+        [.. Enumerable.Range(FreeRotateCoarseTickMinimum, FreeRotateCoarseTickMaximum - FreeRotateCoarseTickMinimum + 1)];
+
+    public static List<int> FreeRotateFineTickValuesList => FreeRotateFineTickValues;
+    public static List<int> FreeRotateCoarseTickValuesList => FreeRotateCoarseTickValues;
+    public static List<string> FreeRotateFineTickLabels =>
+        GenerateScaledTickLabels(FreeRotateFineTickValues, FreeRotateFineScale);
+    public static List<string> FreeRotateCoarseTickLabels =>
+        [.. FreeRotateCoarseTickValues.Select(value => $"{FormatHundredths(value * FreeRotateCoarseStepHundredths)}°")];
+    public static int FreeRotateFineTickCount => FreeRotateFineTickValues.Count;
+    public static int FreeRotateCoarseTickCount => FreeRotateCoarseTickValues.Count;
+
+    public static int FreeRotateFineMinimum => FreeRotateFineTickMinimum;
+    public static int FreeRotateFineMaximum => FreeRotateFineTickMaximum;
+    public static int FreeRotateCoarseMinimum => FreeRotateCoarseTickMinimum;
+    public static int FreeRotateCoarseMaximum => FreeRotateCoarseTickMaximum;
+
+    public int FreeRotateFineTick
+    {
+        get => _freeRotateFineTick;
+        set
+        {
+            int clamped = Math.Clamp(value, FreeRotateFineTickMinimum, FreeRotateFineTickMaximum);
+            if (!SetProperty(ref _freeRotateFineTick, clamped)) return;
+            NotifyFreeRotateFilterProperties();
+        }
+    }
+
+    public int FreeRotateCoarseTick
+    {
+        get => _freeRotateCoarseTick;
+        set
+        {
+            int clamped = Math.Clamp(value, FreeRotateCoarseTickMinimum, FreeRotateCoarseTickMaximum);
+            if (!SetProperty(ref _freeRotateCoarseTick, clamped)) return;
+            NotifyFreeRotateFilterProperties();
+        }
+    }
+
+    public bool FreeRotateNegative
+    {
+        get => _freeRotateNegative;
+        set
+        {
+            if (!SetProperty(ref _freeRotateNegative, value)) return;
+            NotifyFreeRotateFilterProperties();
+        }
+    }
+
+    public string FreeRotateFineText => FormatTrimmedDecimal(_freeRotateFineTick * FreeRotateFineScale);
+    public string FreeRotateCoarseText =>
+        $"{FormatHundredths(_freeRotateCoarseTick * FreeRotateCoarseStepHundredths)}°";
+
+    private int FreeRotateAngleHundredths =>
+        (_freeRotateFineTick + _freeRotateCoarseTick * FreeRotateCoarseStepHundredths)
+        * (_freeRotateNegative ? -1 : 1);
+
+    public string FreeRotateAngleText => FormatHundredths(FreeRotateAngleHundredths);
+    public string FFmpegFreeRotateFilter => $"-filter:v \"rotate={FreeRotateAngleText}*PI/180\"";
+    public string FFmpegFreeRotateFilterDisplay => $"rotate={FreeRotateAngleText}*PI/180";
+    public bool CanInsertFFmpegFreeRotateFilter => FreeRotateAngleHundredths != 0;
+
+    private static string FormatHundredths(int hundredths)
+    {
+        int absolute = Math.Abs(hundredths);
+        string sign = hundredths < 0 ? "-" : string.Empty;
+        int whole = absolute / 100;
+        int fraction = absolute % 100;
+        if (fraction == 0) return $"{sign}{whole}";
+        string fractionText = fraction.ToString("00", CultureInfo.InvariantCulture).TrimEnd('0');
+        return $"{sign}{whole}.{fractionText}";
+    }
+
+    private void NotifyFreeRotateFilterProperties()
+    {
+        NotifyProperties(
+            nameof(FreeRotateFineTick),
+            nameof(FreeRotateCoarseTick),
+            nameof(FreeRotateNegative),
+            nameof(FreeRotateFineText),
+            nameof(FreeRotateCoarseText),
+            nameof(FreeRotateAngleText),
+            nameof(FFmpegFreeRotateFilter),
+            nameof(FFmpegFreeRotateFilterDisplay),
+            nameof(CanInsertFFmpegFreeRotateFilter));
+    }
 
     public bool CanInsertAvsRotateFilter => RotateMode > 0;
     public bool CanInsertVpyRotateFilter => RotateMode > 0;
@@ -9577,6 +9692,11 @@ public class FilterScribeVM : BaseVM
         OnPropertyChanged(nameof(DebandTitle));
         OnPropertyChanged(nameof(FFmpegDebandTitle));
         OnPropertyChanged(nameof(RotateFlipTitle));
+        OnPropertyChanged(nameof(FreeRotateTitle));
+        OnPropertyChanged(nameof(FreeRotateFineLabel));
+        OnPropertyChanged(nameof(FreeRotateCoarseLabel));
+        OnPropertyChanged(nameof(FreeRotateNegativeLabel));
+        OnPropertyChanged(nameof(FreeRotateHint));
         OnPropertyChanged(nameof(Upscale));
         OnPropertyChanged(nameof(HorizontalFlipLabel));
         OnPropertyChanged(nameof(VerticalFlipLabel));

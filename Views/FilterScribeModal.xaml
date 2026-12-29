@@ -2869,6 +2869,44 @@
                         </StackPanel>
                     </Expander>
 
+                    <!-- FFmpeg native rotate: libplacebo only rotates in 90° steps, so arbitrary angles use rotate before it -->
+                    <Expander Visibility="{Binding IsFFmpegTabSelected, Converter={StaticResource BoolToVisibility}}"
+                              Header="{Binding FreeRotateTitle}"
+                              Style="{StaticResource FilterGroupExpander}">
+                        <StackPanel>
+                            <comps:IntegerSlider Margin="0 5 0 0"
+                                                 Label="{Binding FreeRotateFineLabel}"
+                                                 Minimum="{Binding FreeRotateFineMinimum}"
+                                                 Maximum="{Binding FreeRotateFineMaximum}"
+                                                 Value="{Binding FreeRotateFineTick, Mode=TwoWay}"
+                                                 ValueText="{Binding FreeRotateFineText, Mode=OneWay}"
+                                                 TickLabels="{Binding FreeRotateFineTickLabels}"
+                                                 TickLabelValues="{Binding FreeRotateFineTickValuesList}"
+                                                 TickCount="{Binding FreeRotateFineTickCount}"
+                                                 Step="1" />
+                            <comps:IntegerSlider Margin="0 5 0 0"
+                                                 Label="{Binding FreeRotateCoarseLabel}"
+                                                 Minimum="{Binding FreeRotateCoarseMinimum}"
+                                                 Maximum="{Binding FreeRotateCoarseMaximum}"
+                                                 Value="{Binding FreeRotateCoarseTick, Mode=TwoWay}"
+                                                 ValueText="{Binding FreeRotateCoarseText, Mode=OneWay}"
+                                                 TickLabels="{Binding FreeRotateCoarseTickLabels}"
+                                                 TickLabelValues="{Binding FreeRotateCoarseTickValuesList}"
+                                                 TickCount="{Binding FreeRotateCoarseTickCount}"
+                                                 Step="1" />
+                            <CheckBox Content="{Binding FreeRotateNegativeLabel}"
+                                      IsChecked="{Binding FreeRotateNegative, Mode=TwoWay}"
+                                      Style="{StaticResource FilterCheckBoxBlock}" />
+                            <Button Content="{Binding FFmpegFreeRotateFilterDisplay}"
+                                    Command="{Binding InsertFFmpegFlipFilterCommand}"
+                                    CommandParameter="{Binding FFmpegFreeRotateFilter}"
+                                    IsEnabled="{Binding CanInsertFFmpegFreeRotateFilter}"
+                                    Style="{StaticResource FilterRowButton}" />
+                            <comps:HintPanel Margin="0 2.5 0 0"
+                                             Text="{Binding FreeRotateHint}" />
+                        </StackPanel>
+                    </Expander>
+
                     <Expander Header="{Binding ChromaSubsamplingTitle}"
                               Style="{StaticResource FilterGroupExpander}">
                         <StackPanel>

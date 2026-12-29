@@ -105,6 +105,7 @@ public abstract class LangProviderBase
     public static string X265AbrValueText => "200";
     public static string SvtAv1AbrValueText => "200";
     public string Resize => this["Resize"];
+    public string FreeRotate => this["Free rotate"];
     public string Default => this["Default"];
     public string Enable => this["Enable"];
     public string Disable => this["Disable"];
@@ -219,6 +220,7 @@ public abstract class LangProviderBase
             ["Empty"] = "Empty",
             ["Ordered"] = "ordered",
             ["Resize"] = "Resize",
+            ["Free rotate"] = "Free rotate",
             ["Downscale"] = "Downscale",
             ["Upscale"] = "Upscale",
             ["VideoCodec"] = "Video codec",
@@ -308,6 +310,7 @@ public abstract class LangProviderBase
             ["Empty"] = "空",
             ["Ordered"] = "有序",
             ["Resize"] = "缩放",
+            ["Free rotate"] = "自由旋转",
             ["Downscale"] = "缩小",
             ["Upscale"] = "放大",
             ["VideoCodec"] = "视频编码",
@@ -397,6 +400,7 @@ public abstract class LangProviderBase
             ["Empty"] = "空",
             ["Ordered"] = "有序",
             ["Resize"] = "縮放",
+            ["Free rotate"] = "自由旋轉",
             ["Downscale"] = "縮小",
             ["Upscale"] = "放大",
             ["VideoCodec"] = "影片編碼",
@@ -486,6 +490,7 @@ public abstract class LangProviderBase
             ["Empty"] = "Vide",
             ["Ordered"] = "ordonné",
             ["Resize"] = "Redimensionner",
+            ["Free rotate"] = "Rotation libre",
             ["Downscale"] = "Réduction",
             ["Upscale"] = "Agrandissement",
             ["VideoCodec"] = "Codec vidéo",
@@ -575,6 +580,7 @@ public abstract class LangProviderBase
             ["Empty"] = "Vacío",
             ["Ordered"] = "ordenado",
             ["Resize"] = "Cambiar tamaño",
+            ["Free rotate"] = "Rotación libre",
             ["Downscale"] = "Reducción",
             ["Upscale"] = "Ampliación",
             ["VideoCodec"] = "Códec de vídeo",
@@ -664,6 +670,7 @@ public abstract class LangProviderBase
             ["Empty"] = "空",
             ["Ordered"] = "ordered",
             ["Resize"] = "リサイズ",
+            ["Free rotate"] = "自由回転",
             ["Downscale"] = "縮小",
             ["Upscale"] = "拡大",
             ["VideoCodec"] = "映像コーデック",
@@ -753,6 +760,7 @@ public abstract class LangProviderBase
             ["Empty"] = "Пусто",
             ["Ordered"] = "ordered",
             ["Resize"] = "Изменить размер",
+            ["Free rotate"] = "Свободный поворот",
             ["Downscale"] = "Уменьшение",
             ["Upscale"] = "Увеличение",
             ["VideoCodec"] = "Видеокодек",
@@ -842,6 +850,7 @@ public abstract class LangProviderBase
             ["Empty"] = "Leer",
             ["Ordered"] = "geordnet",
             ["Resize"] = "Größe ändern",
+            ["Free rotate"] = "Freies Drehen",
             ["Downscale"] = "Verkleinerung",
             ["Upscale"] = "Vergrößerung",
             ["VideoCodec"] = "Videocodec",
@@ -931,6 +940,7 @@ public abstract class LangProviderBase
             ["Empty"] = "비어 있음",
             ["Ordered"] = "ordered",
             ["Resize"] = "크기 조절",
+            ["Free rotate"] = "자유 회전",
             ["Downscale"] = "축소",
             ["Upscale"] = "확대",
             ["VideoCodec"] = "비디오 코덱",
@@ -1020,6 +1030,7 @@ public abstract class LangProviderBase
             ["Empty"] = "Vazio",
             ["Ordered"] = "ordenado",
             ["Resize"] = "Redimensionar",
+            ["Free rotate"] = "Rotação livre",
             ["Downscale"] = "Redução",
             ["Upscale"] = "Ampliação",
             ["VideoCodec"] = "Codec de vídeo",
