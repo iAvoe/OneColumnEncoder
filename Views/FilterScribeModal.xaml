@@ -2897,12 +2897,11 @@
                             <StackPanel Style="{StaticResource FilterOptionRow}">
                                 <CheckBox Content="{Binding FreeRotateNegativeLabel}"
                                           IsChecked="{Binding FreeRotateNegative, Mode=TwoWay}"
-                                          Margin="0 0 20 0"
-                                          Style="{StaticResource FilterCheckBox}" />
+                                          Style="{StaticResource FilterOptionCheckBoxSpaced}" />
                                 <CheckBox Content="{Binding FreeRotateAutoPadLabel}"
                                           IsChecked="{Binding FreeRotateAutoPad, Mode=TwoWay}"
                                           IsEnabled="{Binding HasSource}"
-                                          Style="{StaticResource FilterCheckBox}" />
+                                          Style="{StaticResource FilterOptionCheckBox}" />
                             </StackPanel>
                             <Button Content="{Binding FFmpegFreeRotateFilterDisplay}"
                                     Command="{Binding InsertFFmpegFlipFilterCommand}"
