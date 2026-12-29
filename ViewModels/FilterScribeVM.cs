@@ -832,6 +832,7 @@ public class FilterScribeVM : BaseVM
             nameof(ResolutionStep),
             nameof(IsRgbToYuvConversionApplicable),
             nameof(ScaleNotApplicableText));
+        NotifyFreeRotateFilterProperties();
         RefreshTAAmbkSourceDependentProperties();
     }
 
@@ -1602,6 +1603,7 @@ public class FilterScribeVM : BaseVM
     private int _freeRotateFineTick = FreeRotateFineTickDefault;
     private int _freeRotateCoarseTick = FreeRotateCoarseTickDefault;
     private bool _freeRotateNegative;
+    private bool _freeRotateAutoPad;
     public int RotateMode
     {
         get => _rotateMode;
@@ -1673,6 +1675,7 @@ public class FilterScribeVM : BaseVM
     public static string FreeRotateFineLabel => FilterScribeModalLangProvider.Current["SrcScribe.FreeRotateFineLabel"];
     public static string FreeRotateCoarseLabel => FilterScribeModalLangProvider.Current["SrcScribe.FreeRotateCoarseLabel"];
     public static string FreeRotateNegativeLabel => FilterScribeModalLangProvider.Current["SrcScribe.FreeRotateNegativeLabel"];
+    public static string FreeRotateAutoPadLabel => FilterScribeModalLangProvider.Current["SrcScribe.FreeRotateAutoPadLabel"];
     public static string FreeRotateHint => FilterScribeModalLangProvider.Current["SrcScribe.FreeRotateHint"];
 
     private static readonly List<int> FreeRotateFineTickValues =
@@ -1726,6 +1729,16 @@ public class FilterScribeVM : BaseVM
         }
     }
 
+    public bool FreeRotateAutoPad
+    {
+        get => _freeRotateAutoPad;
+        set
+        {
+            if (!SetProperty(ref _freeRotateAutoPad, value)) return;
+            NotifyFreeRotateFilterProperties();
+        }
+    }
+
     public string FreeRotateFineText => FormatTrimmedDecimal(_freeRotateFineTick * FreeRotateFineScale);
     public string FreeRotateCoarseText =>
         $"{FormatHundredths(_freeRotateCoarseTick * FreeRotateCoarseStepHundredths)}°";
@@ -1735,9 +1748,39 @@ public class FilterScribeVM : BaseVM
         * (_freeRotateNegative ? -1 : 1);
 
     public string FreeRotateAngleText => FormatHundredths(FreeRotateAngleHundredths);
-    public string FFmpegFreeRotateFilter => $"-filter:v \"rotate={FreeRotateAngleText}*PI/180\"";
-    public string FFmpegFreeRotateFilterDisplay => $"rotate={FreeRotateAngleText}*PI/180";
+    public string FFmpegFreeRotateFilter => $"-filter:v \"{FFmpegFreeRotateFilterDisplay}\"";
+    public string FFmpegFreeRotateFilterDisplay
+    {
+        get
+        {
+            string filter = $"rotate={FreeRotateAngleText}*PI/180";
+            if (!_freeRotateAutoPad || !HasSource) return filter;
+
+            (int width, int height) = ComputeFreeRotatePaddedSize(
+                SourceWidth, SourceHeight, FreeRotateAngleHundredths);
+            return $"{filter}:ow={width}:oh={height}";
+        }
+    }
     public bool CanInsertFFmpegFreeRotateFilter => FreeRotateAngleHundredths != 0;
+
+    // Rotated bounding box in radians; the result is rounded up to the next even dimension so
+    // chroma-subsampled formats stay valid. Padding per side is (wPrime - w) >> 1 and
+    // (hPrime - h) >> 1, which rotate's ow/oh handles by centering the rotated frame.
+    private static (int Width, int Height) ComputeFreeRotatePaddedSize(
+        int width, int height, int angleHundredths)
+    {
+        double theta = Math.Abs(angleHundredths) * Math.PI / (100.0 * 180.0);
+        double cos = Math.Abs(Math.Cos(theta));
+        double sin = Math.Abs(Math.Sin(theta));
+        // The epsilon keeps exact right-angle rotations (notably 90° and 180°) from being
+        // pushed over an integer boundary by double rounding residue and padded by 2 pixels.
+        const double CeilingEpsilon = 1e-9;
+        int paddedWidth = (int)Math.Ceiling(width * cos + height * sin - CeilingEpsilon);
+        int paddedHeight = (int)Math.Ceiling(width * sin + height * cos - CeilingEpsilon);
+        if ((paddedWidth & 1) != 0) paddedWidth++;
+        if ((paddedHeight & 1) != 0) paddedHeight++;
+        return (paddedWidth, paddedHeight);
+    }
 
     private static string FormatHundredths(int hundredths)
     {
@@ -1756,6 +1799,7 @@ public class FilterScribeVM : BaseVM
             nameof(FreeRotateFineTick),
             nameof(FreeRotateCoarseTick),
             nameof(FreeRotateNegative),
+            nameof(FreeRotateAutoPad),
             nameof(FreeRotateFineText),
             nameof(FreeRotateCoarseText),
             nameof(FreeRotateAngleText),
@@ -9696,6 +9740,7 @@ public class FilterScribeVM : BaseVM
         OnPropertyChanged(nameof(FreeRotateFineLabel));
         OnPropertyChanged(nameof(FreeRotateCoarseLabel));
         OnPropertyChanged(nameof(FreeRotateNegativeLabel));
+        OnPropertyChanged(nameof(FreeRotateAutoPadLabel));
         OnPropertyChanged(nameof(FreeRotateHint));
         OnPropertyChanged(nameof(Upscale));
         OnPropertyChanged(nameof(HorizontalFlipLabel));

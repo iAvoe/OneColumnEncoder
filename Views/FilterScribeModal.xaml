@@ -2894,9 +2894,16 @@
                                                  TickLabelValues="{Binding FreeRotateCoarseTickValuesList}"
                                                  TickCount="{Binding FreeRotateCoarseTickCount}"
                                                  Step="1" />
-                            <CheckBox Content="{Binding FreeRotateNegativeLabel}"
-                                      IsChecked="{Binding FreeRotateNegative, Mode=TwoWay}"
-                                      Style="{StaticResource FilterCheckBoxBlock}" />
+                            <StackPanel Style="{StaticResource FilterOptionRow}">
+                                <CheckBox Content="{Binding FreeRotateNegativeLabel}"
+                                          IsChecked="{Binding FreeRotateNegative, Mode=TwoWay}"
+                                          Margin="0 0 20 0"
+                                          Style="{StaticResource FilterCheckBox}" />
+                                <CheckBox Content="{Binding FreeRotateAutoPadLabel}"
+                                          IsChecked="{Binding FreeRotateAutoPad, Mode=TwoWay}"
+                                          IsEnabled="{Binding HasSource}"
+                                          Style="{StaticResource FilterCheckBox}" />
+                            </StackPanel>
                             <Button Content="{Binding FFmpegFreeRotateFilterDisplay}"
                                     Command="{Binding InsertFFmpegFlipFilterCommand}"
                                     CommandParameter="{Binding FFmpegFreeRotateFilter}"
