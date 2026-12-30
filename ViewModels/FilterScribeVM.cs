@@ -1783,6 +1783,53 @@ public class FilterScribeVM : BaseVM
     }
     public bool CanInsertFFmpegFreeRotateFilter => FreeRotateAngleHundredths != 0;
 
+    // movePlus.dll ships in both bitness plugin folders; its Turn() filter provides the
+    // arbitrary-angle rotation that the FFmpeg tab gets from the native rotate filter.
+    private static string MovePlusPluginPath =>
+        Path.Combine(
+            Environment.Is64BitProcess
+                ? BundledToolPathResolver.ResolveFolder("x64-AVS-VS-plugins")
+                : BundledToolPathResolver.ResolveFolder("x86-AVS-VS-plugins"),
+            "movePlus.dll");
+
+    // Same control set as the FFmpeg rotate row, different script structure: Turn() keeps the
+    // canvas size and never pads by itself, so auto pad first grows the frame with AddBorders
+    // using the same padded bounding box the FFmpeg ow/oh receives, filled with the background
+    // color. Turn then only needs the angle and its interpolation quality.
+    public string AvsFreeRotateFilter
+    {
+        get
+        {
+            if (FreeRotateAngleHundredths == 0)
+                return LangProviderBase.NAText;
+
+            List<string> lines = [$"LoadPlugin(\"{MovePlusPluginPath}\")"];
+            if (_freeRotateAutoPad && HasSource)
+            {
+                (int paddedWidth, int paddedHeight) = RotateGeometryM.ComputeFreeRotatePaddedSize(
+                    SourceWidth, SourceHeight, FreeRotateAngleHundredths);
+                int padLeft = (paddedWidth - SourceWidth) / 2;
+                int padTop = (paddedHeight - SourceHeight) / 2;
+
+                // Unfortunately, AddBorder requires even input only, even if both sides are padded with odd numbers
+                padLeft = padLeft % 2 == 0 ? padLeft : padLeft + 1;
+                padTop = padTop % 2 == 0 ? padTop : padTop + 1;
+
+                lines.Add($"AddBorders({padLeft}, {padTop}, " +
+                          $"{paddedWidth - SourceWidth - padLeft}, {paddedHeight - SourceHeight - padTop}, " +
+                          $"color=${FreeRotateFillColorValue})");
+            }
+
+            // angle is +ve clockwise, the same convention as the FFmpeg rotate filter;
+            // q=4 is Turn's highest interpolation quality.
+            lines.Add($"Turn(angle={FreeRotateAngleText}, q=4)");
+            return string.Join("\r\n", lines);
+        }
+    }
+
+    public string AvsFreeRotateFilterDisplay => BuildPluginLoadDisplay(AvsFreeRotateFilter);
+    public bool CanInsertAvsFreeRotateFilter => FreeRotateAngleHundredths != 0;
+
     private static string NormalizeHexColor(string? value)
     {
         if (string.IsNullOrEmpty(value)) return string.Empty;
@@ -1822,7 +1869,10 @@ public class FilterScribeVM : BaseVM
             nameof(FreeRotateAngleText),
             nameof(FFmpegFreeRotateFilter),
             nameof(FFmpegFreeRotateFilterDisplay),
-            nameof(CanInsertFFmpegFreeRotateFilter));
+            nameof(CanInsertFFmpegFreeRotateFilter),
+            nameof(AvsFreeRotateFilter),
+            nameof(AvsFreeRotateFilterDisplay),
+            nameof(CanInsertAvsFreeRotateFilter));
     }
 
     public bool CanInsertAvsRotateFilter => RotateMode > 0;

@@ -2869,8 +2869,9 @@
                         </StackPanel>
                     </Expander>
 
-                    <!-- FFmpeg native rotate: libplacebo only rotates in 90° steps, so arbitrary angles use rotate before it -->
-                    <Expander Visibility="{Binding IsFFmpegTabSelected, Converter={StaticResource BoolToVisibility}}"
+                    <!-- Arbitrary-angle rotation shared by the AviSynth and FFmpeg tabs: FFmpeg
+                         rotates natively before libplacebo, AviSynth goes through movePlus.dll Turn() -->
+                    <Expander Visibility="{Binding IsAvsOrFFmpegTabSelected, Converter={StaticResource BoolToVisibility}}"
                               Header="{Binding FreeRotateTitle}"
                               Style="{StaticResource FilterGroupExpander}">
                         <StackPanel>
@@ -2906,7 +2907,14 @@
                             <!-- Free rotate background color hex, same settings row as the OpenCL device ID row -->
                             <ItemsControl ItemsSource="{Binding FreeRotateSettingsListing}"
                                           Margin="0 5 0 0"/>
-                            <Button Content="{Binding FFmpegFreeRotateFilterDisplay}"
+                            <Button Visibility="{Binding IsAvsTabSelected, Converter={StaticResource BoolToVisibility}}"
+                                    Content="{Binding AvsFreeRotateFilterDisplay}"
+                                    CommandParameter="{Binding AvsFreeRotateFilter}"
+                                    IsEnabled="{Binding CanInsertAvsFreeRotateFilter}"
+                                    Style="{StaticResource FilterRowButton}" />
+                            <!-- The writer places the native FFmpeg rotate before an existing libplacebo block -->
+                            <Button Visibility="{Binding IsFFmpegTabSelected, Converter={StaticResource BoolToVisibility}}"
+                                    Content="{Binding FFmpegFreeRotateFilterDisplay}"
                                     Command="{Binding InsertFFmpegFlipFilterCommand}"
                                     CommandParameter="{Binding FFmpegFreeRotateFilter}"
                                     IsEnabled="{Binding CanInsertFFmpegFreeRotateFilter}"
