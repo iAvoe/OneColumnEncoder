@@ -2875,16 +2875,6 @@
                               Style="{StaticResource FilterGroupExpander}">
                         <StackPanel>
                             <comps:IntegerSlider Margin="0 5 0 0"
-                                                 Label="{Binding FreeRotateFineLabel}"
-                                                 Minimum="{Binding FreeRotateFineMinimum}"
-                                                 Maximum="{Binding FreeRotateFineMaximum}"
-                                                 Value="{Binding FreeRotateFineTick, Mode=TwoWay}"
-                                                 ValueText="{Binding FreeRotateFineText, Mode=OneWay}"
-                                                 TickLabels="{Binding FreeRotateFineTickLabels}"
-                                                 TickLabelValues="{Binding FreeRotateFineTickValuesList}"
-                                                 TickCount="{Binding FreeRotateFineTickCount}"
-                                                 Step="1" />
-                            <comps:IntegerSlider Margin="0 5 0 0"
                                                  Label="{Binding FreeRotateCoarseLabel}"
                                                  Minimum="{Binding FreeRotateCoarseMinimum}"
                                                  Maximum="{Binding FreeRotateCoarseMaximum}"
@@ -2893,6 +2883,16 @@
                                                  TickLabels="{Binding FreeRotateCoarseTickLabels}"
                                                  TickLabelValues="{Binding FreeRotateCoarseTickValuesList}"
                                                  TickCount="{Binding FreeRotateCoarseTickCount}"
+                                                 Step="1" />
+                            <comps:IntegerSlider Margin="0 5 0 0"
+                                                 Label="{Binding FreeRotateFineLabel}"
+                                                 Minimum="{Binding FreeRotateFineMinimum}"
+                                                 Maximum="{Binding FreeRotateFineMaximum}"
+                                                 Value="{Binding FreeRotateFineTick, Mode=TwoWay}"
+                                                 ValueText="{Binding FreeRotateFineText, Mode=OneWay}"
+                                                 TickLabels="{Binding FreeRotateFineTickLabels}"
+                                                 TickLabelValues="{Binding FreeRotateFineTickValuesList}"
+                                                 TickCount="{Binding FreeRotateFineTickCount}"
                                                  Step="1" />
                             <StackPanel Style="{StaticResource FilterOptionRow}">
                                 <CheckBox Content="{Binding FreeRotateNegativeLabel}"
