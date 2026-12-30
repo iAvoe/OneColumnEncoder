@@ -68,8 +68,7 @@ public sealed record RepartProbeOutcome(
 // Data collected from the probe stage, needed for the expensive frame-count scan.
 public sealed record RepartSrcProbe(
     string RawJson,
-    int FrameRateNumerator,
-    int FrameRateDenominator,
+    FrameRateValue FrameRate,
     RepartVideoFormatSignature Signature,
     long InitialLength,
     long InitialWriteTicks,
@@ -188,15 +187,14 @@ public static partial class RepartSrcValidator
             if (GetInt(stream, "width") <= 0 || GetInt(stream, "height") <= 0)
                 return Rejected(RepartExclusionReason.NoDimensions);
 
-            if (!TryResolveCfrFrameRate(stream, out (int num, int den) frameRate))
+            if (!TryResolveCfrFrameRate(stream, out FrameRateValue frameRate))
                 return Rejected(RepartExclusionReason.NotCfr);
 
-            RepartVideoFormatSignature signature = BuildSignature(stream, frameRate.num, frameRate.den);
+            RepartVideoFormatSignature signature = BuildSignature(stream, frameRate);
 
             RepartSrcProbe repartProbe = new(
                 probe.RawJson,
-                frameRate.num,
-                frameRate.den,
+                frameRate,
                 signature,
                 probe.InitialLength,
                 probe.InitialWriteTicks,
@@ -305,7 +303,7 @@ public static partial class RepartSrcValidator
         Func<RepartFrameCountFallbackInfo, bool>? confirmExpandFrameCountSearch,
         CancellationToken cancellationToken)
     {
-        long? estimatedCount = EstimateFrameCount(probe.DurationSeconds, probe.FrameRateNumerator, probe.FrameRateDenominator);
+        long? estimatedCount = EstimateFrameCount(probe.DurationSeconds, probe.FrameRate);
 
         if (estimatedCount is > 0)
         {
@@ -420,9 +418,7 @@ public static partial class RepartSrcValidator
         long estimatedCount,
         CancellationToken cancellationToken)
     {
-        if (estimatedCount <= 0
-            || probe.FrameRateNumerator <= 0
-            || probe.FrameRateDenominator <= 0)
+        if (estimatedCount <= 0 || !probe.FrameRate.IsKnown)
             return null;
 
         bool? estimateExists = await ProbeFrameExistsAsync(
@@ -525,9 +521,7 @@ public static partial class RepartSrcValidator
         long estimatedCount,
         CancellationToken cancellationToken)
     {
-        if (estimatedCount <= 0
-            || probe.FrameRateNumerator <= 0
-            || probe.FrameRateDenominator <= 0)
+        if (estimatedCount <= 0 || !probe.FrameRate.IsKnown)
             return null;
 
         bool? lExists = await ProbeFrameExistsAsync(ffprobePath, srcPath, probe, estimatedCount - 1, cancellationToken);
@@ -592,9 +586,10 @@ public static partial class RepartSrcValidator
         long frameIndex,
         CancellationToken cancellationToken)
     {
-        if (frameIndex < 0) return false;
+        if (frameIndex < 0 || probe.FrameRate.RationalRate is not { } rate)
+            return false;
 
-        double frameDuration = (double)probe.FrameRateDenominator / probe.FrameRateNumerator;
+        double frameDuration = (double)rate.Denominator / rate.Numerator;
         double targetSeconds = probe.StartTimeSeconds + frameIndex * frameDuration;
         double seekMargin = Math.Max(frameDuration * 2d, FrameProbeSeekMarginSeconds);
         double startSeconds = Math.Max(0d, targetSeconds - seekMargin);
@@ -633,7 +628,7 @@ public static partial class RepartSrcValidator
                 return false;
 
             bool hasTimestamp = false;
-            double fps = (double)probe.FrameRateNumerator / probe.FrameRateDenominator;
+            double fps = probe.FrameRate.ToDouble();
             foreach (JsonElement frame in frames.EnumerateArray())
             {
                 double? timestamp = TryGetFrameTimestampSeconds(frame);
@@ -658,23 +653,20 @@ public static partial class RepartSrcValidator
         ?? TryGetDouble(frame, "pkt_pts_time")
         ?? TryGetDouble(frame, "pkt_dts_time");
 
-    private static bool TryResolveCfrFrameRate(JsonElement stream, out (int num, int den) frameRate)
+    private static bool TryResolveCfrFrameRate(JsonElement stream, out FrameRateValue frameRate)
     {
-        frameRate = default;
-        (int num, int den)? averageRate = FrameRate.GetAvgFrameRate(stream);
-        (int num, int den)? realRate = FrameRate.GetRFrameRate(stream);
+        frameRate = FrameRateValue.Unknown;
+        FrameRateValue? averageRate = FrameRate.GetAvgFrameRateValue(stream);
+        FrameRateValue? realRate = FrameRate.GetRFrameRateValue(stream);
 
-        if (averageRate != null && realRate != null && !SameRate(averageRate.Value, realRate.Value))
+        if (averageRate != null && realRate != null && averageRate.Value != realRate.Value)
             return false;
 
-        (int num, int den)? selected = averageRate ?? realRate;
-        if (selected == null) return false;
+        FrameRateValue? selected = averageRate ?? realRate;
+        if (selected == null || !selected.Value.IsKnown) return false;
         frameRate = selected.Value;
         return true;
     }
-
-    private static bool SameRate((int num, int den) left, (int num, int den) right) =>
-        (long)left.num * right.den == (long)right.num * left.den;
 
     // Decode-structure signature only: codec/profile/level/dimensions/frame
     // rate/color metadata. The SPS/PPS extradata is deliberately not hashed —
@@ -682,9 +674,9 @@ public static partial class RepartSrcValidator
     // differ between episodes mastered from the same source without affecting
     // concat/repartition compatibility, and hashing it caused false
     // SignatureMismatch exclusions.
-    private static RepartVideoFormatSignature BuildSignature(JsonElement stream, int frameRateNumerator, int frameRateDenominator)
+    private static RepartVideoFormatSignature BuildSignature(JsonElement stream, FrameRateValue frameRate)
     {
-        string normalizedRate = FrameRate.NormalizeFrameRate($"{frameRateNumerator}/{frameRateDenominator}");
+        string normalizedRate = FrameRate.NormalizeFrameRate(frameRate.ToString());
         return new(
         Get(stream, "codec_name"),
         Get(stream, "profile"),
@@ -753,14 +745,12 @@ public static partial class RepartSrcValidator
             : 0d;
     }
 
-    private static long? EstimateFrameCount(double? durationSeconds, int frameRateNumerator, int frameRateDenominator)
+    private static long? EstimateFrameCount(double? durationSeconds, FrameRateValue frameRate)
     {
-        if (durationSeconds is not > 0
-            || frameRateNumerator <= 0
-            || frameRateDenominator <= 0)
+        if (durationSeconds is not > 0 || !frameRate.IsKnown)
             return null;
 
-        double fps = (double)frameRateNumerator / frameRateDenominator;
+        double fps = frameRate.ToDouble();
         if (!(fps > 0d) || double.IsNaN(fps) || double.IsInfinity(fps))
             return null;
 

@@ -18,14 +18,14 @@ public sealed record DiscChapterReadResult(
     string? SourceName,
     string? Title,
     TimeSpan Duration,
-    double FramesPerSecond,
+    FrameRateValue FrameRate,
     string? ImportFormatCode,
     IReadOnlyList<DiscChapterMarker> Chapters,
     IReadOnlyList<string> ReferencedFilePaths,
     IReadOnlyList<string> Diagnostics)
 {
     public static DiscChapterReadResult Failed(IReadOnlyList<string> diagnostics) =>
-        new(false, false, null, null, TimeSpan.Zero, 0, null, [], [], diagnostics);
+        new(false, false, null, null, TimeSpan.Zero, FrameRateValue.Unknown, null, [], [], diagnostics);
 }
 
 public static class DiscChapterReader
@@ -141,7 +141,7 @@ public static class DiscChapterReader
             first.SourceName,
             first.Title,
             totalDuration,
-            first.FramesPerSecond,
+            first.FrameRate,
             first.ImportFormatCode,
             markers,
             referencedPaths,
@@ -220,7 +220,7 @@ public static class DiscChapterReader
                     chapterSet.SourceName,
                     chapterSet.Title,
                     chapterSet.Duration,
-                    chapterSet.FramesPerSecond,
+                    chapterSet.FrameRate,
                     ChapterImportFormats.Code(chapterSet.ImportFormat),
                     markers,
                     referencedFilePaths,

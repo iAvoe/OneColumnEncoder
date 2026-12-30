@@ -1,3 +1,4 @@
+global using ChapterTool.Core.Models;
 global using Microsoft.Win32;
 global using OneColumnEncoder.Commands;
 global using OneColumnEncoder.Commands.Browse;

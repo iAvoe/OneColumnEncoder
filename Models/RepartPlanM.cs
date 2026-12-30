@@ -1,4 +1,5 @@
 using System.IO;
+using System.Text.Json.Serialization;
 
 namespace OneColumnEncoder.Models;
 
@@ -141,15 +142,20 @@ public sealed class RepartPlanM
     public List<RepartOutputSegmentM> Outputs { get; init; } = [];
     public List<RepartDividerM> Dividers { get; init; } = [];
 
+    [JsonIgnore]
+    public FrameRateValue FrameRateValue => FrameRateNumerator > 0 && FrameRateDenominator > 0
+        ? FrameRateValue.Rational(FrameRateNumerator, FrameRateDenominator)
+        : FrameRateValue.Unknown;
+
     public bool IsConfigured =>
         Sources.Count > 0 && Outputs.Count > 0 && TotalFrames > 0 &&
-        FrameRateNumerator > 0 && FrameRateDenominator > 0;
+        FrameRateValue.IsKnown;
 
-    public double FrameRate => FrameRateDenominator > 0
-        ? (double)FrameRateNumerator / FrameRateDenominator
+    public double FrameRate => FrameRateValue.IsKnown
+        ? FrameRateValue.ToDouble()
         : 0d;
 
-    public double TotalSeconds => FrameRateNumerator > 0
+    public double TotalSeconds => FrameRateValue.IsKnown
         ? (double)TotalFrames * FrameRateDenominator / FrameRateNumerator
         : 0d;
 

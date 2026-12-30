@@ -40,12 +40,12 @@ public sealed class BdPlaylistSelectVM : BaseVM
         _playlistButtons.B2_2Icon = SvgIconProvider.GamePlus;
 
         _finalPlaylistButtons1 = ButtonGroupVM.CreateThreeButton(
+            RemoveFromFinalText,
             MoveUpText,
             MoveDownText,
-            RemoveFromFinalText,
+            new ActionCmd(_ => RemoveFromFinal()),
             new ActionCmd(_ => Move(-1)),
-            new ActionCmd(_ => Move(+1)),
-            new ActionCmd(_ => RemoveFromFinal()));
+            new ActionCmd(_ => Move(+1)));
         _finalPlaylistButtons1.B3_3Icon = SvgIconProvider.GameDelete;
 
         _finalPlaylistButtons2 = ButtonGroupVM.CreateTwoButton(

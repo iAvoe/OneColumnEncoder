@@ -202,7 +202,9 @@ public sealed class OpenRepartConfCmd(
     /// </summary>
     private static void ApplyChapterDividers(RepartPlanM plan, DiscChapterReadResult chapters)
     {
-        if (plan.FrameRate <= 0d || plan.TotalFrames <= 0 || chapters == null) return;
+        FrameRateValue frameRate = plan.FrameRateValue;
+        if (!frameRate.IsKnown && chapters != null) frameRate = chapters.FrameRate;
+        if (!frameRate.IsKnown || plan.TotalFrames <= 0 || chapters == null) return;
         plan.Outputs.Clear();
         plan.Dividers.Clear();
 
@@ -213,7 +215,7 @@ public sealed class OpenRepartConfCmd(
 
             // A divider stores the last frame on its left; a chapter that starts
             // at frame N is therefore marked at N - 1.
-            long startFrame = (long)Math.Round(chapter.StartTime.TotalSeconds * plan.FrameRate);
+            long startFrame = (long)Math.Round(chapter.StartTime.TotalSeconds * frameRate.ToDouble());
             long dividerFrame = startFrame - 1;
             if (dividerFrame < 0 || dividerFrame >= plan.TotalFrames - 1) continue;
             dividerFrames.Add(dividerFrame);

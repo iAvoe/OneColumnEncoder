@@ -26,7 +26,7 @@
     </ItemGroup>
 
     <ItemGroup>
-        <PackageReference Include="ChapterTool.Core" Version="23.3.2" />
+        <PackageReference Include="ChapterTool.Core" Version="23.31.0" />
     </ItemGroup>
 
     <ItemGroup>

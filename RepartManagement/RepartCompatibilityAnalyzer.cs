@@ -68,8 +68,7 @@ public static class RepartCompatibilityAnalyzer
         List<RepartExcludedSrcInfo> excluded = [];
         RepartVideoFormatSignature? referenceSignature = null;
         string referenceJson = string.Empty;
-        int frameRateNumerator = 0;
-        int frameRateDenominator = 0;
+        FrameRateValue frameRate = FrameRateValue.Unknown;
         long cumulativeFrames = 0;
         int minimumSourceCount = requireMultipleSources ? 2 : 1;
 
@@ -234,8 +233,7 @@ public static class RepartCompatibilityAnalyzer
         RepartSrcProbe reference = referenceGroup.First().Probe;
         referenceSignature = reference.Signature;
         referenceJson = reference.RawJson;
-        frameRateNumerator = reference.FrameRateNumerator;
-        frameRateDenominator = reference.FrameRateDenominator;
+        frameRate = reference.FrameRate;
 
         foreach ((RepartSrcFile sourceFile, RepartSrcProbe sourceProbe) in acceptedProbes)
         {
@@ -320,8 +318,8 @@ public static class RepartCompatibilityAnalyzer
             FfprobePath = ffprobePath,
             ReferenceRawJson = referenceJson,
             FormatSignature = referenceSignature,
-            FrameRateNumerator = frameRateNumerator,
-            FrameRateDenominator = frameRateDenominator,
+            FrameRateNumerator = (int)(frameRate.RationalRate?.Numerator ?? 0),
+            FrameRateDenominator = (int)(frameRate.RationalRate?.Denominator ?? 0),
             TotalFrames = cumulativeFrames,
             IsSingleVideoImport = isSingleVideoImport,
             Sources = sources

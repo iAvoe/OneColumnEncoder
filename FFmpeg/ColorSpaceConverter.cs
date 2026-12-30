@@ -106,13 +106,14 @@ public static class ColorSpaceConverter
         string? matrix = Normalize(TryGetString(stream, "color_space"));
         string? chromaLocation = Normalize(TryGetString(stream, "chroma_location"));
         string? pixelFormat = Normalize(TryGetString(stream, "pix_fmt"));
-        decimal? frameRate = ReadFrameRate(stream);
+        FrameRateValue frameRateValue = ReadFrameRateValue(stream);
+        decimal? frameRate = frameRateValue.IsKnown ? frameRateValue.ToDecimal() : null;
 
         bool hasDolbyVision = HasDolbyVisionMetadata(stream);
         ColorSpaceStrategy strategy = Classify(primaries, transfer, hasDolbyVision);
 
         return CreateResult(primaries, transfer, matrix, chromaLocation, pixelFormat, strategy,
-            frameRate: frameRate, hasDolbyVision: hasDolbyVision);
+            frameRate: frameRate, hasDolbyVision: hasDolbyVision, frameRateValue: frameRateValue);
     }
 
     public static ColorSpaceStrategy Classify(
@@ -291,11 +292,8 @@ public static class ColorSpaceConverter
     private static bool IsNearRate(double fps, double[] rates) =>
         rates.Any(rate => Math.Abs(fps - rate) < FramerateTolerance);
 
-    private static decimal? ReadFrameRate(JsonElement stream)
-    {
-        (int num, int den)? rate = FrameRate.GetRFrameRate(stream) ?? FrameRate.GetAvgFrameRate(stream);
-        return rate is { num: > 0, den: > 0 } ? (decimal)rate.Value.num / rate.Value.den : null;
-    }
+    private static FrameRateValue ReadFrameRateValue(JsonElement stream) =>
+        FrameRate.GetRFrameRateValue(stream) ?? FrameRate.GetAvgFrameRateValue(stream) ?? FrameRateValue.Unknown;
 
     public static string? BuildFFmpegFilter(ColorSpaceStrategy strategy) => strategy switch
     {
@@ -323,7 +321,7 @@ public static class ColorSpaceConverter
     private static ColorSpaceAnalysisM CreateResult(
         string? primaries, string? transfer, string? matrix, string? chromaLocation, string? pixelFormat,
         ColorSpaceStrategy strategy, string? descriptionOverride = null,
-        bool hasDolbyVision = false, decimal? frameRate = null)
+        bool hasDolbyVision = false, decimal? frameRate = null, FrameRateValue frameRateValue = default)
     {
         return new ColorSpaceAnalysisM
         {
@@ -337,6 +335,7 @@ public static class ColorSpaceConverter
             H273Transfer = transfer != null && H273Transfer.TryGetValue(transfer, out int tv) ? tv : null,
             H273Matrix = matrix != null && H273Matrix.TryGetValue(matrix, out int mv) ? mv : null,
             Strategy = strategy,
+            FrameRateValue = frameRateValue,
             FrameRate = frameRate,
             FFmpegColorFilter = BuildFFmpegFilter(strategy),
             VapourSynthColorFilter = BuildVapourSynthFilter(strategy, transfer),

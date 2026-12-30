@@ -381,13 +381,13 @@ public static partial class EncodingPipeline
     private static string BuildRepartSetPts(EncodingPipelineRequest request)
     {
         EncodingClipRequest clip = request.Clip!;
-        (int num, int den)? rate = clip.FrameRateNumerator is > 0 && clip.FrameRateDenominator is > 0
-            ? (clip.FrameRateNumerator.Value, clip.FrameRateDenominator.Value)
+        FrameRateValue? rate = clip.FrameRateNumerator is > 0 && clip.FrameRateDenominator is > 0
+            ? FrameRateValue.Rational(clip.FrameRateNumerator.Value, clip.FrameRateDenominator.Value)
             : string.IsNullOrWhiteSpace(request.SourceFfprobeJson)
                 ? null
-                : FrameRate.GetRFrameRate(request.SourceFfprobeJson!);
-        return rate is { num: > 0, den: > 0 }
-            ? $"N*{rate.Value.den}/({rate.Value.num}*TB)"
+                : FrameRate.GetRFrameRateValue(request.SourceFfprobeJson!);
+        return rate?.RationalRate is { } rational
+            ? $"N*{rational.Denominator}/({rational.Numerator}*TB)"
             : "N/FRAME_RATE/TB";
     }
 

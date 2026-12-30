@@ -6,7 +6,7 @@ namespace OneColumnEncoder.FFmpeg;
 /// Extracts source duration, frame count, and frame-rate metadata from ffprobe JSON.
 /// </summary>
 /// <param name="DurationSeconds">Source video duration</param>
-/// <param name="FrameRate">Source FPS</param>
+/// <param name="FrameRateValue">Exact source frame rate</param>
 /// <param name="TotalFrames">Source total frames (usually nb_frames)</param>
 /// <param name="FieldOrderKind">Progressive / interlaced</param>
 /// <param name="FrameRateKind">Constant / variable FPS</param>
@@ -14,12 +14,16 @@ namespace OneColumnEncoder.FFmpeg;
 /// <param name="Height">Source video frame height, 0 when unknown</param>
 public readonly record struct FFProbeSrcStats(
     double DurationSeconds,
-    double FrameRate,
+    FrameRateValue FrameRateValue,
     long TotalFrames,
     string FieldOrderKind,
     string FrameRateKind,
     int Width,
-    int Height);
+    int Height)
+{
+    /// <summary>Source FPS as a lossy numeric projection.</summary>
+    public double FrameRate => FrameRateValue.IsKnown ? FrameRateValue.ToDouble() : 0d;
+}
 
 /// <summary>
 /// Gets source stats by parsing ffprobe JSON output, and write to FFProbeSrcStats record
@@ -35,7 +39,7 @@ public readonly record struct FFProbeSrcStats(
 public static class FFProbeSourceStatsReader
 {
     private const double FallbackDuration = 600d;
-    private const double FallbackFrameRate = 30d;
+    private static readonly FrameRateValue FallbackFrameRate = FrameRateValue.Rational(30, 1);
 
     public static FFProbeSrcStats Read(string rawJson)
     {
@@ -64,12 +68,12 @@ public static class FFProbeSourceStatsReader
                 ?? (root.TryGetProperty("format", out JsonElement format) ? TryGetDouble(format, "duration") : null)
                 ?? FallbackDuration;
 
-            double frameRate = ParseFrameRate(TryGetString(stream, "avg_frame_rate"))
-                ?? ParseFrameRate(TryGetString(stream, "r_frame_rate"))
+            FrameRateValue frameRate = FrameRate.ParseFrameRateValue(TryGetString(stream, "avg_frame_rate"))
+                ?? FrameRate.ParseFrameRateValue(TryGetString(stream, "r_frame_rate"))
                 ?? FallbackFrameRate;
 
             long totalFrames = TryGetFrameCount(stream)
-                ?? Math.Max(0L, (long)Math.Round(duration * frameRate));
+                ?? Math.Max(0L, (long)Math.Round(duration * frameRate.ToDouble()));
 
             return new FFProbeSrcStats(
                 duration,
@@ -84,7 +88,7 @@ public static class FFProbeSourceStatsReader
     }
 
     private static FFProbeSrcStats CreateFallback() =>
-        new(FallbackDuration, FallbackFrameRate, (long)(FallbackDuration * FallbackFrameRate), "unknown", "unknown", 0, 0);
+        new(FallbackDuration, FallbackFrameRate, (long)(FallbackDuration * FallbackFrameRate.ToDouble()), "unknown", "unknown", 0, 0);
 
     private static string GetFieldOrderKind(JsonElement stream)
     {
@@ -105,20 +109,4 @@ public static class FFProbeSourceStatsReader
             : "unknown";
     }
 
-    private static double? ParseFrameRate(string? text)
-    {
-        if (string.IsNullOrWhiteSpace(text) || text.Equals("0/0", StringComparison.OrdinalIgnoreCase))
-            return null;
-
-        string[] parts = text.Split('/');
-        if (parts.Length == 2
-            && double.TryParse(parts[0], NumberStyles.Float, CultureInfo.InvariantCulture, out double n)
-            && double.TryParse(parts[1], NumberStyles.Float, CultureInfo.InvariantCulture, out double d)
-            && d > 0)
-            return n / d;
-
-        return double.TryParse(text, NumberStyles.Float, CultureInfo.InvariantCulture, out double value)
-            ? value
-            : null;
-    }
 }

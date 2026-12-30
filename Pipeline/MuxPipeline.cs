@@ -416,7 +416,9 @@ public static partial class MuxPipeline
                 || clip.FirstFrame == null
                 || clip.LastFrame == null)
                 return null;
-            double frameRate = (double)clip.FrameRateNumerator.Value / clip.FrameRateDenominator.Value;
+            double frameRate = FrameRateValue.Rational(
+                clip.FrameRateNumerator.Value,
+                clip.FrameRateDenominator.Value).ToDouble();
             start ??= EncodingPipeline.FormatTimestamp(TimeSpan.FromSeconds(clip.FirstFrame.Value / frameRate));
             end ??= EncodingPipeline.FormatTimestamp(TimeSpan.FromSeconds((clip.LastFrame.Value + 1) / frameRate));
         }
@@ -434,8 +436,8 @@ public static partial class MuxPipeline
 
     private static MuxContext BuildMuxContext(EncodingPipelineRequest request)
     {
-        string framerateValue = request.Clip?.FrameRateNumerator is > 0 && request.Clip.FrameRateDenominator is > 0
-            ? $"{request.Clip.FrameRateNumerator.Value}/{request.Clip.FrameRateDenominator.Value}"
+        string framerateValue = request.Clip is { FrameRateNumerator: > 0, FrameRateDenominator: > 0 } clip
+            ? FrameRateValue.Rational(clip.FrameRateNumerator.Value, clip.FrameRateDenominator.Value).ToString()
             : GetMuxFramerateValue(request.SourceFfprobeJson, request.FFmpegFilterArgs);
 
         return new(

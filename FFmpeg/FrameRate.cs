@@ -50,11 +50,48 @@ public static class FrameRate
             && frameRate > 0d;
     }
 
+    public static bool TryParseFrameRateValue(string? value, out FrameRateValue frameRate)
+    {
+        frameRate = FrameRateValue.Unknown;
+        if (!IsUsable(value)) return false;
+
+        if (ParseFraction(value) is { } fraction)
+        {
+            frameRate = FrameRateValue.Rational(fraction.num, fraction.den);
+            return true;
+        }
+
+        if (!TryParseFrameRate(value, out double fps)) return false;
+        string text = value!.Trim();
+        if (long.TryParse(text, NumberStyles.Integer, CultureInfo.InvariantCulture, out long whole) && whole > 0)
+        {
+            frameRate = FrameRateValue.Rational(whole, 1);
+            return true;
+        }
+
+        if (FrameRateValue.TryFromDouble(fps, false, out FrameRateValue parsed, out _)
+            && parsed.IsKnown)
+        {
+            frameRate = parsed;
+            return true;
+        }
+        return false;
+    }
+
+    public static FrameRateValue? ParseFrameRateValue(string? value) =>
+        TryParseFrameRateValue(value, out FrameRateValue frameRate) ? frameRate : null;
+
     public static (int num, int den)? GetRFrameRate(string rawJson) =>
         GetFrameRate(rawJson, "r_frame_rate");
 
     public static (int num, int den)? GetAvgFrameRate(string rawJson) =>
         GetFrameRate(rawJson, "avg_frame_rate");
+
+    public static FrameRateValue? GetRFrameRateValue(string rawJson) =>
+        GetRFrameRate(rawJson) is { } rate ? FrameRateValue.Rational(rate.num, rate.den) : null;
+
+    public static FrameRateValue? GetAvgFrameRateValue(string rawJson) =>
+        GetAvgFrameRate(rawJson) is { } rate ? FrameRateValue.Rational(rate.num, rate.den) : null;
 
     private static (int num, int den)? GetFrameRate(string rawJson, string propertyName)
     {
@@ -106,6 +143,15 @@ public static class FrameRate
         string? val = TryGetString(stream, "avg_frame_rate");
         return IsUsable(val) ? ParseFraction(val) : null;
     }
+
+    public static FrameRateValue? GetRFrameRateValue(JsonElement stream) =>
+        GetRFrameRate(stream) is { } rate ? FrameRateValue.Rational(rate.num, rate.den) : null;
+
+    public static FrameRateValue? GetAvgFrameRateValue(JsonElement stream) =>
+        GetAvgFrameRate(stream) is { } rate ? FrameRateValue.Rational(rate.num, rate.den) : null;
+
+    public static FrameRateValue? GetPreferredFrameRateValue(JsonElement stream) =>
+        GetAvgFrameRateValue(stream) ?? GetRFrameRateValue(stream);
 
     public static bool? IsVariableFrameRate(JsonElement stream)
     {
