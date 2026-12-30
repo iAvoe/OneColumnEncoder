@@ -1604,6 +1604,7 @@ public class FilterScribeVM : BaseVM
     private int _freeRotateCoarseTick = FreeRotateCoarseTickDefault;
     private bool _freeRotateNegative;
     private bool _freeRotateAutoPad;
+    private string _freeRotateFillColor = "000000";
     public int RotateMode
     {
         get => _rotateMode;
@@ -1676,6 +1677,7 @@ public class FilterScribeVM : BaseVM
     public static string FreeRotateCoarseLabel => FilterScribeModalLangProvider.Current["SrcScribe.FreeRotateCoarseLabel"];
     public static string FreeRotateNegativeLabel => FilterScribeModalLangProvider.Current["SrcScribe.FreeRotateNegativeLabel"];
     public static string FreeRotateAutoPadLabel => FilterScribeModalLangProvider.Current["SrcScribe.FreeRotateAutoPadLabel"];
+    public static string FreeRotateFillColorLabel => FilterScribeModalLangProvider.Current["SrcScribe.FreeRotateFillColorLabel"];
     public static string FreeRotateHint => FilterScribeModalLangProvider.Current["SrcScribe.FreeRotateHint"];
 
     private static readonly List<int> FreeRotateFineTickValues =
@@ -1739,6 +1741,23 @@ public class FilterScribeVM : BaseVM
         }
     }
 
+    public string FreeRotateFillColor
+    {
+        get => _freeRotateFillColor;
+        set
+        {
+            string normalized = NormalizeHexColor(value);
+            if (!SetProperty(ref _freeRotateFillColor, normalized)) return;
+            NotifyFreeRotateFilterProperties();
+        }
+    }
+
+    public ObservableCollection<AppConfItem> FreeRotateSettingsListing { get; } = [];
+
+    // FFmpeg needs a full 0xRRGGBB value; a partially typed value pads with trailing zeros.
+    private string FreeRotateFillColorValue =>
+        string.IsNullOrEmpty(_freeRotateFillColor) ? "000000" : _freeRotateFillColor.PadRight(6, '0');
+
     public string FreeRotateFineText => FormatTrimmedDecimal(_freeRotateFineTick * FreeRotateFineScale);
     public string FreeRotateCoarseText =>
         $"{FormatHundredths(_freeRotateCoarseTick * FreeRotateCoarseStepHundredths)}°";
@@ -1754,11 +1773,12 @@ public class FilterScribeVM : BaseVM
         get
         {
             string filter = $"rotate={FreeRotateAngleText}*PI/180";
-            if (!_freeRotateAutoPad || !HasSource) return filter;
+            string fillColor = $"fillcolor=0x{FreeRotateFillColorValue}";
+            if (!_freeRotateAutoPad || !HasSource) return $"{filter}:{fillColor}";
 
             (int width, int height) = ComputeFreeRotatePaddedSize(
                 SourceWidth, SourceHeight, FreeRotateAngleHundredths);
-            return $"{filter}:ow={width}:oh={height}";
+            return $"{filter}:ow={width}:oh={height}:{fillColor}";
         }
     }
     public bool CanInsertFFmpegFreeRotateFilter => FreeRotateAngleHundredths != 0;
@@ -1782,6 +1802,21 @@ public class FilterScribeVM : BaseVM
         return (paddedWidth, paddedHeight);
     }
 
+    private static string NormalizeHexColor(string? value)
+    {
+        if (string.IsNullOrEmpty(value)) return string.Empty;
+        StringBuilder builder = new(6);
+        foreach (char character in value)
+        {
+            if (builder.Length == 6) break;
+            if (character is >= '0' and <= '9'
+                or >= 'A' and <= 'F'
+                or >= 'a' and <= 'f')
+                builder.Append(char.ToUpperInvariant(character));
+        }
+        return builder.ToString();
+    }
+
     private static string FormatHundredths(int hundredths)
     {
         int absolute = Math.Abs(hundredths);
@@ -1800,6 +1835,7 @@ public class FilterScribeVM : BaseVM
             nameof(FreeRotateCoarseTick),
             nameof(FreeRotateNegative),
             nameof(FreeRotateAutoPad),
+            nameof(FreeRotateFillColor),
             nameof(FreeRotateFineText),
             nameof(FreeRotateCoarseText),
             nameof(FreeRotateAngleText),
@@ -8732,6 +8768,7 @@ public class FilterScribeVM : BaseVM
         BuildColorSpaceSettingsListing();
         BuildVSZipCLSettingsListing();
         BuildNlmVulkanSettingsListing();
+        BuildFreeRotateSettingsListing();
         // ColorBalance_x64.dll curve_mode picker: display labels, Tag carries the raw plugin value.
         AvsColorBalanceCurveDropdown.Items.Add(new DropdownItemM(Lang["SrcScribe.AvsColorBalanceCurveGimp"]) { Tag = "gimp" });
         AvsColorBalanceCurveDropdown.Items.Add(new DropdownItemM(Lang["SrcScribe.AvsColorBalanceCurveCinepaint"]) { Tag = "cinepaint" });
@@ -8914,6 +8951,33 @@ public class FilterScribeVM : BaseVM
             Text = "OpenCL Device ID",
             Content = textBox
         });
+    }
+
+    private void BuildFreeRotateSettingsListing()
+    {
+        HexColorTextBox fillColorBox = new()
+        {
+            Width = 130,
+            HorizontalAlignment = HorizontalAlignment.Right
+        };
+        fillColorBox.SetBinding(
+            HexColorTextBox.TextProperty,
+            new Binding(nameof(FreeRotateFillColor))
+            {
+                Source = this,
+                Mode = BindingMode.TwoWay,
+                UpdateSourceTrigger = UpdateSourceTrigger.PropertyChanged
+            });
+
+        AppConfItem item = new()
+        {
+            Text = FreeRotateFillColorLabel,
+            Content = fillColorBox
+        };
+        item.SetBinding(
+            AppConfItem.TextProperty,
+            new Binding(nameof(FreeRotateFillColorLabel)) { Source = this });
+        FreeRotateSettingsListing.Add(item);
     }
 
     private void BuildNlmVulkanSettingsListing()
@@ -9741,6 +9805,7 @@ public class FilterScribeVM : BaseVM
         OnPropertyChanged(nameof(FreeRotateCoarseLabel));
         OnPropertyChanged(nameof(FreeRotateNegativeLabel));
         OnPropertyChanged(nameof(FreeRotateAutoPadLabel));
+        OnPropertyChanged(nameof(FreeRotateFillColorLabel));
         OnPropertyChanged(nameof(FreeRotateHint));
         OnPropertyChanged(nameof(Upscale));
         OnPropertyChanged(nameof(HorizontalFlipLabel));

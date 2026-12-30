@@ -1,0 +1,34 @@
+<UserControl x:Class="OneColumnEncoder.Components.HexColorTextBox"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             x:Name="uc"
+             mc:Ignorable="d"
+             d:DesignHeight="24"
+             d:DesignWidth="100">
+    <Grid>
+        <!-- Keep the regular TextBox appearance; the chip is a non-interactive overlay on its left padding. -->
+        <TextBox x:Name="InputBox"
+                 MaxLength="6"
+                 FontFamily="{StaticResource CodeFont}"
+                 PreviewTextInput="InputBox_PreviewTextInput"
+                 TextChanged="InputBox_TextChanged"
+                 LostFocus="InputBox_LostFocus"
+                 FontSize="11"
+                 VerticalAlignment="Center" />
+        <Border x:Name="PrefixChip"
+                Padding="7.5 0"
+                HorizontalAlignment="Left"
+                VerticalAlignment="Stretch"
+                Background="Black"
+                IsHitTestVisible="False"
+                SnapsToDevicePixels="True">
+            <TextBlock x:Name="PrefixLabel"
+                       Text="HEX#"
+                       FontFamily="{StaticResource CodeFont}"
+                       Foreground="White"
+                       VerticalAlignment="Center"/>
+        </Border>
+    </Grid>
+</UserControl>
