@@ -9,7 +9,9 @@ namespace OneColumnEncoder.ScriptGeneration;
 /// become '_', and the name is shortened from the front when it exceeds the
 /// plugin's conservative 254-byte file-name limit.
 /// Encoding the full path is what keeps identically named sources apart, e.g.
-/// 00014.m2ts on every Blu-ray disc maps to a different index file.
+/// 00014.m2ts on every Blu-ray disc maps to a different index file, and so do
+/// DVD VIDEO_TS files such as VTS_06_2.VOB or VTS_54_1.VOB on different discs.
+/// The encoding is extension-agnostic, so .vob files need no special casing.
 /// </summary>
 public static class LsmashIndexFileResolver
 {
