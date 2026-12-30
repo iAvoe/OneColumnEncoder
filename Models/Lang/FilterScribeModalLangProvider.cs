@@ -228,6 +228,7 @@ public class FilterScribeModalLangProvider(string languageCode) : LangProviderBa
             ["SrcScribe.TweakTitle"] = "hue / saturation / brightness / contrast",
             ["SrcScribe.TweakDitherLabel"] = "Ordered dither",
             ["SrcScribe.TweakDitherStrengthLabel"] = "Dither strength",
+            ["SrcScribe.OpenInIde"] = "Open in IDE",
         },
         ["zh-cn"] = new()
         {
@@ -448,6 +449,7 @@ public class FilterScribeModalLangProvider(string languageCode) : LangProviderBa
             ["SrcScribe.TweakTitle"] = "色调/饱和度/亮度/对比度",
             ["SrcScribe.TweakDitherLabel"] = "有序抖动",
             ["SrcScribe.TweakDitherStrengthLabel"] = "抖动强度",
+            ["SrcScribe.OpenInIde"] = "在 IDE 中打开",
         },
         ["zh-tw"] = new()
         {
@@ -668,6 +670,7 @@ public class FilterScribeModalLangProvider(string languageCode) : LangProviderBa
             ["SrcScribe.TweakTitle"] = "色調/飽和度/亮度/對比度",
             ["SrcScribe.TweakDitherLabel"] = "有序抖動",
             ["SrcScribe.TweakDitherStrengthLabel"] = "抖動強度",
+            ["SrcScribe.OpenInIde"] = "在 IDE 中開啟",
         },
     };
 
@@ -882,6 +885,7 @@ public class FilterScribeModalLangProvider(string languageCode) : LangProviderBa
             ["SrcScribe.TweakTitle"] = "teinte / saturation / luminosité / contraste",
             ["SrcScribe.TweakDitherLabel"] = "Dithering ordonné",
             ["SrcScribe.TweakDitherStrengthLabel"] = "Intensité du dithering",
+            ["SrcScribe.OpenInIde"] = "Ouvrir dans l'IDE",
         };
         Data["es"] = new(Data["en"])
         {
@@ -1092,6 +1096,7 @@ public class FilterScribeModalLangProvider(string languageCode) : LangProviderBa
             ["SrcScribe.TweakTitle"] = "tono / saturación / brillo / contraste",
             ["SrcScribe.TweakDitherLabel"] = "Dithering ordenado",
             ["SrcScribe.TweakDitherStrengthLabel"] = "Intensidad del dithering",
+            ["SrcScribe.OpenInIde"] = "Abrir en IDE",
         };
         Data["ja"] = new(Data["en"])
         {
@@ -1302,6 +1307,7 @@ public class FilterScribeModalLangProvider(string languageCode) : LangProviderBa
             ["SrcScribe.TweakTitle"] = "色相/彩度/輝度/コントラスト",
             ["SrcScribe.TweakDitherLabel"] = "ordered dither",
             ["SrcScribe.TweakDitherStrengthLabel"] = "ディザー強度",
+            ["SrcScribe.OpenInIde"] = "IDE で開く",
         };
         Data["ru"] = new(Data["en"])
         {
@@ -1512,6 +1518,7 @@ public class FilterScribeModalLangProvider(string languageCode) : LangProviderBa
             ["SrcScribe.TweakTitle"] = "оттенок / насыщенность / яркость / контраст",
             ["SrcScribe.TweakDitherLabel"] = "ordered dither",
             ["SrcScribe.TweakDitherStrengthLabel"] = "Сила дизеринга",
+            ["SrcScribe.OpenInIde"] = "Открыть в IDE",
         };
         Data["de"] = new(Data["en"])
         {
@@ -1722,6 +1729,7 @@ public class FilterScribeModalLangProvider(string languageCode) : LangProviderBa
             ["SrcScribe.TweakTitle"] = "Farbton / Sättigung / Helligkeit / Kontrast",
             ["SrcScribe.TweakDitherLabel"] = "ordered dither",
             ["SrcScribe.TweakDitherStrengthLabel"] = "Dither-Stärke",
+            ["SrcScribe.OpenInIde"] = "In IDE öffnen",
         };
         Data["ko"] = new(Data["en"])
         {
@@ -1932,6 +1940,7 @@ public class FilterScribeModalLangProvider(string languageCode) : LangProviderBa
             ["SrcScribe.TweakTitle"] = "색조/포화도/밝기/대비",
             ["SrcScribe.TweakDitherLabel"] = "ordered dither",
             ["SrcScribe.TweakDitherStrengthLabel"] = "디더링 강도",
+            ["SrcScribe.OpenInIde"] = "IDE에서 열기",
         };
         Data["pt-br"] = new(Data["en"])
         {
@@ -2142,6 +2151,7 @@ public class FilterScribeModalLangProvider(string languageCode) : LangProviderBa
             ["SrcScribe.TweakTitle"] = "tom / saturação / brilho / contraste",
             ["SrcScribe.TweakDitherLabel"] = "Dithering ordenado",
             ["SrcScribe.TweakDitherStrengthLabel"] = "Força do dithering",
+            ["SrcScribe.OpenInIde"] = "Abrir no IDE",
         };
     }
 

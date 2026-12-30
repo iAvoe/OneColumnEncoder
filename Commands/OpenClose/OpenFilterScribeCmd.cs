@@ -29,7 +29,8 @@ public class OpenFilterScribeCmd(
     Func<string?>? getAvs2yuvPath = null,
     Func<string?>? getAvs2pipemodPath = null,
     Func<string?>? getFfmpegPath = null,
-    Func<string?>? getFFmpegFilterText = null) : OpenCloseBase(modalNavS)
+    Func<string?>? getFFmpegFilterText = null,
+    Func<string?>? getTextEditorPath = null) : OpenCloseBase(modalNavS)
 {
     /// <summary>
     /// Shows a warning if a one-line shot is selected; otherwise brings an existing
@@ -79,7 +80,8 @@ public class OpenFilterScribeCmd(
             getAvs2yuvPath,
             getAvs2pipemodPath,
             getFfmpegPath,
-            getFFmpegFilterText);
+            getFFmpegFilterText,
+            getTextEditorPath);
         ShowModal(window, vm, closeOpenStack: true);
     }
 }

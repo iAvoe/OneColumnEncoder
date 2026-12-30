@@ -1,3 +1,9 @@
+Syntax Highlighter
+---
+
+avisynth-textmate (VSCode)
+- https://github.com/Purfview/avisynth-textmate
+
 Metrics
 ---
 

@@ -456,6 +456,20 @@
                     Value="Normal" />
         </Style>
 
+        <!-- Filter generator panel: while the IDE holds the user input its ScrollViewer is
+             disabled outright (blocks every row/checkbox/slider inside) and dimmed here,
+             so the locked state is visible at a glance. -->
+        <Style x:Key="ScribeFilterGeneratorStyle"
+               TargetType="ScrollViewer">
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding IsUserInputBoxEnabled}"
+                             Value="False">
+                    <Setter Property="Opacity"
+                            Value="0.45" />
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
+
         <DataTemplate x:Key="ClearFiltersButtonContent">
             <StackPanel Orientation="Horizontal"
                         VerticalAlignment="Center"
@@ -466,6 +480,29 @@
                            Fill="{Binding RelativeSource={RelativeSource AncestorType=Button}, Path=Foreground}">
                     <Rectangle.OpacityMask>
                         <ImageBrush ImageSource="{x:Static ui:SvgIconProvider.GameDelete}"
+                                    Stretch="Uniform"
+                                    AlignmentX="Center"
+                                    AlignmentY="Center" />
+                    </Rectangle.OpacityMask>
+                </Rectangle>
+                <TextBlock Text="{Binding}"
+                           VerticalAlignment="Center"
+                           FontWeight="Normal"
+                           Margin="5 0 0 0" />
+            </StackPanel>
+        </DataTemplate>
+
+        <!-- Mirrors the Clear button; GameCode hints the box opens in a real editor (IDE) -->
+        <DataTemplate x:Key="OpenInIdeButtonContent">
+            <StackPanel Orientation="Horizontal"
+                        VerticalAlignment="Center"
+                        HorizontalAlignment="Center">
+                <Rectangle Width="14"
+                           Height="14"
+                           VerticalAlignment="Center"
+                           Fill="{Binding RelativeSource={RelativeSource AncestorType=Button}, Path=Foreground}">
+                    <Rectangle.OpacityMask>
+                        <ImageBrush ImageSource="{x:Static ui:SvgIconProvider.GameCode}"
                                     Stretch="Uniform"
                                     AlignmentX="Center"
                                     AlignmentY="Center" />
@@ -530,20 +567,32 @@
                                      Style="{StaticResource ScribeUserInputBox}"
                                      Background="{DynamicResource ScriptAccentAvsBackground}"
                                      Foreground="{DynamicResource ScriptAccentAvsForeground}"
+                                     IsEnabled="{Binding IsUserInputBoxEnabled}"
                                      PreviewMouseWheel="UserInput_PreviewMouseWheel" />
-                            <Button HorizontalAlignment="Right"
-                                    VerticalAlignment="Bottom"
-                                    Command="{Binding ClearFiltersCommand}"
-                                    IsEnabled="{Binding CanClearFilters}"
-                                    ToolTip="{Binding ClearFiltersText}"
-                                    Height="30"
-                                    Width="80"
-                                    Margin="0 2.5 0 0"
-                                    Panel.ZIndex="1"
-                                    Style="{StaticResource AzureButton}"
-                                    BorderThickness="0"
-                                    Content="{Binding ClearFiltersText}"
-                                    ContentTemplate="{StaticResource ClearFiltersButtonContent}" />
+                            <!-- Open in IDE dumps the box into the configured editor; Clear wipes it -->
+                            <StackPanel Orientation="Horizontal"
+                                        HorizontalAlignment="Right"
+                                        VerticalAlignment="Bottom"
+                                        Panel.ZIndex="1">
+                                <Button Command="{Binding OpenInIdeCommand}"
+                                        IsEnabled="{Binding CanOpenInIde}"
+                                        ToolTip="{Binding OpenInIdeText}"
+                                        Height="30"
+                                        MinWidth="120"
+                                        Style="{StaticResource AzureButton}"
+                                        BorderThickness="0"
+                                        Content="{Binding OpenInIdeText}"
+                                        ContentTemplate="{StaticResource OpenInIdeButtonContent}" />
+                                <Button Command="{Binding ClearFiltersCommand}"
+                                        IsEnabled="{Binding CanClearFilters}"
+                                        ToolTip="{Binding ClearFiltersText}"
+                                        Height="30"
+                                        MinWidth="80"
+                                        Style="{StaticResource AzureButton}"
+                                        BorderThickness="0"
+                                        Content="{Binding ClearFiltersText}"
+                                        ContentTemplate="{StaticResource ClearFiltersButtonContent}" />
+                            </StackPanel>
                         </Grid>
                         <TextBox Grid.Row="3"
                                  Text="{Binding AvsSuffix, Mode=OneWay}"
@@ -594,26 +643,38 @@
                         <TextBox Grid.Row="1"
                                  Text="{Binding VpyPrefix2, Mode=OneWay}"
                                  Style="{StaticResource ScribeReadOnlyCodeBox}" />
-                        <!-- Filter textbox, clear button, AB preview button -->
+                        <!-- Filter textbox, open in IDE button, clear button -->
                         <Grid Grid.Row="2">
                             <TextBox Text="{Binding VpyUserInput, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
                                      Style="{StaticResource ScribeUserInputBox}"
                                      Background="{DynamicResource ScriptAccentVpyBackground}"
                                      Foreground="{DynamicResource ScriptAccentVpyForeground}"
+                                     IsEnabled="{Binding IsUserInputBoxEnabled}"
                                      PreviewMouseWheel="UserInput_PreviewMouseWheel" />
-                            <Button HorizontalAlignment="Right"
-                                    VerticalAlignment="Bottom"
-                                    Command="{Binding ClearFiltersCommand}"
-                                    IsEnabled="{Binding CanClearFilters}"
-                                    ToolTip="{Binding ClearFiltersText}"
-                                    Height="30"
-                                    Width="80"
-                                    Margin="0 2.5 0 0"
-                                    Panel.ZIndex="1"
-                                    Style="{StaticResource TealButton}"
-                                    BorderThickness="0"
-                                    Content="{Binding ClearFiltersText}"
-                                    ContentTemplate="{StaticResource ClearFiltersButtonContent}" />
+                            <StackPanel Orientation="Horizontal"
+                                        HorizontalAlignment="Right"
+                                        VerticalAlignment="Bottom"
+                                        Margin="0 2.5 0 0"
+                                        Panel.ZIndex="1">
+                                <Button Command="{Binding OpenInIdeCommand}"
+                                        IsEnabled="{Binding CanOpenInIde}"
+                                        ToolTip="{Binding OpenInIdeText}"
+                                        Height="30"
+                                        Margin="0 0 5 0"
+                                        Style="{StaticResource TealButton}"
+                                        BorderThickness="0"
+                                        Content="{Binding OpenInIdeText}"
+                                        ContentTemplate="{StaticResource OpenInIdeButtonContent}" />
+                                <Button Command="{Binding ClearFiltersCommand}"
+                                        IsEnabled="{Binding CanClearFilters}"
+                                        ToolTip="{Binding ClearFiltersText}"
+                                        Height="30"
+                                        Width="80"
+                                        Style="{StaticResource TealButton}"
+                                        BorderThickness="0"
+                                        Content="{Binding ClearFiltersText}"
+                                        ContentTemplate="{StaticResource ClearFiltersButtonContent}" />
+                            </StackPanel>
                         </Grid>
 
                         <TextBox Grid.Row="3"
@@ -674,22 +735,34 @@
                                      Foreground="{DynamicResource ScriptAccentFFmpegForeground}"
                                      AcceptsReturn="False"
                                      VerticalScrollBarVisibility="Disabled"
+                                     IsEnabled="{Binding IsUserInputBoxEnabled}"
                                      PreviewKeyDown="FFmpegFreeText_PreviewKeyDown"
                                      DataObject.Pasting="FFmpegFreeText_Pasting"
                                      PreviewMouseWheel="UserInput_PreviewMouseWheel" />
-                            <Button HorizontalAlignment="Right"
-                                    VerticalAlignment="Bottom"
-                                    Command="{Binding ClearFiltersCommand}"
-                                    IsEnabled="{Binding CanClearFilters}"
-                                    ToolTip="{Binding ClearFiltersText}"
-                                    Height="30"
-                                    Width="80"
-                                    Margin="0 2.5 0 0"
-                                    Panel.ZIndex="1"
-                                    Style="{StaticResource LavenderButton}"
-                                    BorderThickness="0"
-                                    Content="{Binding ClearFiltersText}"
-                                    ContentTemplate="{StaticResource ClearFiltersButtonContent}" />
+                            <StackPanel Orientation="Horizontal"
+                                        HorizontalAlignment="Right"
+                                        VerticalAlignment="Bottom"
+                                        Margin="0 2.5 0 0"
+                                        Panel.ZIndex="1">
+                                <Button Command="{Binding OpenInIdeCommand}"
+                                        IsEnabled="{Binding CanOpenInIde}"
+                                        ToolTip="{Binding OpenInIdeText}"
+                                        Height="30"
+                                        Margin="0 0 5 0"
+                                        Style="{StaticResource LavenderButton}"
+                                        BorderThickness="0"
+                                        Content="{Binding OpenInIdeText}"
+                                        ContentTemplate="{StaticResource OpenInIdeButtonContent}" />
+                                <Button Command="{Binding ClearFiltersCommand}"
+                                        IsEnabled="{Binding CanClearFilters}"
+                                        ToolTip="{Binding ClearFiltersText}"
+                                        Height="30"
+                                        Width="80"
+                                        Style="{StaticResource LavenderButton}"
+                                        BorderThickness="0"
+                                        Content="{Binding ClearFiltersText}"
+                                        ContentTemplate="{StaticResource ClearFiltersButtonContent}" />
+                            </StackPanel>
                         </Grid>
                     </Grid>
                 </TabItem>
@@ -699,7 +772,9 @@
                           Margin="0 0 -7.5 0"
                           VerticalScrollBarVisibility="Visible"
                           HorizontalScrollBarVisibility="Disabled"
-                          MinHeight="700">
+                          MinHeight="700"
+                          IsEnabled="{Binding IsUserInputBoxEnabled}"
+                          Style="{StaticResource ScribeFilterGeneratorStyle}">
                 <StackPanel>
                     <!-- Filter generator section -->
                     <!-- VS-zipcl shared GPU settings: apply to the GPU filter rows in the functional sections below. -->

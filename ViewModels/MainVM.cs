@@ -575,7 +575,8 @@ public class MainVM : BaseVM
              () => _appDataM.Tools.Avs2yuvPath,
              () => _appDataM.Tools.Avs2pipemodPath,
              () => _appDataM.Tools.FFmpegPath,
-             () => _scriptScribeFFmpegFilterArgs);
+             () => _scriptScribeFFmpegFilterArgs,
+             () => _appConfM.TextEditor.TextEditorPath);
         OpenMuxTracks = new OpenMuxTracksCmd(
             modalNavS,
             GetCurrentMuxSourcePaths,
