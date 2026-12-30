@@ -8957,7 +8957,7 @@ public class FilterScribeVM : BaseVM
     {
         HexColorTextBox fillColorBox = new()
         {
-            Width = 130,
+            MinWidth = 150,
             HorizontalAlignment = HorizontalAlignment.Right
         };
         fillColorBox.SetBinding(

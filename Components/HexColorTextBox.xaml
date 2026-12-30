@@ -11,24 +11,22 @@
         <!-- Keep the regular TextBox appearance; the chip is a non-interactive overlay on its left padding. -->
         <TextBox x:Name="InputBox"
                  MaxLength="6"
-                 FontFamily="{StaticResource CodeFont}"
                  PreviewTextInput="InputBox_PreviewTextInput"
                  TextChanged="InputBox_TextChanged"
                  LostFocus="InputBox_LostFocus"
-                 FontSize="11"
-                 VerticalAlignment="Center" />
+                 FontSize="11" />
         <Border x:Name="PrefixChip"
                 Padding="7.5 0"
+                Margin="1 1.25 0 1.25"
                 HorizontalAlignment="Left"
-                VerticalAlignment="Stretch"
                 Background="Black"
                 IsHitTestVisible="False"
                 SnapsToDevicePixels="True">
             <TextBlock x:Name="PrefixLabel"
                        Text="HEX#"
+                       FontSize="11"
                        FontFamily="{StaticResource CodeFont}"
-                       Foreground="White"
-                       VerticalAlignment="Center"/>
+                       Foreground="White" />
         </Border>
     </Grid>
 </UserControl>

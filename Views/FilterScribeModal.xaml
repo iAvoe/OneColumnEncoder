@@ -2903,8 +2903,9 @@
                                           IsEnabled="{Binding HasSource}"
                                           Style="{StaticResource FilterOptionCheckBox}" />
                             </StackPanel>
-                            <!-- Free rotate background color, same settings row as the OpenCL device ID row -->
-                            <ItemsControl ItemsSource="{Binding FreeRotateSettingsListing}" />
+                            <!-- Free rotate background color hex, same settings row as the OpenCL device ID row -->
+                            <ItemsControl ItemsSource="{Binding FreeRotateSettingsListing}"
+                                          Margin="0 5 0 0"/>
                             <Button Content="{Binding FFmpegFreeRotateFilterDisplay}"
                                     Command="{Binding InsertFFmpegFlipFilterCommand}"
                                     CommandParameter="{Binding FFmpegFreeRotateFilter}"
