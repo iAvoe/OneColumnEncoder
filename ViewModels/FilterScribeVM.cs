@@ -8356,11 +8356,12 @@ public class FilterScribeVM : BaseVM
     public bool CanOpenInIde => !_isUserInputEditorOpen;
 
     /// <summary>
-    /// Dumps the selected tab's user input into a temp script file and opens it in the
-    /// configured editor. The input boxes lock meanwhile; whatever the editor saves is read
-    /// back into the box when the editor exits, then the temp file is removed.
+    /// Dumps the selected tab's user input into a temp file with an extension/language suited
+    /// to the external editor and waits for the configured editor. The input boxes lock
+    /// meanwhile; whatever the editor saves is read back into the box, then the temp file is
+    /// removed by <see cref="ExternalEditor"/>.
     /// </summary>
-    private void OpenUserInputInIdeEditor()
+    private async Task OpenUserInputInIdeEditorAsync()
     {
         if (_isUserInputEditorOpen) return;
 
@@ -8371,32 +8372,41 @@ public class FilterScribeVM : BaseVM
             1 => _vpyUserInput,
             _ => _ffmpegFreeText
         };
-        string fileExtension = tabIndex switch { 0 => ".avs", 1 => ".vpy", _ => ".txt" };
+        ScriptKind kind = tabIndex switch
+        {
+            0 => ScriptKind.AviSynth,
+            1 => ScriptKind.VapourSynth,
+            _ => ScriptKind.Cmd
+        };
 
+        SetUserInputEditorOpen(true);
         try
         {
-            string sourceName = SanitizeFileName(Path.GetFileNameWithoutExtension(_getsrcPath()));
-            if (string.IsNullOrWhiteSpace(sourceName)) sourceName = "FilterScribe";
-            string tempFile = Path.Combine(Path.GetTempPath(), $"{sourceName}_UserInput{fileExtension}");
-            File.WriteAllText(tempFile, content);
-
             string? editorPath = _getTextEditorPath?.Invoke();
             if (string.IsNullOrWhiteSpace(editorPath)) editorPath = "notepad.exe";
-            Process? editor = Process.Start(new ProcessStartInfo
+
+            string sourceName = Path.GetFileNameWithoutExtension(_getsrcPath());
+            if (string.IsNullOrWhiteSpace(sourceName)) sourceName = "FilterScribe";
+
+            string edited = await ExternalEditor.EditAsync(
+                content,
+                kind,
+                editorPath,
+                WaitForExternalEditor,
+                $"{sourceName}_UserInput");
+
+            switch (tabIndex)
             {
-                FileName = editorPath,
-                Arguments = $"\"{tempFile}\"",
-                UseShellExecute = true
-            });
-
-            _isUserInputEditorOpen = true;
-            OnPropertyChanged(nameof(IsUserInputBoxEnabled));
-            OpenInIdeCommand.OnCanExecuteChanged();
-
-            if (editor is { Id: > 0 })
-                TrackUserInputEditorExit(editor, tempFile, tabIndex);
-            else
-                ApplyUserInputEditorResult(tempFile, tabIndex);
+                case 0:
+                    AvsUserInput = edited;
+                    break;
+                case 1:
+                    VpyUserInput = edited;
+                    break;
+                case 2:
+                    FFmpegFreeText = edited;
+                    break;
+            }
         }
         catch (Exception ex)
         {
@@ -8405,70 +8415,28 @@ public class FilterScribeVM : BaseVM
                 FilterScribeModalLangProvider.WindowTitle,
                 ex.Message).Execute(null);
         }
-    }
-
-    /// <summary>
-    /// Waits for the editor to release the temp file on a background thread (same tracking as
-    /// OpenRawAnalysisCmd), then applies the saved content on the UI thread.
-    /// </summary>
-    private void TrackUserInputEditorExit(Process editor, string tempFile, int tabIndex)
-    {
-        Task.Run(() =>
-        {
-            try
-            {
-                using Process tracked = editor;
-                tracked.WaitForExit();
-            }
-            catch (ArgumentException)
-            {
-                // The editor had already exited before tracking started.
-            }
-            catch
-            {
-                return;
-            }
-
-            Application.Current.Dispatcher.BeginInvoke(() => ApplyUserInputEditorResult(tempFile, tabIndex));
-        });
-    }
-
-    private void ApplyUserInputEditorResult(string tempFile, int tabIndex)
-    {
-        try
-        {
-            if (File.Exists(tempFile))
-            {
-                string edited = File.ReadAllText(tempFile);
-                switch (tabIndex)
-                {
-                    case 0:
-                        AvsUserInput = edited;
-                        break;
-                    case 1:
-                        VpyUserInput = edited;
-                        break;
-                    case 2:
-                        FFmpegFreeText = edited;
-                        break;
-                }
-            }
-        }
-        catch { }
         finally
         {
-            try { File.Delete(tempFile); } catch { }
-            _isUserInputEditorOpen = false;
-            OnPropertyChanged(nameof(IsUserInputBoxEnabled));
-            OpenInIdeCommand.OnCanExecuteChanged();
+            SetUserInputEditorOpen(false);
         }
     }
 
-    private static string SanitizeFileName(string? name) =>
-        string.IsNullOrWhiteSpace(name)
-            ? string.Empty
-            : new string([.. name.Select(
-                c => Path.GetInvalidFileNameChars().Contains(c) ? '_' : c)]);
+    private Task WaitForExternalEditor()
+    {
+        new OpenInfoModalCmd(
+            _modalNavS,
+            FilterScribeModalLangProvider.WindowTitle,
+            UILangProvider.Current["Editor.WaitMessage"]).Execute(null);
+        return Task.CompletedTask;
+    }
+
+    private void SetUserInputEditorOpen(bool isOpen)
+    {
+        _isUserInputEditorOpen = isOpen;
+        OnPropertyChanged(nameof(IsUserInputBoxEnabled));
+        OnPropertyChanged(nameof(CanOpenInIde));
+        OpenInIdeCommand.OnCanExecuteChanged();
+    }
 
     private void AppendSelectedFilter(string? filter)
     {
@@ -8944,7 +8912,7 @@ public class FilterScribeVM : BaseVM
         _curvesModel.Changed += (_, _) => OnCurvesModelChanged();
         SyncCurvesRows();
         ClearFiltersCommand = new ActionCmd(_ => ClearFilters(), _ => CanClearFilters);
-        OpenInIdeCommand = new ActionCmd(_ => OpenUserInputInIdeEditor(), _ => CanOpenInIde);
+        OpenInIdeCommand = new ActionCmd(_ => _ = OpenUserInputInIdeEditorAsync(), _ => CanOpenInIde);
         ParseColorSpaceInfo(sourceFfprobeJson);
         ParseSourceResolution(sourceFfprobeJson);
         ParseFrameRateInfo(sourceFfprobeJson);
