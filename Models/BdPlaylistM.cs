@@ -20,7 +20,14 @@ public sealed record DiscTitleSelection(
     string FilePath,
     string? EntryId = null,
     int? DiscTitleNumber = null,
-    string? DisplayName = null);
+    string? DisplayName = null)
+{
+    public string SelectionKey => !string.IsNullOrWhiteSpace(EntryId)
+        ? $"{FilePath}|{EntryId}"
+        : DiscTitleNumber is int discTitleNumber
+            ? $"{FilePath}|Title:{discTitleNumber}"
+            : FilePath;
+}
 
 /// <summary>
 /// BDMV playlist or DVD title entry shown in the disc selector.
@@ -40,7 +47,11 @@ public sealed record BdPlaylistM(
 
     public string FileName => Path.GetFileName(FilePath);
     public string TitleText => string.IsNullOrWhiteSpace(DisplayTitle) ? $"{Id}.mpls" : DisplayTitle;
-    public string SelectionKey => EntryId == null ? FilePath : $"{FilePath}|{EntryId}";
+    public string SelectionKey => !string.IsNullOrWhiteSpace(EntryId)
+        ? $"{FilePath}|{EntryId}"
+        : DiscTitleNumber is int discTitleNumber
+            ? $"{FilePath}|Title:{discTitleNumber}"
+            : FilePath;
 
     public DiscTitleSelection ToSelection() =>
         new(FilePath, EntryId, DiscTitleNumber, TitleText);

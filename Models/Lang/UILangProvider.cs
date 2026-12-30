@@ -118,6 +118,7 @@ public class UILangProvider : LangProviderBase
             ["SourceQueue.ImportScanFailed"] = "No usable Blu-ray playlists or DVD titles were found in: {0}",
             ["SourceQueue.ChapterImportFailed"] = "Failed to read chapters from: {0}",
             ["SourceQueue.ChapterSourcesMissing"] = "The disc source did not resolve an existing video source file. Make sure the media files (m2ts/VOB) referenced by the playlist or DVD title are present",
+            ["SourceQueue.DuplicateMediaWarning"] = "The selected DVD titles reference the same media file: {0}. Importing them together would duplicate that media file and make chapter positions unreliable. Please select only one title for each media file and try again.",
 
             ["SourceConcat.SelectFilesTitle"] = "Select video files for concatenation",
             ["SourceConcat.ImportTitle"] = "Concat Source Import",
@@ -126,6 +127,7 @@ public class UILangProvider : LangProviderBase
             ["SourceConcat.ImportScanFailed"] = "No usable Blu-ray playlists or DVD titles were found in: {0}",
             ["SourceConcat.ChapterImportFailed"] = "Failed to read chapters from: {0}",
             ["SourceConcat.ChapterSourcesMissing"] = "The disc source did not resolve an existing video source file. Make sure the media files (m2ts/VOB) referenced by the playlist or DVD title are present",
+            ["SourceConcat.DuplicateMediaWarning"] = "The selected DVD titles reference the same media file: {0}. Importing them together would duplicate that media file and make chapter positions unreliable. Please select only one title for each media file and try again.",
             ["SourceConcat.OrderingTitle"] = "Concat Ordering",
             ["SourceConcat.RestoreOriginalQueue"] = "Undo All Changes",
             ["SourceConcat.ExtensionMismatch"] = "Concat import requires all files to share the same extension.\n\nExpected: {0}\nMismatched files:\n{1}",
@@ -363,6 +365,7 @@ public class UILangProvider : LangProviderBase
             ["SourceQueue.ImportScanFailed"] = "在 {0} 中未找到可用的蓝光播放列表或 DVD 标题",
             ["SourceQueue.ChapterImportFailed"] = "读取章节失败：{0}",
             ["SourceQueue.ChapterSourcesMissing"] = "光盘来源未能解析出存在的视频源文件。请确认播放列表或 DVD 标题引用的媒体文件（m2ts/VOB）存在",
+            ["SourceQueue.DuplicateMediaWarning"] = "所选 DVD 标题引用了同一媒体文件：{0}。一起导入会重复该媒体文件，并使章节位置不可靠。请每个媒体文件只选择一个标题后重试。",
 
             ["SourceConcat.SelectFilesTitle"] = "选择拼接视频文件",
             ["SourceConcat.ImportTitle"] = "拼接源导入",
@@ -371,6 +374,7 @@ public class UILangProvider : LangProviderBase
             ["SourceConcat.ImportScanFailed"] = "在 {0} 中未找到可用的蓝光播放列表或 DVD 标题",
             ["SourceConcat.ChapterImportFailed"] = "读取章节失败：{0}",
             ["SourceConcat.ChapterSourcesMissing"] = "光盘来源未能解析出存在的视频源文件。请确认播放列表或 DVD 标题引用的媒体文件（m2ts/VOB）存在",
+            ["SourceConcat.DuplicateMediaWarning"] = "所选 DVD 标题引用了同一媒体文件：{0}。一起导入会重复该媒体文件，并使章节位置不可靠。请每个媒体文件只选择一个标题后重试。",
             ["SourceConcat.OrderingTitle"] = "拼接顺序",
             ["SourceConcat.RestoreOriginalQueue"] = "撤销所有变更",
             ["SourceConcat.ExtensionMismatch"] = "拼接导入要求所有文件后缀名一致。\n\n期望：{0}\n不匹配文件：\n{1}",
@@ -593,6 +597,7 @@ public class UILangProvider : LangProviderBase
             ["SourceQueue.ImportScanFailed"] = "在 {0} 中未找到可用的藍光播放清單或 DVD 標題",
             ["SourceQueue.ChapterImportFailed"] = "讀取章節失敗：{0}",
             ["SourceQueue.ChapterSourcesMissing"] = "光碟來源未能解析出存在的影片來源檔。請確認播放清單或 DVD 標題引用的媒體檔（m2ts/VOB）存在",
+            ["SourceQueue.DuplicateMediaWarning"] = "所選 DVD 標題引用了同一媒體檔案：{0}。一起匯入會重複該媒體檔案，並使章節位置不可靠。請每個媒體檔案只選擇一個標題後重試。",
 
             ["SourceConcat.SelectFilesTitle"] = "選擇拼接視訊檔案",
             ["SourceConcat.ImportTitle"] = "拼接來源匯入",
@@ -601,6 +606,7 @@ public class UILangProvider : LangProviderBase
             ["SourceConcat.ImportScanFailed"] = "在 {0} 中未找到可用的藍光播放清單或 DVD 標題",
             ["SourceConcat.ChapterImportFailed"] = "讀取章節失敗：{0}",
             ["SourceConcat.ChapterSourcesMissing"] = "光碟來源未能解析出存在的影片來源檔。請確認播放清單或 DVD 標題引用的媒體檔（m2ts/VOB）存在",
+            ["SourceConcat.DuplicateMediaWarning"] = "所選 DVD 標題引用了同一媒體檔案：{0}。一起匯入會重複該媒體檔案，並使章節位置不可靠。請每個媒體檔案只選擇一個標題後重試。",
             ["SourceConcat.OrderingTitle"] = "拼接順序",
             ["SourceConcat.RestoreOriginalQueue"] = "撤銷所有變更",
             ["SourceConcat.ExtensionMismatch"] = "拼接導入要求所有檔案副檔名一致。\n\n期望：{0}\n不匹配檔案：\n{1}",

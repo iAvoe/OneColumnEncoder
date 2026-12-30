@@ -116,7 +116,7 @@ public static class DvdPlaylistScanner
                 }
             }
         }
-        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or NotSupportedException)
+        catch (Exception exception) when (exception is not OperationCanceledException)
         {
             diagnostics.Add($"{Path.GetFileName(ifoPath)}: {exception.Message}");
         }

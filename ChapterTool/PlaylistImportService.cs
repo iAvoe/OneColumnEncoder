@@ -13,7 +13,8 @@ public sealed record PlaylistImportStrings(
     string ErrorWindowTitle,
     Func<string, IReadOnlyList<string>, string> ScanFailureFormatter,
     Func<string, string> ChapterImportFailedFormatter,
-    string ChapterSourcesMissing);
+    string ChapterSourcesMissing,
+    Func<string, string> DuplicateMediaFormatter);
 
 public static class PlaylistImportService
 {
@@ -48,6 +49,16 @@ public static class PlaylistImportService
         {
             IReadOnlyList<DiscTitleSelection>? selectedItems = SelectSelections(modalNavS, playlistScan);
             if (selectedItems == null || selectedItems.Count == 0) return null;
+
+            if (playlistScan.SourceKind == DiscSourceKind.Dvd
+                && TryFindDuplicateMedia(playlistScan, selectedItems, out List<string> duplicateMedia))
+            {
+                new OpenWarnModalCmd(
+                    modalNavS,
+                    strings.ErrorWindowTitle,
+                    strings.DuplicateMediaFormatter(string.Join(", ", duplicateMedia))).Execute(null);
+                return null;
+            }
 
             DiscChapterReadResult chapterResult = await DiscChapterReader.TryReadCombinedAsync(selectedItems, cancellationToken);
             if ((!chapterResult.Success && !chapterResult.IsPartial) || chapterResult.Chapters.Count == 0)
@@ -87,6 +98,38 @@ public static class PlaylistImportService
 
         // Neither layout detected: keep the original Blu-ray scanner diagnostics.
         return BdPlaylistScanner.ScanAsync(folderPath, cancellationToken);
+    }
+
+    private static bool TryFindDuplicateMedia(
+        BdPlaylistScanResult scan,
+        IReadOnlyList<DiscTitleSelection> selectedItems,
+        out List<string> duplicateMedia)
+    {
+        duplicateMedia = [];
+        Dictionary<string, BdPlaylistM> scannedBySelectionKey = new(StringComparer.OrdinalIgnoreCase);
+        foreach (BdPlaylistM item in scan.Clusters.SelectMany(cluster => cluster.Playlists))
+            scannedBySelectionKey.TryAdd(item.SelectionKey, item);
+        Dictionary<string, string> firstSelectionByMedia = new(StringComparer.OrdinalIgnoreCase);
+        HashSet<string> duplicates = new(StringComparer.OrdinalIgnoreCase);
+
+        foreach (DiscTitleSelection selection in selectedItems)
+        {
+            if (!scannedBySelectionKey.TryGetValue(selection.SelectionKey, out BdPlaylistM? item))
+                continue;
+
+            foreach (string mediaPath in item.ReferencedFiles.Distinct(StringComparer.OrdinalIgnoreCase))
+            {
+                if (firstSelectionByMedia.ContainsKey(mediaPath))
+                    duplicates.Add(mediaPath);
+                else
+                    firstSelectionByMedia[mediaPath] = item.TitleText;
+            }
+        }
+
+        duplicateMedia = [.. duplicates
+            .OrderBy(path => path, StringComparer.OrdinalIgnoreCase)
+            .Select(path => Path.GetFileName(path))];
+        return duplicateMedia.Count > 0;
     }
 
     public static IReadOnlyList<string>? SelectPlaylistPaths(ModalNavS modalNavS, BdPlaylistScanResult scan) =>

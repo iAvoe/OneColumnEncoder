@@ -35,7 +35,8 @@ public class BrowseSrcConcatCmd(
                     UILangProvider.Current["SourceConcat.ImportTitle"],
                     BuildPlaylistScanFailureMessage,
                     fileName => string.Format(UILangProvider.Current["SourceConcat.ChapterImportFailed"], fileName),
-                    UILangProvider.Current["SourceConcat.ChapterSourcesMissing"]));
+                    UILangProvider.Current["SourceConcat.ChapterSourcesMissing"],
+                    fileName => string.Format(UILangProvider.Current["SourceConcat.DuplicateMediaWarning"], fileName)));
             if (import == null) return;
 
             filePaths = import.srcPaths;

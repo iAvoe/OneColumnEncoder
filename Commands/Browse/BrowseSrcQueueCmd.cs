@@ -34,7 +34,8 @@ public class BrowseSrcQueueCmd(
                     UILangProvider.Current["SourceQueue.ImportTitle"],
                     BuildPlaylistScanFailureMessage,
                     fileName => string.Format(UILangProvider.Current["SourceQueue.ChapterImportFailed"], fileName),
-                    UILangProvider.Current["SourceQueue.ChapterSourcesMissing"]));
+                    UILangProvider.Current["SourceQueue.ChapterSourcesMissing"],
+                    fileName => string.Format(UILangProvider.Current["SourceQueue.DuplicateMediaWarning"], fileName)));
             if (import == null) return;
 
             pathText = import.PlaylistFolderPath;

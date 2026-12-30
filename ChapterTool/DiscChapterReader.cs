@@ -36,61 +36,6 @@ public static class DiscChapterReader
     public static bool IsSupportedExtension(string filePath) =>
         SupportedExtensions.Contains(Path.GetExtension(filePath), StringComparer.OrdinalIgnoreCase);
 
-    public static async Task<DiscChapterReadResult> TryReadDirectoryAsync(
-        string directoryPath,
-        CancellationToken cancellationToken = default)
-    {
-        if (!Directory.Exists(directoryPath))
-            return DiscChapterReadResult.Failed([$"Chapter source folder does not exist: {directoryPath}"]);
-
-        string[] srcPaths = Directory.EnumerateFiles(directoryPath, "*", SearchOption.AllDirectories)
-            .Where(IsSupportedExtension)
-            .OrderBy(path => path, StringComparer.OrdinalIgnoreCase)
-            .ToArray();
-        if (srcPaths.Length == 0)
-            return DiscChapterReadResult.Failed(["No supported chapter files were found in the selected folder."]);
-
-        List<DiscChapterReadResult> candidates = [];
-        List<string> diagnostics = [];
-        foreach (string srcPath in srcPaths)
-        {
-            cancellationToken.ThrowIfCancellationRequested();
-            DiscChapterReadResult result = await TryReadAsync(srcPath, cancellationToken);
-            if (result.Chapters.Count > 0
-                && result.ReferencedFilePaths.Count > 0
-                && (result.Success || result.IsPartial))
-            {
-                candidates.Add(result);
-            }
-            else
-            {
-                diagnostics.AddRange(result.Diagnostics.Select(message =>
-                    $"{Path.GetFileName(srcPath)}: {message}"));
-            }
-        }
-
-        // Prefer the playlist that maps to the most distinct media files:
-        // that is the strongest signal of a genuine multi-source episode set.
-        // A looping playlist that repeats one file can otherwise win on raw
-        // duration even though it only references a single source.
-        return candidates
-            .OrderByDescending(result => result.ReferencedFilePaths.Count)
-            .ThenByDescending(result => result.Duration)
-            .ThenByDescending(result => result.Chapters.Count)
-            .FirstOrDefault()
-            ?? DiscChapterReadResult.Failed(
-                diagnostics.Count > 0
-                    ? diagnostics
-                    : ["No usable chapter playlist with at least two source videos was found."]);
-    }
-
-    public static Task<DiscChapterReadResult> TryReadCombinedAsync(
-        IReadOnlyList<string> filePaths,
-        CancellationToken cancellationToken = default) =>
-        TryReadCombinedAsync(
-            [.. filePaths.Select(filePath => new DiscTitleSelection(filePath))],
-            cancellationToken);
-
     public static async Task<DiscChapterReadResult> TryReadCombinedAsync(
         IReadOnlyList<DiscTitleSelection> selections,
         CancellationToken cancellationToken = default)
@@ -273,7 +218,7 @@ public static class DiscChapterReader
             diagnostics.Insert(0, "No chapter set was discovered in the source.");
             return DiscChapterReadResult.Failed(diagnostics);
         }
-        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or NotSupportedException)
+        catch (Exception exception) when (exception is not OperationCanceledException)
         {
             return DiscChapterReadResult.Failed([exception.Message]);
         }
@@ -300,7 +245,7 @@ public static class DiscChapterReader
                 return byId;
         }
 
-        // No explicit title selected (e.g. directory scan): use the default entry.
+        // No explicit title selected: use the default entry.
         if (selection.DiscTitleNumber == null && string.IsNullOrWhiteSpace(selection.EntryId))
         {
             foreach (ChapterImportSource source in result.Groups)

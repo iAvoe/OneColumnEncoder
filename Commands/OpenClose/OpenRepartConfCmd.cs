@@ -112,7 +112,8 @@ public sealed class OpenRepartConfCmd(
                 RepartConfVM.WindowTitleText,
                 BuildPlaylistScanFailureMessage,
                 fileName => string.Format(RepartLangProvider.Current["ChapterImportFailed"], fileName),
-                RepartLangProvider.Current["ChapterSourcesMissing"]));
+                RepartLangProvider.Current["ChapterSourcesMissing"],
+                fileName => string.Format(RepartLangProvider.Current["DuplicateMediaWarning"], fileName)));
         if (import == null) return null;
 
         RepartAnalysisResult? result = await RunAnalysisAsync(import.srcPaths, requireMultipleSources: false);
