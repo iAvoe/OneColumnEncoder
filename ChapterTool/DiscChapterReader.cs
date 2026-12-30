@@ -1,5 +1,6 @@
 using ChapterTool.Core.Editing;
 using ChapterTool.Core.Importing;
+using ChapterTool.Core.Importing.Disc;
 using ChapterTool.Core.Models;
 using System.IO;
 
@@ -83,19 +84,26 @@ public static class DiscChapterReader
                     : ["No usable chapter playlist with at least two source videos was found."]);
     }
 
-    public static async Task<DiscChapterReadResult> TryReadCombinedAsync(
+    public static Task<DiscChapterReadResult> TryReadCombinedAsync(
         IReadOnlyList<string> filePaths,
+        CancellationToken cancellationToken = default) =>
+        TryReadCombinedAsync(
+            [.. filePaths.Select(filePath => new DiscTitleSelection(filePath))],
+            cancellationToken);
+
+    public static async Task<DiscChapterReadResult> TryReadCombinedAsync(
+        IReadOnlyList<DiscTitleSelection> selections,
         CancellationToken cancellationToken = default)
     {
-        if (filePaths.Count == 0)
+        if (selections.Count == 0)
             return DiscChapterReadResult.Failed(["No playlist files were provided."]);
 
         List<DiscChapterReadResult> results = [];
         List<string> diagnostics = [];
-        foreach (string filePath in filePaths)
+        foreach (DiscTitleSelection selection in selections)
         {
             cancellationToken.ThrowIfCancellationRequested();
-            DiscChapterReadResult result = await TryReadAsync(filePath, cancellationToken);
+            DiscChapterReadResult result = await TryReadAsync(selection, cancellationToken);
             if (result.Chapters.Count == 0 || result.ReferencedFilePaths.Count == 0)
             {
                 diagnostics.AddRange(result.Diagnostics);
@@ -148,24 +156,59 @@ public static class DiscChapterReader
             diagnostics);
     }
 
-    public static async Task<DiscChapterReadResult> TryReadAsync(
+    public static Task<DiscChapterReadResult> TryReadAsync(
         string filePath,
+        CancellationToken cancellationToken = default) =>
+        TryReadAsync(new DiscTitleSelection(filePath), cancellationToken);
+
+    public static async Task<DiscChapterReadResult> TryReadAsync(
+        DiscTitleSelection selection,
         CancellationToken cancellationToken = default)
     {
+        string filePath = selection.FilePath;
         if (!IsSupportedExtension(filePath))
             return DiscChapterReadResult.Failed([$"Unsupported chapter source: {filePath}"]);
 
         try
         {
-            var service = new ChapterContentService();
-            byte[] content = await File.ReadAllBytesAsync(filePath, cancellationToken);
-            ChapterImportResult result = await service.ImportAsync(filePath, content, cancellationToken);
+            ChapterImportResult result;
+            bool isIfo = string.Equals(Path.GetExtension(filePath), ".ifo", StringComparison.OrdinalIgnoreCase);
+            if (isIfo)
+            {
+                // VIDEO_TS.IFO needs sibling VTS IFO files on disk, which the
+                // byte-stream ChapterContentService cannot provide.
+                var importer = new IfoChapterImporter();
+                result = await importer.ImportAsync(new ChapterImportRequest(filePath), cancellationToken);
+            }
+            else
+            {
+                var service = new ChapterContentService();
+                byte[] content = await File.ReadAllBytesAsync(filePath, cancellationToken);
+                result = await service.ImportAsync(filePath, content, cancellationToken);
+            }
 
             var diagnostics = result.Diagnostics
                 .Select(item => string.IsNullOrWhiteSpace(item.DisplayCode)
                     ? item.Message
                     : $"{item.DisplayCode}: {item.Message}")
                 .ToList();
+
+            // DVD IFO entries are individual disc titles, not segments of one
+            // playlist. Read only the selected title instead of combining all
+            // entries in the IFO.
+            if (isIfo)
+            {
+                ChapterImportEntry? dvdEntry = FindDvdEntry(result, selection);
+                if (dvdEntry == null)
+                {
+                    diagnostics.Insert(0, string.IsNullOrWhiteSpace(selection.DisplayName)
+                        ? "The selected DVD title was not found in the IFO."
+                        : $"The selected DVD title was not found in the IFO: {selection.DisplayName}");
+                    return DiscChapterReadResult.Failed(diagnostics);
+                }
+
+                return BuildEntryResult(result, dvdEntry, filePath, diagnostics);
+            }
 
             // Prefer a source group that maps to multiple media files (a
             // multi-section playlist). Combine its chapter sets so chapter
@@ -234,6 +277,80 @@ public static class DiscChapterReader
         {
             return DiscChapterReadResult.Failed([exception.Message]);
         }
+    }
+
+    private static ChapterImportEntry? FindDvdEntry(
+        ChapterImportResult result,
+        DiscTitleSelection selection)
+    {
+        IEnumerable<ChapterImportEntry> entries = result.Groups.SelectMany(source => source.Entries);
+
+        if (selection.DiscTitleNumber is int titleNumber)
+        {
+            ChapterImportEntry? byNumber = entries.FirstOrDefault(entry => entry.DiscTitleNumber == titleNumber);
+            if (byNumber != null)
+                return byNumber;
+        }
+
+        if (!string.IsNullOrWhiteSpace(selection.EntryId))
+        {
+            ChapterImportEntry? byId = entries.FirstOrDefault(entry =>
+                string.Equals(entry.Id, selection.EntryId, StringComparison.OrdinalIgnoreCase));
+            if (byId != null)
+                return byId;
+        }
+
+        // No explicit title selected (e.g. directory scan): use the default entry.
+        if (selection.DiscTitleNumber == null && string.IsNullOrWhiteSpace(selection.EntryId))
+        {
+            foreach (ChapterImportSource source in result.Groups)
+            {
+                if (source.Entries.Count == 0)
+                    continue;
+
+                int index = Math.Clamp(source.DefaultEntryIndex, 0, source.Entries.Count - 1);
+                return source.Entries[index];
+            }
+        }
+
+        return null;
+    }
+
+    private static DiscChapterReadResult BuildEntryResult(
+        ChapterImportResult result,
+        ChapterImportEntry entry,
+        string filePath,
+        IReadOnlyList<string> diagnostics)
+    {
+        ChapterSet? chapterSet = entry.ChapterSet;
+        if (chapterSet == null)
+            return DiscChapterReadResult.Failed([.. diagnostics.Prepend("No chapter set was discovered in the source.")]);
+
+        List<ReferencedMediaFile> mediaFiles = [.. entry.ReferencedMediaFiles ?? []];
+        IReadOnlyList<string> referencedFilePaths = ResolveReferencedPaths(mediaFiles, filePath);
+        if (referencedFilePaths.Count == 0)
+            return DiscChapterReadResult.Failed([.. diagnostics.Prepend("No existing media files were resolved for the selected title.")]);
+
+        var markers = chapterSet.Chapters
+            .Select(chapter => new DiscChapterMarker(
+                chapter.DisplayNumber,
+                chapter.StartTime,
+                chapter.EndTime,
+                chapter.Name,
+                chapter.IsSeparator))
+            .ToList();
+
+        return new DiscChapterReadResult(
+            result.Success,
+            result.IsPartial,
+            chapterSet.SourceName,
+            chapterSet.Title,
+            chapterSet.Duration,
+            chapterSet.FrameRate,
+            ChapterImportFormats.Code(chapterSet.ImportFormat),
+            markers,
+            referencedFilePaths,
+            diagnostics);
     }
 
     internal static IReadOnlyList<string> ResolveReferencedPaths(

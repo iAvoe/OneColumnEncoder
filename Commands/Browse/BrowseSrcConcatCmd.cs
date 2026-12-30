@@ -1,3 +1,4 @@
+using OneColumnEncoder.ChapterTool;
 using OneColumnEncoder.ConcatManagement;
 using System.IO;
 
@@ -22,23 +23,43 @@ public class BrowseSrcConcatCmd(
 
     public override async void Execute(object? parameter)
     {
-        // Use the shared video source filter so concat import only presents supported media files.
-        string initialDirectory = _browseKey != null && _appDataM != null
-            ? BrowseHistory.ResolveInitialDirectory(_appDataM, _browseKey, _item.P2TextData)
-            : FileManagementProviderM.GetInitialDirectory(_item.P2TextData);
+        bool importAsPlaylist = ConcatChapterImportPrompt.Confirm(_modalNavS);
 
-        OpenFileDialog dialog = new()
+        string[] filePaths;
+        if (importAsPlaylist)
         {
-            Title = UILangProvider.Current["SourceConcat.SelectFilesTitle"],
-            Multiselect = true,
-            Filter = new SrcFilePickerLangProvider(UILangProvider.Current.LanguageCode).VideoFilter,
-            InitialDirectory = initialDirectory
-        };
+            PlaylistImportResult? import = await PlaylistImportService.ImportAsync(
+                _modalNavS,
+                new PlaylistImportStrings(
+                    UILangProvider.Current["SourceConcat.SelectPlaylistFolder"],
+                    UILangProvider.Current["SourceConcat.ImportTitle"],
+                    BuildPlaylistScanFailureMessage,
+                    fileName => string.Format(UILangProvider.Current["SourceConcat.ChapterImportFailed"], fileName),
+                    UILangProvider.Current["SourceConcat.ChapterSourcesMissing"]));
+            if (import == null) return;
 
-        if (ShowDialog(dialog) != true) return;
+            filePaths = import.srcPaths;
+        }
+        else
+        {
+            // Use the shared video source filter so concat import only presents supported media files.
+            string initialDirectory = _browseKey != null && _appDataM != null
+                ? BrowseHistory.ResolveInitialDirectory(_appDataM, _browseKey, _item.P2TextData)
+                : FileManagementProviderM.GetInitialDirectory(_item.P2TextData);
 
-        string[] filePaths = dialog.FileNames;
-        if (filePaths.Length == 0) return;
+            OpenFileDialog dialog = new()
+            {
+                Title = UILangProvider.Current["SourceConcat.SelectFilesTitle"],
+                Multiselect = true,
+                Filter = new SrcFilePickerLangProvider(UILangProvider.Current.LanguageCode).VideoFilter,
+                InitialDirectory = initialDirectory
+            };
+
+            if (ShowDialog(dialog) != true) return;
+
+            filePaths = dialog.FileNames;
+            if (filePaths.Length == 0) return;
+        }
 
         // Rejection is ffprobe-based: files that ffprobe cannot read are excluded
         // by the compatibility analysis below, no extension pre-filter runs here.
@@ -125,6 +146,13 @@ public class BrowseSrcConcatCmd(
         Remember(_appDataM, _browseKey, acceptedPaths[0]);
         _afterImport?.Invoke(_item, acceptedPaths);
         ActivateMainWindow();
+    }
+
+    private static string BuildPlaylistScanFailureMessage(string folderPath, IReadOnlyList<string> diagnostics)
+    {
+        List<string> lines = [string.Format(UILangProvider.Current["SourceConcat.ImportScanFailed"], folderPath)];
+        lines.AddRange(diagnostics.Take(8));
+        return string.Join(Environment.NewLine, lines);
     }
 
     private static string? GetExtensionMismatchMessage(string[] filePaths)

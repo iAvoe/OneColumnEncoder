@@ -9,6 +9,22 @@ namespace OneColumnEncoder.RepartManagement;
 
 public static class BdPlaylistScanner
 {
+    public static bool IsBluRayFolder(string folderPath)
+    {
+        if (string.IsNullOrWhiteSpace(folderPath))
+            return false;
+
+        string fullPath = Path.GetFullPath(folderPath);
+        if (!Directory.Exists(fullPath))
+            return false;
+
+        if (string.Equals(Path.GetFileName(fullPath), "PLAYLIST", StringComparison.OrdinalIgnoreCase)
+            || Directory.Exists(Path.Combine(fullPath, "PLAYLIST")))
+            return true;
+
+        return Directory.EnumerateFiles(fullPath, "*.mpls", SearchOption.TopDirectoryOnly).Any();
+    }
+
     public static async Task<BdPlaylistScanResult> ScanAsync(
         string folderPath,
         CancellationToken cancellationToken = default)

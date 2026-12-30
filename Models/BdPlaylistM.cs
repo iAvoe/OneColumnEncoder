@@ -3,7 +3,27 @@ using System.IO;
 namespace OneColumnEncoder.Models;
 
 /// <summary>
-/// BDMV playlist scan result for one playlist.
+/// Disc source type used by the playlist/title selector.
+/// </summary>
+public enum DiscSourceKind
+{
+    BluRay,
+    Dvd
+}
+
+/// <summary>
+/// One selected disc item to read chapters from. For Blu-ray playlists only
+/// <see cref="FilePath"/> is used; for DVD IFO titles <see cref="EntryId"/> and
+/// <see cref="DiscTitleNumber"/> identify the specific title inside the IFO.
+/// </summary>
+public sealed record DiscTitleSelection(
+    string FilePath,
+    string? EntryId = null,
+    int? DiscTitleNumber = null,
+    string? DisplayName = null);
+
+/// <summary>
+/// BDMV playlist or DVD title entry shown in the disc selector.
 /// </summary>
 public sealed record BdPlaylistM(
     string Id,
@@ -13,8 +33,17 @@ public sealed record BdPlaylistM(
     IReadOnlyList<TimeSpan> Chapters,
     IReadOnlyList<string>? ReferencedFilePaths = null) : IPlayableMediaM
 {
+    public string? DisplayTitle { get; init; }
+    public string? EntryId { get; init; }
+    public int? DiscTitleNumber { get; init; }
+    public DiscSourceKind SourceKind { get; init; } = DiscSourceKind.BluRay;
+
     public string FileName => Path.GetFileName(FilePath);
-    public string TitleText => $"{Id}.mpls";
+    public string TitleText => string.IsNullOrWhiteSpace(DisplayTitle) ? $"{Id}.mpls" : DisplayTitle;
+    public string SelectionKey => EntryId == null ? FilePath : $"{FilePath}|{EntryId}";
+
+    public DiscTitleSelection ToSelection() =>
+        new(FilePath, EntryId, DiscTitleNumber, TitleText);
     public int ClipCount => Clips.Count;
     public int ChapterCount => Chapters.Count;
     public string DurationText => FormatTimeSpan(Duration);
@@ -94,10 +123,17 @@ public sealed record BdPlaylistClusterM(
     public int PlaylistCount => Playlists.Count;
     public int ClipCount => Playlists.Count > 0 ? Playlists[0].ClipCount : 0;
     public int ChapterCount => Playlists.Count > 0 ? Playlists[0].ChapterCount : 0;
+    public DiscSourceKind SourceKind => Playlists.Count > 0 ? Playlists[0].SourceKind : DiscSourceKind.BluRay;
     public string DurationText => FormatTimeSpan(Duration);
     public string ClipSequenceText => Playlists.Count > 0 ? Playlists[0].ClipSequenceText : string.Empty;
     public string SamplePlaylistIdsText => BuildSamplePlaylistIds();
     public string PlaylistIdsText => string.Join(", ", Playlists.Select(playlist => playlist.Id));
+    public string ItemCountText => SourceKind == DiscSourceKind.Dvd
+        ? $"{PlaylistCount} title(s)"
+        : $"{PlaylistCount} playlist(s)";
+    public string SampleItemsText => SourceKind == DiscSourceKind.Dvd
+        ? $"Titles: {SamplePlaylistIdsText}"
+        : $"Playlists: {SamplePlaylistIdsText}";
 
     private string BuildSamplePlaylistIds()
     {
@@ -122,6 +158,8 @@ public sealed record BdPlaylistScanResult(
     IReadOnlyList<BdPlaylistClusterM> Clusters,
     IReadOnlyList<string> Diagnostics)
 {
+    public DiscSourceKind SourceKind { get; init; } = DiscSourceKind.BluRay;
+
     public static BdPlaylistScanResult Failed(IReadOnlyList<string> diagnostics) =>
         new(false, [], diagnostics);
 }

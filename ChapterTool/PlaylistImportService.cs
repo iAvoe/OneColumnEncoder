@@ -17,8 +17,8 @@ public sealed record PlaylistImportStrings(
 
 public static class PlaylistImportService
 {
-    // Shared MPLS import pipeline used by both Repart mode and Queue mode:
-    // PLAYLIST folder picker -> cluster/playlist scan -> cluster selection modal
+    // Shared disc import pipeline used by Repart, Queue and Concat modes:
+    // folder picker -> Blu-ray playlist or DVD title scan -> selection modal
     // -> chapter read -> resolve referenced media file paths.
     // Returns null if the user cancels any step.
     public static async Task<PlaylistImportResult?> ImportAsync(
@@ -34,7 +34,7 @@ public static class PlaylistImportService
         if (dialog.ShowDialog(Application.Current.MainWindow) != true) return null;
 
         string folderPath = dialog.FolderName;
-        BdPlaylistScanResult playlistScan = await BdPlaylistScanner.ScanAsync(folderPath, cancellationToken);
+        BdPlaylistScanResult playlistScan = await ScanDiscFolderAsync(folderPath, cancellationToken);
         if (playlistScan.Clusters.Count == 0)
         {
             new OpenErrModalCmd(
@@ -46,16 +46,18 @@ public static class PlaylistImportService
 
         while (true)
         {
-            IReadOnlyList<string>? selectedPlaylistPaths = SelectPlaylistPaths(modalNavS, playlistScan);
-            if (selectedPlaylistPaths == null || selectedPlaylistPaths.Count == 0) return null;
+            IReadOnlyList<DiscTitleSelection>? selectedItems = SelectSelections(modalNavS, playlistScan);
+            if (selectedItems == null || selectedItems.Count == 0) return null;
 
-            DiscChapterReadResult chapterResult = await DiscChapterReader.TryReadCombinedAsync(selectedPlaylistPaths, cancellationToken);
+            DiscChapterReadResult chapterResult = await DiscChapterReader.TryReadCombinedAsync(selectedItems, cancellationToken);
             if ((!chapterResult.Success && !chapterResult.IsPartial) || chapterResult.Chapters.Count == 0)
             {
+                string selectedNames = string.Join(", ", selectedItems.Select(item =>
+                    string.IsNullOrWhiteSpace(item.DisplayName) ? Path.GetFileName(item.FilePath) : item.DisplayName));
                 new OpenErrModalCmd(
                     modalNavS,
                     strings.ErrorWindowTitle,
-                    strings.ChapterImportFailedFormatter(string.Join(", ", selectedPlaylistPaths.Select(Path.GetFileName)))).Execute(null);
+                    strings.ChapterImportFailedFormatter(selectedNames)).Execute(null);
                 continue;
             }
 
@@ -73,7 +75,24 @@ public static class PlaylistImportService
         }
     }
 
-    public static IReadOnlyList<string>? SelectPlaylistPaths(ModalNavS modalNavS, BdPlaylistScanResult scan)
+    private static Task<BdPlaylistScanResult> ScanDiscFolderAsync(
+        string folderPath,
+        CancellationToken cancellationToken)
+    {
+        if (BdPlaylistScanner.IsBluRayFolder(folderPath))
+            return BdPlaylistScanner.ScanAsync(folderPath, cancellationToken);
+
+        if (DvdPlaylistScanner.TryResolveVideoTsDirectory(folderPath) != null)
+            return DvdPlaylistScanner.ScanAsync(folderPath, cancellationToken);
+
+        // Neither layout detected: keep the original Blu-ray scanner diagnostics.
+        return BdPlaylistScanner.ScanAsync(folderPath, cancellationToken);
+    }
+
+    public static IReadOnlyList<string>? SelectPlaylistPaths(ModalNavS modalNavS, BdPlaylistScanResult scan) =>
+        SelectSelections(modalNavS, scan)?.Select(selection => selection.FilePath).ToList();
+
+    public static IReadOnlyList<DiscTitleSelection>? SelectSelections(ModalNavS modalNavS, BdPlaylistScanResult scan)
     {
         BdPlaylistSelectModal window = new();
         BdPlaylistSelectVM? vm = null;
@@ -86,7 +105,7 @@ public static class PlaylistImportService
             },
             confirmAction: () =>
             {
-                if (vm?.FinalPlaylistPaths is { Count: > 0 })
+                if (vm?.FinalSelections is { Count: > 0 })
                 {
                     window.DialogResult = true;
                     window.Close();
@@ -94,6 +113,6 @@ public static class PlaylistImportService
             });
 
         OpenCloseBase.ShowModal(modalNavS, window, vm, showDialog: true);
-        return window.DialogResult == true ? vm?.FinalPlaylistPaths : null;
+        return window.DialogResult == true ? vm?.FinalSelections : null;
     }
 }

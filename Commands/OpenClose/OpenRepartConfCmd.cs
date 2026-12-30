@@ -135,7 +135,7 @@ public sealed class OpenRepartConfCmd(
     /// </summary>
     private static string BuildPlaylistScanFailureMessage(string folderPath, IReadOnlyList<string> diagnostics)
     {
-        List<string> lines = [$"No usable MPLS playlists were found in: {folderPath}"];
+        List<string> lines = [string.Format(RepartLangProvider.Current["ImportScanFailed"], folderPath)];
         lines.AddRange(diagnostics.Take(8));
         return string.Join(Environment.NewLine, lines);
     }

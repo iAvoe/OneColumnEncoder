@@ -265,14 +265,14 @@
                                 Background="{Binding RelativeSource={RelativeSource AncestorType=ListBoxItem}, Path=Background}"
                                 BorderBrush="{Binding RelativeSource={RelativeSource AncestorType=ListBoxItem}, Path=BorderBrush}">
                             <StackPanel>
-                                <TextBlock Text="{Binding PlaylistCount, StringFormat={}{0} playlist(s)}"
+                                <TextBlock Text="{Binding ItemCountText}"
                                            FontWeight="SemiBold" />
                                 <TextBlock Text="{Binding DurationText, StringFormat=Duration: {0}}"
                                            Foreground="{DynamicResource GlobalSecondary}" />
                                 <TextBlock Text="{Binding ClipSequenceText}"
                                            Foreground="{DynamicResource GlobalSecondary}"
                                            TextTrimming="CharacterEllipsis" />
-                                <TextBlock Text="{Binding SamplePlaylistIdsText, StringFormat=Playlists: {0}}"
+                                <TextBlock Text="{Binding SampleItemsText}"
                                            Foreground="{DynamicResource GlobalSecondary}" />
                             </StackPanel>
                         </Border>

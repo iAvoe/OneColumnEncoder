@@ -5,14 +5,13 @@ namespace OneColumnEncoder.ViewModels;
 
 public sealed class BdPlaylistSelectVM : BaseVM
 {
-    public const string WindowTitleText = RepartLangProvider.BdPlaylistSelectWindowTitle;
-
     private const int ClipboardCopyRetryCount = 5;
     private const int ClipboardCopyRetryDelayMs = 100;
     private const int ClipboardCannotOpenHResult = unchecked((int)0x800401D0);
 
     private readonly Action _cancelAction;
     private readonly Action _confirmAction;
+    private readonly DiscSourceKind _sourceKind;
     private readonly ButtonGroupVM _playlistButtons;
     private readonly ButtonGroupVM _finalPlaylistButtons1;
     private readonly ButtonGroupVM _finalPlaylistButtons2;
@@ -31,6 +30,7 @@ public sealed class BdPlaylistSelectVM : BaseVM
     {
         _cancelAction = cancelAction;
         _confirmAction = confirmAction;
+        _sourceKind = scan.SourceKind;
         _playlistButtons = ButtonGroupVM.CreateTwoButton(
             CancelText,
             AddToFinalText,
@@ -87,9 +87,13 @@ public sealed class BdPlaylistSelectVM : BaseVM
         RefreshFinalPlaylistState();
     }
 
-    public static string ClustersTitle => RepartLangProvider.Current["PlaylistClusters"];
-    public static string PlaylistsTitle => RepartLangProvider.Current["PlaylistPlaylists"];
-    public static string FinalPlaylistsTitle => RepartLangProvider.Current["PlaylistFinalPlaylists"];
+    public string ClustersTitle => RepartLangProvider.Current["PlaylistClusters"];
+    public string PlaylistsTitle => _sourceKind == DiscSourceKind.Dvd
+        ? RepartLangProvider.Current["PlaylistDvdTitles"]
+        : RepartLangProvider.Current["PlaylistPlaylists"];
+    public string FinalPlaylistsTitle => _sourceKind == DiscSourceKind.Dvd
+        ? RepartLangProvider.Current["PlaylistDvdFinalTitles"]
+        : RepartLangProvider.Current["PlaylistFinalPlaylists"];
     public static string AddToFinalText => RepartLangProvider.Current["PlaylistAddToFinal"];
     public static string RemoveFromFinalText => RepartLangProvider.Current["Remove"];
     public static string ClearAllText => RepartLangProvider.Current["PlaylistClearAll"];
@@ -101,13 +105,21 @@ public sealed class BdPlaylistSelectVM : BaseVM
     public static string OpenVideoText => RepartLangProvider.Current["PlaylistOpenVideo"];
     public static string ChooseClipText => RepartLangProvider.Current["PlaylistChooseClip"];
     public static string CopyPathText => RepartLangProvider.Current["PlaylistCopyPath"];
-    public static string PlaylistSummaryFormat => "{0} cluster(s) / {1} playlist(s)";
-    public static string FinalPlaylistSummaryFormat => "{0} playlist(s) | {1}";
-    public static string SelectedClusterFormat => "{0} playlist(s) | {1} | {2} clips | {3} chapters";
-    public static string SelectedPlaylistFormat => "{0} | {1} clips | {2} chapters";
-    public static string SelectedFinalPlaylistFormat => "{0} | {1} clips | {2} chapters";
+    public string PlaylistSummaryFormat => _sourceKind == DiscSourceKind.Dvd
+        ? "{0} cluster(s) / {1} title(s)"
+        : "{0} cluster(s) / {1} playlist(s)";
+    public string FinalPlaylistSummaryFormat => _sourceKind == DiscSourceKind.Dvd
+        ? "{0} title(s) | {1}"
+        : "{0} playlist(s) | {1}";
+    public string SelectedClusterFormat => _sourceKind == DiscSourceKind.Dvd
+        ? "{0} title(s) | {1} | {2} clip(s) | {3} chapters"
+        : "{0} playlist(s) | {1} | {2} clips | {3} chapters";
+    public string SelectedPlaylistFormat => "{0} | {1} clips | {2} chapters";
+    public string SelectedFinalPlaylistFormat => "{0} | {1} clips | {2} chapters";
 
-    public static string WindowTitle => WindowTitleText;
+    public string WindowTitle => _sourceKind == DiscSourceKind.Dvd
+        ? RepartLangProvider.DvdPlaylistSelectWindowTitle
+        : RepartLangProvider.BdPlaylistSelectWindowTitle;
     public string SummaryText { get; }
     public string FinalPlaylistSummaryText => FinalPlaylists.Count == 0
         ? string.Empty
@@ -168,7 +180,7 @@ public sealed class BdPlaylistSelectVM : BaseVM
     }
 
     public bool CanAddToFinal => SelectedPlaylist != null
-        && !FinalPlaylists.Any(playlist => string.Equals(playlist.FilePath, SelectedPlaylist.FilePath, StringComparison.OrdinalIgnoreCase));
+        && !FinalPlaylists.Any(playlist => string.Equals(playlist.SelectionKey, SelectedPlaylist.SelectionKey, StringComparison.OrdinalIgnoreCase));
     public bool CanRemoveFromFinal => SelectedFinalPlaylist != null;
     public bool CanMoveUp => SelectedFinalPlaylist != null && FinalPlaylists.IndexOf(SelectedFinalPlaylist) > 0;
     public bool CanMoveDown => SelectedFinalPlaylist != null
@@ -176,6 +188,7 @@ public sealed class BdPlaylistSelectVM : BaseVM
         && FinalPlaylists.IndexOf(SelectedFinalPlaylist) < FinalPlaylists.Count - 1;
 
     public IReadOnlyList<string> FinalPlaylistPaths => [.. FinalPlaylists.Select(playlist => playlist.FilePath)];
+    public IReadOnlyList<DiscTitleSelection> FinalSelections => [.. FinalPlaylists.Select(playlist => playlist.ToSelection())];
     public string SelectedClusterSummaryText => SelectedCluster == null
         ? string.Empty
         : string.Format(SelectedClusterFormat, SelectedCluster.PlaylistCount, SelectedCluster.DurationText, SelectedCluster.ClipCount, SelectedCluster.ChapterCount);
@@ -229,6 +242,7 @@ public sealed class BdPlaylistSelectVM : BaseVM
     {
         OnPropertyChanged(nameof(FinalPlaylistSummaryText));
         OnPropertyChanged(nameof(FinalPlaylistPaths));
+        OnPropertyChanged(nameof(FinalSelections));
         OnPropertyChanged(nameof(CanAddToFinal));
         OnPropertyChanged(nameof(CanRemoveFromFinal));
         OnPropertyChanged(nameof(CanMoveUp));

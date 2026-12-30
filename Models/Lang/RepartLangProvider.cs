@@ -7,6 +7,7 @@ public sealed class RepartLangProvider(string languageCode) : LangProviderBase(l
 {
     public const string WindowTitle = "1cenc Episode Repartition";
     public const string BdPlaylistSelectWindowTitle = "1cenc BD Playlist Selector";
+    public const string DvdPlaylistSelectWindowTitle = "1cenc DVD Title Selector";
 
     // Not translatable: fixed format pattern and divider tool glyphs.
     public const string TimeFormat = "hh:mm:ss.sss";
@@ -19,11 +20,13 @@ public sealed class RepartLangProvider(string languageCode) : LangProviderBase(l
     {
         ["en"] = new()
         {
-            ["ChapterFileImportPrompt"] = "Import BluRay playlist?\n\nConfirm: locate PLAYLIST folder containing .mpls/ifo/xpl, the system will auto-add divider lines.\nCancel: locate folder containing all video sources, where all compatible streams will be listed as candidates (featurettes with plausible format & size may also be included).\n\nIf over-added, temporarily move unneeded source videos away, then re-import to resolve.\n\nIf you're not sure which cluster to select, use Repart mode or a player preview to confirm",
-            ["SelectPlaylistFolder"] = "Select the BDMV PLAYLIST folder",
+            ["ChapterFileImportPrompt"] = "Import Blu-ray playlist or DVD titles?\n\nConfirm: locate the BDMV PLAYLIST folder containing .mpls/.ifo/.xpl, or the DVD VIDEO_TS folder containing IFO/VOB files; the system will auto-add divider lines for the selected titles.\nCancel: locate folder containing all video sources, where all compatible streams will be listed as candidates (featurettes with plausible format & size may also be included).\n\nIf over-added, temporarily move unneeded source videos away, then re-import to resolve.\n\nIf you're not sure which cluster to select, use Repart mode or a player preview to confirm",
+            ["SelectPlaylistFolder"] = "Select the BDMV PLAYLIST or DVD VIDEO_TS folder",
             ["PlaylistClusters"] = "Clusters",
             ["PlaylistPlaylists"] = "Playlists",
+            ["PlaylistDvdTitles"] = "DVD Titles",
             ["PlaylistFinalPlaylists"] = "Final Playlist",
+            ["PlaylistDvdFinalTitles"] = "Final DVD Titles",
             ["PlaylistAddToFinal"] = "Add →",
             ["PlaylistClearAll"] = "Clear All",
             ["PlaylistConfirm"] = "Confirm",
@@ -31,8 +34,9 @@ public sealed class RepartLangProvider(string languageCode) : LangProviderBase(l
             ["PlaylistOpenVideo"] = "Open video",
             ["PlaylistChooseClip"] = "Choose clip to play",
             ["PlaylistCopyPath"] = "Copy path",
-            ["ChapterSourcesMissing"] = "The chapter folder did not resolve an existing video source file. Make sure the media files (m2ts) referenced by the playlist are present",
+            ["ChapterSourcesMissing"] = "The chapter folder did not resolve an existing video source file. Make sure the media files (m2ts/VOB) referenced by the playlist or DVD title are present",
             ["ChapterImportFailed"] = "Failed to read chapters from: {0}",
+            ["ImportScanFailed"] = "No usable Blu-ray playlists or DVD titles were found in: {0}",
             ["InputSources"] = "Input Sources",
             ["OutputEpisodes"] = "Output Episodes",
             ["EditHistory"] = "Edit History",
@@ -112,11 +116,13 @@ public sealed class RepartLangProvider(string languageCode) : LangProviderBase(l
         },
         ["zh-cn"] = new()
         {
-            ["ChapterFileImportPrompt"] = "导入蓝光播放列表？\n\n确认：定位含 .mpls/ifo/xpl 文件夹（PLAYLIST），系统将自动添加分割线。\n取消：定位包含所有视频源的文件夹，其中所有的相容流都会被纳入候选（格式与大小合理的花絮也可能被包括）；\n\n如添加过多，将不需要源视频临时移走，然后重新导入即可。\n\n如果不确定要选哪个簇/cluster，就用重分集模式或播放器预览确认",
-            ["SelectPlaylistFolder"] = "选择 BDMV PLAYLIST 资料夹",
+            ["ChapterFileImportPrompt"] = "导入蓝光播放列表或 DVD 标题？\n\n确认：定位含 .mpls/.ifo/.xpl 的 BDMV PLAYLIST 文件夹，或含 IFO/VOB 的 DVD VIDEO_TS 文件夹，系统将为所选标题自动添加分割线。\n取消：定位包含所有视频源的文件夹，其中所有的相容流都会被纳入候选（格式与大小合理的花絮也可能被包括）；\n\n如添加过多，将不需要源视频临时移走，然后重新导入即可。\n\n如果不确定要选哪个簇/cluster，就用重分集模式或播放器预览确认",
+            ["SelectPlaylistFolder"] = "选择 BDMV PLAYLIST 或 DVD VIDEO_TS 文件夹",
             ["PlaylistClusters"] = "簇",
             ["PlaylistPlaylists"] = "播放清单",
+            ["PlaylistDvdTitles"] = "DVD 标题",
             ["PlaylistFinalPlaylists"] = "最终播放清单",
+            ["PlaylistDvdFinalTitles"] = "最终 DVD 标题",
             ["PlaylistAddToFinal"] = "添加 →",
             ["PlaylistClearAll"] = "全部移除",
             ["PlaylistConfirm"] = "确认",
@@ -124,8 +130,9 @@ public sealed class RepartLangProvider(string languageCode) : LangProviderBase(l
             ["PlaylistOpenVideo"] = "打开视频",
             ["PlaylistChooseClip"] = "选择播放片段",
             ["PlaylistCopyPath"] = "复制路径",
-            ["ChapterSourcesMissing"] = "章节档案夹未能解析出存在的视频源档案。请确认播放清单引用的媒体档案（m2ts）存在",
+            ["ChapterSourcesMissing"] = "章节档案夹未能解析出存在的视频源档案。请确认播放清单或 DVD 标题引用的媒体档案（m2ts/VOB）存在",
             ["ChapterImportFailed"] = "读取章节失败：{0}",
+            ["ImportScanFailed"] = "在 {0} 中未找到可用的蓝光播放列表或 DVD 标题",
             ["InputSources"] = "输入视频源",
             ["OutputEpisodes"] = "输出分集",
             ["EditHistory"] = "编辑历史",
@@ -209,11 +216,13 @@ public sealed class RepartLangProvider(string languageCode) : LangProviderBase(l
     {
         Data["zh-tw"] = new(Data["zh-cn"])
         {
-            ["ChapterFileImportPrompt"] = "導入藍光播放列表？\n\n確認：定位含 .mpls/ifo/xpl 文件夾（PLAYLIST），系統將自動添加分割線。\n取消：定位包含所有影片源的文件夾，其中所有的相容流都會被納入候選（格式與大小合理的花絮也可能被包括）；\n\n如添加過多，將不需要源影片臨時移走，然後重新導入即可。\n\n如果不確定要選哪個簇/cluster，就用重分集模式或播放器預覽確認",
-            ["SelectPlaylistFolder"] = "選擇 BDMV PLAYLIST 資料夾",
+            ["ChapterFileImportPrompt"] = "導入藍光播放清單或 DVD 標題？\n\n確認：定位含 .mpls/.ifo/.xpl 的 BDMV PLAYLIST 資料夾，或含 IFO/VOB 的 DVD VIDEO_TS 資料夾，系統將為所選標題自動添加分割線。\n取消：定位包含所有影片源的資料夾，其中所有的相容流都會被納入候選（格式與大小合理的花絮也可能被包括）；\n\n如添加過多，將不需要源影片臨時移走，然後重新導入即可。\n\n如果不確定要選哪個簇/cluster，就用重分集模式或播放器預覽確認",
+            ["SelectPlaylistFolder"] = "選擇 BDMV PLAYLIST 或 DVD VIDEO_TS 資料夾",
             ["PlaylistClusters"] = "簇",
             ["PlaylistPlaylists"] = "播放清單",
+            ["PlaylistDvdTitles"] = "DVD 標題",
             ["PlaylistFinalPlaylists"] = "最終播放清單",
+            ["PlaylistDvdFinalTitles"] = "最終 DVD 標題",
             ["PlaylistAddToFinal"] = "添加 →",
             ["PlaylistClearAll"] = "全部移除",
             ["PlaylistConfirm"] = "確認",
@@ -221,7 +230,8 @@ public sealed class RepartLangProvider(string languageCode) : LangProviderBase(l
             ["PlaylistOpenVideo"] = "開啟影片",
             ["PlaylistChooseClip"] = "選擇播放片段",
             ["PlaylistCopyPath"] = "複製路徑",
-            ["ChapterSourcesMissing"] = "章節檔案夾未能解析出存在的影片來源檔案。請確認播放清單引用的媒體檔案（m2ts）存在",
+            ["ChapterSourcesMissing"] = "章節資料夾未能解析出存在的影片來源檔案。請確認播放清單或 DVD 標題引用的媒體檔案（m2ts/VOB）存在",
+            ["ImportScanFailed"] = "在 {0} 中未找到可用的藍光播放清單或 DVD 標題",
             ["ChapterImportFailed"] = "讀取章節失敗：{0}",
             ["InputSources"] = "輸入影片來源",
             ["OutputEpisodes"] = "輸出分集",
