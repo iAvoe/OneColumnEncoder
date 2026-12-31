@@ -6,6 +6,20 @@ namespace OneColumnEncoder.Models.Lang;
 public class AppConfLangProvider(string languageCode) : LangProviderBase(languageCode, Data)
 {
     public const string WindowTitle = "1cenc Settings";
+
+    // AudioMux option labels: universal codec/bitrate strings, identical in every language.
+    // Disable/Copy are intentionally absent: they reuse LangProviderBase's shared terms.
+    public const string AudioMuxAAC320 = "AAC 320K";
+    public const string AudioMuxAAC256 = "AAC 256K";
+    public const string AudioMuxAAC128 = "AAC 128K";
+    public const string AudioMuxOGG320 = "OGG 320K";
+    public const string AudioMuxOGG256 = "OGG 256K";
+    public const string AudioMuxOGG128 = "OGG 128K";
+    public const string AudioMuxAACQ2 = "AAC Q2 (VBR)";
+    public const string AudioMuxAACQ1_5 = "AAC Q1.5 (VBR)";
+    public const string AudioMuxAACQ1 = "AAC Q1 (VBR)";
+    public const string AudioMuxOGGVBR = "OGG VBR (Auto)";
+
     private static readonly Dictionary<string, Dictionary<string, string>> Data = new()
     {
         ["en"] = new()
@@ -58,18 +72,6 @@ public class AppConfLangProvider(string languageCode) : LangProviderBase(languag
             ["Setting.Encoding.LockSourceFiles"] = "Lock source files while encoding (write-lock, allows read)",
             ["Hint.AudioMux"] = "Copy has best quality, but may result in mute or video sync-fail for Concat & Repart mode",
             ["Hint.AudioMux2"] = "Concat & Repart mode will ignore audio tracks other than first from order",
-            ["AudioMux.Option.Disable"] = "Disable",
-            ["AudioMux.Option.Copy"] = "Copy",
-            ["AudioMux.Option.AAC320"] = "AAC 320K",
-            ["AudioMux.Option.AAC256"] = "AAC 256K",
-            ["AudioMux.Option.AAC128"] = "AAC 128K",
-            ["AudioMux.Option.OGG320"] = "OGG 320K",
-            ["AudioMux.Option.OGG256"] = "OGG 256K",
-            ["AudioMux.Option.OGG128"] = "OGG 128K",
-            ["AudioMux.Option.AACQ2"] = "AAC Q2 (VBR)",
-            ["AudioMux.Option.AACQ1_5"] = "AAC Q1.5 (VBR)",
-            ["AudioMux.Option.AACQ1"] = "AAC Q1 (VBR)",
-            ["AudioMux.Option.OGGVBR"] = "OGG VBR",
         },
         ["zh-cn"] = new()
         {
@@ -121,18 +123,6 @@ public class AppConfLangProvider(string languageCode) : LangProviderBase(languag
             ["Setting.Encoding.LockSourceFiles"] = "编码时锁定源文件（写入锁，允许读取）",
             ["Hint.AudioMux"] = "拷贝音频的质量最高，但在合并、重分集模式下可能会失败（无音轨封装）或偏离视频轨",
             ["Hint.AudioMux2"] = "拷贝模式下，合并、重分集模式会忽略除首条以外的所有音轨",
-            ["AudioMux.Option.Disable"] = "禁用",
-            ["AudioMux.Option.Copy"] = "拷贝",
-            ["AudioMux.Option.AAC320"] = "AAC 320K",
-            ["AudioMux.Option.AAC256"] = "AAC 256K",
-            ["AudioMux.Option.AAC128"] = "AAC 128K",
-            ["AudioMux.Option.OGG320"] = "OGG 320K",
-            ["AudioMux.Option.OGG256"] = "OGG 256K",
-            ["AudioMux.Option.OGG128"] = "OGG 128K",
-            ["AudioMux.Option.AACQ2"] = "AAC Q2 (VBR)",
-            ["AudioMux.Option.AACQ1_5"] = "AAC Q1.5 (VBR)",
-            ["AudioMux.Option.AACQ1"] = "AAC Q1 (VBR)",
-            ["AudioMux.Option.OGGVBR"] = "OGG VBR (Auto)",
         },
         ["zh-tw"] = new()
         {
@@ -184,18 +174,6 @@ public class AppConfLangProvider(string languageCode) : LangProviderBase(languag
             ["Setting.Encoding.LockSourceFiles"] = "編碼時鎖定來源檔案（寫入鎖，允許讀取）",
             ["Hint.AudioMux"] = "拷貝音訊的品質最高，但在合併、重分集模式下可能會失敗（無音軌封裝）或偏離影片軌",
             ["Hint.AudioMux2"] = "拷貝模式下，合併、重分集模式會忽略除首條以外的所有音軌",
-            ["AudioMux.Option.Disable"] = "停用",
-            ["AudioMux.Option.Copy"] = "複製",
-            ["AudioMux.Option.AAC320"] = "AAC 320K",
-            ["AudioMux.Option.AAC256"] = "AAC 256K",
-            ["AudioMux.Option.AAC128"] = "AAC 128K",
-            ["AudioMux.Option.OGG320"] = "OGG 320K",
-            ["AudioMux.Option.OGG256"] = "OGG 256K",
-            ["AudioMux.Option.OGG128"] = "OGG 128K",
-            ["AudioMux.Option.AACQ2"] = "AAC Q2 (VBR)",
-            ["AudioMux.Option.AACQ1_5"] = "AAC Q1.5 (VBR)",
-            ["AudioMux.Option.AACQ1"] = "AAC Q1 (VBR)",
-            ["AudioMux.Option.OGGVBR"] = "OGG VBR (Auto)",
         },
         ["fr"] = new()
         {
@@ -247,18 +225,6 @@ public class AppConfLangProvider(string languageCode) : LangProviderBase(languag
             ["Setting.Encoding.LockSourceFiles"] = "Verrouiller les fichiers source pendant l'encodage (verrouillage en écriture, lecture autorisée)",
             ["Hint.AudioMux"] = "La copie offre la meilleure qualité, mais peut entraîner une piste muette ou une désynchronisation vidéo en mode Concat et Repart",
             ["Hint.AudioMux2"] = "En mode Concat et Repart, les pistes audio autres que la première seront ignorées",
-            ["AudioMux.Option.Disable"] = "Désactiver",
-            ["AudioMux.Option.Copy"] = "Copier",
-            ["AudioMux.Option.AAC320"] = "AAC 320K",
-            ["AudioMux.Option.AAC256"] = "AAC 256K",
-            ["AudioMux.Option.AAC128"] = "AAC 128K",
-            ["AudioMux.Option.OGG320"] = "OGG 320K",
-            ["AudioMux.Option.OGG256"] = "OGG 256K",
-            ["AudioMux.Option.OGG128"] = "OGG 128K",
-            ["AudioMux.Option.AACQ2"] = "AAC Q2 (VBR)",
-            ["AudioMux.Option.AACQ1_5"] = "AAC Q1.5 (VBR)",
-            ["AudioMux.Option.AACQ1"] = "AAC Q1 (VBR)",
-            ["AudioMux.Option.OGGVBR"] = "OGG VBR (Auto)",
         },
         ["es"] = new()
         {
@@ -310,18 +276,6 @@ public class AppConfLangProvider(string languageCode) : LangProviderBase(languag
             ["Setting.Encoding.LockSourceFiles"] = "Bloquear archivos de origen durante la codificación (bloqueo de escritura, permite lectura)",
             ["Hint.AudioMux"] = "La copia ofrece la mejor calidad, pero puede provocar silencio o desincronización de video en los modos Concat y Repart",
             ["Hint.AudioMux2"] = "En los modos Concat y Repart se ignorarán las pistas de audio distintas de la primera",
-            ["AudioMux.Option.Disable"] = "Desactivar",
-            ["AudioMux.Option.Copy"] = "Copiar",
-            ["AudioMux.Option.AAC320"] = "AAC 320K",
-            ["AudioMux.Option.AAC256"] = "AAC 256K",
-            ["AudioMux.Option.AAC128"] = "AAC 128K",
-            ["AudioMux.Option.OGG320"] = "OGG 320K",
-            ["AudioMux.Option.OGG256"] = "OGG 256K",
-            ["AudioMux.Option.OGG128"] = "OGG 128K",
-            ["AudioMux.Option.AACQ2"] = "AAC Q2 (VBR)",
-            ["AudioMux.Option.AACQ1_5"] = "AAC Q1.5 (VBR)",
-            ["AudioMux.Option.AACQ1"] = "AAC Q1 (VBR)",
-            ["AudioMux.Option.OGGVBR"] = "OGG VBR (Auto)",
         },
         ["ja"] = new()
         {
@@ -373,18 +327,6 @@ public class AppConfLangProvider(string languageCode) : LangProviderBase(languag
             ["Setting.Encoding.LockSourceFiles"] = "エンコード中はソースファイルをロックする（書き込みロック、読み取り可）",
             ["Hint.AudioMux"] = "コピーは品質が最も高いですが、Concat と Repart モードでは無音になったり映像と同期しなくなる場合があります",
             ["Hint.AudioMux2"] = "Concat と Repart モードでは、最初のトラック以外の音声トラックは無視されます",
-            ["AudioMux.Option.Disable"] = "無効",
-            ["AudioMux.Option.Copy"] = "コピー",
-            ["AudioMux.Option.AAC320"] = "AAC 320K",
-            ["AudioMux.Option.AAC256"] = "AAC 256K",
-            ["AudioMux.Option.AAC128"] = "AAC 128K",
-            ["AudioMux.Option.OGG320"] = "OGG 320K",
-            ["AudioMux.Option.OGG256"] = "OGG 256K",
-            ["AudioMux.Option.OGG128"] = "OGG 128K",
-            ["AudioMux.Option.AACQ2"] = "AAC Q2 (VBR)",
-            ["AudioMux.Option.AACQ1_5"] = "AAC Q1.5 (VBR)",
-            ["AudioMux.Option.AACQ1"] = "AAC Q1 (VBR)",
-            ["AudioMux.Option.OGGVBR"] = "OGG VBR (Auto)",
         },
         ["ru"] = new()
         {
@@ -436,18 +378,6 @@ public class AppConfLangProvider(string languageCode) : LangProviderBase(languag
             ["Setting.Encoding.LockSourceFiles"] = "Блокировать исходные файлы при кодировании (блокировка записи, чтение разрешено)",
             ["Hint.AudioMux"] = "Копирование дает лучшее качество, но в режимах Concat и Repart может привести к отсутствию звука или рассинхронизации видео",
             ["Hint.AudioMux2"] = "В режимах Concat и Repart аудиодорожки, кроме первой, будут игнорироваться",
-            ["AudioMux.Option.Disable"] = "Отключить",
-            ["AudioMux.Option.Copy"] = "Копировать",
-            ["AudioMux.Option.AAC320"] = "AAC 320K",
-            ["AudioMux.Option.AAC256"] = "AAC 256K",
-            ["AudioMux.Option.AAC128"] = "AAC 128K",
-            ["AudioMux.Option.OGG320"] = "OGG 320K",
-            ["AudioMux.Option.OGG256"] = "OGG 256K",
-            ["AudioMux.Option.OGG128"] = "OGG 128K",
-            ["AudioMux.Option.AACQ2"] = "AAC Q2 (VBR)",
-            ["AudioMux.Option.AACQ1_5"] = "AAC Q1.5 (VBR)",
-            ["AudioMux.Option.AACQ1"] = "AAC Q1 (VBR)",
-            ["AudioMux.Option.OGGVBR"] = "OGG VBR (Auto)",
         },
         ["de"] = new()
         {
@@ -499,18 +429,6 @@ public class AppConfLangProvider(string languageCode) : LangProviderBase(languag
             ["Setting.Encoding.LockSourceFiles"] = "Quelldateien während der Kodierung sperren (Schreibsperre, Lesen erlaubt)",
             ["Hint.AudioMux"] = "Kopieren bietet die beste Qualität, kann im Concat- und Repart-Modus aber zu Stille oder einer Videosynchronisationsstörung führen",
             ["Hint.AudioMux2"] = "Im Concat- und Repart-Modus werden Audiospuren außer der ersten ignoriert",
-            ["AudioMux.Option.Disable"] = "Deaktivieren",
-            ["AudioMux.Option.Copy"] = "Kopieren",
-            ["AudioMux.Option.AAC320"] = "AAC 320K",
-            ["AudioMux.Option.AAC256"] = "AAC 256K",
-            ["AudioMux.Option.AAC128"] = "AAC 128K",
-            ["AudioMux.Option.OGG320"] = "OGG 320K",
-            ["AudioMux.Option.OGG256"] = "OGG 256K",
-            ["AudioMux.Option.OGG128"] = "OGG 128K",
-            ["AudioMux.Option.AACQ2"] = "AAC Q2 (VBR)",
-            ["AudioMux.Option.AACQ1_5"] = "AAC Q1.5 (VBR)",
-            ["AudioMux.Option.AACQ1"] = "AAC Q1 (VBR)",
-            ["AudioMux.Option.OGGVBR"] = "OGG VBR (Auto)",
         },
         ["ko"] = new()
         {
@@ -562,18 +480,6 @@ public class AppConfLangProvider(string languageCode) : LangProviderBase(languag
             ["Setting.Encoding.LockSourceFiles"] = "인코딩 중 소스 파일 잠금 (쓰기 잠금, 읽기 허용)",
             ["Hint.AudioMux"] = "복사는 품질이 가장 좋지만, Concat 및 Repart 모드에서는 무음이 되거나 영상 동기화가 어긋날 수 있습니다",
             ["Hint.AudioMux2"] = "Concat 및 Repart 모드에서는 첫 번째를 제외한 오디오 트랙이 무시됩니다",
-            ["AudioMux.Option.Disable"] = "비활성화",
-            ["AudioMux.Option.Copy"] = "복사",
-            ["AudioMux.Option.AAC320"] = "AAC 320K",
-            ["AudioMux.Option.AAC256"] = "AAC 256K",
-            ["AudioMux.Option.AAC128"] = "AAC 128K",
-            ["AudioMux.Option.OGG320"] = "OGG 320K",
-            ["AudioMux.Option.OGG256"] = "OGG 256K",
-            ["AudioMux.Option.OGG128"] = "OGG 128K",
-            ["AudioMux.Option.AACQ2"] = "AAC Q2 (VBR)",
-            ["AudioMux.Option.AACQ1_5"] = "AAC Q1.5 (VBR)",
-            ["AudioMux.Option.AACQ1"] = "AAC Q1 (VBR)",
-            ["AudioMux.Option.OGGVBR"] = "OGG VBR (Auto)",
         },
         ["pt-br"] = new()
         {
@@ -625,18 +531,6 @@ public class AppConfLangProvider(string languageCode) : LangProviderBase(languag
             ["Setting.Encoding.LockSourceFiles"] = "Bloquear arquivos de origem durante a codificação (bloqueio de escrita, leitura permitida)",
             ["Hint.AudioMux"] = "A cópia tem a melhor qualidade, mas pode resultar em ausência de áudio ou dessincronização do vídeo nos modos Concat e Repart",
             ["Hint.AudioMux2"] = "Nos modos Concat e Repart, as faixas de áudio além da primeira serão ignoradas",
-            ["AudioMux.Option.Disable"] = "Desativar",
-            ["AudioMux.Option.Copy"] = "Copiar",
-            ["AudioMux.Option.AAC320"] = "AAC 320K",
-            ["AudioMux.Option.AAC256"] = "AAC 256K",
-            ["AudioMux.Option.AAC128"] = "AAC 128K",
-            ["AudioMux.Option.OGG320"] = "OGG 320K",
-            ["AudioMux.Option.OGG256"] = "OGG 256K",
-            ["AudioMux.Option.OGG128"] = "OGG 128K",
-            ["AudioMux.Option.AACQ2"] = "AAC Q2 (VBR)",
-            ["AudioMux.Option.AACQ1_5"] = "AAC Q1.5 (VBR)",
-            ["AudioMux.Option.AACQ1"] = "AAC Q1 (VBR)",
-            ["AudioMux.Option.OGGVBR"] = "OGG VBR (Auto)",
         },
     };
 

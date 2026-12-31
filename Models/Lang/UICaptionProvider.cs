@@ -144,20 +144,22 @@ public static class UICaptionProvider
                 nameof(EncodingAudioMuxMode.ReEncodeOpusVBR)
             ];
 
+            // Codec labels are universal constants on AppConfLangProvider;
+            // Disable/Copy reuse the shared terms from LangProviderBase.
             public static string GetDisplayName(string code) => code switch
             {
-                nameof(EncodingAudioMuxMode.Disable) => Lang["AudioMux.Option.Disable"],
-                nameof(EncodingAudioMuxMode.Copy) => Lang["AudioMux.Option.Copy"],
-                nameof(EncodingAudioMuxMode.ReEncodeAAC320) => Lang["AudioMux.Option.AAC320"],
-                nameof(EncodingAudioMuxMode.ReEncodeAAC256) => Lang["AudioMux.Option.AAC256"],
-                nameof(EncodingAudioMuxMode.ReEncodeAAC128) => Lang["AudioMux.Option.AAC128"],
-                nameof(EncodingAudioMuxMode.ReEncodeOpus320) => Lang["AudioMux.Option.OGG320"],
-                nameof(EncodingAudioMuxMode.ReEncodeOpus256) => Lang["AudioMux.Option.OGG256"],
-                nameof(EncodingAudioMuxMode.ReEncodeOpus128) => Lang["AudioMux.Option.OGG128"],
-                nameof(EncodingAudioMuxMode.ReEncodeAACQ2) => Lang["AudioMux.Option.AACQ2"],
-                nameof(EncodingAudioMuxMode.ReEncodeAACQ1_5) => Lang["AudioMux.Option.AACQ1_5"],
-                nameof(EncodingAudioMuxMode.ReEncodeAACQ1) => Lang["AudioMux.Option.AACQ1"],
-                nameof(EncodingAudioMuxMode.ReEncodeOpusVBR) => Lang["AudioMux.Option.OGGVBR"],
+                nameof(EncodingAudioMuxMode.Disable) => Lang["Disable"],
+                nameof(EncodingAudioMuxMode.Copy) => Lang["Copy"],
+                nameof(EncodingAudioMuxMode.ReEncodeAAC320) => AppConfLangProvider.AudioMuxAAC320,
+                nameof(EncodingAudioMuxMode.ReEncodeAAC256) => AppConfLangProvider.AudioMuxAAC256,
+                nameof(EncodingAudioMuxMode.ReEncodeAAC128) => AppConfLangProvider.AudioMuxAAC128,
+                nameof(EncodingAudioMuxMode.ReEncodeOpus320) => AppConfLangProvider.AudioMuxOGG320,
+                nameof(EncodingAudioMuxMode.ReEncodeOpus256) => AppConfLangProvider.AudioMuxOGG256,
+                nameof(EncodingAudioMuxMode.ReEncodeOpus128) => AppConfLangProvider.AudioMuxOGG128,
+                nameof(EncodingAudioMuxMode.ReEncodeAACQ2) => AppConfLangProvider.AudioMuxAACQ2,
+                nameof(EncodingAudioMuxMode.ReEncodeAACQ1_5) => AppConfLangProvider.AudioMuxAACQ1_5,
+                nameof(EncodingAudioMuxMode.ReEncodeAACQ1) => AppConfLangProvider.AudioMuxAACQ1,
+                nameof(EncodingAudioMuxMode.ReEncodeOpusVBR) => AppConfLangProvider.AudioMuxOGGVBR,
                 _ => code
             };
         }
