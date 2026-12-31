@@ -46,7 +46,7 @@ public sealed class BdPlaylistSelectVM : BaseVM
             new ActionCmd(_ => RemoveFromFinal()),
             new ActionCmd(_ => Move(-1)),
             new ActionCmd(_ => Move(+1)));
-        _finalPlaylistButtons1.B3_3Icon = SvgIconProvider.GameDelete;
+        _finalPlaylistButtons1.B3_1Icon = SvgIconProvider.GameDelete;
 
         _finalPlaylistButtons2 = ButtonGroupVM.CreateTwoButton(
             ClearAllText,
@@ -249,9 +249,9 @@ public sealed class BdPlaylistSelectVM : BaseVM
         OnPropertyChanged(nameof(CanMoveDown));
         _playlistButtons.B2_2IsEnabled = CanAddToFinal;
 
-        _finalPlaylistButtons1.B3_1IsEnabled = CanMoveUp;
-        _finalPlaylistButtons1.B3_2IsEnabled = CanMoveDown;
-        _finalPlaylistButtons1.B3_3IsEnabled = CanRemoveFromFinal;
+        _finalPlaylistButtons1.B3_1IsEnabled = CanRemoveFromFinal;
+        _finalPlaylistButtons1.B3_2IsEnabled = CanMoveUp;
+        _finalPlaylistButtons1.B3_3IsEnabled = CanMoveDown;
 
         _finalPlaylistButtons2.B2_1IsEnabled = FinalPlaylists.Count > 0;
         _finalPlaylistButtons2.B2_2IsEnabled = FinalPlaylists.Count > 0;
