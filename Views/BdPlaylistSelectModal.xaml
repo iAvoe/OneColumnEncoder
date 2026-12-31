@@ -146,8 +146,19 @@
                     <StackPanel MinWidth="0">
                         <TextBlock Text="{Binding TitleText}"
                                    FontWeight="SemiBold" />
-                        <TextBlock Text="{Binding DurationText, StringFormat=Duration: {0}}"
-                                   Foreground="{DynamicResource GlobalSecondary}" />
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Grid.Column="0"
+                                       Text="Duration:"
+                                       Foreground="{DynamicResource GlobalSecondary}" />
+                            <TextBlock Grid.Column="1"
+                                       Text="{Binding DurationText}"
+                                       TextAlignment="Right"
+                                       Foreground="{DynamicResource GlobalSecondary}" />
+                        </Grid>
                         <TextBlock Text="{Binding ChapterCount, StringFormat={}{0} chapters}"
                                    Foreground="{DynamicResource GlobalSecondary}" />
                         <TextBlock Text="{Binding ClipSequenceText}"
@@ -267,13 +278,40 @@
                             <StackPanel>
                                 <TextBlock Text="{Binding ItemCountText}"
                                            FontWeight="SemiBold" />
-                                <TextBlock Text="{Binding DurationText, StringFormat=Duration: {0}}"
-                                           Foreground="{DynamicResource GlobalSecondary}" />
+                                <Grid>
+                                    <Grid.RowDefinitions>
+                                        <RowDefinition Height="Auto" />
+                                        <RowDefinition Height="Auto" />
+                                    </Grid.RowDefinitions>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="Auto" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock Grid.Row="0"
+                                               Grid.Column="0"
+                                               Text="Duration:"
+                                               Foreground="{DynamicResource GlobalSecondary}" />
+                                    <TextBlock Grid.Row="0"
+                                               Grid.Column="1"
+                                               Text="{Binding DurationText}"
+                                               TextAlignment="Right"
+                                               Margin="5 0 0 0"
+                                               Foreground="{DynamicResource GlobalSecondary}" />
+                                    <TextBlock Grid.Row="1"
+                                               Grid.Column="0"
+                                               Text="{Binding SampleItemsLabelText}"
+                                               Foreground="{DynamicResource GlobalSecondary}" />
+                                    <TextBlock Grid.Row="1"
+                                               Grid.Column="1"
+                                               TextAlignment="Right"
+                                               Margin="5 0 0 0"
+                                               Text="{Binding SamplePlaylistIdsText}"
+                                               Foreground="{DynamicResource GlobalSecondary}" />
+                                </Grid>
                                 <TextBlock Text="{Binding ClipSequenceText}"
                                            Foreground="{DynamicResource GlobalSecondary}"
                                            TextTrimming="CharacterEllipsis" />
-                                <TextBlock Text="{Binding SampleItemsText}"
-                                           Foreground="{DynamicResource GlobalSecondary}" />
+
                             </StackPanel>
                         </Border>
                     </DataTemplate>

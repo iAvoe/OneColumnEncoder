@@ -158,7 +158,7 @@ public static class DvdPlaylistScanner
                         : Path.GetFileNameWithoutExtension(ifoPath);
             string displayTitle = !string.IsNullOrWhiteSpace(entry.DisplayName)
                 ? entry.DisplayName.Trim()
-                : $"{chapterSet.Title ?? titleId} ({FormatTimeSpan(chapterSet.Duration)})";
+                : $"{chapterSet.Title ?? titleId} ({TimestampFormatter.Format(chapterSet.Duration)})";
 
             return new BDPlaylistM(
                 titleId,
@@ -255,8 +255,6 @@ public static class DvdPlaylistScanner
             playlist.ChapterCount.ToString(CultureInfo.InvariantCulture),
             playlist.ClipSequenceText]);
     }
-
-    private static string FormatTimeSpan(TimeSpan value) => value.ToString(@"hh\:mm\:ss\.fff");
 
     private static BdPlaylistScanResult Failed(IReadOnlyList<string> diagnostics) =>
         new(false, [], diagnostics) { SourceKind = DiscSourceKind.Dvd };

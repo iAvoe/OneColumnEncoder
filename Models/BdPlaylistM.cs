@@ -57,9 +57,9 @@ public sealed record BDPlaylistM(
         new(FilePath, EntryId, DiscTitleNumber, TitleText);
     public int ClipCount => Clips.Count;
     public int ChapterCount => Chapters.Count;
-    public string DurationText => FormatTimeSpan(Duration);
+    public string DurationText => TimestampFormatter.Format(Duration);
     public string ClipSequenceText => string.Join(" > ", Clips);
-    public string ChapterTimestampsText => string.Join(", ", Chapters.Select(FormatTimeSpan));
+    public string ChapterTimestampsText => string.Join(", ", Chapters.Select(TimestampFormatter.Format));
 
     /// <summary>
     /// Existing media files (usually STREAM/*.m2ts) referenced by this playlist, in clip order.
@@ -101,8 +101,6 @@ public sealed record BDPlaylistM(
     bool IPlayableMediaM.CanOpenMedia => CanOpenVideo;
 
     public bool CanCopyPath => !string.IsNullOrWhiteSpace(FilePath);
-
-    private static string FormatTimeSpan(TimeSpan value) => value.ToString(@"hh\:mm\:ss\.fff");
 }
 
 /// <summary>
@@ -135,16 +133,16 @@ public sealed record BdPlaylistClusterM(
     public int ClipCount => Playlists.Count > 0 ? Playlists[0].ClipCount : 0;
     public int ChapterCount => Playlists.Count > 0 ? Playlists[0].ChapterCount : 0;
     public DiscSourceKind SourceKind => Playlists.Count > 0 ? Playlists[0].SourceKind : DiscSourceKind.BluRay;
-    public string DurationText => FormatTimeSpan(Duration);
+    public string DurationText => TimestampFormatter.Format(Duration);
     public string ClipSequenceText => Playlists.Count > 0 ? Playlists[0].ClipSequenceText : string.Empty;
     public string SamplePlaylistIdsText => BuildSamplePlaylistIds();
     public string PlaylistIdsText => string.Join(", ", Playlists.Select(playlist => playlist.Id));
     public string ItemCountText => SourceKind == DiscSourceKind.Dvd
         ? $"{PlaylistCount} title(s)"
         : $"{PlaylistCount} playlist(s)";
-    public string SampleItemsText => SourceKind == DiscSourceKind.Dvd
-        ? $"Titles: {SamplePlaylistIdsText}"
-        : $"Playlists: {SamplePlaylistIdsText}";
+    public string SampleItemsLabelText => SourceKind == DiscSourceKind.Dvd
+        ? "Titles:"
+        : "Playlists:";
 
     private string BuildSamplePlaylistIds()
     {
@@ -157,8 +155,6 @@ public sealed record BdPlaylistClusterM(
 
         return string.Join(", ", sample) + $" (+{Playlists.Count - sample.Length})";
     }
-
-    private static string FormatTimeSpan(TimeSpan value) => value.ToString(@"hh\:mm\:ss\.fff");
 }
 
 /// <summary>

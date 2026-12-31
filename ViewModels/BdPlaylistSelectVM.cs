@@ -126,7 +126,7 @@ public sealed class BDPlaylistSelectVM : BaseVM
         : string.Format(
             FinalPlaylistSummaryFormat,
             FinalPlaylists.Count,
-            FormatTimeSpan(FinalPlaylists.Aggregate(TimeSpan.Zero, (sum, playlist) => sum + playlist.Duration)));
+            TimestampFormatter.Format(FinalPlaylists.Aggregate(TimeSpan.Zero, (sum, playlist) => sum + playlist.Duration)));
     public ReadOnlyObservableCollection<BdPlaylistClusterM> Clusters { get; }
     public ReadOnlyObservableCollection<BDPlaylistM> Playlists { get; }
     public ReadOnlyObservableCollection<BDPlaylistM> FinalPlaylists { get; }
@@ -344,6 +344,4 @@ public sealed class BDPlaylistSelectVM : BaseVM
         _finalPlaylists.CollectionChanged -= _finalPlaylistsChangedHandler;
         base.Dispose();
     }
-
-    private static string FormatTimeSpan(TimeSpan value) => value.ToString(@"hh\:mm\:ss\.fff");
 }
