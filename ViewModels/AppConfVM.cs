@@ -153,6 +153,9 @@ public class AppConfVM : BaseVM
             if (group.Key == UICaptionProvider.AppConf.Groups.Fonts && loadFonts)
                 AddFontRefreshItem(container);
 
+            if (group.Key == UICaptionProvider.AppConf.Groups.TextEditor)
+                AddTextEditorHintItem(container);
+
             SettingsListing.Add(container);
         }
     }
@@ -404,6 +407,20 @@ public class AppConfVM : BaseVM
         };
 
         container.Items.Add(new AppConfItem { Text = string.Empty, Content = refreshButton });
+    }
+
+    // Hint below the text editor path setting: VSCode extension with
+    // AviSynth script syntax highlighting.
+    private void AddTextEditorHintItem(AppConfContainer container)
+    {
+        HintPanel hint = new()
+        {
+            Margin = new Thickness(0, 2.5, 0, 0),
+            Text = Lang["Hint.TextEditorVsCodeSyntax"],
+            VerticalAlignment = VerticalAlignment.Center,
+            HintBrush = (Brush)Application.Current.FindResource("GlobalSecondary")
+        };
+        container.Items.Add(hint);
     }
 
     private static void AddFilePathItem(AppConfContainer container, string text, object source, string propertyPath)
