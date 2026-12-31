@@ -14,7 +14,7 @@ public class DropImportLangProvider : LangProviderBase
             ["Mode.Single"] = "Single-file mode",
             ["Mode.Queue"] = "Queue mode ({0} files)",
             ["ReplaceTitle"] = "Replace Video Source",
-            ["ReplaceMessage"] = "A video source is already imported.\n\nConfirm: replace it and import as {0}\nCancel: keep the current source",
+            ["ReplaceMessage"] = "A video source is already imported.\n\nCancel: keep the current source\nConfirm: replace it and import as {0}",
             ["NoVideoFile"] = "No video file was found in the dropped items.",
             ["ImportDisabled"] = "Video source import is currently disabled.\n\nImport ffprobe first; OneLineShotArgs upstream does not support queue mode."
         },
@@ -25,7 +25,7 @@ public class DropImportLangProvider : LangProviderBase
             ["Mode.Single"] = "单文件模式",
             ["Mode.Queue"] = "队列模式（{0} 个文件）",
             ["ReplaceTitle"] = "替换视频源",
-            ["ReplaceMessage"] = "已经导入了视频源。\n\n确认：替换现有视频源，按 {0} 导入\n取消：保留当前视频源",
+            ["ReplaceMessage"] = "已经导入了视频源。\n\n取消：保留当前视频源\n确认：替换现有视频源，按 {0} 导入",
             ["NoVideoFile"] = "拖入的项目中没有找到视频文件。",
             ["ImportDisabled"] = "视频源导入当前处于禁用状态。\n\n请先导入 ffprobe；OneLineShotArgs 上游不支持队列模式。"
         },
@@ -36,7 +36,7 @@ public class DropImportLangProvider : LangProviderBase
             ["Mode.Single"] = "單文件模式",
             ["Mode.Queue"] = "隊列模式（{0} 個檔案）",
             ["ReplaceTitle"] = "替換影片源",
-            ["ReplaceMessage"] = "已經匯入了影片源。\n\n確認：替換現有影片源，依 {0} 匯入\n取消：保留目前影片源",
+            ["ReplaceMessage"] = "已經匯入了影片源。\n\n取消：保留目前影片源\n確認：替換現有影片源，依 {0} 匯入",
             ["NoVideoFile"] = "拖入的項目中沒有找到影片檔案。",
             ["ImportDisabled"] = "影片源匯入目前處於停用狀態。\n\n請先匯入 ffprobe；OneLineShotArgs 上游不支援隊列模式。"
         }
@@ -51,7 +51,7 @@ public class DropImportLangProvider : LangProviderBase
             ["Mode.Single"] = "Mode fichier unique",
             ["Mode.Queue"] = "Mode file d'attente ({0} fichiers)",
             ["ReplaceTitle"] = "Remplacer la source vidéo",
-            ["ReplaceMessage"] = "Une source vidéo est déjà importée.\n\nConfirmer : la remplacer et importer en {0}\nAnnuler : conserver la source actuelle",
+            ["ReplaceMessage"] = "Une source vidéo est déjà importée.\n\nAnnuler : conserver la source actuelle\nConfirmer : la remplacer et importer en {0}",
             ["NoVideoFile"] = "Aucun fichier vidéo trouvé dans les éléments déposés.",
             ["ImportDisabled"] = "L'import de source vidéo est actuellement désactivé.\n\nImportez d'abord ffprobe ; l'outil amont OneLineShotArgs ne prend pas en charge le mode file d'attente."
         };
@@ -62,7 +62,7 @@ public class DropImportLangProvider : LangProviderBase
             ["Mode.Single"] = "Modo archivo único",
             ["Mode.Queue"] = "Modo cola ({0} archivos)",
             ["ReplaceTitle"] = "Reemplazar fuente de vídeo",
-            ["ReplaceMessage"] = "Ya hay una fuente de vídeo importada.\n\nConfirmar: reemplazarla e importar como {0}\nCancelar: conservar la fuente actual",
+            ["ReplaceMessage"] = "Ya hay una fuente de vídeo importada.\n\nCancelar: conservar la fuente actual\nConfirmar: reemplazarla e importar como {0}",
             ["NoVideoFile"] = "No se encontró ningún archivo de vídeo en los elementos soltados.",
             ["ImportDisabled"] = "La importación de fuentes de vídeo está desactivada.\n\nImporta ffprobe primero; el upstream OneLineShotArgs no admite el modo cola."
         };
@@ -73,7 +73,7 @@ public class DropImportLangProvider : LangProviderBase
             ["Mode.Single"] = "単一ファイルモード",
             ["Mode.Queue"] = "キューモード（{0} ファイル）",
             ["ReplaceTitle"] = "動画ソースを置換",
-            ["ReplaceMessage"] = "動画ソースはすでに取り込まれています。\n\n確認：置換して {0} として取り込む\nキャンセル：現在のソースを保持",
+            ["ReplaceMessage"] = "動画ソースはすでに取り込まれています。\n\nキャンセル：現在のソースを保持\n確認：置換して {0} として取り込む",
             ["NoVideoFile"] = "ドロップされた項目に動画ファイルが見つかりません。",
             ["ImportDisabled"] = "動画ソースの取り込みは現在無効です。\n\n先に ffprobe を取り込んでください。OneLineShotArgs 上流はキューモードに対応していません。"
         };
@@ -84,7 +84,7 @@ public class DropImportLangProvider : LangProviderBase
             ["Mode.Single"] = "Режим одного файла",
             ["Mode.Queue"] = "Режим очереди ({0} файлов)",
             ["ReplaceTitle"] = "Заменить источник видео",
-            ["ReplaceMessage"] = "Источник видео уже импортирован.\n\nПодтвердить: заменить и импортировать как {0}\nОтмена: оставить текущий источник",
+            ["ReplaceMessage"] = "Источник видео уже импортирован.\n\nОтмена: оставить текущий источник\nПодтвердить: заменить и импортировать как {0}",
             ["NoVideoFile"] = "В перетащенных элементах не найден видеофайл.",
             ["ImportDisabled"] = "Импорт источника видео сейчас отключён.\n\nСначала импортируйте ffprobe; вышестоящий инструмент OneLineShotArgs не поддерживает режим очереди."
         };
@@ -95,7 +95,7 @@ public class DropImportLangProvider : LangProviderBase
             ["Mode.Single"] = "Einzeldatei-Modus",
             ["Mode.Queue"] = "Warteschlangen-Modus ({0} Dateien)",
             ["ReplaceTitle"] = "Videoquelle ersetzen",
-            ["ReplaceMessage"] = "Es ist bereits eine Videoquelle importiert.\n\nBestätigen: ersetzen und als {0} importieren\nAbbrechen: aktuelle Quelle behalten",
+            ["ReplaceMessage"] = "Es ist bereits eine Videoquelle importiert.\n\nAbbrechen: aktuelle Quelle behalten\nBestätigen: ersetzen und als {0} importieren",
             ["NoVideoFile"] = "In den abgelegten Elementen wurde keine Videodatei gefunden.",
             ["ImportDisabled"] = "Der Import von Videoquellen ist derzeit deaktiviert.\n\nImportieren Sie zuerst ffprobe; das Upstream OneLineShotArgs unterstützt den Warteschlangen-Modus nicht."
         };
@@ -106,7 +106,7 @@ public class DropImportLangProvider : LangProviderBase
             ["Mode.Single"] = "단일 파일 모드",
             ["Mode.Queue"] = "큐 모드 ({0}개 파일)",
             ["ReplaceTitle"] = "비디오 소스 바꾸기",
-            ["ReplaceMessage"] = "비디오 소스가 이미 가져와져 있습니다.\n\n확인: 기존 소스를 바꾸고 {0}(으) 로 가져오기\n취소: 현재 소스 유지",
+            ["ReplaceMessage"] = "비디오 소스가 이미 가져와져 있습니다.\n\n취소: 현재 소스 유지\n확인: 기존 소스를 바꾸고 {0}(으) 로 가져오기",
             ["NoVideoFile"] = "끌어온 항목에서 비디오 파일을 찾지 못했습니다.",
             ["ImportDisabled"] = "비디오 소스 가져오기가 현재 비활성화되어 있습니다.\n\n먼저 ffprobe 를 가져오세요. OneLineShotArgs 업스트림은 큐 모드를 지원하지 않습니다."
         };
@@ -117,7 +117,7 @@ public class DropImportLangProvider : LangProviderBase
             ["Mode.Single"] = "Modo arquivo único",
             ["Mode.Queue"] = "Modo fila ({0} arquivos)",
             ["ReplaceTitle"] = "Substituir fonte de vídeo",
-            ["ReplaceMessage"] = "Já existe uma fonte de vídeo importada.\n\nConfirmar: substituir e importar como {0}\nCancelar: manter a fonte atual",
+            ["ReplaceMessage"] = "Já existe uma fonte de vídeo importada.\n\nCancelar: manter a fonte atual\nConfirmar: substituir e importar como {0}",
             ["NoVideoFile"] = "Nenhum arquivo de vídeo foi encontrado nos itens soltos.",
             ["ImportDisabled"] = "A importação de fontes de vídeo está desativada no momento.\n\nImporte o ffprobe primeiro; o upstream OneLineShotArgs não suporta o modo fila."
         };

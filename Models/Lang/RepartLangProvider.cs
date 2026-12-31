@@ -20,7 +20,7 @@ public sealed class RepartLangProvider(string languageCode) : LangProviderBase(l
     {
         ["en"] = new()
         {
-            ["ChapterFileImportPrompt"] = "Import Blu-ray playlist or DVD titles?\n\nConfirm: locate the BDMV PLAYLIST folder containing .mpls/.ifo/.xpl, or the DVD VIDEO_TS folder containing IFO/VOB files; the system will auto-add divider lines for the selected titles.\nCancel: locate folder containing all video sources, where all compatible streams will be listed as candidates (featurettes with plausible format & size may also be included).\n\nIf over-added, temporarily move unneeded source videos away, then re-import to resolve.\n\nIf you're not sure which cluster to select, use Repart mode or a player preview to confirm",
+            ["ChapterFileImportPrompt"] = "Import Blu-ray playlist or DVD titles?\n\nCancel: locate folder containing all video sources, where all compatible streams will be listed as candidates (featurettes with plausible format & size may also be included).\nConfirm: locate the BDMV PLAYLIST folder containing .mpls/.ifo/.xpl, or the DVD VIDEO_TS folder containing IFO/VOB files; the system will auto-add divider lines for the selected titles.\n\nIf over-added, temporarily move unneeded source videos away, then re-import to resolve.\n\nIf you're not sure which cluster to select, use Repart mode or a player preview to confirm",
             ["SelectPlaylistFolder"] = "Select the BDMV PLAYLIST or DVD VIDEO_TS folder",
             ["PlaylistClusters"] = "Clusters",
             ["PlaylistPlaylists"] = "Playlists",
@@ -84,7 +84,7 @@ public sealed class RepartLangProvider(string languageCode) : LangProviderBase(l
             ["InterlacedSourcePrompt"] = "Repart Mode requires progressive, scan-stable CFR sources for frame-exact output.\n\nCancel: discard this source and proceed importing.\nConfirm: keep this source and proceed importing.",
             ["InterlacedSrcRejected"] = "Interlaced source is not supported in Repart Mode: {0} (field_order={1})",
             ["FrameCountFallbackPrompt"] = "ffmpeg is unavailable, so an exact frame count could not be obtained, and the frame count could not be verified for {0} (estimated about {1:N0} frames).",
-            ["FrameCountFallbackPromptChoices"] = "Confirm: keep searching, expanding the frame-count range by 10x per step.\nCancel: cancel this import",
+            ["FrameCountFallbackPromptChoices"] = "Cancel: cancel this import.\nConfirm: keep searching, expanding the frame-count range by 10x per step.",
             ["FrameCountFallbackCancelled"] = "Frame count search cancelled for {0}",
             ["SourceSummary"] = "{0} sources\n{1:N0} frames\n{2}/{3} fps\n{4}",
             ["FfprobeRequired"] = "Repart Mode requires ffprobe",
@@ -117,7 +117,7 @@ public sealed class RepartLangProvider(string languageCode) : LangProviderBase(l
         },
         ["zh-cn"] = new()
         {
-            ["ChapterFileImportPrompt"] = "导入蓝光播放列表或 DVD 标题？\n\n确认：定位含 .mpls/.ifo/.xpl 的 BDMV PLAYLIST 文件夹，或含 IFO/VOB 的 DVD VIDEO_TS 文件夹，系统将为所选标题自动添加分割线。\n取消：定位包含所有视频源的文件夹，其中所有的相容流都会被纳入候选（格式与大小合理的花絮也可能被包括）；\n\n如添加过多，将不需要源视频临时移走，然后重新导入即可。\n\n如果不确定要选哪个簇/cluster，就用重分集模式或播放器预览确认",
+            ["ChapterFileImportPrompt"] = "导入蓝光播放列表或 DVD 标题？\n\n取消：定位包含所有视频源的文件夹，其中所有的相容流都会被纳入候选（格式与大小合理的花絮也可能被包括）。\n确认：定位含 .mpls/.ifo/.xpl 的 BDMV PLAYLIST 文件夹，或含 IFO/VOB 的 DVD VIDEO_TS 文件夹，系统将为所选标题自动添加分割线。\n\n如添加过多，将不需要源视频临时移走，然后重新导入即可。\n\n如果不确定要选哪个簇/cluster，就用重分集模式或播放器预览确认",
             ["SelectPlaylistFolder"] = "选择 BDMV PLAYLIST 或 DVD VIDEO_TS 文件夹",
             ["PlaylistClusters"] = "簇",
             ["PlaylistPlaylists"] = "播放清单",
@@ -181,7 +181,7 @@ public sealed class RepartLangProvider(string languageCode) : LangProviderBase(l
             ["InterlacedSourcePrompt"] = "重分集模式要求逐行扫描、可稳定扫描帧数的 CFR 源，以确保按帧精确输出。\n\n取消：丢弃此源并继续导入。\n确认：保留此源并继续导入。",
             ["InterlacedSrcRejected"] = "重分集模式不支援隔行扫描源：{0}（field_order={1}）",
             ["FrameCountFallbackPrompt"] = "ffmpeg 不可用，无法精确取得帧数，且无法验证视频源 {0} 的总帧数（估算约 {1:N0} 帧）。",
-            ["FrameCountFallbackPromptChoices"] = "确认：继续尝试搜寻，每一步把帧数范围扩大 10 倍。\n取消：取消本次导入",
+            ["FrameCountFallbackPromptChoices"] = "取消：取消本次导入。\n确认：继续尝试搜寻，每一步把帧数范围扩大 10 倍。",
             ["FrameCountFallbackCancelled"] = "已取消对 {0} 的帧数搜寻",
             ["SourceSummary"] = "{0} 个视频源\n{1:N0} 帧\n{2}/{3} fps\n{4}",
             ["FfprobeRequired"] = "重分集模式需要 ffprobe",
@@ -218,7 +218,7 @@ public sealed class RepartLangProvider(string languageCode) : LangProviderBase(l
     {
         Data["zh-tw"] = new(Data["zh-cn"])
         {
-            ["ChapterFileImportPrompt"] = "導入藍光播放清單或 DVD 標題？\n\n確認：定位含 .mpls/.ifo/.xpl 的 BDMV PLAYLIST 資料夾，或含 IFO/VOB 的 DVD VIDEO_TS 資料夾，系統將為所選標題自動添加分割線。\n取消：定位包含所有影片源的資料夾，其中所有的相容流都會被納入候選（格式與大小合理的花絮也可能被包括）；\n\n如添加過多，將不需要源影片臨時移走，然後重新導入即可。\n\n如果不確定要選哪個簇/cluster，就用重分集模式或播放器預覽確認",
+            ["ChapterFileImportPrompt"] = "導入藍光播放清單或 DVD 標題？\n\n取消：定位包含所有影片源的資料夾，其中所有的相容流都會被納入候選（格式與大小合理的花絮也可能被包括）。\n確認：定位含 .mpls/.ifo/.xpl 的 BDMV PLAYLIST 資料夾，或含 IFO/VOB 的 DVD VIDEO_TS 資料夾，系統將為所選標題自動添加分割線。\n\n如添加過多，將不需要源影片臨時移走，然後重新導入即可。\n\n如果不確定要選哪個簇/cluster，就用重分集模式或播放器預覽確認",
             ["SelectPlaylistFolder"] = "選擇 BDMV PLAYLIST 或 DVD VIDEO_TS 資料夾",
             ["PlaylistClusters"] = "簇",
             ["PlaylistPlaylists"] = "播放清單",
@@ -282,7 +282,7 @@ public sealed class RepartLangProvider(string languageCode) : LangProviderBase(l
             ["InterlacedSourcePrompt"] = "重分集模式要求逐行掃描、可穩定掃描幀數的 CFR 來源，以確保按幀精確輸出。\n\n取消：丟棄此來源並繼續匯入。\n確認：保留此來源並繼續匯入。",
             ["InterlacedSrcRejected"] = "重分集模式不支援隔行掃描來源：{0}（field_order={1}）",
             ["FrameCountFallbackPrompt"] = "ffmpeg 不可用，無法精確取得幀數，且無法驗證影片來源 {0} 的總幀數（估算約 {1:N0} 幀）。",
-            ["FrameCountFallbackPromptChoices"] = "確認：繼續嘗試搜尋，每一步把幀數範圍擴大 10 倍。\n取消：取消本次匯入",
+            ["FrameCountFallbackPromptChoices"] = "取消：取消本次匯入。\n確認：繼續嘗試搜尋，每一步把幀數範圍擴大 10 倍。",
             ["FrameCountFallbackCancelled"] = "已取消對 {0} 的幀數搜尋",
             ["SourceSummary"] = "{0} 個影片來源\n{1:N0} 幀\n{2}/{3} fps\n{4}",
             ["FfprobeRequired"] = "重分集模式需要 ffprobe",
@@ -315,7 +315,7 @@ public sealed class RepartLangProvider(string languageCode) : LangProviderBase(l
         };
         Data["fr"] = new(Data["en"])
         {
-            ["ChapterFileImportPrompt"] = "Importer la playlist Blu-Ray ?\n\nConfirmer : cibler le dossier PLAYLIST (.mpls/ifo/xpl), le système ajoutera des séparateurs.\nAnnuler : cibler le dossier avec toutes les sources vidéo, tous les flux compatibles seront sélectionnés (bonus au format/taille corrects inclus).\n\nEn cas de surajout, déplacer les vidéos inutiles puis réimporter.\n\nSi vous n'êtes pas sûr du cluster à sélectionner, utilisez le mode Repart ou un aperçu du lecteur pour confirmer",
+            ["ChapterFileImportPrompt"] = "Importer la playlist Blu-Ray ?\n\nAnnuler : cibler le dossier avec toutes les sources vidéo, tous les flux compatibles seront sélectionnés (bonus au format/taille corrects inclus).\nConfirmer : cibler le dossier PLAYLIST (.mpls/ifo/xpl), le système ajoutera des séparateurs.\n\nEn cas de surajout, déplacer les vidéos inutiles puis réimporter.\n\nSi vous n'êtes pas sûr du cluster à sélectionner, utilisez le mode Repart ou un aperçu du lecteur pour confirmer",
             ["SelectPlaylistFolder"] = "Sélectionner le dossier PLAYLIST de BDMV",
             ["PlaylistClusters"] = "Clusters",
             ["PlaylistPlaylists"] = "Playlists",
@@ -375,7 +375,7 @@ public sealed class RepartLangProvider(string languageCode) : LangProviderBase(l
             ["InterlacedSourcePrompt"] = "Le mode Répartition exige des sources CFR progressives et stables à l'analyse pour un découpage exact au cadre.\n\nAnnuler : écarter cette source et continuer l'importation.\nConfirmer : conserver cette source et continuer l'importation.",
             ["InterlacedSrcRejected"] = "Les sources entrelacées ne sont pas prises en charge en mode Répartition : {0} (field_order={1})",
             ["FrameCountFallbackPrompt"] = "ffmpeg est indisponible, un nombre d'images exact n'a pas pu être obtenu et le nombre d'images n'a pas pu être vérifié pour {0} (estimé à environ {1:N0} images).",
-            ["FrameCountFallbackPromptChoices"] = "Confirmer : continuer la recherche en multipliant par 10 la plage d'images à chaque étape.\nAnnuler : annuler cette importation",
+            ["FrameCountFallbackPromptChoices"] = "Annuler : annuler cette importation.\nConfirmer : continuer la recherche en multipliant par 10 la plage d'images à chaque étape.",
             ["FrameCountFallbackCancelled"] = "Recherche du nombre d'images annulée pour {0}",
             ["SourceSummary"] = "{0} sources\n{1:N0} images\n{2}/{3} fps\n{4}",
             ["FfprobeRequired"] = "Le mode Répartition nécessite ffprobe",
@@ -408,7 +408,7 @@ public sealed class RepartLangProvider(string languageCode) : LangProviderBase(l
         };
         Data["es"] = new(Data["en"])
         {
-            ["ChapterFileImportPrompt"] = "¿Importar lista Blu-Ray?\n\nConfirmar: ubicar carpeta PLAYLIST (.mpls/ifo/xpl), el sistema añadirá divisores.\nCancelar: ubicar carpeta con todas las fuentes de video, todos los flujos compatibles serán candidatos (bonus con formato/tamaño válidos incluidos).\n\nSi añade de más, mueva los videos innecesarios y reimporte.\n\nSi no está seguro de qué clúster seleccionar, use el modo Repart o una vista previa del reproductor para confirmar",
+            ["ChapterFileImportPrompt"] = "¿Importar lista Blu-Ray?\n\nCancelar: ubicar carpeta con todas las fuentes de video, todos los flujos compatibles serán candidatos (bonus con formato/tamaño válidos incluidos).\nConfirmar: ubicar carpeta PLAYLIST (.mpls/ifo/xpl), el sistema añadirá divisores.\n\nSi añade de más, mueva los videos innecesarios y reimporte.\n\nSi no está seguro de qué clúster seleccionar, use el modo Repart o una vista previa del reproductor para confirmar",
             ["SelectPlaylistFolder"] = "Seleccionar carpeta PLAYLIST de BDMV",
             ["PlaylistClusters"] = "Clústeres",
             ["PlaylistPlaylists"] = "Listas de reproducción",
@@ -468,7 +468,7 @@ public sealed class RepartLangProvider(string languageCode) : LangProviderBase(l
             ["InterlacedSourcePrompt"] = "El modo Repart exige fuentes CFR progresivas y estables al analizar para salidas exactas por fotograma.\n\nCancelar: descartar esta fuente y continuar con la importación.\nConfirmar: conservar esta fuente y continuar con la importación.",
             ["InterlacedSrcRejected"] = "Las fuentes entrelazadas no se admiten en el modo Repart: {0} (field_order={1})",
             ["FrameCountFallbackPrompt"] = "ffmpeg no está disponible, no se pudo obtener un recuento exacto de fotogramas y no se pudo verificar el recuento de {0} (estimado en unos {1:N0} fotogramas).",
-            ["FrameCountFallbackPromptChoices"] = "Confirmar: continuar buscando, ampliando el rango de fotogramas por 10 en cada paso.\nCancelar: cancelar esta importación",
+            ["FrameCountFallbackPromptChoices"] = "Cancelar: cancelar esta importación.\nConfirmar: continuar buscando, ampliando el rango de fotogramas por 10 en cada paso.",
             ["FrameCountFallbackCancelled"] = "Búsqueda de fotogramas cancelada para {0}",
             ["SourceSummary"] = "{0} fuentes\n{1:N0} fotogramas\n{2}/{3} fps\n{4}",
             ["FfprobeRequired"] = "El modo Repart requiere ffprobe",
@@ -501,7 +501,7 @@ public sealed class RepartLangProvider(string languageCode) : LangProviderBase(l
         };
         Data["ja"] = new(Data["en"])
         {
-            ["ChapterFileImportPrompt"] = "BD プレイリストをインポート？\n\n確認：.mpls/ifo/xpl を含む PLAYLIST フォルダを指定、区切り線を自動追加。\n取消：全動画ソースのフォルダを指定、互換ストリームを候補化（適正な特典映像含む）。\n\n多すぎる場合、不要動画を移動して再インポート。\n\nどのクラスターを選べばいいか分からない場合、重分集モードまたはプレイヤープレビューで確認してください",
+            ["ChapterFileImportPrompt"] = "BD プレイリストをインポート？\n\nキャンセル：全動画ソースのフォルダを指定、互換ストリームを候補化（適正な特典映像含む）。\n確認：.mpls/ifo/xpl を含む PLAYLIST フォルダを指定、区切り線を自動追加。\n\n多すぎる場合、不要動画を移動して再インポート。\n\nどのクラスターを選べばいいか分からない場合、重分集モードまたはプレイヤープレビューで確認してください",
             ["SelectPlaylistFolder"] = "BDMV PLAYLIST フォルダーを選択",
             ["PlaylistClusters"] = "クラスター",
             ["PlaylistPlaylists"] = "プレイリスト",
@@ -561,7 +561,7 @@ public sealed class RepartLangProvider(string languageCode) : LangProviderBase(l
             ["InterlacedSourcePrompt"] = "再分割モードでは、フレーム単位の正確な出力のため、プログレッシブで解析が安定する CFR ソースが必要です。\n\nキャンセル：このソースを破棄してインポートを続行します。\n確認：このソースを保持してインポートを続行します。",
             ["InterlacedSrcRejected"] = "再分割モードではインターレースソースは未対応：{0} (field_order={1})",
             ["FrameCountFallbackPrompt"] = "ffmpeg が利用できないため正確なフレーム数を取得できず、{0} のフレーム数を検証できませんでした（推定約 {1:N0} フレーム）。",
-            ["FrameCountFallbackPromptChoices"] = "確認：検索を続行し、各ステップでフレーム数の範囲を 10 倍に広げます。\nキャンセル：このインポートを中止します",
+            ["FrameCountFallbackPromptChoices"] = "キャンセル：このインポートを中止します。\n確認：検索を続行し、各ステップでフレーム数の範囲を 10 倍に広げます。",
             ["FrameCountFallbackCancelled"] = "{0} のフレーム数検索をキャンセルしました",
             ["SourceSummary"] = "{0} ソース\n{1:N0} フレーム\n{2}/{3} fps\n{4}",
             ["FfprobeRequired"] = "再分割モードには ffprobe が必要です",
@@ -594,7 +594,7 @@ public sealed class RepartLangProvider(string languageCode) : LangProviderBase(l
         };
         Data["ru"] = new(Data["en"])
         {
-            ["ChapterFileImportPrompt"] = "Импорт плейлиста Blu-Ray?\n\nПодтвердить: папку PLAYLIST с .mpls/ifo/xpl, система добавит разделители.\nОтмена: папку со всеми видеоисточниками, все совместимые потоки станут кандидатами (бонусы подходящего формата/размера могут войти).\n\nПри избытке переместите лишние видео и переимпортируйте.\n\nЕсли не уверены, какой кластер выбрать, используйте режим Repart или предпросмотр плеера для подтверждения",
+            ["ChapterFileImportPrompt"] = "Импорт плейлиста Blu-Ray?\n\nОтмена: папку со всеми видеоисточниками, все совместимые потоки станут кандидатами (бонусы подходящего формата/размера могут войти).\nПодтвердить: папку PLAYLIST с .mpls/ifo/xpl, система добавит разделители.\n\nПри избытке переместите лишние видео и переимпортируйте.\n\nЕсли не уверены, какой кластер выбрать, используйте режим Repart или предпросмотр плеера для подтверждения",
             ["SelectPlaylistFolder"] = "Выберите папку PLAYLIST BDMV",
             ["PlaylistClusters"] = "Кластеры",
             ["PlaylistPlaylists"] = "Плейлисты",
@@ -654,7 +654,7 @@ public sealed class RepartLangProvider(string languageCode) : LangProviderBase(l
             ["InterlacedSourcePrompt"] = "Режим Repart требует прогрессивные CFR-источники со стабильным анализом для точного по кадрам вывода.\n\nОтмена: отбросить этот источник и продолжить импорт.\nПодтвердить: сохранить этот источник и продолжить импорт.",
             ["InterlacedSrcRejected"] = "Чересстрочные источники не поддерживаются в режиме Repart: {0} (field_order={1})",
             ["FrameCountFallbackPrompt"] = "ffmpeg недоступен, точное число кадров получить не удалось, и число кадров не удалось проверить для {0} (оценка около {1:N0} кадров).",
-            ["FrameCountFallbackPromptChoices"] = "Подтвердить: продолжить поиск, расширяя диапазон кадров в 10 раз на каждом шаге.\nОтмена: отменить этот импорт",
+            ["FrameCountFallbackPromptChoices"] = "Отмена: отменить этот импорт.\nПодтвердить: продолжить поиск, расширяя диапазон кадров в 10 раз на каждом шаге.",
             ["FrameCountFallbackCancelled"] = "Поиск числа кадров отменён для {0}",
             ["SourceSummary"] = "{0} источников\n{1:N0} кадров\n{2}/{3} fps\n{4}",
             ["FfprobeRequired"] = "Режим Repart требует ffprobe",
@@ -687,7 +687,7 @@ public sealed class RepartLangProvider(string languageCode) : LangProviderBase(l
         };
         Data["de"] = new(Data["en"])
         {
-            ["ChapterFileImportPrompt"] = "BD-Playlist importieren?\n\nBestätigen: PLAYLIST-Ordner (.mpls/ifo/xpl) auswählen, System fügt Trennlinien automatisch ein.\nAbbrechen: Ordner mit allen Videos, alle kompatiblen Streams werden Kandidaten.\n\nBei Überhinzufügung: Nicht benötigte Videos temporär verschieben und neu importieren.\n\nBei Unsicherheit: Neuteilungsmodus oder Player-Vorschau zur Bestätigung verwenden",
+            ["ChapterFileImportPrompt"] = "BD-Playlist importieren?\n\nAbbrechen: Ordner mit allen Videos, alle kompatiblen Streams werden Kandidaten.\nBestätigen: PLAYLIST-Ordner (.mpls/ifo/xpl) auswählen, System fügt Trennlinien automatisch ein.\n\nBei Überhinzufügung: Nicht benötigte Videos temporär verschieben und neu importieren.\n\nBei Unsicherheit: Neuteilungsmodus oder Player-Vorschau zur Bestätigung verwenden",
             ["SelectPlaylistFolder"] = "BDMV-PLAYLIST-Ordner wählen",
             ["PlaylistClusters"] = "Cluster",
             ["PlaylistPlaylists"] = "Playlists",
@@ -747,7 +747,7 @@ public sealed class RepartLangProvider(string languageCode) : LangProviderBase(l
             ["InterlacedSourcePrompt"] = "Neuteilungsmodus erfordert progressive, scanstabile CFR-Quellen für framegenauen Output.\n\nAbbrechen: Quelle verwerfen und Import fortsetzen.\nBestätigen: Quelle behalten und Import fortsetzen.",
             ["InterlacedSrcRejected"] = "Interlaced-Quellen nicht unterstützt im Neuteilungsmodus: {0} (field_order={1})",
             ["FrameCountFallbackPrompt"] = "ffmpeg nicht verfügbar, genaue Frameanzahl konnte nicht ermittelt werden für {0} (geschätzt ca. {1:N0} Frames).",
-            ["FrameCountFallbackPromptChoices"] = "Bestätigen: Suche fortsetzen, Bereich pro Schritt 10x erweitern.\nAbbrechen: Import abbrechen",
+            ["FrameCountFallbackPromptChoices"] = "Abbrechen: Import abbrechen.\nBestätigen: Suche fortsetzen, Bereich pro Schritt 10x erweitern.",
             ["FrameCountFallbackCancelled"] = "Frameanzahl-Suche abgebrochen für {0}",
             ["SourceSummary"] = "{0} Quellen\n{1:N0} Frames\n{2}/{3} fps\n{4}",
             ["FfprobeRequired"] = "Neuteilungsmodus erfordert ffprobe",
@@ -780,7 +780,7 @@ public sealed class RepartLangProvider(string languageCode) : LangProviderBase(l
         };
         Data["ko"] = new(Data["en"])
         {
-            ["ChapterFileImportPrompt"] = "블루레이 플레이리스트를 가져올까요?\n\n확인: .mpls/ifo/xpl이 있는 PLAYLIST 폴더를 지정하면, 시스템이 구분선을 자동으로 추가합니다.\n취소: 모든 비디오 소스가 있는 폴더를 지정하면 호환되는 모든 스트림이 후보로 나열됩니다. (형식과 크기가 맞는 특전 영상도 포함될 수 있습니다.)\n\n너무 많이 추가됐다면, 필요 없는 소스 비디오를 잠시 옮긴 뒤 다시 가져오세요.\n\n어떤 클러스터를 선택할지 확실하지 않으면 Repart 모드나 플레이어 미리보기로 확인하세요",
+            ["ChapterFileImportPrompt"] = "블루레이 플레이리스트를 가져올까요?\n\n취소: 모든 비디오 소스가 있는 폴더를 지정하면 호환되는 모든 스트림이 후보로 나열됩니다. (형식과 크기가 맞는 특전 영상도 포함될 수 있습니다.)\n확인: .mpls/ifo/xpl이 있는 PLAYLIST 폴더를 지정하면, 시스템이 구분선을 자동으로 추가합니다.\n\n너무 많이 추가됐다면, 필요 없는 소스 비디오를 잠시 옮긴 뒤 다시 가져오세요.\n\n어떤 클러스터를 선택할지 확실하지 않으면 Repart 모드나 플레이어 미리보기로 확인하세요",
             ["SelectPlaylistFolder"] = "BDMV PLAYLIST 폴더 선택",
             ["PlaylistClusters"] = "클러스터",
             ["PlaylistPlaylists"] = "플레이리스트",
@@ -840,7 +840,7 @@ public sealed class RepartLangProvider(string languageCode) : LangProviderBase(l
             ["InterlacedSourcePrompt"] = "재분할 모드는 프레임 단위 정확한 출력을 위해 프로그레시브이고 스캔이 안정적인 CFR 소스가 필요합니다.\n\n취소: 이 소스를 버리고 가져오기를 계속합니다.\n확인: 이 소스를 유지하고 가져오기를 계속합니다.",
             ["InterlacedSrcRejected"] = "재분할 모드에서 인터레이스 소스는 지원되지 않습니다: {0} (field_order={1})",
             ["FrameCountFallbackPrompt"] = "ffmpeg 를 사용할 수 없어 정확한 프레임 수를 얻지 못했고, {0}의 프레임 수를 검증할 수 없었습니다 (약 {1:N0}프레임으로 추정).",
-            ["FrameCountFallbackPromptChoices"] = "확인: 계속 검색하고, 각 단계마다 프레임 범위를 10 배 확대합니다.\n취소: 가져오기를 취소합니다",
+            ["FrameCountFallbackPromptChoices"] = "취소: 가져오기를 취소합니다.\n확인: 계속 검색하고, 각 단계마다 프레임 범위를 10 배 확대합니다.",
             ["FrameCountFallbackCancelled"] = "{0}의 프레임 수 검색이 취소되었습니다",
             ["SourceSummary"] = "{0} 소스\n{1:N0} 프레임\n{2}/{3} fps\n{4}",
             ["FfprobeRequired"] = "재분할 모드에는 ffprobe 가 필요합니다",
@@ -873,7 +873,7 @@ public sealed class RepartLangProvider(string languageCode) : LangProviderBase(l
         };
         Data["pt-br"] = new(Data["en"])
         {
-            ["ChapterFileImportPrompt"] = "Importar playlist BluRay?\n\nConfirmar: localize a pasta PLAYLIST com .mpls/ifo/xpl, o sistema adicionará linhas divisoras.\nCancelar: localize a pasta com todas as fontes de vídeo, todos os streams compatíveis serão listados como candidatos (featurettes com formato/tamanho plausível também podem ser incluídos).\n\nSe adicionar demais, mova temporariamente os vídeos desnecessários e reimporte.\n\nSe não tem certeza qual cluster selecionar, use o modo Repart ou uma visualização no player para confirmar",
+            ["ChapterFileImportPrompt"] = "Importar playlist BluRay?\n\nCancelar: localize a pasta com todas as fontes de vídeo, todos os streams compatíveis serão listados como candidatos (featurettes com formato/tamanho plausível também podem ser incluídos).\nConfirmar: localize a pasta PLAYLIST com .mpls/ifo/xpl, o sistema adicionará linhas divisoras.\n\nSe adicionar demais, mova temporariamente os vídeos desnecessários e reimporte.\n\nSe não tem certeza qual cluster selecionar, use o modo Repart ou uma visualização no player para confirmar",
             ["SelectPlaylistFolder"] = "Selecionar a pasta BDMV PLAYLIST",
             ["PlaylistClusters"] = "Clusters",
             ["PlaylistPlaylists"] = "Playlists",
@@ -933,7 +933,7 @@ public sealed class RepartLangProvider(string languageCode) : LangProviderBase(l
             ["InterlacedSourcePrompt"] = "Modo Repart requer fontes CFR progressivas e estáveis por análise para saída exata por quadro.\n\nCancelar: descartar esta fonte e continuar importando.\nConfirmar: manter esta fonte e continuar importando.",
             ["InterlacedSrcRejected"] = "Fonte entrelaçada não suportada no modo Repart: {0} (field_order={1})",
             ["FrameCountFallbackPrompt"] = "ffmpeg indisponível, uma contagem exata de quadros não pôde ser obtida, e a contagem não pôde ser verificada para {0} (estimado cerca de {1:N0} quadros).",
-            ["FrameCountFallbackPromptChoices"] = "Confirmar: continuar buscando, expandindo o intervalo de quadros em 10x por passo.\nCancelar: cancelar esta importação",
+            ["FrameCountFallbackPromptChoices"] = "Cancelar: cancelar esta importação.\nConfirmar: continuar buscando, expandindo o intervalo de quadros em 10x por passo.",
             ["FrameCountFallbackCancelled"] = "Busca de contagem de quadros cancelada para {0}",
             ["SourceSummary"] = "{0} fontes\n{1:N0} quadros\n{2}/{3} fps\n{4}",
             ["FfprobeRequired"] = "Modo Repart requer ffprobe",
