@@ -32,7 +32,7 @@ public sealed record DiscTitleSelection(
 /// <summary>
 /// BDMV playlist or DVD title entry shown in the disc selector.
 /// </summary>
-public sealed record BdPlaylistM(
+public sealed record BDPlaylistM(
     string Id,
     string FilePath,
     TimeSpan Duration,
@@ -129,7 +129,7 @@ public sealed record BdClipOptionM(int Index, string FilePath)
 public sealed record BdPlaylistClusterM(
     string Key,
     TimeSpan Duration,
-    IReadOnlyList<BdPlaylistM> Playlists)
+    IReadOnlyList<BDPlaylistM> Playlists)
 {
     public int PlaylistCount => Playlists.Count;
     public int ClipCount => Playlists.Count > 0 ? Playlists[0].ClipCount : 0;

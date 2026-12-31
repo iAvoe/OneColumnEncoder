@@ -90,14 +90,14 @@ public static class PlaylistImportService
         string folderPath,
         CancellationToken cancellationToken)
     {
-        if (BdPlaylistScanner.IsBluRayFolder(folderPath))
-            return BdPlaylistScanner.ScanAsync(folderPath, cancellationToken);
+        if (BDPlaylistScanner.IsBluRayFolder(folderPath))
+            return BDPlaylistScanner.ScanAsync(folderPath, cancellationToken);
 
         if (DvdPlaylistScanner.TryResolveVideoTsDirectory(folderPath) != null)
             return DvdPlaylistScanner.ScanAsync(folderPath, cancellationToken);
 
         // Neither layout detected: keep the original Blu-ray scanner diagnostics.
-        return BdPlaylistScanner.ScanAsync(folderPath, cancellationToken);
+        return BDPlaylistScanner.ScanAsync(folderPath, cancellationToken);
     }
 
     private static bool TryFindDuplicateMedia(
@@ -106,15 +106,15 @@ public static class PlaylistImportService
         out List<string> duplicateMedia)
     {
         duplicateMedia = [];
-        Dictionary<string, BdPlaylistM> scannedBySelectionKey = new(StringComparer.OrdinalIgnoreCase);
-        foreach (BdPlaylistM item in scan.Clusters.SelectMany(cluster => cluster.Playlists))
+        Dictionary<string, BDPlaylistM> scannedBySelectionKey = new(StringComparer.OrdinalIgnoreCase);
+        foreach (BDPlaylistM item in scan.Clusters.SelectMany(cluster => cluster.Playlists))
             scannedBySelectionKey.TryAdd(item.SelectionKey, item);
         Dictionary<string, string> firstSelectionByMedia = new(StringComparer.OrdinalIgnoreCase);
         HashSet<string> duplicates = new(StringComparer.OrdinalIgnoreCase);
 
         foreach (DiscTitleSelection selection in selectedItems)
         {
-            if (!scannedBySelectionKey.TryGetValue(selection.SelectionKey, out BdPlaylistM? item))
+            if (!scannedBySelectionKey.TryGetValue(selection.SelectionKey, out BDPlaylistM? item))
                 continue;
 
             foreach (string mediaPath in item.ReferencedFiles.Distinct(StringComparer.OrdinalIgnoreCase))
@@ -137,9 +137,9 @@ public static class PlaylistImportService
 
     public static IReadOnlyList<DiscTitleSelection>? SelectSelections(ModalNavS modalNavS, BdPlaylistScanResult scan)
     {
-        BdPlaylistSelectModal window = new();
-        BdPlaylistSelectVM? vm = null;
-        vm = new BdPlaylistSelectVM(
+        BDPlaylistSelectModal window = new();
+        BDPlaylistSelectVM? vm = null;
+        vm = new BDPlaylistSelectVM(
             scan,
             cancelAction: () =>
             {

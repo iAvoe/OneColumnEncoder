@@ -2,9 +2,9 @@ using System.Windows.Controls.Primitives;
 
 namespace OneColumnEncoder.Views;
 
-public partial class BdPlaylistSelectModal
+public partial class BDPlaylistSelectModal
 {
-    public BdPlaylistSelectModal()
+    public BDPlaylistSelectModal()
     {
         InitializeComponent();
     }
@@ -13,8 +13,8 @@ public partial class BdPlaylistSelectModal
     // it directly, one that resolves to several clips first asks which clip to play.
     private void PlayClipButton_Click(object sender, RoutedEventArgs e)
     {
-        if (sender is not Button { DataContext: BdPlaylistM playlist } button ||
-            DataContext is not BdPlaylistSelectVM vm)
+        if (sender is not Button { DataContext: BDPlaylistM playlist } button ||
+            DataContext is not BDPlaylistSelectVM vm)
             return;
 
         if (!playlist.HasMultipleClips)

@@ -7,7 +7,7 @@ using System.IO;
 
 namespace OneColumnEncoder.RepartManagement;
 
-public static class BdPlaylistScanner
+public static class BDPlaylistScanner
 {
     public static bool IsBluRayFolder(string folderPath)
     {
@@ -40,7 +40,7 @@ public static class BdPlaylistScanner
             return BdPlaylistScanResult.Failed([$"No MPLS playlist files were found in: {playlistDirectory}"]);
 
         var importer = new MplsChapterImporter();
-        List<BdPlaylistM> playlists = [];
+        List<BDPlaylistM> playlists = [];
         List<string> diagnostics = [];
 
         foreach (string playlistPath in playlistPaths)
@@ -58,7 +58,7 @@ public static class BdPlaylistScanner
 
                 foreach (ChapterImportSource source in result.Groups)
                 {
-                    BdPlaylistM? playlist = BuildPlaylist(playlistPath, source, diagnostics);
+                    BDPlaylistM? playlist = BuildPlaylist(playlistPath, source, diagnostics);
                     if (playlist != null)
                         playlists.Add(playlist);
                 }
@@ -86,7 +86,7 @@ public static class BdPlaylistScanner
             : BdPlaylistScanResult.Failed(diagnostics.Count > 0 ? diagnostics : [$"No usable playlists were found in: {playlistDirectory}"]);
     }
 
-    private static BdPlaylistM? BuildPlaylist(
+    private static BDPlaylistM? BuildPlaylist(
         string playlistPath,
         ChapterImportSource source,
         ICollection<string> diagnostics)
@@ -137,7 +137,7 @@ public static class BdPlaylistScanner
             if (referencedFilePaths.Count == 0)
                 referencedFilePaths = ProbeStreamFiles(playlistPath, clips);
 
-            return new BdPlaylistM(
+            return new BDPlaylistM(
                 Path.GetFileNameWithoutExtension(playlistPath),
                 Path.GetFullPath(playlistPath),
                 chapterSet.Duration,
@@ -201,7 +201,7 @@ public static class BdPlaylistScanner
         return entry.Id;
     }
 
-    private static string BuildClusterKey(BdPlaylistM playlist)
+    private static string BuildClusterKey(BDPlaylistM playlist)
     {
         long durationSeconds = (long)Math.Round(playlist.Duration.TotalSeconds);
         return string.Join("|", [

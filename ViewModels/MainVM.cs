@@ -3743,7 +3743,7 @@ public class MainVM : BaseVM
             _modalNavS.HasModal<AppUsageVM>() ||
             _modalNavS.HasModal<SrcReviserVM>() ||
             _modalNavS.HasModal<RepartConfVM>() ||
-            _modalNavS.HasModal<BdPlaylistSelectVM>();
+            _modalNavS.HasModal<BDPlaylistSelectVM>();
 
         if (shouldHideMainWindow && !_isEncoding)
         {

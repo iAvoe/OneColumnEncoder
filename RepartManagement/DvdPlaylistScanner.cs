@@ -42,7 +42,7 @@ public static class DvdPlaylistScanner
 
         string videoTsIfo = Path.Combine(videoTsDirectory, "VIDEO_TS.IFO");
         List<string> diagnostics = [];
-        List<BdPlaylistM> titles = [];
+        List<BDPlaylistM> titles = [];
 
         if (File.Exists(videoTsIfo))
         {
@@ -90,7 +90,7 @@ public static class DvdPlaylistScanner
 
     private static async Task ScanIfoFileAsync(
         string ifoPath,
-        List<BdPlaylistM> titles,
+        List<BDPlaylistM> titles,
         List<string> diagnostics,
         CancellationToken cancellationToken)
     {
@@ -110,7 +110,7 @@ public static class DvdPlaylistScanner
                 // one playlist, so entries must stay separately selectable.
                 foreach (ChapterImportEntry entry in source.Entries)
                 {
-                    BdPlaylistM? title = BuildTitle(ifoPath, entry, diagnostics);
+                    BDPlaylistM? title = BuildTitle(ifoPath, entry, diagnostics);
                     if (title != null)
                         titles.Add(title);
                 }
@@ -122,7 +122,7 @@ public static class DvdPlaylistScanner
         }
     }
 
-    private static BdPlaylistM? BuildTitle(
+    private static BDPlaylistM? BuildTitle(
         string ifoPath,
         ChapterImportEntry entry,
         ICollection<string> diagnostics)
@@ -160,7 +160,7 @@ public static class DvdPlaylistScanner
                 ? entry.DisplayName.Trim()
                 : $"{chapterSet.Title ?? titleId} ({FormatTimeSpan(chapterSet.Duration)})";
 
-            return new BdPlaylistM(
+            return new BDPlaylistM(
                 titleId,
                 Path.GetFullPath(ifoPath),
                 chapterSet.Duration,
@@ -246,7 +246,7 @@ public static class DvdPlaylistScanner
         File.Exists(Path.Combine(directoryPath, "VIDEO_TS.IFO")) ||
         Directory.EnumerateFiles(directoryPath, "VTS_*_0.IFO", SearchOption.TopDirectoryOnly).Any();
 
-    private static string BuildClusterKey(BdPlaylistM playlist)
+    private static string BuildClusterKey(BDPlaylistM playlist)
     {
         long durationSeconds = (long)Math.Round(playlist.Duration.TotalSeconds);
         return string.Join("|", [

@@ -3,7 +3,7 @@ using System.Runtime.InteropServices;
 
 namespace OneColumnEncoder.ViewModels;
 
-public sealed class BdPlaylistSelectVM : BaseVM
+public sealed class BDPlaylistSelectVM : BaseVM
 {
     private const int ClipboardCopyRetryCount = 5;
     private const int ClipboardCopyRetryDelayMs = 100;
@@ -16,14 +16,14 @@ public sealed class BdPlaylistSelectVM : BaseVM
     private readonly ButtonGroupVM _finalPlaylistButtons1;
     private readonly ButtonGroupVM _finalPlaylistButtons2;
     private readonly ObservableCollection<BdPlaylistClusterM> _clusters = [];
-    private readonly ObservableCollection<BdPlaylistM> _playlists = [];
-    private readonly ObservableCollection<BdPlaylistM> _finalPlaylists = [];
+    private readonly ObservableCollection<BDPlaylistM> _playlists = [];
+    private readonly ObservableCollection<BDPlaylistM> _finalPlaylists = [];
     private readonly NotifyCollectionChangedEventHandler _finalPlaylistsChangedHandler;
     private BdPlaylistClusterM? _selectedCluster;
-    private BdPlaylistM? _selectedPlaylist;
-    private BdPlaylistM? _selectedFinalPlaylist;
+    private BDPlaylistM? _selectedPlaylist;
+    private BDPlaylistM? _selectedFinalPlaylist;
 
-    public BdPlaylistSelectVM(
+    public BDPlaylistSelectVM(
         BdPlaylistScanResult scan,
         Action cancelAction,
         Action confirmAction)
@@ -57,21 +57,21 @@ public sealed class BdPlaylistSelectVM : BaseVM
         _finalPlaylistButtons2.B2_2Icon = SvgIconProvider.GameCorrectMark;
 
         OpenContainingDirectoryCommand = new ActionCmd(
-            parameter => OpenContainingDirectory(parameter as BdPlaylistM),
-            parameter => CanOpenContainingDirectory(parameter as BdPlaylistM));
+            parameter => OpenContainingDirectory(parameter as BDPlaylistM),
+            parameter => CanOpenContainingDirectory(parameter as BDPlaylistM));
         OpenVideoCommand = new ActionCmd(
-            parameter => OpenVideo(parameter as BdPlaylistM),
-            parameter => CanOpenVideo(parameter as BdPlaylistM));
+            parameter => OpenVideo(parameter as BDPlaylistM),
+            parameter => CanOpenVideo(parameter as BDPlaylistM));
         PlayClipCommand = new ActionCmd(
             parameter => PlayClip(parameter as BdClipOptionM),
             parameter => parameter is BdClipOptionM clip && clip.CanOpenMedia);
         CopyPathCommand = new ActionCmd(
-            parameter => CopyPath(parameter as BdPlaylistM),
-            parameter => CanCopyPath(parameter as BdPlaylistM));
+            parameter => CopyPath(parameter as BDPlaylistM),
+            parameter => CanCopyPath(parameter as BDPlaylistM));
 
         Clusters = new ReadOnlyObservableCollection<BdPlaylistClusterM>(_clusters);
-        Playlists = new ReadOnlyObservableCollection<BdPlaylistM>(_playlists);
-        FinalPlaylists = new ReadOnlyObservableCollection<BdPlaylistM>(_finalPlaylists);
+        Playlists = new ReadOnlyObservableCollection<BDPlaylistM>(_playlists);
+        FinalPlaylists = new ReadOnlyObservableCollection<BDPlaylistM>(_finalPlaylists);
 
         foreach (BdPlaylistClusterM cluster in scan.Clusters)
             _clusters.Add(cluster);
@@ -128,8 +128,8 @@ public sealed class BdPlaylistSelectVM : BaseVM
             FinalPlaylists.Count,
             FormatTimeSpan(FinalPlaylists.Aggregate(TimeSpan.Zero, (sum, playlist) => sum + playlist.Duration)));
     public ReadOnlyObservableCollection<BdPlaylistClusterM> Clusters { get; }
-    public ReadOnlyObservableCollection<BdPlaylistM> Playlists { get; }
-    public ReadOnlyObservableCollection<BdPlaylistM> FinalPlaylists { get; }
+    public ReadOnlyObservableCollection<BDPlaylistM> Playlists { get; }
+    public ReadOnlyObservableCollection<BDPlaylistM> FinalPlaylists { get; }
     public ButtonGroupVM PlaylistButtons => _playlistButtons;
     public ButtonGroupVM FinalPlaylistButtons1 => _finalPlaylistButtons1;
     public ButtonGroupVM FinalPlaylistButtons2 => _finalPlaylistButtons2;
@@ -153,7 +153,7 @@ public sealed class BdPlaylistSelectVM : BaseVM
         }
     }
 
-    public BdPlaylistM? SelectedPlaylist
+    public BDPlaylistM? SelectedPlaylist
     {
         get => _selectedPlaylist;
         set
@@ -166,7 +166,7 @@ public sealed class BdPlaylistSelectVM : BaseVM
         }
     }
 
-    public BdPlaylistM? SelectedFinalPlaylist
+    public BDPlaylistM? SelectedFinalPlaylist
     {
         get => _selectedFinalPlaylist;
         set
@@ -265,18 +265,18 @@ public sealed class BdPlaylistSelectVM : BaseVM
         _confirmAction();
     }
 
-    private static bool CanOpenContainingDirectory(BdPlaylistM? playlist) =>
+    private static bool CanOpenContainingDirectory(BDPlaylistM? playlist) =>
         playlist?.CanOpenContainingDirectory ?? false;
 
-    private static bool CanOpenVideo(BdPlaylistM? playlist) =>
+    private static bool CanOpenVideo(BDPlaylistM? playlist) =>
         playlist?.CanOpenVideo ?? false;
 
-    private static bool CanCopyPath(BdPlaylistM? playlist) =>
+    private static bool CanCopyPath(BDPlaylistM? playlist) =>
         playlist?.CanCopyPath ?? false;
 
     // Opens the folder containing the playlist (.mpls) file in Explorer,
     // with that file selected.
-    private static void OpenContainingDirectory(BdPlaylistM? playlist)
+    private static void OpenContainingDirectory(BDPlaylistM? playlist)
     {
         if (playlist is not { CanOpenContainingDirectory: true })
             return;
@@ -299,7 +299,7 @@ public sealed class BdPlaylistSelectVM : BaseVM
     // matching STREAM/*.m2ts) with its default player, e.g. to preview a
     // candidate before adding it to the final playlist. The launch itself is
     // shared with the other play affordances through MediaPlaybackM.
-    private static void OpenVideo(BdPlaylistM? playlist) =>
+    private static void OpenVideo(BDPlaylistM? playlist) =>
         MediaPlaybackM.OpenMedia(playlist?.FirstVideoPath);
 
     // Opens one clip chosen from the play menu of a multi-clip playlist.
@@ -307,7 +307,7 @@ public sealed class BdPlaylistSelectVM : BaseVM
         MediaPlaybackM.OpenMedia(clip?.FilePath);
 
     // Copies the playlist (.mpls) file path to the clipboard.
-    private static void CopyPath(BdPlaylistM? playlist)
+    private static void CopyPath(BDPlaylistM? playlist)
     {
         if (playlist is not { CanCopyPath: true })
             return;
@@ -335,7 +335,7 @@ public sealed class BdPlaylistSelectVM : BaseVM
         if (cluster == null)
             return;
 
-        foreach (BdPlaylistM playlist in cluster.Playlists)
+        foreach (BDPlaylistM playlist in cluster.Playlists)
             _playlists.Add(playlist);
     }
 
