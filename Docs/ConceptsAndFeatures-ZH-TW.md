@@ -267,14 +267,18 @@ ffmpeg 自帶影片編碼器，1cenc 的正式壓制流程把 ffmpeg / vspipe / 
 - 一鍵生成 VapourSynth `.vpy` 腳本。
 - 為隊列批次生成對應腳本。
 - 為合併模式生成包含多個片段的合併腳本。
-- 生成或提示 ffmpeg 濾鏡參數。
+- 生成或提示 ffmpeg 濾鏡參數，並提供可調整順序的 ffmpeg 多濾鏡組合裝配。
 - VFR→CFR 轉換。
 - SAR 修復。
-- 解析度縮放。
-- 色彩空間轉換。
-- HDR→SDR 相關轉換。
-- hqdn3d 降噪範例。
-- 字幕燒錄範例。
+- 裁切、旋轉/翻轉，以及任意角度的自由旋轉（支持自動補邊與背景填充色）。
+- 解析度縮放（自動選擇上採樣/下採樣策略）、最近鄰縮放與 MMPX 2 倍放大（僅 VapourSynth/AviSynth）。
+- 色彩空間轉換與 HDR→SDR 相關轉換。
+- 亮度/對比度/飽和度/伽馬（eq 與 tweak）、色階（伽馬與輸入/輸出範圍）、曲線與色彩平衡。
+- 直方圖均衡與對比度受限自適應直方圖均衡（CLAHE，vs-zipcl，僅 VapourSynth）。
+- 去色帶、hqdn3d 降噪、Vulkan NLM 降噪與 vs-zipcl NLMeans 降噪。
+- TAA 反鋸齒（vszip EEDI3/NNEDI3）。
+- 銳化（Asharp、CAS、Unsharp）與模糊（含高斯模糊，可選 OpenCL GPU 加速）。
+- 字幕燒錄（AviSynth、VapourSynth 與 ffmpeg）。
 - 自訂 ffmpeg 濾鏡命令行參數。
 - 自訂 AviSynth(+)、VapourSynth 濾鏡腳本行。
 

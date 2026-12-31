@@ -265,14 +265,18 @@ The filter editor is an auxiliary module in 1cenc. It supports:
 - One-click VapourSynth `.vpy` script generation.
 - Batch script generation for queue mode.
 - Multi-fragment concat script generation.
-- ffmpeg filter parameter generation and hints.
+- ffmpeg filter parameter generation and hints, plus an order-adjustable ffmpeg multi-filter assembly.
 - VFR→CFR conversion.
 - SAR repair.
-- Resolution scaling.
-- Color space conversion.
-- HDR→SDR conversion.
-- hqdn3d denoise example.
-- Subtitle burning example.
+- Crop, rotate/flip, and arbitrary-angle free rotation (with auto-padding and background fill color).
+- Resolution scaling (with automatic upscale/downscale strategy), nearest-neighbor scaling, and MMPX 2x upscale (VapourSynth/AviSynth only).
+- Color space conversion and HDR→SDR related conversions.
+- Brightness/contrast/saturation/gamma (eq and tweak), levels (gamma and input/output ranges), curves, and color balance.
+- Histogram equalization and contrast limited adaptive histogram equalization (CLAHE, vs-zipcl, VapourSynth only).
+- Debanding, hqdn3d denoise, Vulkan NLM denoise, and vs-zipcl NLMeans denoise.
+- TAA anti-aliasing (vszip EEDI3/NNEDI3).
+- Sharpening (Asharp, CAS, Unsharp) and blur (including Gaussian blur, with optional OpenCL GPU acceleration).
+- Subtitle burn-in (AviSynth, VapourSynth, and ffmpeg).
 - Custom ffmpeg filter command-line parameters.
 - Custom AviSynth(+), VapourSynth filter script lines.
 
