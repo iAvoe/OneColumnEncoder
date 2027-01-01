@@ -1,7 +1,6 @@
 <ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-                    xmlns:comps="clr-namespace:OneColumnEncoder.Components"
-                    xmlns:ui="clr-namespace:OneColumnEncoder.UI">
+                    xmlns:comps="clr-namespace:OneColumnEncoder.Components">
 
     <!--
     Dark-only implicit styles for controls that otherwise use light system templates.
@@ -9,9 +8,8 @@
      appearance stays byte-for-byte unchanged.
      -->
 
-     <!-- Default text color is inherited from the window so controls such as Button
-          can override Foreground (e.g. hover color inversion) for their content. -->
-     <Style TargetType="{x:Type ui:AdaptiveWindow}">
+     <!-- Default text element -->
+     <Style TargetType="TextBlock">
          <Setter Property="Foreground"
                  Value="{DynamicResource GlobalPrimary}" />
      </Style>

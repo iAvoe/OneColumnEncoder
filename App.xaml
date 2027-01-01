@@ -113,8 +113,7 @@
                                     BorderThickness="{TemplateBinding BorderThickness}"
                                     CornerRadius="5">
                                 <ContentPresenter HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
-                                                  VerticalAlignment="{TemplateBinding VerticalContentAlignment}"
-                                                  TextElement.Foreground="{TemplateBinding Foreground}" />
+                                                  VerticalAlignment="{TemplateBinding VerticalContentAlignment}" />
                             </Border>
                         </ControlTemplate>
                     </Setter.Value>

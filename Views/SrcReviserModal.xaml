@@ -51,12 +51,15 @@
                            VerticalAlignment="Center" />
                 <Button Grid.Row="0"
                         Grid.Column="1"
-                        Content="{Binding CurrentResolutionText}"
                         Command="{Binding UseCurrentResolutionCommand}"
                         Width="125"
                         Height="25"
                         VerticalAlignment="Center"
-                        Style="{StaticResource NormalButton}" />
+                        Style="{StaticResource NormalButton}">
+                    <TextBlock Text="{Binding CurrentResolutionText}"
+                               Foreground="{Binding RelativeSource={RelativeSource AncestorType=Button}, Path=Foreground}"
+                               VerticalAlignment="Center" />
+                </Button>
 
                 <Border Grid.Row="1"
                         Grid.ColumnSpan="2"
@@ -70,12 +73,15 @@
                            VerticalAlignment="Center" />
                 <Button Grid.Row="2"
                         Grid.Column="1"
-                        Content="{Binding CropResolutionText}"
                         Command="{Binding UseCropResolutionCommand}"
                         Width="125"
                         Height="25"
                         VerticalAlignment="Center"
-                        Style="{StaticResource NormalButton}" />
+                        Style="{StaticResource NormalButton}">
+                    <TextBlock Text="{Binding CropResolutionText}"
+                               Foreground="{Binding RelativeSource={RelativeSource AncestorType=Button}, Path=Foreground}"
+                               VerticalAlignment="Center" />
+                </Button>
 
                 <Border Grid.Row="3"
                         Grid.ColumnSpan="2"
@@ -89,12 +95,15 @@
                            VerticalAlignment="Center" />
                 <Button Grid.Row="4"
                         Grid.Column="1"
-                        Content="{Binding SuggestedResolutionText}"
                         Command="{Binding UseSuggestedResolutionCommand}"
                         Width="125"
                         Height="25"
                         VerticalAlignment="Center"
-                        Style="{StaticResource NormalButton}" />
+                        Style="{StaticResource NormalButton}">
+                    <TextBlock Text="{Binding SuggestedResolutionText}"
+                               Foreground="{Binding RelativeSource={RelativeSource AncestorType=Button}, Path=Foreground}"
+                               VerticalAlignment="Center" />
+                </Button>
 
                 <Border Grid.Row="5"
                         Grid.ColumnSpan="2"
@@ -108,13 +117,16 @@
                            VerticalAlignment="Center" />
                 <Button Grid.Row="6"
                         Grid.Column="1"
-                        Content="{Binding UpscaleResolutionText}"
                         Command="{Binding UseUpscaleResolutionCommand}"
                         IsEnabled="{Binding HasUpscale}"
                         Width="125"
                         Height="25"
                         VerticalAlignment="Center"
-                        Style="{StaticResource NormalButton}" />
+                        Style="{StaticResource NormalButton}">
+                    <TextBlock Text="{Binding UpscaleResolutionText}"
+                               Foreground="{Binding RelativeSource={RelativeSource AncestorType=Button}, Path=Foreground}"
+                               VerticalAlignment="Center" />
+                </Button>
 
                 <Border Grid.Row="7"
                         Grid.ColumnSpan="2"
@@ -128,13 +140,16 @@
                            VerticalAlignment="Center" />
                 <Button Grid.Row="8"
                         Grid.Column="1"
-                        Content="{Binding FreeRotateResolutionText}"
                         Command="{Binding UseFreeRotateResolutionCommand}"
                         IsEnabled="{Binding HasFreeRotate}"
                         Width="125"
                         Height="25"
                         VerticalAlignment="Center"
-                        Style="{StaticResource NormalButton}" />
+                        Style="{StaticResource NormalButton}">
+                    <TextBlock Text="{Binding FreeRotateResolutionText}"
+                               Foreground="{Binding RelativeSource={RelativeSource AncestorType=Button}, Path=Foreground}"
+                               VerticalAlignment="Center" />
+                </Button>
             </Grid>
 
             <!-- TODO: create rectangle line separator -->
