@@ -2944,10 +2944,10 @@
                         </StackPanel>
                     </Expander>
 
-                    <!-- Arbitrary-angle rotation shared by the AviSynth and FFmpeg tabs: FFmpeg
-                         rotates natively before libplacebo, AviSynth goes through movePlus.dll Turn() -->
-                    <Expander Visibility="{Binding IsAvsOrFFmpegTabSelected, Converter={StaticResource BoolToVisibility}}"
-                              Header="{Binding FreeRotateTitle}"
+                    <!-- Arbitrary-angle rotation shared by all three tabs: FFmpeg rotates
+                         natively before libplacebo, AviSynth uses movePlus.dll Turn(), VapourSynth
+                         uses vcm.dll Rotate() -->
+                    <Expander Header="{Binding FreeRotateTitle}"
                               Style="{StaticResource FilterGroupExpander}">
                         <StackPanel>
                             <comps:IntegerSlider Margin="0 5 0 0"
@@ -2986,6 +2986,11 @@
                                     Content="{Binding AvsFreeRotateFilterDisplay}"
                                     CommandParameter="{Binding AvsFreeRotateFilter}"
                                     IsEnabled="{Binding CanInsertAvsFreeRotateFilter}"
+                                    Style="{StaticResource FilterRowButton}" />
+                            <Button Visibility="{Binding IsVpyTabSelected, Converter={StaticResource BoolToVisibility}}"
+                                    Content="{Binding VpyFreeRotateFilterDisplay}"
+                                    CommandParameter="{Binding VpyFreeRotateFilter}"
+                                    IsEnabled="{Binding CanInsertVpyFreeRotateFilter}"
                                     Style="{StaticResource FilterRowButton}" />
                             <!-- The writer places the native FFmpeg rotate before an existing libplacebo block -->
                             <Button Visibility="{Binding IsFFmpegTabSelected, Converter={StaticResource BoolToVisibility}}"

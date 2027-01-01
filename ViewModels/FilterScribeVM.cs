@@ -1793,6 +1793,27 @@ public class FilterScribeVM : BaseVM
                 : BundledToolPathResolver.ResolveFolder("x86-AVS-VS-plugins"),
             "movePlus.dll");
 
+    // VapourSynth counterpart of movePlus.dll Turn(): vcm.dll Rotate() provides the same
+    // arbitrary-angle rotation on the VapourSynth tab.
+    private static string VcmPluginPath =>
+        Path.Combine(
+            Environment.Is64BitProcess
+                ? BundledToolPathResolver.ResolveFolder("x64-AVS-VS-plugins")
+                : BundledToolPathResolver.ResolveFolder("x86-AVS-VS-plugins"),
+            "vcm.dll");
+
+    private (int R, int G, int B) FreeRotateFillColorRgb
+    {
+        get
+        {
+            string value = FreeRotateFillColorValue;
+            return (
+                Convert.ToInt32(value[..2], 16),
+                Convert.ToInt32(value[2..4], 16),
+                Convert.ToInt32(value[4..6], 16));
+        }
+    }
+
     // Same control set as the FFmpeg rotate row, different script structure: Turn() keeps the
     // canvas size and never pads by itself, so auto pad first grows the frame with AddBorders
     // using the same padded bounding box the FFmpeg ow/oh receives, filled with the background
@@ -1830,6 +1851,45 @@ public class FilterScribeVM : BaseVM
 
     public string AvsFreeRotateFilterDisplay => BuildPluginLoadDisplay(AvsFreeRotateFilter);
     public bool CanInsertAvsFreeRotateFilter => FreeRotateAngleHundredths != 0;
+
+    // VapourSynth vcm.Rotate keeps the canvas size and fills uncovered pixels from its
+    // background clip, so auto pad first grows the frame with AddBorders using the same
+    // padded bounding box as the other tabs, then Rotate uses src itself as the background.
+    public string VpyFreeRotateFilter
+    {
+        get
+        {
+            if (FreeRotateAngleHundredths == 0)
+                return LangProviderBase.NAText;
+
+            List<string> lines = [$"core.std.LoadPlugin(r\"{VcmPluginPath}\")"];
+            if (_freeRotateAutoPad && HasSource)
+            {
+                (int paddedWidth, int paddedHeight) = RotateGeometryM.ComputeFreeRotatePaddedSize(
+                    SourceWidth, SourceHeight, FreeRotateAngleHundredths);
+                int padLeft = (paddedWidth - SourceWidth) / 2;
+                int padTop = (paddedHeight - SourceHeight) / 2;
+
+                // VapourSynth AddBorders also requires even borders for chroma-subsampled clips.
+                padLeft = padLeft % 2 == 0 ? padLeft : padLeft + 1;
+                padTop = padTop % 2 == 0 ? padTop : padTop + 1;
+
+                (int r, int g, int b) = FreeRotateFillColorRgb;
+                lines.Add($"src = core.std.AddBorders(src, left={padLeft}, " +
+                          $"right={paddedWidth - SourceWidth - padLeft}, top={padTop}, " +
+                          $"bottom={paddedHeight - SourceHeight - padTop}, color=[{r}, {g}, {b}])");
+            }
+
+            // vcm.Rotate takes its background clip as the second argument; passing src matches
+            // the other tabs' original-clip fallback when auto pad is off. Its positive angle
+            // is counter-clockwise, so negate to keep the UI's positive-clockwise convention.
+            lines.Add($"src = core.vcm.Rotate(src, src, {FormatHundredths(-FreeRotateAngleHundredths)}, intq=3)");
+            return string.Join("\r\n", lines);
+        }
+    }
+
+    public string VpyFreeRotateFilterDisplay => BuildPluginLoadDisplay(VpyFreeRotateFilter);
+    public bool CanInsertVpyFreeRotateFilter => FreeRotateAngleHundredths != 0;
 
     private static string NormalizeHexColor(string? value)
     {
@@ -1873,7 +1933,10 @@ public class FilterScribeVM : BaseVM
             nameof(CanInsertFFmpegFreeRotateFilter),
             nameof(AvsFreeRotateFilter),
             nameof(AvsFreeRotateFilterDisplay),
-            nameof(CanInsertAvsFreeRotateFilter));
+            nameof(CanInsertAvsFreeRotateFilter),
+            nameof(VpyFreeRotateFilter),
+            nameof(VpyFreeRotateFilterDisplay),
+            nameof(CanInsertVpyFreeRotateFilter));
     }
 
     public bool CanInsertAvsRotateFilter => RotateMode > 0;
