@@ -9566,6 +9566,7 @@ public class FilterScribeVM : BaseVM
     private bool ShowSourceReviserModal(int suggestedWidth, int suggestedHeight)
     {
         SrcReviserModal window = new();
+        (int freeRotateWidth, int freeRotateHeight) = GetFreeRotateResolution();
         SrcReviserVM vm = new(
             _modalNavS,
             window.Close,
@@ -9579,7 +9580,9 @@ public class FilterScribeVM : BaseVM
             HasCropFilter ? CropHeight : 0,
             HasUpscaleOutput ? UpscaleTargetWidth : 0,
             HasUpscaleOutput ? UpscaleTargetHeight : 0,
-            RotateMode % 2 == 1);
+            RotateMode % 2 == 1,
+            freeRotateWidth,
+            freeRotateHeight);
 
         window.DataContext = vm;
         window.Owner = Application.Current.Windows
@@ -9604,6 +9607,20 @@ public class FilterScribeVM : BaseVM
             return (TargetWidth, TargetHeight);
 
         return HasSource ? (SourceWidth, SourceHeight) : (0, 0);
+    }
+
+    /// <summary>
+    /// Resolution the free rotate filter yields for the source reviser: the padded bounding
+    /// box when auto pad is on, otherwise the unchanged source size. (0, 0) when no angle
+    /// is set, so the reviser row stays disabled.
+    /// </summary>
+    private (int Width, int Height) GetFreeRotateResolution()
+    {
+        if (FreeRotateAngleHundredths == 0) return (0, 0);
+        if (!_freeRotateAutoPad || !HasSource) return (SourceWidth, SourceHeight);
+
+        return RotateGeometryM.ComputeFreeRotatePaddedSize(
+            SourceWidth, SourceHeight, FreeRotateAngleHundredths);
     }
 
 

@@ -14,6 +14,8 @@ public class SrcReviserVM : BaseVM
     private readonly int _cropHeight;
     private readonly int _upscaleWidth;
     private readonly int _upscaleHeight;
+    private readonly int _freeRotateWidth;
+    private readonly int _freeRotateHeight;
     private bool _isRotated;
     private string _resolutionWidthText;
     private string _resolutionHeightText;
@@ -31,7 +33,9 @@ public class SrcReviserVM : BaseVM
         int cropHeight = 0,
         int upscaleWidth = 0,
         int upscaleHeight = 0,
-        bool isRotated = false)
+        bool isRotated = false,
+        int freeRotateWidth = 0,
+        int freeRotateHeight = 0)
     {
         _modalNavS = modalNavS;
         _finishAction = finishAction;
@@ -44,6 +48,8 @@ public class SrcReviserVM : BaseVM
         _cropHeight = cropHeight;
         _upscaleWidth = upscaleWidth;
         _upscaleHeight = upscaleHeight;
+        _freeRotateWidth = freeRotateWidth;
+        _freeRotateHeight = freeRotateHeight;
         _isRotated = isRotated;
 
         ResolutionWidth = suggestedWidth;
@@ -65,6 +71,9 @@ public class SrcReviserVM : BaseVM
         UseUpscaleResolutionCommand = new ActionCmd(
             _ => SetResolutionText(_upscaleWidth, _upscaleHeight),
             _ => HasUpscale);
+        UseFreeRotateResolutionCommand = new ActionCmd(
+            _ => SetResolutionText(_freeRotateWidth, _freeRotateHeight),
+            _ => HasFreeRotate);
 
         FinishButtons = ButtonGroupVM.CreateTwoButton(
             SrcReviserLangProvider.Current["SrcReviser.Cancel"],
@@ -82,18 +91,21 @@ public class SrcReviserVM : BaseVM
     public static string SettingsHeader => SrcReviserLangProvider.Current["SrcReviser.SettingsHeader"];
     public static string WidthLabel => SrcReviserLangProvider.Current["Width"];
     public static string HeightLabel => SrcReviserLangProvider.Current["Height"];
-    public static string CurrentResolutionLabel => SrcReviserLangProvider.Current["SrcReviser.CurrentLabel"];
+    public static string CurrentResolutionLabel => SrcReviserLangProvider.Current["Current"];
     public static string CropResolutionLabel => SrcReviserLangProvider.Current["SrcReviser.CropResolutionLabel"];
-    public static string SuggestedResolutionLabel => SrcReviserLangProvider.Current["SrcReviser.SuggestedLabel"];
-    public static string UpscaleResolutionLabel => SrcReviserLangProvider.Current["SrcReviser.UpscaleLabel"];
+    public static string SuggestedResolutionLabel => SrcReviserLangProvider.Current["SrcReviser.DownScaledLabel"];
+    public static string UpscaleResolutionLabel => SrcReviserLangProvider.Current["SrcReviser.UpscaledLabel"];
+    public static string FreeRotateResolutionLabel => SrcReviserLangProvider.Current["SrcReviser.FreeRotatedLabel"];
     public static string RotateLabel => SrcReviserLangProvider.Current["SrcReviser.RotateLabel"];
-    public static string EvenResolutionHint => SrcReviserLangProvider.Current["SrcReviser.EvenResolutionHint"];
+    public static string ResolutionHint => SrcReviserLangProvider.Current["SrcReviser.InvalidInput"];
     public string CurrentResolutionText => FormatResolution(ApplyRotation(_currentWidth, _currentHeight));
     public string CropResolutionText => FormatResolution(ApplyRotation(_cropWidth, _cropHeight));
     public string SuggestedResolutionText => FormatResolution(ApplyRotation(_suggestedWidth, _suggestedHeight));
     public string UpscaleResolutionText => FormatResolution(ApplyRotation(_upscaleWidth, _upscaleHeight));
+    public string FreeRotateResolutionText => FormatResolution(ApplyRotation(_freeRotateWidth, _freeRotateHeight));
     public bool HasCrop => _cropWidth > 0 && _cropHeight > 0;
     public bool HasUpscale => _upscaleWidth > 0 && _upscaleHeight > 0;
+    public bool HasFreeRotate => _freeRotateWidth > 0 && _freeRotateHeight > 0;
 
     public bool IsRotated
     {
@@ -107,6 +119,7 @@ public class SrcReviserVM : BaseVM
             OnPropertyChanged(nameof(CropResolutionText));
             OnPropertyChanged(nameof(SuggestedResolutionText));
             OnPropertyChanged(nameof(UpscaleResolutionText));
+            OnPropertyChanged(nameof(FreeRotateResolutionText));
         }
     }
 
@@ -128,6 +141,7 @@ public class SrcReviserVM : BaseVM
     public ActionCmd UseCropResolutionCommand { get; }
     public ActionCmd UseSuggestedResolutionCommand { get; }
     public ActionCmd UseUpscaleResolutionCommand { get; }
+    public ActionCmd UseFreeRotateResolutionCommand { get; }
     public ButtonGroupVM FinishButtons { get; }
 
     private void Confirm()
@@ -174,7 +188,7 @@ public class SrcReviserVM : BaseVM
     {
         bool hasWidth = TryParseDimension(ResolutionWidthText, out width);
         bool hasHeight = TryParseDimension(ResolutionHeightText, out height);
-        return hasWidth && hasHeight;
+        return hasWidth && hasHeight && width % 2 == 0 && height % 2 == 0;
     }
 
     private static bool TryParseDimension(string? text, out int value) =>
@@ -200,11 +214,13 @@ public class SrcReviserVM : BaseVM
         OnPropertyChanged(nameof(CropResolutionLabel));
         OnPropertyChanged(nameof(SuggestedResolutionLabel));
         OnPropertyChanged(nameof(UpscaleResolutionLabel));
-        OnPropertyChanged(nameof(EvenResolutionHint));
+        OnPropertyChanged(nameof(FreeRotateResolutionLabel));
+        OnPropertyChanged(nameof(ResolutionHint));
         OnPropertyChanged(nameof(CurrentResolutionText));
         OnPropertyChanged(nameof(SuggestedResolutionText));
         OnPropertyChanged(nameof(CropResolutionText));
         OnPropertyChanged(nameof(UpscaleResolutionText));
+        OnPropertyChanged(nameof(FreeRotateResolutionText));
         OnPropertyChanged(nameof(RotateLabel));
 
         FinishButtons.B2_1Text = SrcReviserLangProvider.Current["SrcReviser.Cancel"];

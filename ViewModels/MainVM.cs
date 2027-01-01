@@ -3282,7 +3282,8 @@ public class MainVM : BaseVM
     private string? TrySrcReviser(SrcRevisionRequest request)
     {
         if (request.Width <= 0 || request.Height <= 0
-            || request.Width > MaxResolutionDimension || request.Height > MaxResolutionDimension)
+            || request.Width > MaxResolutionDimension || request.Height > MaxResolutionDimension
+            || request.Width % 2 != 0 || request.Height % 2 != 0)
             return SrcReviserLangProvider.Current["SrcReviser.InvalidInput"];
 
         if (string.IsNullOrWhiteSpace(_srcVideoAnalysis.RawJson))

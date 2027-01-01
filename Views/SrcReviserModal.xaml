@@ -13,7 +13,7 @@
                    SizeToContent="Height"
                    WindowStartupLocation="CenterOwner"
                    Background="{DynamicResource Background}">
-    <Grid Margin="15 10 15 15">
+    <Grid Margin="15 10 15 12.5">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
             <RowDefinition Height="Auto" />
@@ -24,11 +24,13 @@
         <StackPanel Grid.Row="0">
             <TextBlock Text="{Binding SettingsHeader}"
                        Style="{StaticResource H3}" />
-            <CheckBox Margin="0 8 0 0"
+            <CheckBox Margin="0 15 0 0"
                       Content="{Binding RotateLabel}"
                       IsChecked="{Binding IsRotated, Mode=TwoWay}" />
             <Grid Margin="0 10 0 0">
                 <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
                     <RowDefinition Height="Auto" />
                     <RowDefinition Height="Auto" />
                     <RowDefinition Height="Auto" />
@@ -113,8 +115,29 @@
                         Height="25"
                         VerticalAlignment="Center"
                         Style="{StaticResource NormalButton}" />
+
+                <Border Grid.Row="7"
+                        Grid.ColumnSpan="2"
+                        Height="5" />
+
+                <TextBlock Grid.Row="8"
+                           Grid.Column="0"
+                           Margin="0 5"
+                           Text="{Binding FreeRotateResolutionLabel}"
+                           Style="{StaticResource H4}"
+                           VerticalAlignment="Center" />
+                <Button Grid.Row="8"
+                        Grid.Column="1"
+                        Content="{Binding FreeRotateResolutionText}"
+                        Command="{Binding UseFreeRotateResolutionCommand}"
+                        IsEnabled="{Binding HasFreeRotate}"
+                        Width="125"
+                        Height="25"
+                        VerticalAlignment="Center"
+                        Style="{StaticResource NormalButton}" />
             </Grid>
 
+            <!-- TODO: create rectangle line separator -->
             <comps:AppConfItem Text="{Binding WidthLabel}"
                                Margin="0 5 0 0">
                 <TextBox Width="120"
@@ -131,9 +154,10 @@
                          DataObject.Pasting="NumericTextBox_Pasting" />
             </comps:AppConfItem>
         </StackPanel>
-
+        
         <comps:TwoButtonGroup Grid.Row="1"
                               ButtonHeight="30"
+                              Margin="0 5 0 0"
                               DataContext="{Binding FinishButtons}"
                               Button1Command="{Binding Cmd1}"
                               Button2Command="{Binding Cmd2}"
@@ -144,7 +168,7 @@
                          Margin="0 2.5 0 0"
                          Text="{Binding Description}" />
         <comps:HintPanel Grid.Row="3"
-                         Text="{Binding EvenResolutionHint}" />
+                         Text="{Binding ResolutionHint}" />
 
     </Grid>
 </ui:AdaptiveWindow>
