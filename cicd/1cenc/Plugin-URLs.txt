@@ -85,4 +85,8 @@ MMPX (AVS+VS x64)
 MovePlus (AVS, x86_64)
 - Spinner filter renamed to Turn
 - The VapourSynth variant is named as vcm
-- http://www.avisynth.nl/users/vcmohan/
+- http://www.avisynth.nl/users/vcmohan
+
+VCM (VS x64)
+- Original: http://www.avisynth.nl/users/vcmohan
+- Updated: https://github.com/iAvoe/VCM_VS
