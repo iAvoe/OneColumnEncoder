@@ -1784,16 +1784,16 @@ public class FilterScribeVM : BaseVM
     }
     public bool CanInsertFFmpegFreeRotateFilter => FreeRotateAngleHundredths != 0;
 
-    // movePlus.dll ships in both bitness plugin folders; its Turn() filter provides the
+    // manyPlus.dll ships in both bitness plugin folders; its Turn() filter provides the
     // arbitrary-angle rotation that the FFmpeg tab gets from the native rotate filter.
-    private static string MovePlusPluginPath =>
+    private static string ManyPlusPluginPath =>
         Path.Combine(
             Environment.Is64BitProcess
                 ? BundledToolPathResolver.ResolveFolder("x64-AVS-VS-plugins")
                 : BundledToolPathResolver.ResolveFolder("x86-AVS-VS-plugins"),
-            "movePlus.dll");
+            "manyPlus.dll");
 
-    // VapourSynth counterpart of movePlus.dll Turn(): vcm.dll Rotate() provides the same
+    // VapourSynth counterpart of manyPlus.dll Turn(): vcm.dll Rotate() provides the same
     // arbitrary-angle rotation on the VapourSynth tab.
     private static string VcmPluginPath =>
         Path.Combine(
@@ -1825,7 +1825,7 @@ public class FilterScribeVM : BaseVM
             if (FreeRotateAngleHundredths == 0)
                 return LangProviderBase.NAText;
 
-            List<string> lines = [$"LoadPlugin(\"{MovePlusPluginPath}\")"];
+            List<string> lines = [$"LoadPlugin(\"{ManyPlusPluginPath}\")"];
             if (_freeRotateAutoPad && HasSource)
             {
                 (int paddedWidth, int paddedHeight) = RotateGeometryM.ComputeFreeRotatePaddedSize(

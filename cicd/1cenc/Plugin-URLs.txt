@@ -82,7 +82,7 @@ Curve (AVS x86_64, VS x64)
 MMPX (AVS+VS x64)
 - https://github.com/iAvoe/MMPX_VS_AVS_Plus
 
-MovePlus (AVS, x86_64)
+ManyPlus (AVS, x86_64)
 - Spinner filter renamed to Turn
 - The VapourSynth variant is named as vcm
 - http://www.avisynth.nl/users/vcmohan

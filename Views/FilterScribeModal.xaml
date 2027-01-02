@@ -2945,7 +2945,7 @@
                     </Expander>
 
                     <!-- Arbitrary-angle rotation shared by all three tabs: FFmpeg rotates
-                         natively before libplacebo, AviSynth uses movePlus.dll Turn(), VapourSynth
+                         natively before libplacebo, AviSynth uses manyPlus.dll Turn(), VapourSynth
                          uses vcm.dll Rotate() -->
                     <Expander Header="{Binding FreeRotateTitle}"
                               Style="{StaticResource FilterGroupExpander}">
