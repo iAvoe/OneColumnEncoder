@@ -2925,6 +2925,56 @@
                                         Style="{StaticResource FilterRowButton}" />
                             </StackPanel>
 
+                            <StackPanel Visibility="{Binding IsAvsTabSelected, Converter={StaticResource BoolToVisibility}}">
+                                <TextBlock Text="{Binding MorphTitle}"
+                                           Style="{StaticResource FilterGroupTitle}" />
+                                <comps:IntegerSlider Margin="0 10 0 0"
+                                                     Label="{Binding MorphOptLabel}"
+                                                     Minimum="0"
+                                                     Maximum="4"
+                                                     Value="{Binding MorphOpt, Mode=TwoWay}"
+                                                     ValueText="{Binding MorphOptText, Mode=OneWay}"
+                                                     TickLabels="{Binding MorphOptNames}"
+                                                     TickLabelValues="{Binding MorphOptTickValues}"
+                                                     TickCount="5"
+                                                     Step="1" />
+                                <comps:IntegerSlider Margin="0 5 0 0"
+                                                     Label="{Binding MorphStrLabel}"
+                                                     Minimum="0"
+                                                     Maximum="9"
+                                                     Value="{Binding MorphStr, Mode=TwoWay}"
+                                                     ValueText="{Binding MorphStrText, Mode=OneWay}"
+                                                     TickLabels="{Binding MorphStrNames}"
+                                                     TickLabelValues="{Binding MorphStrTickValues}"
+                                                     TickCount="10"
+                                                     Step="1" />
+                                <StackPanel Tag="{Binding IsMorphIterApplicable}"
+                                            Style="{StaticResource FilterShownWhenTrue}">
+                                    <filters:FilterOptionalSlider ToggleLabel="{Binding MorphIterEnabledLabel}"
+                                                                  IsToggled="{Binding MorphIterEnabled, Mode=TwoWay}"
+                                                                  Label="{Binding MorphIterLabel}"
+                                                                  Minimum="1"
+                                                                  Maximum="6"
+                                                                  Value="{Binding MorphIter, Mode=TwoWay}"
+                                                                  TickLabels="{Binding MorphIterTickLabels}"
+                                                                  TickLabelValues="{Binding MorphIterTickValues}"
+                                                                  TickCount="6"
+                                                                  Step="1" />
+                                </StackPanel>
+                                <Button Content="{Binding SelectedMorphFilterDisplay}"
+                                        CommandParameter="{Binding SelectedMorphFilter}"
+                                        ToolTip="Morph"
+                                        Style="{StaticResource FilterRowButton}" />
+                                <comps:HintPanel Margin="0 2.5 0 0"
+                                                 Text="{Binding MorphHint}" />
+                            </StackPanel>
+                        </StackPanel>
+                    </Expander>
+                    <!-- Frequency-domain blur/sharpen (F2QBlur/F2QSharp): script tabs only -->
+                    <Expander Visibility="{Binding IsScriptTabSelected, Converter={StaticResource BoolToVisibility}}"
+                              Header="{Binding BlurSharpenFrequencyDomainTitle}"
+                              Style="{StaticResource FilterGroupExpander}">
+                        <StackPanel>
                             <StackPanel Visibility="{Binding IsScriptTabSelected, Converter={StaticResource BoolToVisibility}}">
                                 <TextBlock Text="{Binding F2QBlurTitle}"
                                            Style="{StaticResource FilterGroupTitle}" />
@@ -3140,50 +3190,6 @@
                                         CommandParameter="{Binding SelectedF2QSharpFilter}"
                                         ToolTip="F2QSharp"
                                         Style="{StaticResource FilterRowButton}" />
-                            </StackPanel>
-
-                            <StackPanel Visibility="{Binding IsAvsTabSelected, Converter={StaticResource BoolToVisibility}}">
-                                <TextBlock Text="{Binding MorphTitle}"
-                                           Style="{StaticResource FilterGroupTitle}" />
-                                <comps:IntegerSlider Margin="0 10 0 0"
-                                                     Label="{Binding MorphOptLabel}"
-                                                     Minimum="0"
-                                                     Maximum="4"
-                                                     Value="{Binding MorphOpt, Mode=TwoWay}"
-                                                     ValueText="{Binding MorphOptText, Mode=OneWay}"
-                                                     TickLabels="{Binding MorphOptNames}"
-                                                     TickLabelValues="{Binding MorphOptTickValues}"
-                                                     TickCount="5"
-                                                     Step="1" />
-                                <comps:IntegerSlider Margin="0 5 0 0"
-                                                     Label="{Binding MorphStrLabel}"
-                                                     Minimum="0"
-                                                     Maximum="9"
-                                                     Value="{Binding MorphStr, Mode=TwoWay}"
-                                                     ValueText="{Binding MorphStrText, Mode=OneWay}"
-                                                     TickLabels="{Binding MorphStrNames}"
-                                                     TickLabelValues="{Binding MorphStrTickValues}"
-                                                     TickCount="10"
-                                                     Step="1" />
-                                <StackPanel Tag="{Binding IsMorphIterApplicable}"
-                                            Style="{StaticResource FilterShownWhenTrue}">
-                                    <filters:FilterOptionalSlider ToggleLabel="{Binding MorphIterEnabledLabel}"
-                                                                  IsToggled="{Binding MorphIterEnabled, Mode=TwoWay}"
-                                                                  Label="{Binding MorphIterLabel}"
-                                                                  Minimum="1"
-                                                                  Maximum="6"
-                                                                  Value="{Binding MorphIter, Mode=TwoWay}"
-                                                                  TickLabels="{Binding MorphIterTickLabels}"
-                                                                  TickLabelValues="{Binding MorphIterTickValues}"
-                                                                  TickCount="6"
-                                                                  Step="1" />
-                                </StackPanel>
-                                <Button Content="{Binding SelectedMorphFilterDisplay}"
-                                        CommandParameter="{Binding SelectedMorphFilter}"
-                                        ToolTip="Morph"
-                                        Style="{StaticResource FilterRowButton}" />
-                                <comps:HintPanel Margin="0 2.5 0 0"
-                                                 Text="{Binding MorphHint}" />
                             </StackPanel>
                         </StackPanel>
                     </Expander>
