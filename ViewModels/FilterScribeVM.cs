@@ -2286,7 +2286,7 @@ public class FilterScribeVM : BaseVM
     public static string F2QLimitGridLabel => FilterScribeModalLangProvider.Current["SrcScribe.F2QLimitGridLabel"];
     public static string F2QLimitInnerLabel => FilterScribeModalLangProvider.Current["SrcScribe.F2QLimitInnerLabel"];
     public static string F2QLimitWarnLabel => FilterScribeModalLangProvider.Current["SrcScribe.F2QLimitWarnLabel"];
-    public static string F2QLimitWarnAcceptAllLabel => FilterScribeModalLangProvider.Current["SrcScribe.F2QLimitWarnAcceptAllLabel"];
+    public static string F2QLimitWarnAcceptAllLabel => FilterScribeModalLangProvider.Current.All;
     public static string F2QLimitWarnOriginLabel => FilterScribeModalLangProvider.Current["SrcScribe.F2QLimitWarnOriginLabel"];
     public static string F2QLimitWarnAxesLabel => FilterScribeModalLangProvider.Current["SrcScribe.F2QLimitWarnAxesLabel"];
     public static string F2QLimitHorizontalLabel => FilterScribeModalLangProvider.Current["SrcScribe.F2QLimitHorizontalLabel"];
@@ -2304,14 +2304,19 @@ public class FilterScribeVM : BaseVM
     public static List<string> F1QCleanRangeTickLabels => GenerateRangeTickLabels(0, 512);
     // manyPlus uses the half scale (Nyquist 256), unlike VCM's full 0..512.
     public static List<string> AvsF1QCleanRangeTickLabels => GenerateRangeTickLabels(0, 256);
+    public static List<string> AvsF1QCleanSpanTickLabels => GenerateRangeTickLabels(5, 49);
+    // Odd-only spans (Step 2 from 3): tick values must stay odd, so they are
+    // spaced by 12 instead of the naive 5-point spread (3, 18, 33, …).
+    public static List<int> OddSpanTickValues => [3, 15, 27, 39, 51, 63];
+    public static List<string> OddSpanTickLabels => GenerateIntegerTickLabels(OddSpanTickValues);
 
     // F1QClean (AVS): half scale 0..256 — span 5..49; from in
-    // span/2 .. 256-span/2-span (so upto >= from+span stays feasible),
+    // span/2+1 .. 256-span/2-span (so upto >= from+span stays feasible),
     // upto in from+span .. 256-span/2. Track 0..256 with
     // MinimumGap = span (dragging pushes the other thumb); setters
     // clamp against the driver span.
     private int _avsF1QCleanSpan = 7, _avsF1QCleanFrom = 30, _avsF1QCleanUpto = 200;
-    private int AvsF1QCleanFromMinimum => _avsF1QCleanSpan / 2;
+    private int AvsF1QCleanFromMinimum => _avsF1QCleanSpan / 2 + 1;
     private int AvsF1QCleanFromMaximum => 256 - _avsF1QCleanSpan / 2 - _avsF1QCleanSpan;
     private int AvsF1QCleanUptoMaximum => 256 - _avsF1QCleanSpan / 2;
     public int AvsF1QCleanSpan
@@ -2420,6 +2425,7 @@ public class FilterScribeVM : BaseVM
     public int F1QLimitFreqMinimum => 10 + _vpyF1QLimitSpan / 2;
     public int F1QLimitFreqMaximum => 502 - _vpyF1QLimitSpan / 2;
     public List<string> F1QLimitFreqTickLabels => GenerateRangeTickLabels(F1QLimitFreqMinimum, F1QLimitFreqMaximum);
+    public static List<string> F1QLimitLimitTickLabels => GenerateRangeTickLabels(0, 99);
     public int VpyF1QLimitSpan
     {
         get => _vpyF1QLimitSpan;
@@ -2464,6 +2470,15 @@ public class FilterScribeVM : BaseVM
         }
     }
     public int VpyF2QLimitInner { get => _vpyF2QLimitInner; set { if (SetProperty(ref _vpyF2QLimitInner, Math.Clamp(value, 0, _vpyF2QLimitGrid))) NotifyF2QLimitProperties(); } }
+    // inner's maximum follows grid, so its tick labels are derived too.
+    public List<string> VpyF2QLimitInnerTickLabels => GenerateRangeTickLabels(0, _vpyF2QLimitGrid);
+    public List<int> VpyF2QLimitInnerTickValues => GenerateTickValues(0, _vpyF2QLimitGrid, 5);
+    public static List<string> F2QLimitGridTickLabels => GenerateRangeTickLabels(1, 50);
+    public static List<string> F2QLimitHorizontalTickLabels => GenerateRangeTickLabels(0, 255);
+    // Negative range: pair labels with their raw values so positions are exact.
+    public static List<int> F2QLimitVerticalTickValues => GenerateTickValues(-256, 255, 5);
+    public static List<string> F2QLimitVerticalTickLabels => GenerateIntegerTickLabels(F2QLimitVerticalTickValues);
+    public static List<string> F2QLimitLimitTickLabels => GenerateRangeTickLabels(0, 99);
     public bool IsF2QLimitWarnAcceptAll { get => _vpyF2QLimitWarn == 0; set { if (value) SetF2QLimitWarn(0); } }
     public bool IsF2QLimitWarnOrigin { get => _vpyF2QLimitWarn == 1; set { if (value) SetF2QLimitWarn(1); } }
     public bool IsF2QLimitWarnAxes { get => _vpyF2QLimitWarn == 2; set { if (value) SetF2QLimitWarn(2); } }
@@ -2482,6 +2497,7 @@ public class FilterScribeVM : BaseVM
     public string VpyF2QLimitFilterDisplay => BuildPluginLoadDisplay(VpyF2QLimitFilter);
     private void NotifyF2QLimitProperties() => NotifyProperties(
         nameof(VpyF2QLimitGrid), nameof(VpyF2QLimitInner),
+        nameof(VpyF2QLimitInnerTickLabels), nameof(VpyF2QLimitInnerTickValues),
         nameof(IsF2QLimitWarnAcceptAll), nameof(IsF2QLimitWarnOrigin), nameof(IsF2QLimitWarnAxes),
         nameof(VpyF2QLimitHorizontal), nameof(VpyF2QLimitVertical), nameof(VpyF2QLimitLimit),
         nameof(VpyF2QLimitFilter), nameof(VpyF2QLimitFilterDisplay),

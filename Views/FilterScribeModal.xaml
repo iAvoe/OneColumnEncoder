@@ -1259,6 +1259,7 @@
                                                          Minimum="5"
                                                          Maximum="49"
                                                          Value="{Binding AvsF1QCleanSpan, Mode=TwoWay}"
+                                                         TickLabels="{Binding AvsF1QCleanSpanTickLabels}"
                                                          TickCount="5"
                                                          Step="1" />
                                     <comps:IntegerMinMaxSlider Margin="0 5 0 0"
@@ -1278,7 +1279,9 @@
                                                          Minimum="3"
                                                          Maximum="63"
                                                          Value="{Binding VpyF1QCleanSpan, Mode=TwoWay}"
-                                                         TickCount="5"
+                                                         TickLabels="{Binding OddSpanTickLabels}"
+                                                         TickLabelValues="{Binding OddSpanTickValues}"
+                                                         TickCount="6"
                                                          Step="2" />
                                     <comps:IntegerMinMaxSlider Margin="0 5 0 0"
                                                                Label="{Binding F1QCleanFromLabel}"
@@ -1305,13 +1308,16 @@
                                                      Minimum="3"
                                                      Maximum="63"
                                                      Value="{Binding VpyF1QLimitSpan, Mode=TwoWay}"
-                                                     TickCount="5"
+                                                     TickLabels="{Binding OddSpanTickLabels}"
+                                                     TickLabelValues="{Binding OddSpanTickValues}"
+                                                     TickCount="6"
                                                      Step="2" />
                                 <comps:IntegerSlider Margin="0 5 0 0"
                                                      Label="{Binding F1QLimitLimitLabel}"
                                                      Minimum="0"
                                                      Maximum="99"
                                                      Value="{Binding VpyF1QLimitLimit, Mode=TwoWay}"
+                                                     TickLabels="{Binding F1QLimitLimitTickLabels}"
                                                      TickCount="5"
                                                      Step="1" />
                                 <comps:IntegerSlider Margin="0 5 0 0"
@@ -1336,6 +1342,7 @@
                                                      Minimum="1"
                                                      Maximum="50"
                                                      Value="{Binding VpyF2QLimitGrid, Mode=TwoWay}"
+                                                     TickLabels="{Binding F2QLimitGridTickLabels}"
                                                      TickCount="5"
                                                      Step="1" />
                                 <comps:IntegerSlider Margin="0 5 0 0"
@@ -1343,6 +1350,8 @@
                                                      Minimum="0"
                                                      Maximum="{Binding VpyF2QLimitGrid}"
                                                      Value="{Binding VpyF2QLimitInner, Mode=TwoWay}"
+                                                     TickLabels="{Binding VpyF2QLimitInnerTickLabels}"
+                                                     TickLabelValues="{Binding VpyF2QLimitInnerTickValues}"
                                                      TickCount="5"
                                                      Step="1" />
                                 <StackPanel Style="{StaticResource FilterOptionRow}">
@@ -1363,6 +1372,7 @@
                                                      Minimum="0"
                                                      Maximum="255"
                                                      Value="{Binding VpyF2QLimitHorizontal, Mode=TwoWay}"
+                                                     TickLabels="{Binding F2QLimitHorizontalTickLabels}"
                                                      TickCount="5"
                                                      Step="1" />
                                 <comps:IntegerSlider Margin="0 5 0 0"
@@ -1370,6 +1380,8 @@
                                                      Minimum="-256"
                                                      Maximum="255"
                                                      Value="{Binding VpyF2QLimitVertical, Mode=TwoWay}"
+                                                     TickLabels="{Binding F2QLimitVerticalTickLabels}"
+                                                     TickLabelValues="{Binding F2QLimitVerticalTickValues}"
                                                      TickCount="5"
                                                      Step="1" />
                                 <comps:IntegerSlider Margin="0 5 0 0"
@@ -1377,6 +1389,7 @@
                                                      Minimum="0"
                                                      Maximum="99"
                                                      Value="{Binding VpyF2QLimitLimit, Mode=TwoWay}"
+                                                     TickLabels="{Binding F2QLimitLimitTickLabels}"
                                                      TickCount="5"
                                                      Step="1" />
                                 <Button Content="{Binding SelectedF2QLimitFilterDisplay}"

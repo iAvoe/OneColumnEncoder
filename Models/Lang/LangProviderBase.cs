@@ -140,6 +140,7 @@ public abstract class LangProviderBase
     public string None => this["None"];
     public string EmptyText => this["Empty"];
     public string Ordered => this["Ordered"];
+    public string All => this["All"];
 
     // TODO(manyPlus-vcm): Planned shared single-word terms extracted from
     // Docs/ManyPlus-Vcm-Filter-Plan.md. Registered in CommonData for all
@@ -250,6 +251,7 @@ public abstract class LangProviderBase
             ["None"] = "none",
             ["Empty"] = "Empty",
             ["Ordered"] = "ordered",
+            ["All"] = "All",
             ["Denoise"] = "Denoise",
             ["Geometry"] = "Geometry",
             ["Blur"] = "Blur",
@@ -365,6 +367,7 @@ public abstract class LangProviderBase
             ["None"] = "无",
             ["Empty"] = "空",
             ["Ordered"] = "有序",
+            ["All"] = "全部",
             ["Denoise"] = "降噪",
             ["Geometry"] = "几何",
             ["Blur"] = "模糊",
@@ -480,6 +483,7 @@ public abstract class LangProviderBase
             ["None"] = "無",
             ["Empty"] = "空",
             ["Ordered"] = "有序",
+            ["All"] = "全部",
             ["Denoise"] = "降噪",
             ["Geometry"] = "幾何",
             ["Blur"] = "模糊",
@@ -595,6 +599,7 @@ public abstract class LangProviderBase
             ["None"] = "aucun",
             ["Empty"] = "Vide",
             ["Ordered"] = "ordonné",
+            ["All"] = "Tout",
             ["Denoise"] = "Denoise",
             ["Geometry"] = "Géométrie",
             ["Blur"] = "Flou",
@@ -710,6 +715,7 @@ public abstract class LangProviderBase
             ["None"] = "ninguno",
             ["Empty"] = "Vacío",
             ["Ordered"] = "ordenado",
+            ["All"] = "Todo",
             ["Denoise"] = "Denoise",
             ["Geometry"] = "Geometría",
             ["Blur"] = "Difuminado",
@@ -825,6 +831,7 @@ public abstract class LangProviderBase
             ["None"] = "なし",
             ["Empty"] = "空",
             ["Ordered"] = "ordered",
+            ["All"] = "すべて",
             ["Denoise"] = "ノイズ除去",
             ["Geometry"] = "幾何",
             ["Blur"] = "ぼかし",
@@ -940,6 +947,7 @@ public abstract class LangProviderBase
             ["None"] = "нет",
             ["Empty"] = "Пусто",
             ["Ordered"] = "ordered",
+            ["All"] = "Всё",
             ["Denoise"] = "Шумоподавление",
             ["Geometry"] = "Геометрия",
             ["Blur"] = "Размытие",
@@ -1055,6 +1063,7 @@ public abstract class LangProviderBase
             ["None"] = "aus",
             ["Empty"] = "Leer",
             ["Ordered"] = "geordnet",
+            ["All"] = "Alle",
             ["Denoise"] = "Entrauschen",
             ["Geometry"] = "Geometrie",
             ["Blur"] = "Weichzeichnen",
@@ -1170,6 +1179,7 @@ public abstract class LangProviderBase
             ["None"] = "없음",
             ["Empty"] = "비어 있음",
             ["Ordered"] = "ordered",
+            ["All"] = "모두",
             ["Denoise"] = "노이즈 제거",
             ["Geometry"] = "기하",
             ["Blur"] = "흐림",
@@ -1285,6 +1295,7 @@ public abstract class LangProviderBase
             ["None"] = "nenhum",
             ["Empty"] = "Vazio",
             ["Ordered"] = "ordenado",
+            ["All"] = "Tudo",
             ["Denoise"] = "Denoise",
             ["Geometry"] = "Geometria",
             ["Blur"] = "Desfoque",
