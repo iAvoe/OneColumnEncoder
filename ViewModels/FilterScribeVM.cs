@@ -2302,15 +2302,18 @@ public class FilterScribeVM : BaseVM
     }
 
     public static List<string> F1QCleanRangeTickLabels => GenerateRangeTickLabels(0, 512);
+    // manyPlus uses the half scale (Nyquist 256), unlike VCM's full 0..512.
+    public static List<string> AvsF1QCleanRangeTickLabels => GenerateRangeTickLabels(0, 256);
 
-    // F1QClean (AVS): same clamping as VCM — span 5..49; from in
-    // 10+span/2 .. 245-span/2, upto in from+span .. 502-span. Track stays
-    // 0..512 with MinimumGap = span (dragging pushes the other thumb);
-    // setters clamp against the driver span.
+    // F1QClean (AVS): half scale 0..256 — span 5..49; from in
+    // span/2 .. 256-span/2-span (so upto >= from+span stays feasible),
+    // upto in from+span .. 256-span/2. Track 0..256 with
+    // MinimumGap = span (dragging pushes the other thumb); setters
+    // clamp against the driver span.
     private int _avsF1QCleanSpan = 7, _avsF1QCleanFrom = 30, _avsF1QCleanUpto = 200;
-    private int AvsF1QCleanFromMinimum => 10 + _avsF1QCleanSpan / 2;
-    private int AvsF1QCleanFromMaximum => 245 - _avsF1QCleanSpan / 2;
-    private int AvsF1QCleanUptoMaximum => 502 - _avsF1QCleanSpan;
+    private int AvsF1QCleanFromMinimum => _avsF1QCleanSpan / 2;
+    private int AvsF1QCleanFromMaximum => 256 - _avsF1QCleanSpan / 2 - _avsF1QCleanSpan;
+    private int AvsF1QCleanUptoMaximum => 256 - _avsF1QCleanSpan / 2;
     public int AvsF1QCleanSpan
     {
         get => _avsF1QCleanSpan;

@@ -1264,11 +1264,11 @@
                                     <comps:IntegerMinMaxSlider Margin="0 5 0 0"
                                                                Label="{Binding F1QCleanFromLabel}"
                                                                Minimum="0"
-                                                               Maximum="512"
+                                                               Maximum="256"
                                                                MinimumGap="{Binding AvsF1QCleanSpan}"
                                                                MinValue="{Binding AvsF1QCleanFrom, Mode=TwoWay}"
                                                                MaxValue="{Binding AvsF1QCleanUpto, Mode=TwoWay}"
-                                                               TickLabels="{Binding F1QCleanRangeTickLabels}"
+                                                               TickLabels="{Binding AvsF1QCleanRangeTickLabels}"
                                                                TickCount="5"
                                                                Step="1" />
                                 </StackPanel>
