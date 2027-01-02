@@ -2865,96 +2865,325 @@
 
                             <!-- manyPlus / vcm blur filters (script tabs only) -->
                             <StackPanel Visibility="{Binding IsScriptTabSelected, Converter={StaticResource BoolToVisibility}}">
-                                <TextBlock Text="{Binding GBlurTitle}" Style="{StaticResource FilterGroupTitle}" />
+                                <TextBlock Text="{Binding GBlurTitle}"
+                                           Style="{StaticResource FilterGroupTitle}" />
                                 <StackPanel Visibility="{Binding IsAvsTabSelected, Converter={StaticResource BoolToVisibility}}">
-                                    <comps:IntegerSlider Margin="0 10 0 0" Label="{Binding GBlurRadiusLabel}" Minimum="3" Maximum="32" Value="{Binding AvsGBlurRad, Mode=TwoWay}" TickLabels="{Binding AvsGBlurRadTickLabels}" TickCount="5" Step="1" />
-                                    <comps:IntegerSlider Margin="0 5 0 0" Label="{Binding GBlurSdLabel}" Minimum="1" Maximum="30" Value="{Binding AvsGBlurSdTick, Mode=TwoWay}" ValueText="{Binding AvsGBlurSdText, Mode=OneWay}" TickLabels="{Binding GBlurSdTickLabels}" TickLabelValues="{Binding GBlurSdTickValues}" TickCount="5" Step="1" />
+                                    <comps:IntegerSlider Margin="0 10 0 0"
+                                                         Label="{Binding GBlurRadiusLabel}"
+                                                         Minimum="3"
+                                                         Maximum="32"
+                                                         Value="{Binding AvsGBlurRad, Mode=TwoWay}"
+                                                         TickLabels="{Binding AvsGBlurRadTickLabels}"
+                                                         TickCount="5"
+                                                         Step="1" />
+                                    <comps:IntegerSlider Margin="0 5 0 0"
+                                                         Label="{Binding GBlurSdLabel}"
+                                                         Minimum="1"
+                                                         Maximum="30"
+                                                         Value="{Binding AvsGBlurSdTick, Mode=TwoWay}"
+                                                         ValueText="{Binding AvsGBlurSdText, Mode=OneWay}"
+                                                         TickLabels="{Binding GBlurSdTickLabels}"
+                                                         TickLabelValues="{Binding GBlurSdTickValues}"
+                                                         TickCount="5"
+                                                         Step="1" />
                                     <StackPanel Style="{StaticResource FilterOptionRow}">
-                                        <CheckBox Content="{Binding GBlurUPlaneLabel}" IsChecked="{Binding AvsGBlurU, Mode=TwoWay}" Style="{StaticResource FilterOptionCheckBoxSpaced}" />
-                                        <CheckBox Content="{Binding GBlurVPlaneLabel}" IsChecked="{Binding AvsGBlurV, Mode=TwoWay}" Style="{StaticResource FilterOptionCheckBox}" />
+                                        <CheckBox Content="{Binding GBlurUPlaneLabel}"
+                                                  IsChecked="{Binding AvsGBlurU, Mode=TwoWay}"
+                                                  Style="{StaticResource FilterOptionCheckBoxSpaced}" />
+                                        <CheckBox Content="{Binding GBlurVPlaneLabel}"
+                                                  IsChecked="{Binding AvsGBlurV, Mode=TwoWay}"
+                                                  Style="{StaticResource FilterOptionCheckBox}" />
                                     </StackPanel>
                                 </StackPanel>
                                 <StackPanel Visibility="{Binding IsVpyTabSelected, Converter={StaticResource BoolToVisibility}}">
-                                    <comps:IntegerSlider Margin="0 10 0 0" Label="{Binding GBlurRadiusLabel}" Minimum="3" Maximum="11" Value="{Binding VpyGBlurKsize, Mode=TwoWay}" TickLabels="{Binding VpyGBlurKsizeTickLabels}" TickCount="5" Step="2" />
-                                    <comps:IntegerSlider Margin="0 5 0 0" Label="{Binding GBlurSdLabel}" Minimum="1" Maximum="30" Value="{Binding VpyGBlurSdTick, Mode=TwoWay}" ValueText="{Binding VpyGBlurSdText, Mode=OneWay}" TickLabels="{Binding GBlurSdTickLabels}" TickLabelValues="{Binding GBlurSdTickValues}" TickCount="5" Step="1" />
-                                    <comps:HintPanel Margin="0 2.5 0 0" Text="{Binding VpyGBlurHintText}" Tag="{Binding ShowVpyGBlurHint}" Style="{StaticResource FilterShownWhenTrue}" />
+                                    <comps:IntegerSlider Margin="0 10 0 0"
+                                                         Label="{Binding GBlurRadiusLabel}"
+                                                         Minimum="3"
+                                                         Maximum="11"
+                                                         Value="{Binding VpyGBlurKsize, Mode=TwoWay}"
+                                                         TickLabels="{Binding VpyGBlurKsizeTickLabels}"
+                                                         TickCount="5"
+                                                         Step="2" />
+                                    <comps:IntegerSlider Margin="0 5 0 0"
+                                                         Label="{Binding GBlurSdLabel}"
+                                                         Minimum="1"
+                                                         Maximum="30"
+                                                         Value="{Binding VpyGBlurSdTick, Mode=TwoWay}"
+                                                         ValueText="{Binding VpyGBlurSdText, Mode=OneWay}"
+                                                         TickLabels="{Binding GBlurSdTickLabels}"
+                                                         TickLabelValues="{Binding GBlurSdTickValues}"
+                                                         TickCount="5"
+                                                         Step="1" />
+                                    <comps:HintPanel Margin="0 2.5 0 0"
+                                                     Text="{Binding VpyGBlurHintText}"
+                                                     Tag="{Binding ShowVpyGBlurHint}"
+                                                     Style="{StaticResource FilterShownWhenTrue}" />
                                 </StackPanel>
-                                <Button Content="{Binding SelectedGBlurFilterDisplay}" CommandParameter="{Binding SelectedGBlurFilter}" ToolTip="GBlur" Style="{StaticResource FilterRowButton}" />
+                                <Button Content="{Binding SelectedGBlurFilterDisplay}"
+                                        CommandParameter="{Binding SelectedGBlurFilter}"
+                                        ToolTip="GBlur"
+                                        Style="{StaticResource FilterRowButton}" />
                             </StackPanel>
 
                             <StackPanel Visibility="{Binding IsScriptTabSelected, Converter={StaticResource BoolToVisibility}}">
-                                <TextBlock Text="{Binding F2QBlurTitle}" Style="{StaticResource FilterGroupTitle}" />
+                                <TextBlock Text="{Binding F2QBlurTitle}"
+                                           Style="{StaticResource FilterGroupTitle}" />
                                 <StackPanel Visibility="{Binding IsAvsTabSelected, Converter={StaticResource BoolToVisibility}}">
                                     <StackPanel Style="{StaticResource FilterOptionRow}">
-                                        <CheckBox Content="{Binding F2QBlurLinearLabel}" IsChecked="{Binding IsAvsF2QBlurLinear, Mode=TwoWay}" Style="{StaticResource FilterOptionCheckBoxSpaced}" />
-                                        <CheckBox Content="{Binding F2QBlurFocusLabel}" IsChecked="{Binding IsAvsF2QBlurFocus, Mode=TwoWay}" Style="{StaticResource FilterOptionCheckBox}" />
+                                        <CheckBox Content="{Binding F2QBlurLinearLabel}"
+                                                  IsChecked="{Binding IsAvsF2QBlurLinear, Mode=TwoWay}"
+                                                  Style="{StaticResource FilterOptionCheckBoxSpaced}" />
+                                        <CheckBox Content="{Binding F2QBlurFocusLabel}"
+                                                  IsChecked="{Binding IsAvsF2QBlurFocus, Mode=TwoWay}"
+                                                  Style="{StaticResource FilterOptionCheckBox}" />
                                     </StackPanel>
-                                    <comps:IntegerSlider Margin="0 10 0 0" Label="{Binding F2QBlurXLabel}" Minimum="0" Maximum="{Binding F2QBlurXMaximum}" Value="{Binding AvsF2QBlurX, Mode=TwoWay}" TickLabels="{Binding AvsF2QBlurXTickLabels}" TickCount="5" Step="1" />
-                                    <comps:IntegerSlider Margin="0 5 0 0" Label="{Binding F2QBlurYLabel}" Minimum="0" Maximum="{Binding F2QBlurYMaximum}" Value="{Binding AvsF2QBlurYMag, Mode=TwoWay}" TickLabels="{Binding AvsF2QBlurYTickLabels}" TickCount="5" Step="1" />
-                                    <CheckBox Content="{Binding F2QBlurNegativeLabel}" IsChecked="{Binding AvsF2QBlurYNegative, Mode=TwoWay}" Style="{StaticResource FilterCheckBox}" />
+                                    <comps:IntegerSlider Margin="0 10 0 0"
+                                                         Label="{Binding F2QBlurXLabel}"
+                                                         Minimum="0"
+                                                         Maximum="{Binding F2QBlurXMaximum}"
+                                                         Value="{Binding AvsF2QBlurX, Mode=TwoWay}"
+                                                         TickLabels="{Binding AvsF2QBlurXTickLabels}"
+                                                         TickCount="5"
+                                                         Step="1" />
+                                    <comps:IntegerSlider Margin="0 5 0 0"
+                                                         Label="{Binding F2QBlurYLabel}"
+                                                         Minimum="0"
+                                                         Maximum="{Binding F2QBlurYMaximum}"
+                                                         Value="{Binding AvsF2QBlurYMag, Mode=TwoWay}"
+                                                         TickLabels="{Binding AvsF2QBlurYTickLabels}"
+                                                         TickCount="5"
+                                                         Step="1" />
+                                    <CheckBox Content="{Binding F2QBlurNegativeLabel}"
+                                              IsChecked="{Binding AvsF2QBlurYNegative, Mode=TwoWay}"
+                                              Style="{StaticResource FilterCheckBox}" />
                                 </StackPanel>
                                 <StackPanel Visibility="{Binding IsVpyTabSelected, Converter={StaticResource BoolToVisibility}}">
                                     <StackPanel Style="{StaticResource FilterOptionRow}">
-                                        <CheckBox Content="{Binding F2QBlurLinearLabel}" IsChecked="{Binding IsVpyF2QBlurLinear, Mode=TwoWay}" Style="{StaticResource FilterOptionCheckBoxSpaced}" />
-                                        <CheckBox Content="{Binding F2QBlurFocusLabel}" IsChecked="{Binding IsVpyF2QBlurFocus, Mode=TwoWay}" Style="{StaticResource FilterOptionCheckBox}" />
+                                        <CheckBox Content="{Binding F2QBlurLinearLabel}"
+                                                  IsChecked="{Binding IsVpyF2QBlurLinear, Mode=TwoWay}"
+                                                  Style="{StaticResource FilterOptionCheckBoxSpaced}" />
+                                        <CheckBox Content="{Binding F2QBlurFocusLabel}"
+                                                  IsChecked="{Binding IsVpyF2QBlurFocus, Mode=TwoWay}"
+                                                  Style="{StaticResource FilterOptionCheckBox}" />
                                     </StackPanel>
-                                    <comps:IntegerSlider Margin="0 10 0 0" Label="{Binding F2QBlurXLabel}" Minimum="0" Maximum="{Binding F2QBlurXMaximum}" Value="{Binding VpyF2QBlurX, Mode=TwoWay}" TickLabels="{Binding VpyF2QBlurXTickLabels}" TickCount="5" Step="1" />
-                                    <comps:IntegerSlider Margin="0 5 0 0" Label="{Binding F2QBlurYLabel}" Minimum="0" Maximum="{Binding F2QBlurYMaximum}" Value="{Binding VpyF2QBlurYMag, Mode=TwoWay}" TickLabels="{Binding VpyF2QBlurYTickLabels}" TickCount="5" Step="1" />
-                                    <CheckBox Content="{Binding F2QBlurNegativeLabel}" IsChecked="{Binding VpyF2QBlurYNegative, Mode=TwoWay}" Style="{StaticResource FilterCheckBox}" />
+                                    <comps:IntegerSlider Margin="0 10 0 0"
+                                                         Label="{Binding F2QBlurXLabel}"
+                                                         Minimum="0"
+                                                         Maximum="{Binding F2QBlurXMaximum}"
+                                                         Value="{Binding VpyF2QBlurX, Mode=TwoWay}"
+                                                         TickLabels="{Binding VpyF2QBlurXTickLabels}"
+                                                         TickCount="5"
+                                                         Step="1" />
+                                    <comps:IntegerSlider Margin="0 5 0 0"
+                                                         Label="{Binding F2QBlurYLabel}"
+                                                         Minimum="0"
+                                                         Maximum="{Binding F2QBlurYMaximum}"
+                                                         Value="{Binding VpyF2QBlurYMag, Mode=TwoWay}"
+                                                         TickLabels="{Binding VpyF2QBlurYTickLabels}"
+                                                         TickCount="5"
+                                                         Step="1" />
+                                    <CheckBox Content="{Binding F2QBlurNegativeLabel}"
+                                              IsChecked="{Binding VpyF2QBlurYNegative, Mode=TwoWay}"
+                                              Style="{StaticResource FilterCheckBox}" />
                                 </StackPanel>
-                                <Button Content="{Binding SelectedF2QBlurFilterDisplay}" CommandParameter="{Binding SelectedF2QBlurFilter}" ToolTip="F2QBlur" Style="{StaticResource FilterRowButton}" />
+                                <Button Content="{Binding SelectedF2QBlurFilterDisplay}"
+                                        CommandParameter="{Binding SelectedF2QBlurFilter}"
+                                        ToolTip="F2QBlur"
+                                        Style="{StaticResource FilterRowButton}" />
                             </StackPanel>
 
                             <StackPanel Visibility="{Binding IsScriptTabSelected, Converter={StaticResource BoolToVisibility}}">
-                                <TextBlock Text="{Binding F2QSharpTitle}" Style="{StaticResource FilterGroupTitle}" />
+                                <TextBlock Text="{Binding F2QSharpTitle}"
+                                           Style="{StaticResource FilterGroupTitle}" />
                                 <StackPanel Visibility="{Binding IsAvsTabSelected, Converter={StaticResource BoolToVisibility}}">
                                     <StackPanel Style="{StaticResource FilterOptionRow}">
-                                        <CheckBox Content="{Binding F2QSharpLinearLabel}" IsChecked="{Binding IsAvsF2QSharpLinear, Mode=TwoWay}" Style="{StaticResource FilterOptionCheckBoxSpaced}" />
-                                        <CheckBox Content="{Binding F2QSharpFocusLabel}" IsChecked="{Binding IsAvsF2QSharpFocus, Mode=TwoWay}" Style="{StaticResource FilterOptionCheckBox}" />
+                                        <CheckBox Content="{Binding F2QSharpLinearLabel}"
+                                                  IsChecked="{Binding IsAvsF2QSharpLinear, Mode=TwoWay}"
+                                                  Style="{StaticResource FilterOptionCheckBoxSpaced}" />
+                                        <CheckBox Content="{Binding F2QSharpFocusLabel}"
+                                                  IsChecked="{Binding IsAvsF2QSharpFocus, Mode=TwoWay}"
+                                                  Style="{StaticResource FilterOptionCheckBox}" />
                                     </StackPanel>
-                                    <comps:IntegerSlider Margin="0 10 0 0" Label="{Binding F2QSharpWnLabel}" Minimum="1" Maximum="99" Value="{Binding AvsF2QSharpWnTick, Mode=TwoWay}" ValueText="{Binding AvsF2QSharpWnText, Mode=OneWay}" TickLabels="{Binding F2QSharpWnTickLabels}" TickLabelValues="{Binding F2QSharpWnTickValues}" TickCount="5" Step="1" />
-                                    <comps:IntegerSlider Margin="0 5 0 0" Label="{Binding F2QSharpXLabel}" Minimum="0" Maximum="{Binding F2QSharpXMaximum}" Value="{Binding AvsF2QSharpX, Mode=TwoWay}" TickLabels="{Binding AvsF2QSharpXTickLabels}" TickCount="5" Step="1" />
-                                    <comps:IntegerSlider Margin="0 5 0 0" Label="{Binding F2QSharpYLabel}" Minimum="0" Maximum="{Binding F2QSharpYMaximum}" Value="{Binding AvsF2QSharpYMag, Mode=TwoWay}" TickLabels="{Binding AvsF2QSharpYTickLabels}" TickCount="5" Step="1" />
-                                    <CheckBox Content="{Binding F2QSharpNegativeLabel}" IsChecked="{Binding AvsF2QSharpYNegative, Mode=TwoWay}" Style="{StaticResource FilterCheckBox}" />
-                                    <comps:IntegerSlider Margin="0 5 0 0" Label="{Binding F2QSharpScaleLabel}" Minimum="1" Maximum="100" Value="{Binding AvsF2QSharpScaleTick, Mode=TwoWay}" ValueText="{Binding AvsF2QSharpScaleText, Mode=OneWay}" TickLabels="{Binding F2QSharpScaleTickLabels}" TickCount="5" Step="1" />
-                                    <CheckBox Content="{Binding F2QSharpScaleX1000Label}" IsChecked="{Binding AvsF2QSharpScaleX1000, Mode=TwoWay}" Style="{StaticResource FilterCheckBox}" />
-                                    <comps:IntegerSlider Margin="0 5 0 0" Label="{Binding F2QSharpFradLabel}" Minimum="10" Maximum="50" Value="{Binding AvsF2QSharpFrad, Mode=TwoWay}" TickLabels="{Binding F2QSharpFradTickLabels}" TickCount="5" Step="1" />
+                                    <comps:IntegerSlider Margin="0 10 0 0"
+                                                         Label="{Binding F2QSharpWnLabel}"
+                                                         Minimum="1"
+                                                         Maximum="99"
+                                                         Value="{Binding AvsF2QSharpWnTick, Mode=TwoWay}"
+                                                         ValueText="{Binding AvsF2QSharpWnText, Mode=OneWay}"
+                                                         TickLabels="{Binding F2QSharpWnTickLabels}"
+                                                         TickLabelValues="{Binding F2QSharpWnTickValues}"
+                                                         TickCount="5"
+                                                         Step="1" />
+                                    <comps:IntegerSlider Margin="0 5 0 0"
+                                                         Label="{Binding F2QSharpXLabel}"
+                                                         Minimum="0"
+                                                         Maximum="{Binding F2QSharpXMaximum}"
+                                                         Value="{Binding AvsF2QSharpX, Mode=TwoWay}"
+                                                         TickLabels="{Binding AvsF2QSharpXTickLabels}"
+                                                         TickCount="5"
+                                                         Step="1" />
+                                    <comps:IntegerSlider Margin="0 5 0 0"
+                                                         Label="{Binding F2QSharpYLabel}"
+                                                         Minimum="0"
+                                                         Maximum="{Binding F2QSharpYMaximum}"
+                                                         Value="{Binding AvsF2QSharpYMag, Mode=TwoWay}"
+                                                         TickLabels="{Binding AvsF2QSharpYTickLabels}"
+                                                         TickCount="5"
+                                                         Step="1" />
+                                    <CheckBox Content="{Binding F2QSharpNegativeLabel}"
+                                              IsChecked="{Binding AvsF2QSharpYNegative, Mode=TwoWay}"
+                                              Style="{StaticResource FilterCheckBox}" />
+                                    <comps:IntegerSlider Margin="0 5 0 0"
+                                                         Label="{Binding F2QSharpScaleLabel}"
+                                                         Minimum="1"
+                                                         Maximum="100"
+                                                         Value="{Binding AvsF2QSharpScaleTick, Mode=TwoWay}"
+                                                         ValueText="{Binding AvsF2QSharpScaleText, Mode=OneWay}"
+                                                         TickLabels="{Binding F2QSharpScaleTickLabels}"
+                                                         TickCount="5"
+                                                         Step="1" />
+                                    <CheckBox Content="{Binding F2QSharpScaleX1000Label}"
+                                              IsChecked="{Binding AvsF2QSharpScaleX1000, Mode=TwoWay}"
+                                              Style="{StaticResource FilterCheckBox}" />
+                                    <comps:IntegerSlider Margin="0 5 0 0"
+                                                         Label="{Binding F2QSharpFradLabel}"
+                                                         Minimum="10"
+                                                         Maximum="50"
+                                                         Value="{Binding AvsF2QSharpFrad, Mode=TwoWay}"
+                                                         TickLabels="{Binding F2QSharpFradTickLabels}"
+                                                         TickCount="5"
+                                                         Step="1" />
                                     <StackPanel Style="{StaticResource FilterOptionRow}">
-                                        <CheckBox Content="{Binding F2QSharpHamLabel}" IsChecked="{Binding AvsF2QSharpHam, Mode=TwoWay}" Style="{StaticResource FilterOptionCheckBoxSpaced}" />
-                                        <CheckBox Content="{Binding F2QSharpUvLabel}" IsChecked="{Binding AvsF2QSharpUv, Mode=TwoWay}" Style="{StaticResource FilterOptionCheckBox}" />
+                                        <CheckBox Content="{Binding F2QSharpHamLabel}"
+                                                  IsChecked="{Binding AvsF2QSharpHam, Mode=TwoWay}"
+                                                  Style="{StaticResource FilterOptionCheckBoxSpaced}" />
+                                        <CheckBox Content="{Binding F2QSharpUvLabel}"
+                                                  IsChecked="{Binding AvsF2QSharpUv, Mode=TwoWay}"
+                                                  Style="{StaticResource FilterOptionCheckBox}" />
                                     </StackPanel>
                                 </StackPanel>
                                 <StackPanel Visibility="{Binding IsVpyTabSelected, Converter={StaticResource BoolToVisibility}}">
                                     <StackPanel Style="{StaticResource FilterOptionRow}">
-                                        <CheckBox Content="{Binding F2QSharpLinearLabel}" IsChecked="{Binding IsVpyF2QSharpLinear, Mode=TwoWay}" Style="{StaticResource FilterOptionCheckBoxSpaced}" />
-                                        <CheckBox Content="{Binding F2QSharpFocusLabel}" IsChecked="{Binding IsVpyF2QSharpFocus, Mode=TwoWay}" Style="{StaticResource FilterOptionCheckBox}" />
+                                        <CheckBox Content="{Binding F2QSharpLinearLabel}"
+                                                  IsChecked="{Binding IsVpyF2QSharpLinear, Mode=TwoWay}"
+                                                  Style="{StaticResource FilterOptionCheckBoxSpaced}" />
+                                        <CheckBox Content="{Binding F2QSharpFocusLabel}"
+                                                  IsChecked="{Binding IsVpyF2QSharpFocus, Mode=TwoWay}"
+                                                  Style="{StaticResource FilterOptionCheckBox}" />
                                     </StackPanel>
-                                    <comps:IntegerSlider Margin="0 10 0 0" Label="{Binding F2QSharpWnLabel}" Minimum="1" Maximum="99" Value="{Binding VpyF2QSharpWnTick, Mode=TwoWay}" ValueText="{Binding VpyF2QSharpWnText, Mode=OneWay}" TickLabels="{Binding F2QSharpWnTickLabels}" TickLabelValues="{Binding F2QSharpWnTickValues}" TickCount="5" Step="1" />
-                                    <comps:IntegerSlider Margin="0 5 0 0" Label="{Binding F2QSharpXLabel}" Minimum="0" Maximum="{Binding F2QSharpXMaximum}" Value="{Binding VpyF2QSharpX, Mode=TwoWay}" TickLabels="{Binding VpyF2QSharpXTickLabels}" TickCount="5" Step="1" />
-                                    <comps:IntegerSlider Margin="0 5 0 0" Label="{Binding F2QSharpYLabel}" Minimum="0" Maximum="{Binding F2QSharpYMaximum}" Value="{Binding VpyF2QSharpYMag, Mode=TwoWay}" TickLabels="{Binding VpyF2QSharpYTickLabels}" TickCount="5" Step="1" />
-                                    <CheckBox Content="{Binding F2QSharpNegativeLabel}" IsChecked="{Binding VpyF2QSharpYNegative, Mode=TwoWay}" Style="{StaticResource FilterCheckBox}" />
-                                    <comps:IntegerSlider Margin="0 5 0 0" Label="{Binding F2QSharpScaleLabel}" Minimum="1" Maximum="100" Value="{Binding VpyF2QSharpScaleTick, Mode=TwoWay}" ValueText="{Binding VpyF2QSharpScaleText, Mode=OneWay}" TickLabels="{Binding F2QSharpScaleTickLabels}" TickCount="5" Step="1" />
-                                    <CheckBox Content="{Binding F2QSharpScaleX1000Label}" IsChecked="{Binding VpyF2QSharpScaleX1000, Mode=TwoWay}" Style="{StaticResource FilterCheckBox}" />
-                                    <filters:FilterOptionalSlider Margin="0 5 0 0" ToggleLabel="{Binding F2QSharpHamLabel}" IsToggled="{Binding VpyF2QSharpHam, Mode=TwoWay}" Label="{Binding F2QSharpFradLabel}" Minimum="10" Maximum="50" Value="{Binding VpyF2QSharpFrad, Mode=TwoWay}" TickLabels="{Binding F2QSharpFradTickLabels}" TickCount="5" Step="1" />
+                                    <comps:IntegerSlider Margin="0 10 0 0"
+                                                         Label="{Binding F2QSharpWnLabel}"
+                                                         Minimum="1"
+                                                         Maximum="99"
+                                                         Value="{Binding VpyF2QSharpWnTick, Mode=TwoWay}"
+                                                         ValueText="{Binding VpyF2QSharpWnText, Mode=OneWay}"
+                                                         TickLabels="{Binding F2QSharpWnTickLabels}"
+                                                         TickLabelValues="{Binding F2QSharpWnTickValues}"
+                                                         TickCount="5"
+                                                         Step="1" />
+                                    <comps:IntegerSlider Margin="0 5 0 0"
+                                                         Label="{Binding F2QSharpXLabel}"
+                                                         Minimum="0"
+                                                         Maximum="{Binding F2QSharpXMaximum}"
+                                                         Value="{Binding VpyF2QSharpX, Mode=TwoWay}"
+                                                         TickLabels="{Binding VpyF2QSharpXTickLabels}"
+                                                         TickCount="5"
+                                                         Step="1" />
+                                    <comps:IntegerSlider Margin="0 5 0 0"
+                                                         Label="{Binding F2QSharpYLabel}"
+                                                         Minimum="0"
+                                                         Maximum="{Binding F2QSharpYMaximum}"
+                                                         Value="{Binding VpyF2QSharpYMag, Mode=TwoWay}"
+                                                         TickLabels="{Binding VpyF2QSharpYTickLabels}"
+                                                         TickCount="5"
+                                                         Step="1" />
+                                    <CheckBox Content="{Binding F2QSharpNegativeLabel}"
+                                              IsChecked="{Binding VpyF2QSharpYNegative, Mode=TwoWay}"
+                                              Style="{StaticResource FilterCheckBox}" />
+                                    <comps:IntegerSlider Margin="0 5 0 0"
+                                                         Label="{Binding F2QSharpScaleLabel}"
+                                                         Minimum="1"
+                                                         Maximum="100"
+                                                         Value="{Binding VpyF2QSharpScaleTick, Mode=TwoWay}"
+                                                         ValueText="{Binding VpyF2QSharpScaleText, Mode=OneWay}"
+                                                         TickLabels="{Binding F2QSharpScaleTickLabels}"
+                                                         TickCount="5"
+                                                         Step="1" />
+                                    <CheckBox Content="{Binding F2QSharpScaleX1000Label}"
+                                              IsChecked="{Binding VpyF2QSharpScaleX1000, Mode=TwoWay}"
+                                              Style="{StaticResource FilterCheckBox}" />
+                                    <filters:FilterOptionalSlider Margin="0 5 0 0"
+                                                                  ToggleLabel="{Binding F2QSharpHamLabel}"
+                                                                  IsToggled="{Binding VpyF2QSharpHam, Mode=TwoWay}"
+                                                                  Label="{Binding F2QSharpFradLabel}"
+                                                                  Minimum="10"
+                                                                  Maximum="50"
+                                                                  Value="{Binding VpyF2QSharpFrad, Mode=TwoWay}"
+                                                                  TickLabels="{Binding F2QSharpFradTickLabels}"
+                                                                  TickCount="5"
+                                                                  Step="1" />
                                     <StackPanel Style="{StaticResource FilterOptionRow}">
-                                        <TextBlock Text="{Binding F2QSharpPlanesLabel}" Style="{StaticResource FilterOptionLabel}" />
-                                        <CheckBox Content="0" IsChecked="{Binding VpyF2QSharpPlane0, Mode=TwoWay}" Style="{StaticResource FilterOptionCheckBoxSpaced}" />
-                                        <CheckBox Content="1" IsChecked="{Binding VpyF2QSharpPlane1, Mode=TwoWay}" Style="{StaticResource FilterOptionCheckBoxSpaced}" />
-                                        <CheckBox Content="2" IsChecked="{Binding VpyF2QSharpPlane2, Mode=TwoWay}" Style="{StaticResource FilterOptionCheckBox}" />
+                                        <TextBlock Text="{Binding F2QSharpPlanesLabel}"
+                                                   Style="{StaticResource FilterOptionLabel}" />
+                                        <CheckBox Content="0"
+                                                  IsChecked="{Binding VpyF2QSharpPlane0, Mode=TwoWay}"
+                                                  Style="{StaticResource FilterOptionCheckBoxSpaced}" />
+                                        <CheckBox Content="1"
+                                                  IsChecked="{Binding VpyF2QSharpPlane1, Mode=TwoWay}"
+                                                  Style="{StaticResource FilterOptionCheckBoxSpaced}" />
+                                        <CheckBox Content="2"
+                                                  IsChecked="{Binding VpyF2QSharpPlane2, Mode=TwoWay}"
+                                                  Style="{StaticResource FilterOptionCheckBox}" />
                                     </StackPanel>
                                 </StackPanel>
-                                <Button Content="{Binding SelectedF2QSharpFilterDisplay}" CommandParameter="{Binding SelectedF2QSharpFilter}" ToolTip="F2QSharp" Style="{StaticResource FilterRowButton}" />
+                                <Button Content="{Binding SelectedF2QSharpFilterDisplay}"
+                                        CommandParameter="{Binding SelectedF2QSharpFilter}"
+                                        ToolTip="F2QSharp"
+                                        Style="{StaticResource FilterRowButton}" />
                             </StackPanel>
 
                             <StackPanel Visibility="{Binding IsAvsTabSelected, Converter={StaticResource BoolToVisibility}}">
-                                <TextBlock Text="{Binding MorphTitle}" Style="{StaticResource FilterGroupTitle}" />
-                                <comps:IntegerSlider Margin="0 10 0 0" Label="{Binding MorphOptLabel}" Minimum="0" Maximum="4" Value="{Binding MorphOpt, Mode=TwoWay}" ValueText="{Binding MorphOptText, Mode=OneWay}" TickLabels="{Binding MorphOptNames}" TickLabelValues="{Binding MorphOptTickValues}" TickCount="5" Step="1" />
-                                <comps:IntegerSlider Margin="0 5 0 0" Label="{Binding MorphStrLabel}" Minimum="0" Maximum="9" Value="{Binding MorphStr, Mode=TwoWay}" ValueText="{Binding MorphStrText, Mode=OneWay}" TickLabels="{Binding MorphStrNames}" TickLabelValues="{Binding MorphStrTickValues}" TickCount="10" Step="1" />
-                                <StackPanel Tag="{Binding IsMorphIterApplicable}" Style="{StaticResource FilterShownWhenTrue}">
-                                    <filters:FilterOptionalSlider ToggleLabel="{Binding MorphIterEnabledLabel}" IsToggled="{Binding MorphIterEnabled, Mode=TwoWay}" Label="{Binding MorphIterLabel}" Minimum="1" Maximum="6" Value="{Binding MorphIter, Mode=TwoWay}" TickLabels="{Binding MorphIterTickLabels}" TickLabelValues="{Binding MorphIterTickValues}" TickCount="6" Step="1" />
+                                <TextBlock Text="{Binding MorphTitle}"
+                                           Style="{StaticResource FilterGroupTitle}" />
+                                <comps:IntegerSlider Margin="0 10 0 0"
+                                                     Label="{Binding MorphOptLabel}"
+                                                     Minimum="0"
+                                                     Maximum="4"
+                                                     Value="{Binding MorphOpt, Mode=TwoWay}"
+                                                     ValueText="{Binding MorphOptText, Mode=OneWay}"
+                                                     TickLabels="{Binding MorphOptNames}"
+                                                     TickLabelValues="{Binding MorphOptTickValues}"
+                                                     TickCount="5"
+                                                     Step="1" />
+                                <comps:IntegerSlider Margin="0 5 0 0"
+                                                     Label="{Binding MorphStrLabel}"
+                                                     Minimum="0"
+                                                     Maximum="9"
+                                                     Value="{Binding MorphStr, Mode=TwoWay}"
+                                                     ValueText="{Binding MorphStrText, Mode=OneWay}"
+                                                     TickLabels="{Binding MorphStrNames}"
+                                                     TickLabelValues="{Binding MorphStrTickValues}"
+                                                     TickCount="10"
+                                                     Step="1" />
+                                <StackPanel Tag="{Binding IsMorphIterApplicable}"
+                                            Style="{StaticResource FilterShownWhenTrue}">
+                                    <filters:FilterOptionalSlider ToggleLabel="{Binding MorphIterEnabledLabel}"
+                                                                  IsToggled="{Binding MorphIterEnabled, Mode=TwoWay}"
+                                                                  Label="{Binding MorphIterLabel}"
+                                                                  Minimum="1"
+                                                                  Maximum="6"
+                                                                  Value="{Binding MorphIter, Mode=TwoWay}"
+                                                                  TickLabels="{Binding MorphIterTickLabels}"
+                                                                  TickLabelValues="{Binding MorphIterTickValues}"
+                                                                  TickCount="6"
+                                                                  Step="1" />
                                 </StackPanel>
-                                <Button Content="{Binding SelectedMorphFilterDisplay}" CommandParameter="{Binding SelectedMorphFilter}" ToolTip="Morph" Style="{StaticResource FilterRowButton}" />
-                                <comps:HintPanel Margin="0 2.5 0 0" Text="{Binding MorphHint}" />
+                                <Button Content="{Binding SelectedMorphFilterDisplay}"
+                                        CommandParameter="{Binding SelectedMorphFilter}"
+                                        ToolTip="Morph"
+                                        Style="{StaticResource FilterRowButton}" />
+                                <comps:HintPanel Margin="0 2.5 0 0"
+                                                 Text="{Binding MorphHint}" />
                             </StackPanel>
                         </StackPanel>
                     </Expander>
@@ -3081,7 +3310,7 @@
                             </StackPanel>
                             <!-- Free rotate background color hex, same settings row as the OpenCL device ID row -->
                             <ItemsControl ItemsSource="{Binding FreeRotateSettingsListing}"
-                                          Margin="0 5 0 0"/>
+                                          Margin="0 5 0 0" />
                             <Button Visibility="{Binding IsAvsTabSelected, Converter={StaticResource BoolToVisibility}}"
                                     Content="{Binding AvsFreeRotateFilterDisplay}"
                                     CommandParameter="{Binding AvsFreeRotateFilter}"
