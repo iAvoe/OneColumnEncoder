@@ -34,6 +34,88 @@
                 Value="Hand" />
     </Style>
 
+    <!--
+    Single source of truth for every CheckBox in the app. FilterScribeModal's
+    FilterCheckBox chain and FilterOptionalSlider's toggle both BasedOn this
+    named style, and the implicit style below covers every CheckBox that does
+    not specify one. Previously the template lived only in DarkControls.xaml,
+    so an explicit Style (which suppresses the implicit one) fell back to the
+    built-in default template, making two visually different checkboxes.
+    The Path is a child of the Border, so its origin sits inside the
+    1.5px border thickness: every Data coordinate lands 1.5px right and
+    down from where it reads on a 16px grid. The coordinates below are
+    therefore the desired on-box points minus 1.5, giving an actual span
+    of x=3.5..13.5, y=4..13 (width 10, height 9). Writing them as plain
+    16px-grid points shifted the glyph right/down and made it look small.
+    -->
+    <Style x:Key="AppCheckBox"
+           TargetType="CheckBox">
+        <Setter Property="Foreground"
+                Value="{DynamicResource GlobalPrimary}" />
+        <Setter Property="Background"
+                Value="Transparent" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="CheckBox">
+                    <StackPanel Orientation="Horizontal"
+                                Background="Transparent">
+                        <Border x:Name="Box"
+                                Width="16"
+                                Height="16"
+                                CornerRadius="3"
+                                BorderThickness="1.5"
+                                BorderBrush="{DynamicResource GlobalTertiary}"
+                                Background="{DynamicResource Background}"
+                                VerticalAlignment="Center">
+                            <Path x:Name="CheckGlyph"
+                                  Data="M 2,7.5 L 5,11.5 L 12,2.5"
+                                  Stroke="{DynamicResource GlobalPrimary}"
+                                  StrokeThickness="2"
+                                  StrokeStartLineCap="Round"
+                                  StrokeEndLineCap="Round"
+                                  StrokeLineJoin="Round"
+                                  Visibility="Collapsed" />
+                        </Border>
+                        <ContentPresenter Margin="7 0 0 0"
+                                          VerticalAlignment="Center"
+                                          RecognizesAccessKey="True" />
+                    </StackPanel>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsChecked"
+                                 Value="True">
+                            <Setter TargetName="CheckGlyph"
+                                    Property="Visibility"
+                                    Value="Visible" />
+                            <Setter TargetName="Box"
+                                    Property="Background"
+                                    Value="{DynamicResource CheckBoxCheckedBackground}" />
+                            <Setter TargetName="Box"
+                                    Property="BorderBrush"
+                                    Value="{DynamicResource BorderAzure}" />
+                        </Trigger>
+                        <Trigger Property="IsMouseOver"
+                                 Value="True">
+                            <Setter TargetName="Box"
+                                    Property="BorderBrush"
+                                    Value="{DynamicResource GlobalSecondary}" />
+                        </Trigger>
+                        <Trigger Property="IsEnabled"
+                                 Value="False">
+                            <Setter Property="Foreground"
+                                    Value="{DynamicResource GlobalTertiary}" />
+                            <Setter TargetName="Box"
+                                    Property="Opacity"
+                                    Value="0.5" />
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <Style TargetType="CheckBox"
+           BasedOn="{StaticResource AppCheckBox}" />
+
     <!-- Core semantic palette -->
     <SolidColorBrush Color="#111"
                      x:Key="GlobalPrimary" />
@@ -69,6 +151,10 @@
                      x:Key="BackgroundAzure" />
     <SolidColorBrush Color="#A3C5CF"
                      x:Key="BackgroundAzure2" />
+    <!-- Checked CheckBox fill is defined only in Light.xaml / Dark.xaml
+         (CheckBoxCheckedBackground), kept separate from BackgroundAzure2
+         so lightening the checkbox does not change every hover/selection
+         fill that uses BackgroundAzure2. -->
     <SolidColorBrush Color="#FFF8E1"
                      x:Key="BackgroundAmber" />
     <SolidColorBrush Color="#BBFFFF"

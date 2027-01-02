@@ -40,6 +40,8 @@
                      x:Key="BackgroundAzure" />
     <SolidColorBrush Color="#24404A"
                      x:Key="BackgroundAzure2" />
+    <SolidColorBrush Color="#24404A"
+                     x:Key="CheckBoxCheckedBackground" />
     <SolidColorBrush Color="#2A2412"
                      x:Key="BackgroundAmber" />
     <SolidColorBrush Color="#173333"

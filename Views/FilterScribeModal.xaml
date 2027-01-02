@@ -186,7 +186,8 @@
         (spaced items keep the trailing gap, the last item does not).
         -->
         <Style x:Key="FilterCheckBox"
-               TargetType="CheckBox">
+               TargetType="CheckBox"
+               BasedOn="{StaticResource AppCheckBox}">
             <Setter Property="Foreground"
                     Value="{DynamicResource GlobalSecondary}" />
         </Style>

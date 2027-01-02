@@ -40,6 +40,11 @@
                      x:Key="BackgroundAzure" />
     <SolidColorBrush Color="#A3C5CF"
                      x:Key="BackgroundAzure2" />
+    <!-- Lighter than BackgroundAzure2: the checked box should stay
+         visibly azure against the near-white Background without
+         looking as saturated as the shared hover fill. -->
+    <SolidColorBrush Color="#E6EFF2"
+                     x:Key="CheckBoxCheckedBackground" />
     <SolidColorBrush Color="#FFF8E1"
                      x:Key="BackgroundAmber" />
     <SolidColorBrush Color="#BBFFFF"

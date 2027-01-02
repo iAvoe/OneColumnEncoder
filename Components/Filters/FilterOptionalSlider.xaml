@@ -13,6 +13,7 @@
     <StackPanel>
         <CheckBox Content="{Binding ToggleLabel, RelativeSource={RelativeSource AncestorType=UserControl}}"
                   IsChecked="{Binding IsToggled, RelativeSource={RelativeSource AncestorType=UserControl}, Mode=TwoWay}"
+                  Style="{StaticResource AppCheckBox}"
                   Margin="0 5 0 0"
                   Foreground="{DynamicResource GlobalSecondary}" />
         <comps:IntegerSlider Margin="0 5 0 0"

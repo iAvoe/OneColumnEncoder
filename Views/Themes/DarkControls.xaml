@@ -169,70 +169,8 @@
         </Style.Triggers>
     </Style>
 
-    <!-- Check box -->
-    <Style TargetType="CheckBox">
-        <Setter Property="Foreground"
-                Value="{DynamicResource GlobalPrimary}" />
-        <Setter Property="Background"
-                Value="Transparent" />
-        <Setter Property="Template">
-            <Setter.Value>
-                <ControlTemplate TargetType="CheckBox">
-                    <StackPanel Orientation="Horizontal"
-                                Background="Transparent">
-                        <Border x:Name="Box"
-                                Width="16"
-                                Height="16"
-                                CornerRadius="3"
-                                BorderThickness="1.5"
-                                BorderBrush="{DynamicResource GlobalTertiary}"
-                                Background="{DynamicResource Background}"
-                                VerticalAlignment="Center">
-                            <Path x:Name="CheckGlyph"
-                                  Data="M 3,8 L 6.5,11.5 L 13,4"
-                                  Stroke="{DynamicResource GlobalPrimary}"
-                                  StrokeThickness="2"
-                                  StrokeStartLineCap="Round"
-                                  StrokeEndLineCap="Round"
-                                  StrokeLineJoin="Round"
-                                  Visibility="Collapsed" />
-                        </Border>
-                        <ContentPresenter Margin="7 0 0 0"
-                                          VerticalAlignment="Center"
-                                          RecognizesAccessKey="True" />
-                    </StackPanel>
-                    <ControlTemplate.Triggers>
-                        <Trigger Property="IsChecked"
-                                 Value="True">
-                            <Setter TargetName="CheckGlyph"
-                                    Property="Visibility"
-                                    Value="Visible" />
-                            <Setter TargetName="Box"
-                                    Property="Background"
-                                    Value="{DynamicResource BackgroundAzure2}" />
-                            <Setter TargetName="Box"
-                                    Property="BorderBrush"
-                                    Value="{DynamicResource BorderAzure}" />
-                        </Trigger>
-                        <Trigger Property="IsMouseOver"
-                                 Value="True">
-                            <Setter TargetName="Box"
-                                    Property="BorderBrush"
-                                    Value="{DynamicResource GlobalSecondary}" />
-                        </Trigger>
-                        <Trigger Property="IsEnabled"
-                                 Value="False">
-                            <Setter Property="Foreground"
-                                    Value="{DynamicResource GlobalTertiary}" />
-                            <Setter TargetName="Box"
-                                    Property="Opacity"
-                                    Value="0.5" />
-                        </Trigger>
-                    </ControlTemplate.Triggers>
-                </ControlTemplate>
-            </Setter.Value>
-        </Setter>
-    </Style>
+    <!-- CheckBox template lives in Generic.xaml (AppCheckBox) so explicit
+         and implicit checkboxes share one look in both themes. -->
 
     <!-- List boxes -->
     <Style TargetType="ListBox">
