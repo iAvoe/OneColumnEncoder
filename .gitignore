@@ -12,11 +12,11 @@
 *.opencode
 vsTAAmbkLite
 SimpleScreenBright
-vsview_histogram
-CurvesDemo
-ChapterTool-master
 Parameters_vapoursynth_vcm.md
 Parameters_avisynth_manyPlus.md
+FrequencyDomain.md
+FrequencyDomain_ZH.md
+VCM_VS/
 
 # User-specific files (MonoDevelop/Xamarin Studio)
 *.userprefs
