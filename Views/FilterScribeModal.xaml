@@ -1870,8 +1870,7 @@
                                 <CheckBox Content="{Binding LevelsBlackenLabel}"
                                           IsChecked="{Binding LevelsGammaBlacken, Mode=TwoWay}"
                                           Style="{StaticResource FilterCheckBoxBlock}" />
-                                <!-- VapourSynth Levels planes, single-select like F2QSharp's
-                             Linear/Focus pair: exactly one plane index stays checked.
+                                <!-- VapourSynth Levels planes, one checkbox per plane index like the CAS group;
                              AviSynth Levels has no planes argument -->
                                 <StackPanel Visibility="{Binding IsVpyTabSelected, Converter={StaticResource BoolToVisibility}}"
                                             Style="{StaticResource FilterOptionRow}">
@@ -1901,10 +1900,9 @@
                     </Expander>
 
                     <!-- levels: shared by all three tabs: AviSynth (native Levels), FFmpeg
-                         (lutyuv) and VapourSynth (std.Levels). The plane checkboxes are a
-                         single-select group like F2QSharp's Linear/Focus pair (Y checked by
-                         default), so only the selected plane's min/max output window shows;
-                         AviSynth Levels has no planes
+                         (lutyuv) and VapourSynth (std.Levels). The plane checkboxes pick which
+                         FFmpeg/VapourSynth planes are mapped (Y checked by default) and each plane
+                         group has its own min/max output window; AviSynth Levels has no planes
                          argument and uses the luma window. Input values stay fixed at the
                          source's native range (limited 16..235 luma / 16..240 chroma, or
                          0..2^bd-1 for full-range sources) while the slider and checkbox control
@@ -1975,9 +1973,15 @@
                                                        TickLabelValues="{Binding LevelsRangeTickValues}"
                                                        TickCount="5"
                                                        Step="1" />
-                            <CheckBox Content="{Binding LevelsRangeStretchLabel}"
-                                      IsChecked="{Binding LevelsRangeStretch, Mode=TwoWay}"
-                                      Style="{StaticResource FilterCheckBoxBlock}" />
+                            <!-- Compress/Stretch single-select, like F2QSharp's Linear/Focus pair -->
+                            <StackPanel Style="{StaticResource FilterOptionRow}">
+                                <CheckBox Content="{Binding LevelsRangeCompressLabel}"
+                                          IsChecked="{Binding IsLevelsRangeCompress, Mode=TwoWay}"
+                                          Style="{StaticResource FilterOptionCheckBoxSpaced}" />
+                                <CheckBox Content="{Binding LevelsRangeStretchLabel}"
+                                          IsChecked="{Binding IsLevelsRangeStretch, Mode=TwoWay}"
+                                          Style="{StaticResource FilterOptionCheckBox}" />
+                            </StackPanel>
                             <Button Content="{Binding SelectedLevelsRangeFilterDisplay}"
                                     CommandParameter="{Binding SelectedLevelsRangeFilter}"
                                     ToolTip="Levels"

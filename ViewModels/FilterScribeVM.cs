@@ -157,8 +157,8 @@ public class FilterScribeVM : BaseVM
     private const int LevelsRangeMinDefault = 0;
     private const int LevelsRangeMaxDefault = 255;
     private const int LevelsRangeMinimumGapValue = 2;
-    // FFmpeg Levels plane single-select (lutyuv y/u/v): index 0 = Y, 1 = U, 2 = V; default Y only.
-    private const int LevelsRangePlaneDefault = 0;
+    // FFmpeg Levels plane bitmask (lutyuv y/u/v): bit 0 = Y, bit 1 = U, bit 2 = V; default Y only.
+    private const int LevelsRangePlanesDefault = 1;
     // ffmpeg eq: brightness ticks -10..10 scaled by 0.1 cover -1.0..1.0. Contrast switches range via
     // the extreme-value checkboxes: normal ticks -10..30 scaled by 0.1 (-1.0..3.0, step 0.1); extreme
     // positive 3..903 and extreme negative -900..-1 use step 50 and are emitted as-is. Blackening
@@ -268,8 +268,8 @@ public class FilterScribeVM : BaseVM
     private const int LevelsGammaBlackenTickMaximum = 9;
     private const int LevelsGammaBlackenTickDefault = 9;
     private const double LevelsGammaScale = 0.1;
-    // Single-select plane behind the Levels gamma plane checkboxes; default is plane 0 only.
-    private const int LevelsGammaPlaneDefault = 0;
+    // Plane bitmask behind the Levels plane checkboxes; default is plane 0 only.
+    private const int LevelsGammaPlanesDefault = 1;
     // vsTAAmbk_lite is a VapourSynth-only Python AA script; the AA kernel supports
     // Eedi3 (2) and NNEDI3 (3) via vszip, or disabled (0), so the AA plane checkboxes map
     // to aatype/aatypeu/aatypev = kernel/0. Float parameters use 0.1-scaled integer slider ticks.
@@ -389,7 +389,7 @@ public class FilterScribeVM : BaseVM
     private int _levelsRangeUChromaMax = LevelsRangeMaxDefault;
     private int _levelsRangeVChromaMin = LevelsRangeMinDefault;
     private int _levelsRangeVChromaMax = LevelsRangeMaxDefault;
-    private int _levelsRangePlane = LevelsRangePlaneDefault;
+    private int _levelsRangePlanes = LevelsRangePlanesDefault;
     private bool _levelsRangeStretch = true;
     private int _eqBrightnessTick = EqBrightnessTickDefault;
     private bool _eqContrastExtremePositive;
@@ -485,7 +485,7 @@ public class FilterScribeVM : BaseVM
     private int _tweakDitherStrength = TweakDitherStrengthDefault;
     private bool _levelsGammaBlacken;
     private int _levelsGammaTick = LevelsGammaWhitenTickDefault;
-    private int _levelsGammaPlane = LevelsGammaPlaneDefault;
+    private int _levelsGammaPlanes = LevelsGammaPlanesDefault;
     private bool _taaMbkAaY = true;
     private bool _taaMbkAaU = true;
     private bool _taaMbkAaV = true;
@@ -5013,6 +5013,7 @@ public class FilterScribeVM : BaseVM
     public static string LevelsRangePointsLabel => FilterScribeModalLangProvider.Current["SrcScribe.LevelsRangePointsLabel"];
     public static string LevelsRangeUChromaPointsLabel => FilterScribeModalLangProvider.Current["SrcScribe.LevelsRangeUChromaPointsLabel"];
     public static string LevelsRangeVChromaPointsLabel => FilterScribeModalLangProvider.Current["SrcScribe.LevelsRangeVChromaPointsLabel"];
+    public static string LevelsRangeCompressLabel => FilterScribeModalLangProvider.Current["SrcScribe.LevelsRangeCompressLabel"];
     public static string LevelsRangeStretchLabel => FilterScribeModalLangProvider.Current["SrcScribe.LevelsRangeStretchLabel"];
 
     public static int LevelsRangeMinimum => LevelsRangeMinimumValue;
@@ -5151,36 +5152,50 @@ public class FilterScribeVM : BaseVM
         }
     }
 
-    public bool LevelsRangeStretch
+    // Compress/Stretch as a single-select pair like F2QSharp's Linear/Focus: exactly
+    // one stays checked, so unchecking the active one flips back to the other.
+    private void SetLevelsRangeStretch(bool stretch)
+    {
+        if (_levelsRangeStretch == stretch) return;
+        if (!SetProperty(ref _levelsRangeStretch, stretch)) return;
+        NotifyLevelsRangeFilterProperties();
+    }
+
+    public bool IsLevelsRangeStretch
     {
         get => _levelsRangeStretch;
+        set => SetLevelsRangeStretch(value);
+    }
+
+    public bool IsLevelsRangeCompress
+    {
+        get => !_levelsRangeStretch;
         set
         {
-            if (!SetProperty(ref _levelsRangeStretch, value)) return;
-            NotifyLevelsRangeFilterProperties();
+            if (value) SetLevelsRangeStretch(false);
+            else if (!_levelsRangeStretch) SetLevelsRangeStretch(true);
         }
     }
 
     /// <summary>
-    /// FFmpeg Levels plane checkboxes follow lutyuv's y/u/v inputs, as a single-select
-    /// group like F2QSharp's Linear/Focus pair: exactly one plane stays selected, so
-    /// unchecking the active one is a no-op. Availability follows the source plane count.
+    /// FFmpeg Levels plane checkboxes follow lutyuv's y/u/v inputs. Availability follows the
+    /// source plane count and at least one plane stays selected, matching the VapourSynth pickers.
     /// </summary>
     public bool IsLevelsRangePlaneY
     {
-        get => _levelsRangePlane == 0;
+        get => (_levelsRangePlanes & LevelsRangePlaneBit(0)) != 0;
         set => SetLevelsRangePlane(0, value);
     }
 
     public bool IsLevelsRangePlaneU
     {
-        get => _levelsRangePlane == 1;
+        get => (_levelsRangePlanes & LevelsRangePlaneBit(1)) != 0;
         set => SetLevelsRangePlane(1, value);
     }
 
     public bool IsLevelsRangePlaneV
     {
-        get => _levelsRangePlane == 2;
+        get => (_levelsRangePlanes & LevelsRangePlaneBit(2)) != 0;
         set => SetLevelsRangePlane(2, value);
     }
 
@@ -5193,6 +5208,8 @@ public class FilterScribeVM : BaseVM
     public bool IsLevelsRangeUVisible => IsLevelsRangePlaneU && !IsAvsTabSelected;
     public bool IsLevelsRangeVVisible => IsLevelsRangePlaneV && !IsAvsTabSelected;
 
+    private static int LevelsRangePlaneBit(int index) => 1 << index;
+
     private bool IsLevelsRangePlaneAvailable(int index) => index switch
     {
         0 => true,
@@ -5202,18 +5219,27 @@ public class FilterScribeVM : BaseVM
     };
 
     private bool IsLevelsRangePlaneSelected(int index) =>
-        IsLevelsRangePlaneAvailable(index) && _levelsRangePlane == index;
+        IsLevelsRangePlaneAvailable(index) && (_levelsRangePlanes & LevelsRangePlaneBit(index)) != 0;
 
     private void SetLevelsRangePlane(int index, bool value)
     {
-        if (!IsLevelsRangePlaneAvailable(index) || (!value && _levelsRangePlane == index))
+        if (!IsLevelsRangePlaneAvailable(index))
         {
             NotifyLevelsRangePlaneProperties();
             return;
         }
 
-        if (!value) return; // Unchecking an inactive plane changes nothing.
-        if (!SetProperty(ref _levelsRangePlane, index)) return;
+        int next = value
+            ? _levelsRangePlanes | LevelsRangePlaneBit(index)
+            : _levelsRangePlanes & ~LevelsRangePlaneBit(index);
+        // Keep at least one plane selected so lutyuv never ends up with an empty plane set.
+        if (next < 1)
+        {
+            NotifyLevelsRangePlaneProperties();
+            return;
+        }
+
+        if (!SetProperty(ref _levelsRangePlanes, next)) return;
         NotifyLevelsRangeFilterProperties();
     }
 
@@ -5395,7 +5421,8 @@ public class FilterScribeVM : BaseVM
             nameof(LevelsRangeUChromaMax),
             nameof(LevelsRangeVChromaMin),
             nameof(LevelsRangeVChromaMax),
-            nameof(LevelsRangeStretch),
+            nameof(IsLevelsRangeStretch),
+            nameof(IsLevelsRangeCompress),
             nameof(LevelsRangeMinText),
             nameof(LevelsRangeMaxText),
             nameof(LevelsRangeUChromaMinText),
@@ -5434,9 +5461,17 @@ public class FilterScribeVM : BaseVM
 
     private void NotifyLevelsRangePlanesAvailability()
     {
-        // Fall back to Y when the new source cannot carry the selected plane.
-        if (!IsLevelsRangePlaneAvailable(_levelsRangePlane))
-            _levelsRangePlane = LevelsRangePlaneDefault;
+        int availableMask = 0;
+        for (int index = 0; index <= 2; index++)
+        {
+            if (IsLevelsRangePlaneAvailable(index))
+                availableMask |= LevelsRangePlaneBit(index);
+        }
+
+        // Drop selections the new source cannot carry and keep Y fallback when none remain.
+        int sanitized = _levelsRangePlanes & availableMask;
+        if (sanitized < 1) sanitized = LevelsRangePlanesDefault;
+        if (sanitized != _levelsRangePlanes) _levelsRangePlanes = sanitized;
 
         NotifyProperties(
             nameof(IsLevelsRangePlaneUAvailable),
@@ -6751,38 +6786,38 @@ public class FilterScribeVM : BaseVM
     public List<string> LevelsGammaTickLabels => GenerateScaledTickLabels(LevelsGammaTickValuesList, LevelsGammaScale);
 
     /// <summary>
-    /// VapourSynth Levels plane checkboxes, one checkbox per plane index, as a
-    /// single-select group like F2QSharp's Linear/Focus pair: exactly one plane stays
-    /// selected, so unchecking the active one is a no-op. Availability follows the
-    /// source plane count.
+    /// VapourSynth Levels plane checkboxes, one checkbox per plane index like the CAS group:
+    /// availability follows the source plane count and at least one plane stays selected.
     /// </summary>
     public bool IsLevelsGammaPlane0
     {
-        get => _levelsGammaPlane == 0;
+        get => (_levelsGammaPlanes & LevelsGammaPlaneBit(0)) != 0;
         set => SetLevelsGammaPlane(0, value);
     }
 
     public bool IsLevelsGammaPlane1
     {
-        get => _levelsGammaPlane == 1;
+        get => (_levelsGammaPlanes & LevelsGammaPlaneBit(1)) != 0;
         set => SetLevelsGammaPlane(1, value);
     }
 
     public bool IsLevelsGammaPlane2
     {
-        get => _levelsGammaPlane == 2;
+        get => (_levelsGammaPlanes & LevelsGammaPlaneBit(2)) != 0;
         set => SetLevelsGammaPlane(2, value);
     }
 
     public bool IsLevelsGammaPlane3
     {
-        get => _levelsGammaPlane == 3;
+        get => (_levelsGammaPlanes & LevelsGammaPlaneBit(3)) != 0;
         set => SetLevelsGammaPlane(3, value);
     }
 
     public bool IsLevelsGammaPlane1Available => SourcePlaneCount >= 2;
     public bool IsLevelsGammaPlane2Available => SourcePlaneCount >= 3;
     public bool IsLevelsGammaPlane3Available => SourcePlaneCount >= 4;
+
+    private static int LevelsGammaPlaneBit(int index) => 1 << index;
 
     private bool IsLevelsGammaPlaneAvailable(int index) => index switch
     {
@@ -6795,19 +6830,37 @@ public class FilterScribeVM : BaseVM
 
     private void SetLevelsGammaPlane(int index, bool value)
     {
-        if (!IsLevelsGammaPlaneAvailable(index) || (!value && _levelsGammaPlane == index))
+        if (!IsLevelsGammaPlaneAvailable(index))
         {
             NotifyLevelsGammaPlaneProperties();
             return;
         }
 
-        if (!value) return; // Unchecking an inactive plane changes nothing.
-        if (!SetProperty(ref _levelsGammaPlane, index)) return;
+        int next = value ? _levelsGammaPlanes | LevelsGammaPlaneBit(index) : _levelsGammaPlanes & ~LevelsGammaPlaneBit(index);
+        // Keep at least one plane selected so Levels never emits an empty planes list.
+        if (next < 1)
+        {
+            NotifyLevelsGammaPlaneProperties();
+            return;
+        }
+
+        if (!SetProperty(ref _levelsGammaPlanes, next)) return;
         NotifyLevelsGammaFilterProperties();
     }
 
-    // The single selected plane, falling back to plane 0 when the source cannot carry it.
-    private int SelectedLevelsGammaPlane => IsLevelsGammaPlaneAvailable(_levelsGammaPlane) ? _levelsGammaPlane : 0;
+    private List<int> GetSelectedLevelsGammaPlanes()
+    {
+        List<int> planes = [];
+        for (int index = 0; index <= 3; index++)
+        {
+            if (IsLevelsGammaPlaneAvailable(index) && (_levelsGammaPlanes & LevelsGammaPlaneBit(index)) != 0)
+                planes.Add(index);
+        }
+
+        // The source may not carry planes selected earlier; fall back to plane 0 like CAS.
+        if (planes.Count == 0) planes.Add(0);
+        return planes;
+    }
 
     /// <summary>
     /// VapourSynth std.Levels gamma call. std is native, so no plugin load line is emitted;
@@ -6816,7 +6869,11 @@ public class FilterScribeVM : BaseVM
     /// </summary>
     public string VapourSynthLevelsGammaFilter
     {
-        get => $"src = core.std.Levels(src, gamma={LevelsGammaText}, planes=[{SelectedLevelsGammaPlane}])";
+        get
+        {
+            string planes = string.Join(", ", GetSelectedLevelsGammaPlanes());
+            return $"src = core.std.Levels(src, gamma={LevelsGammaText}, planes=[{planes}])";
+        }
     }
 
     /// <summary>
@@ -6868,10 +6925,6 @@ public class FilterScribeVM : BaseVM
 
     private void NotifyLevelsGammaPlanesAvailability()
     {
-        // Fall back to plane 0 when the new source cannot carry the selected plane.
-        if (!IsLevelsGammaPlaneAvailable(_levelsGammaPlane))
-            _levelsGammaPlane = LevelsGammaPlaneDefault;
-
         NotifyProperties(
             nameof(IsLevelsGammaPlane1Available),
             nameof(IsLevelsGammaPlane2Available),
@@ -10554,6 +10607,7 @@ public class FilterScribeVM : BaseVM
         OnPropertyChanged(nameof(LevelsRangePointsLabel));
         OnPropertyChanged(nameof(LevelsRangeUChromaPointsLabel));
         OnPropertyChanged(nameof(LevelsRangeVChromaPointsLabel));
+        OnPropertyChanged(nameof(LevelsRangeCompressLabel));
         OnPropertyChanged(nameof(LevelsRangeStretchLabel));
         OnPropertyChanged(nameof(UnsharpTitle));
         OnPropertyChanged(nameof(UnsharpLumaMatrixWidthLabel));
