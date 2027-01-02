@@ -1,4 +1,4 @@
-<ui:AdaptiveWindow x:Class="OneColumnEncoder.Views.FilterScribeModal"
+﻿<ui:AdaptiveWindow x:Class="OneColumnEncoder.Views.FilterScribeModal"
                    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
                    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
@@ -1242,6 +1242,601 @@
                                         IsEnabled="{Binding CanInsertVSZipCLFilter}"
                                         Style="{StaticResource FilterRowButton}" />
                             </StackPanel>
+                        </StackPanel>
+                    </Expander>
+
+                    <!-- Spatial denoise, manyPlus (AviSynth only) -->
+                    <Expander Visibility="{Binding IsAvsTabSelected, Converter={StaticResource BoolToVisibility}}"
+                              Header="{Binding DenoiseManyPlusGroupTitle}"
+                              Style="{StaticResource FilterGroupExpander}">
+                        <StackPanel>
+                            <TextBlock Text="{Binding FanTitle}"
+                                       Style="{StaticResource FilterGroupTitle}" />
+                            <comps:IntegerSlider Margin="0 10 0 0"
+                                                 Label="{Binding FanSpanLabel}"
+                                                 Minimum="3"
+                                                 Maximum="{Binding AvsFanSpanMaximum}"
+                                                 Value="{Binding AvsFanSpan, Mode=TwoWay}"
+                                                 TickLabels="{Binding AvsFanSpanTickLabels}"
+                                                 TickCount="5"
+                                                 Step="2" />
+                            <comps:IntegerSlider Margin="0 5 0 0"
+                                                 Label="{Binding FanPlusLabel}"
+                                                 Minimum="0"
+                                                 Maximum="5"
+                                                 Value="{Binding AvsFanPlusTick, Mode=TwoWay}"
+                                                 ValueText="{Binding AvsFanPlusText, Mode=OneWay}"
+                                                 TickLabels="{Binding FanToleranceTickLabels}"
+                                                 TickLabelValues="{Binding FanToleranceTickValues}"
+                                                 TickCount="6"
+                                                 Step="1" />
+                            <comps:IntegerSlider Margin="0 5 0 0"
+                                                 Label="{Binding FanMinusLabel}"
+                                                 Minimum="0"
+                                                 Maximum="5"
+                                                 Value="{Binding AvsFanMinusTick, Mode=TwoWay}"
+                                                 ValueText="{Binding AvsFanMinusText, Mode=OneWay}"
+                                                 TickLabels="{Binding FanToleranceTickLabels}"
+                                                 TickLabelValues="{Binding FanToleranceTickValues}"
+                                                 TickCount="6"
+                                                 Step="1" />
+                            <StackPanel Style="{StaticResource FilterOptionRow}">
+                                <CheckBox Content="{Binding FanEdgeLabel}"
+                                          IsChecked="{Binding AvsFanEdge, Mode=TwoWay}"
+                                          Style="{StaticResource FilterOptionCheckBoxSpaced}" />
+                                <CheckBox Content="{Binding FanUvLabel}"
+                                          IsChecked="{Binding AvsFanUv, Mode=TwoWay}"
+                                          Style="{StaticResource FilterOptionCheckBox}" />
+                            </StackPanel>
+                            <Button Content="{Binding AvsFanFilterDisplay}"
+                                    CommandParameter="{Binding AvsFanFilter}"
+                                    ToolTip="Fan"
+                                    Style="{StaticResource FilterRowButton}" />
+
+                            <TextBlock Text="{Binding MedianTitle}"
+                                       Style="{StaticResource FilterGroupTitle}" />
+                            <comps:IntegerSlider Margin="0 10 0 0"
+                                                 Label="{Binding MedianMaxgridLabel}"
+                                                 Minimum="3"
+                                                 Maximum="11"
+                                                 Value="{Binding AvsMedianMaxgrid, Mode=TwoWay}"
+                                                 TickLabels="{Binding MedianMaxgridTickLabels}"
+                                                 TickLabelValues="{Binding MedianMaxgridTickValues}"
+                                                 TickCount="5"
+                                                 Step="2" />
+                            <StackPanel Style="{StaticResource FilterOptionRow}">
+                                <CheckBox Content="{Binding MedianYPlaneLabel}"
+                                          IsChecked="{Binding AvsMedianYy, Mode=TwoWay}"
+                                          Style="{StaticResource FilterOptionCheckBoxSpaced}" />
+                                <CheckBox Content="{Binding MedianUPlaneLabel}"
+                                          IsChecked="{Binding AvsMedianUu, Mode=TwoWay}"
+                                          Style="{StaticResource FilterOptionCheckBoxSpaced}" />
+                                <CheckBox Content="{Binding MedianVPlaneLabel}"
+                                          IsChecked="{Binding AvsMedianVv, Mode=TwoWay}"
+                                          Style="{StaticResource FilterOptionCheckBox}" />
+                            </StackPanel>
+                            <Button Content="{Binding AvsMedianFilterDisplay}"
+                                    CommandParameter="{Binding AvsMedianFilter}"
+                                    ToolTip="Median"
+                                    Style="{StaticResource FilterRowButton}" />
+
+                            <TextBlock Text="{Binding MeanTitle}"
+                                       Style="{StaticResource FilterGroupTitle}" />
+                            <comps:IntegerSlider Margin="0 10 0 0"
+                                                 Label="{Binding MeanGridLabel}"
+                                                 Minimum="3"
+                                                 Maximum="15"
+                                                 Value="{Binding AvsMeanGrid, Mode=TwoWay}"
+                                                 TickLabels="{Binding MeanAvsGridTickLabels}"
+                                                 TickLabelValues="{Binding MeanAvsGridTickValues}"
+                                                 TickCount="7"
+                                                 Step="2" />
+                            <comps:IntegerSlider Margin="0 5 0 0"
+                                                 Label="{Binding MeanTolLabel}"
+                                                 Minimum="2"
+                                                 Maximum="100"
+                                                 Value="{Binding AvsMeanTolTick, Mode=TwoWay}"
+                                                 TickLabels="{Binding MeanTolTickLabels}"
+                                                 TickLabelValues="{Binding MeanTolTickValues}"
+                                                 ValueText="{Binding AvsMeanTolText, Mode=OneWay}"
+                                                 TickCount="5"
+                                                 Step="1" />
+                            <CheckBox Content="{Binding MeanUvLabel}"
+                                      IsChecked="{Binding AvsMeanUv, Mode=TwoWay}"
+                                      Style="{StaticResource FilterCheckBoxBlock}" />
+                            <Button Content="{Binding AvsMeanFilterDisplay}"
+                                    CommandParameter="{Binding AvsMeanFilter}"
+                                    ToolTip="Mean"
+                                    Style="{StaticResource FilterRowButton}" />
+
+                            <TextBlock Text="{Binding DeJitterTitle}"
+                                       Style="{StaticResource FilterGroupTitle}" />
+                            <comps:IntegerSlider Margin="0 10 0 0"
+                                                 Label="{Binding DeJitterJmaxLabel}"
+                                                 Minimum="4"
+                                                 Maximum="{Binding AvsDeJitterJmaxMaximum}"
+                                                 Value="{Binding AvsDeJitterJmax, Mode=TwoWay}"
+                                                 TickLabels="{Binding AvsDeJitterJmaxTickLabels}"
+                                                 TickCount="5"
+                                                 Step="1" />
+                            <comps:IntegerSlider Margin="0 5 0 0"
+                                                 Label="{Binding DeJitterThLabel}"
+                                                 Minimum="1"
+                                                 Maximum="10"
+                                                 Value="{Binding AvsDeJitterThTick, Mode=TwoWay}"
+                                                 ValueText="{Binding AvsDeJitterThText, Mode=OneWay}"
+                                                 TickLabels="{Binding DeJitterThTickLabels}"
+                                                 TickLabelValues="{Binding DeJitterThTickValues}"
+                                                 TickCount="5"
+                                                 Step="1" />
+                            <comps:IntegerSlider Margin="0 5 0 0"
+                                                 Label="{Binding DeJitterWsynLabel}"
+                                                 Minimum="0"
+                                                 Maximum="{Binding AvsDeJitterWsynMaximum}"
+                                                 Value="{Binding AvsDeJitterWsyn, Mode=TwoWay}"
+                                                 TickLabels="{Binding AvsDeJitterWsynTickLabels}"
+                                                 TickCount="5"
+                                                 Step="1" />
+                            <Button Content="{Binding AvsDeJitterFilterDisplay}"
+                                    CommandParameter="{Binding AvsDeJitterFilter}"
+                                    ToolTip="DeJitter"
+                                    Style="{StaticResource FilterRowButton}" />
+
+                            <TextBlock Text="{Binding StepFilterTitle}"
+                                       Style="{StaticResource FilterGroupTitle}" />
+                            <comps:IntegerSlider Margin="0 10 0 0"
+                                                 Label="{Binding StepFilterBoostLabel}"
+                                                 Minimum="5"
+                                                 Maximum="50"
+                                                 Value="{Binding AvsStepFilterBoostTick, Mode=TwoWay}"
+                                                 ValueText="{Binding AvsStepFilterBoostText, Mode=OneWay}"
+                                                 TickLabels="{Binding StepFilterBoostTickLabels}"
+                                                 TickLabelValues="{Binding StepFilterBoostTickValues}"
+                                                 TickCount="5"
+                                                 Step="1" />
+                            <comps:IntegerSlider Margin="0 5 0 0"
+                                                 Label="{Binding StepFilterSegmentHorLabel}"
+                                                 Minimum="16"
+                                                 Maximum="{Binding StepFilterSegmentHorMaximum}"
+                                                 Value="{Binding AvsStepFilterSegmentHor, Mode=TwoWay}"
+                                                 TickLabels="{Binding StepFilterSegmentHorTickLabels}"
+                                                 TickCount="5"
+                                                 Step="1" />
+                            <comps:IntegerSlider Margin="0 5 0 0"
+                                                 Label="{Binding StepFilterSegmentVertLabel}"
+                                                 Minimum="16"
+                                                 Maximum="{Binding StepFilterSegmentVertMaximum}"
+                                                 Value="{Binding AvsStepFilterSegmentVert, Mode=TwoWay}"
+                                                 TickLabels="{Binding StepFilterSegmentVertTickLabels}"
+                                                 TickCount="5"
+                                                 Step="1" />
+                            <StackPanel Style="{StaticResource FilterOptionRow}">
+                                <CheckBox Content="{Binding StepFilterAddLabel}"
+                                          IsChecked="{Binding AvsStepFilterAdd, Mode=TwoWay}"
+                                          Style="{StaticResource FilterOptionCheckBoxSpaced}" />
+                                <CheckBox Content="{Binding StepFilterClipLabel}"
+                                          IsChecked="{Binding AvsStepFilterClip, Mode=TwoWay}"
+                                          Style="{StaticResource FilterOptionCheckBox}" />
+                            </StackPanel>
+                            <Button Content="{Binding AvsStepFilterFilterDisplay}"
+                                    CommandParameter="{Binding AvsStepFilterFilter}"
+                                    ToolTip="StepFilter"
+                                    Style="{StaticResource FilterRowButton}" />
+
+                            <TextBlock Text="{Binding VeedTitle}"
+                                       Style="{StaticResource FilterGroupTitle}" />
+                            <comps:IntegerSlider Margin="0 10 0 0"
+                                                 Label="{Binding VeedRadLabel}"
+                                                 Minimum="1"
+                                                 Maximum="8"
+                                                 Value="{Binding AvsVeedRad, Mode=TwoWay}"
+                                                 TickLabels="{Binding VeedRadTickLabels}"
+                                                 TickCount="5"
+                                                 Step="1" />
+                            <comps:IntegerSlider Margin="0 5 0 0"
+                                                 Label="{Binding VeedStrLabel}"
+                                                 Minimum="1"
+                                                 Maximum="10"
+                                                 Value="{Binding AvsVeedStr, Mode=TwoWay}"
+                                                 TickLabels="{Binding AvsVeedStrTickLabels}"
+                                                 TickCount="5"
+                                                 Step="1" />
+                            <StackPanel Style="{StaticResource FilterOptionRow}">
+                                <CheckBox Content="{Binding VeedRyLabel}"
+                                          IsChecked="{Binding AvsVeedRy, Mode=TwoWay}"
+                                          Style="{StaticResource FilterOptionCheckBoxSpaced}" />
+                                <CheckBox Content="{Binding VeedGuLabel}"
+                                          IsChecked="{Binding AvsVeedGu, Mode=TwoWay}"
+                                          Style="{StaticResource FilterOptionCheckBoxSpaced}" />
+                                <CheckBox Content="{Binding VeedBvLabel}"
+                                          IsChecked="{Binding AvsVeedBv, Mode=TwoWay}"
+                                          Style="{StaticResource FilterOptionCheckBox}" />
+                            </StackPanel>
+                            <comps:IntegerSlider Margin="0 5 0 0"
+                                                 Label="{Binding VeedPryLabel}"
+                                                 Minimum="0"
+                                                 Maximum="10"
+                                                 Value="{Binding AvsVeedPry, Mode=TwoWay}"
+                                                 TickLabels="{Binding VeedLimitTickLabels}"
+                                                 TickCount="5"
+                                                 Step="1" />
+                            <CheckBox Content="{Binding VeedIndividualPlimitLabel}"
+                                      IsChecked="{Binding AvsVeedIndividualPlimit, Mode=TwoWay}"
+                                      Style="{StaticResource FilterCheckBoxBlock}" />
+                            <StackPanel Tag="{Binding AvsVeedIndividualPlimit}"
+                                        Style="{StaticResource FilterShownWhenTrue}">
+                                <comps:IntegerSlider Margin="0 5 0 0"
+                                                     Label="{Binding VeedPguLabel}"
+                                                     Minimum="0"
+                                                     Maximum="10"
+                                                     Value="{Binding AvsVeedPgu, Mode=TwoWay}"
+                                                     TickLabels="{Binding VeedLimitTickLabels}"
+                                                     TickCount="5"
+                                                     Step="1" />
+                                <comps:IntegerSlider Margin="0 5 0 0"
+                                                     Label="{Binding VeedPbvLabel}"
+                                                     Minimum="0"
+                                                     Maximum="10"
+                                                     Value="{Binding AvsVeedPbv, Mode=TwoWay}"
+                                                     TickLabels="{Binding VeedLimitTickLabels}"
+                                                     TickCount="5"
+                                                     Step="1" />
+                            </StackPanel>
+                            <Button Content="{Binding AvsVeedFilterDisplay}"
+                                    CommandParameter="{Binding AvsVeedFilter}"
+                                    ToolTip="Veed"
+                                    Style="{StaticResource FilterRowButton}" />
+
+                            <TextBlock Text="{Binding SaltPepperTitle}"
+                                       Style="{StaticResource FilterGroupTitle}" />
+                            <StackPanel Margin="0 10 0 0"
+                                        Style="{StaticResource FilterOptionRow}">
+                                <TextBlock Text="{Binding SaltPepperOptLabel}"
+                                           Style="{StaticResource FilterOptionLabel}" />
+                                <CheckBox Content="{Binding SaltPepperSaltLabel}"
+                                          IsChecked="{Binding IsAvsSaltPepperSalt, Mode=TwoWay}"
+                                          Style="{StaticResource FilterOptionCheckBoxSpaced}" />
+                                <CheckBox Content="{Binding SaltPepperPepperLabel}"
+                                          IsChecked="{Binding IsAvsSaltPepperPepper, Mode=TwoWay}"
+                                          Style="{StaticResource FilterOptionCheckBoxSpaced}" />
+                                <CheckBox Content="{Binding SaltPepperBothLabel}"
+                                          IsChecked="{Binding IsAvsSaltPepperBoth, Mode=TwoWay}"
+                                          Style="{StaticResource FilterOptionCheckBox}" />
+                            </StackPanel>
+                            <StackPanel Margin="0 10 0 0"
+                                        Style="{StaticResource FilterOptionRow}">
+                                <CheckBox Content="{Binding SaltPepperUvLabel}"
+                                          IsChecked="{Binding AvsSaltPepperUv, Mode=TwoWay}"
+                                          Style="{StaticResource FilterOptionCheckBoxSpaced}" />
+                                <CheckBox Content="{Binding SaltPepperAvgLabel}"
+                                          IsChecked="{Binding AvsSaltPepperAvg, Mode=TwoWay}"
+                                          Style="{StaticResource FilterOptionCheckBox}" />
+                            </StackPanel>
+                            <StackPanel Tag="{Binding AvsSaltPepperAvg}"
+                                        Margin="0 5 0 0"
+                                        Style="{StaticResource FilterShownWhenTrue}">
+                                <filters:FilterOptionalSlider ToggleLabel="{Binding SaltPepperFeedbackEnabledLabel}"
+                                                              IsToggled="{Binding AvsSaltPepperFeedbackEnabled, Mode=TwoWay}"
+                                                              Label="{Binding SaltPepperFeedbackLabel}"
+                                                              Minimum="0"
+                                                              Maximum="10"
+                                                              Value="{Binding AvsSaltPepperFeedback, Mode=TwoWay}"
+                                                              TickLabels="{Binding SaltPepperFeedbackTickLabels}"
+                                                              TickCount="5"
+                                                              Step="1" />
+                            </StackPanel>
+                            <Button Content="{Binding AvsSaltPepperFilterDisplay}"
+                                    CommandParameter="{Binding AvsSaltPepperFilter}"
+                                    ToolTip="SaltPepper"
+                                    Style="{StaticResource FilterRowButton}" />
+                        </StackPanel>
+                    </Expander>
+
+                    <!-- Spatial denoise, vcm (VapourSynth only) -->
+                    <Expander Visibility="{Binding IsVpyTabSelected, Converter={StaticResource BoolToVisibility}}"
+                              Header="{Binding DenoiseVcmGroupTitle}"
+                              Style="{StaticResource FilterGroupExpander}">
+                        <StackPanel>
+                            <TextBlock Text="{Binding FanTitle}"
+                                       Style="{StaticResource FilterGroupTitle}" />
+                            <comps:IntegerSlider Margin="0 10 0 0"
+                                                 Label="{Binding FanSpanLabel}"
+                                                 Minimum="3"
+                                                 Maximum="51"
+                                                 Value="{Binding VpyFanSpan, Mode=TwoWay}"
+                                                 TickLabels="{Binding FanVpySpanTickLabels}"
+                                                 TickLabelValues="{Binding FanVpySpanTickValues}"
+                                                 TickCount="5"
+                                                 Step="2" />
+                            <comps:IntegerSlider Margin="0 5 0 0"
+                                                 Label="{Binding FanPlusLabel}"
+                                                 Minimum="0"
+                                                 Maximum="5"
+                                                 Value="{Binding VpyFanPlusTick, Mode=TwoWay}"
+                                                 ValueText="{Binding VpyFanPlusText, Mode=OneWay}"
+                                                 TickLabels="{Binding FanToleranceTickLabels}"
+                                                 TickLabelValues="{Binding FanToleranceTickValues}"
+                                                 TickCount="6"
+                                                 Step="1" />
+                            <comps:IntegerSlider Margin="0 5 0 0"
+                                                 Label="{Binding FanMinusLabel}"
+                                                 Minimum="0"
+                                                 Maximum="5"
+                                                 Value="{Binding VpyFanMinusTick, Mode=TwoWay}"
+                                                 ValueText="{Binding VpyFanMinusText, Mode=OneWay}"
+                                                 TickLabels="{Binding FanToleranceTickLabels}"
+                                                 TickLabelValues="{Binding FanToleranceTickValues}"
+                                                 TickCount="6"
+                                                 Step="1" />
+                            <StackPanel Style="{StaticResource FilterOptionRow}">
+                                <CheckBox Content="{Binding FanEdgeLabel}"
+                                          IsChecked="{Binding VpyFanEdge, Mode=TwoWay}"
+                                          Style="{StaticResource FilterOptionCheckBoxSpaced}" />
+                                <CheckBox Content="{Binding FanUvLabel}"
+                                          IsChecked="{Binding VpyFanUv, Mode=TwoWay}"
+                                          Style="{StaticResource FilterOptionCheckBox}" />
+                            </StackPanel>
+                            <Button Content="{Binding VpyFanFilterDisplay}"
+                                    CommandParameter="{Binding VpyFanFilter}"
+                                    ToolTip="Fan"
+                                    Style="{StaticResource FilterRowButton}" />
+
+                            <TextBlock Text="{Binding MedianTitle}"
+                                       Style="{StaticResource FilterGroupTitle}" />
+                            <comps:IntegerSlider Margin="0 10 0 0"
+                                                 Label="{Binding MedianMaxgridLabel}"
+                                                 Minimum="3"
+                                                 Maximum="11"
+                                                 Value="{Binding VpyMedianMaxgrid, Mode=TwoWay}"
+                                                 TickLabels="{Binding MedianMaxgridTickLabels}"
+                                                 TickLabelValues="{Binding MedianMaxgridTickValues}"
+                                                 TickCount="5"
+                                                 Step="2" />
+                            <StackPanel Style="{StaticResource FilterOptionRow}">
+                                <TextBlock Text="{Binding MedianPlanesLabel}"
+                                           Style="{StaticResource FilterOptionLabel}" />
+                                <CheckBox Content="0"
+                                          IsChecked="{Binding VpyMedianPlane0, Mode=TwoWay}"
+                                          Style="{StaticResource FilterOptionCheckBoxSpaced}" />
+                                <CheckBox Content="1"
+                                          IsChecked="{Binding VpyMedianPlane1, Mode=TwoWay}"
+                                          Style="{StaticResource FilterOptionCheckBoxSpaced}" />
+                                <CheckBox Content="2"
+                                          IsChecked="{Binding VpyMedianPlane2, Mode=TwoWay}"
+                                          Style="{StaticResource FilterOptionCheckBox}" />
+                            </StackPanel>
+                            <Button Content="{Binding VpyMedianFilterDisplay}"
+                                    CommandParameter="{Binding VpyMedianFilter}"
+                                    ToolTip="Median"
+                                    Style="{StaticResource FilterRowButton}" />
+
+                            <TextBlock Text="{Binding MeanTitle}"
+                                       Style="{StaticResource FilterGroupTitle}" />
+                            <comps:IntegerSlider Margin="0 10 0 0"
+                                                 Label="{Binding MeanGridLabel}"
+                                                 Minimum="3"
+                                                 Maximum="11"
+                                                 Value="{Binding VpyMeanGrid, Mode=TwoWay}"
+                                                 TickLabels="{Binding MeanVpyGridTickLabels}"
+                                                 TickLabelValues="{Binding MeanVpyGridTickValues}"
+                                                 TickCount="5"
+                                                 Step="2" />
+                            <comps:IntegerSlider Margin="0 5 0 0"
+                                                 Label="{Binding MeanTolLabel}"
+                                                 Minimum="2"
+                                                 Maximum="100"
+                                                 Value="{Binding VpyMeanTolTick, Mode=TwoWay}"
+                                                 TickLabels="{Binding MeanTolTickLabels}"
+                                                 TickLabelValues="{Binding MeanTolTickValues}"
+                                                 ValueText="{Binding VpyMeanTolText, Mode=OneWay}"
+                                                 TickCount="5"
+                                                 Step="1" />
+                            <Button Content="{Binding VpyMeanFilterDisplay}"
+                                    CommandParameter="{Binding VpyMeanFilter}"
+                                    ToolTip="Mean"
+                                    Style="{StaticResource FilterRowButton}" />
+
+                            <TextBlock Text="{Binding DeJitterTitle}"
+                                       Style="{StaticResource FilterGroupTitle}" />
+                            <comps:IntegerSlider Margin="0 10 0 0"
+                                                 Label="{Binding DeJitterJmaxLabel}"
+                                                 Minimum="1"
+                                                 Maximum="{Binding VpyDeJitterJmaxMaximum}"
+                                                 Value="{Binding VpyDeJitterJmax, Mode=TwoWay}"
+                                                 TickLabels="{Binding VpyDeJitterJmaxTickLabels}"
+                                                 TickCount="5"
+                                                 Step="1" />
+                            <comps:IntegerSlider Margin="0 5 0 0"
+                                                 Label="{Binding DeJitterThLabel}"
+                                                 Minimum="1"
+                                                 Maximum="10"
+                                                 Value="{Binding VpyDeJitterThTick, Mode=TwoWay}"
+                                                 ValueText="{Binding VpyDeJitterThText, Mode=OneWay}"
+                                                 TickLabels="{Binding DeJitterThTickLabels}"
+                                                 TickLabelValues="{Binding DeJitterThTickValues}"
+                                                 TickCount="5"
+                                                 Step="1" />
+                            <comps:IntegerSlider Margin="0 5 0 0"
+                                                 Label="{Binding DeJitterWsynLabel}"
+                                                 Minimum="0"
+                                                 Maximum="{Binding VpyDeJitterWsynMaximum}"
+                                                 Value="{Binding VpyDeJitterWsyn, Mode=TwoWay}"
+                                                 TickLabels="{Binding VpyDeJitterWsynTickLabels}"
+                                                 TickCount="5"
+                                                 Step="1" />
+                            <Button Content="{Binding VpyDeJitterFilterDisplay}"
+                                    CommandParameter="{Binding VpyDeJitterFilter}"
+                                    ToolTip="DeJitter"
+                                    Style="{StaticResource FilterRowButton}" />
+
+                            <TextBlock Text="{Binding StepFilterTitle}"
+                                       Style="{StaticResource FilterGroupTitle}" />
+                            <comps:IntegerSlider Margin="0 10 0 0"
+                                                 Label="{Binding StepFilterBoostLabel}"
+                                                 Minimum="5"
+                                                 Maximum="50"
+                                                 Value="{Binding VpyStepFilterBoostTick, Mode=TwoWay}"
+                                                 ValueText="{Binding VpyStepFilterBoostText, Mode=OneWay}"
+                                                 TickLabels="{Binding StepFilterBoostTickLabels}"
+                                                 TickLabelValues="{Binding StepFilterBoostTickValues}"
+                                                 TickCount="5"
+                                                 Step="1" />
+                            <comps:IntegerSlider Margin="0 5 0 0"
+                                                 Label="{Binding StepFilterSegmentHorLabel}"
+                                                 Minimum="16"
+                                                 Maximum="{Binding StepFilterSegmentHorMaximum}"
+                                                 Value="{Binding VpyStepFilterSegmentHor, Mode=TwoWay}"
+                                                 TickLabels="{Binding StepFilterSegmentHorTickLabels}"
+                                                 TickCount="5"
+                                                 Step="1" />
+                            <comps:IntegerSlider Margin="0 5 0 0"
+                                                 Label="{Binding StepFilterSegmentVertLabel}"
+                                                 Minimum="16"
+                                                 Maximum="{Binding StepFilterSegmentVertMaximum}"
+                                                 Value="{Binding VpyStepFilterSegmentVert, Mode=TwoWay}"
+                                                 TickLabels="{Binding StepFilterSegmentVertTickLabels}"
+                                                 TickCount="5"
+                                                 Step="1" />
+                            <StackPanel Style="{StaticResource FilterOptionRow}">
+                                <CheckBox Content="{Binding StepFilterAddLabel}"
+                                          IsChecked="{Binding VpyStepFilterAdd, Mode=TwoWay}"
+                                          Style="{StaticResource FilterOptionCheckBoxSpaced}" />
+                                <CheckBox Content="{Binding StepFilterLimitLabel}"
+                                          IsChecked="{Binding VpyStepFilterLimit, Mode=TwoWay}"
+                                          Style="{StaticResource FilterOptionCheckBox}" />
+                            </StackPanel>
+                            <Button Content="{Binding VpyStepFilterFilterDisplay}"
+                                    CommandParameter="{Binding VpyStepFilterFilter}"
+                                    ToolTip="StepFilter"
+                                    Style="{StaticResource FilterRowButton}" />
+
+                            <TextBlock Text="{Binding VeedTitle}"
+                                       Style="{StaticResource FilterGroupTitle}" />
+                            <comps:IntegerSlider Margin="0 10 0 0"
+                                                 Label="{Binding VeedStrLabel}"
+                                                 Minimum="1"
+                                                 Maximum="8"
+                                                 Value="{Binding VpyVeedStr, Mode=TwoWay}"
+                                                 TickLabels="{Binding VpyVeedStrTickLabels}"
+                                                 TickCount="5"
+                                                 Step="1" />
+                            <comps:IntegerSlider Margin="0 5 0 0"
+                                                 Label="{Binding VeedRadLabel}"
+                                                 Minimum="1"
+                                                 Maximum="8"
+                                                 Value="{Binding VpyVeedRad, Mode=TwoWay}"
+                                                 TickLabels="{Binding VeedRadTickLabels}"
+                                                 TickCount="5"
+                                                 Step="1" />
+                            <StackPanel Style="{StaticResource FilterOptionRow}">
+                                <TextBlock Text="{Binding VeedPlanesLabel}"
+                                           Style="{StaticResource FilterOptionLabel}" />
+                                <CheckBox Content="0"
+                                          IsChecked="{Binding VpyVeedPlane0, Mode=TwoWay}"
+                                          Style="{StaticResource FilterOptionCheckBoxSpaced}" />
+                                <CheckBox Content="1"
+                                          IsChecked="{Binding VpyVeedPlane1, Mode=TwoWay}"
+                                          Style="{StaticResource FilterOptionCheckBoxSpaced}" />
+                                <CheckBox Content="2"
+                                          IsChecked="{Binding VpyVeedPlane2, Mode=TwoWay}"
+                                          Style="{StaticResource FilterOptionCheckBox}" />
+                            </StackPanel>
+                            <comps:IntegerSlider Margin="0 5 0 0"
+                                                 Label="{Binding VeedPlimitLabel}"
+                                                 Minimum="0"
+                                                 Maximum="10"
+                                                 Value="{Binding VpyVeedPlimit0, Mode=TwoWay}"
+                                                 TickLabels="{Binding VeedLimitTickLabels}"
+                                                 TickCount="5"
+                                                 Step="1" />
+                            <CheckBox Content="{Binding VeedIndividualPlimitLabel}"
+                                      IsChecked="{Binding VpyVeedIndividualPlimit, Mode=TwoWay}"
+                                      Style="{StaticResource FilterCheckBoxBlock}" />
+                            <StackPanel Tag="{Binding VpyVeedIndividualPlimit}"
+                                        Style="{StaticResource FilterShownWhenTrue}">
+                                <comps:IntegerSlider Margin="0 5 0 0"
+                                                     Label="{Binding VeedPlimitLabel}"
+                                                     Minimum="0"
+                                                     Maximum="10"
+                                                     Value="{Binding VpyVeedPlimit1, Mode=TwoWay}"
+                                                     TickLabels="{Binding VeedLimitTickLabels}"
+                                                     TickCount="5"
+                                                     Step="1" />
+                                <comps:IntegerSlider Margin="0 5 0 0"
+                                                     Label="{Binding VeedPlimitLabel}"
+                                                     Minimum="0"
+                                                     Maximum="10"
+                                                     Value="{Binding VpyVeedPlimit2, Mode=TwoWay}"
+                                                     TickLabels="{Binding VeedLimitTickLabels}"
+                                                     TickCount="5"
+                                                     Step="1" />
+                            </StackPanel>
+                            <comps:IntegerSlider Margin="0 5 0 0"
+                                                 Label="{Binding VeedMlimitLabel}"
+                                                 Minimum="0"
+                                                 Maximum="10"
+                                                 Value="{Binding VpyVeedMlimit0, Mode=TwoWay}"
+                                                 TickLabels="{Binding VeedLimitTickLabels}"
+                                                 TickCount="5"
+                                                 Step="1" />
+                            <CheckBox Content="{Binding VeedIndividualMlimitLabel}"
+                                      IsChecked="{Binding VpyVeedIndividualMlimit, Mode=TwoWay}"
+                                      Style="{StaticResource FilterCheckBoxBlock}" />
+                            <StackPanel Tag="{Binding VpyVeedIndividualMlimit}"
+                                        Style="{StaticResource FilterShownWhenTrue}">
+                                <comps:IntegerSlider Margin="0 5 0 0"
+                                                     Label="{Binding VeedMlimitLabel}"
+                                                     Minimum="0"
+                                                     Maximum="10"
+                                                     Value="{Binding VpyVeedMlimit1, Mode=TwoWay}"
+                                                     TickLabels="{Binding VeedLimitTickLabels}"
+                                                     TickCount="5"
+                                                     Step="1" />
+                                <comps:IntegerSlider Margin="0 5 0 0"
+                                                     Label="{Binding VeedMlimitLabel}"
+                                                     Minimum="0"
+                                                     Maximum="10"
+                                                     Value="{Binding VpyVeedMlimit2, Mode=TwoWay}"
+                                                     TickLabels="{Binding VeedLimitTickLabels}"
+                                                     TickCount="5"
+                                                     Step="1" />
+                            </StackPanel>
+                            <Button Content="{Binding VpyVeedFilterDisplay}"
+                                    CommandParameter="{Binding VpyVeedFilter}"
+                                    ToolTip="Veed"
+                                    Style="{StaticResource FilterRowButton}" />
+
+                            <TextBlock Text="{Binding SaltPepperTitle}"
+                                       Style="{StaticResource FilterGroupTitle}" />
+                            <StackPanel Margin="1 10 0 0"
+                                        Style="{StaticResource FilterOptionRow}">
+                                <TextBlock Text="{Binding SaltPepperPlanesLabel}"
+                                           Style="{StaticResource FilterOptionLabel}" />
+                                <CheckBox Content="0"
+                                          IsChecked="{Binding VpySaltPepperPlane0, Mode=TwoWay}"
+                                          Style="{StaticResource FilterOptionCheckBoxSpaced}" />
+                                <CheckBox Content="1"
+                                          IsChecked="{Binding VpySaltPepperPlane1, Mode=TwoWay}"
+                                          Style="{StaticResource FilterOptionCheckBoxSpaced}" />
+                                <CheckBox Content="2"
+                                          IsChecked="{Binding VpySaltPepperPlane2, Mode=TwoWay}"
+                                          Style="{StaticResource FilterOptionCheckBox}" />
+                            </StackPanel>
+                            <comps:IntegerSlider Margin="0 5 0 0"
+                                                 Label="{Binding SaltPepperTolLabel}"
+                                                 Minimum="0"
+                                                 Maximum="5"
+                                                 Value="{Binding VpySaltPepperTol, Mode=TwoWay}"
+                                                 TickLabels="{Binding SaltPepperTolTickLabels}"
+                                                 TickCount="6"
+                                                 Step="1" />
+                            <CheckBox Content="{Binding SaltPepperAvgLabel}"
+                                      IsChecked="{Binding VpySaltPepperAvg, Mode=TwoWay}"
+                                      Style="{StaticResource FilterCheckBoxBlock}" />
+                            <Button Content="{Binding VpySaltPepperFilterDisplay}"
+                                    CommandParameter="{Binding VpySaltPepperFilter}"
+                                    ToolTip="SaltPepper"
+                                    Style="{StaticResource FilterRowButton}" />
                         </StackPanel>
                     </Expander>
 

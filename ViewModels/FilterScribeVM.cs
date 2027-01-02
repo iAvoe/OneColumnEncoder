@@ -880,6 +880,9 @@ public class FilterScribeVM : BaseVM
         NotifyFreeRotateFilterProperties();
         NotifyF2QBlurProperties();
         NotifyF2QSharpProperties();
+        NotifyFanProperties();
+        NotifyDeJitterProperties();
+        NotifyStepFilterProperties();
         RefreshTAAmbkSourceDependentProperties();
     }
 
@@ -2502,6 +2505,475 @@ public class FilterScribeVM : BaseVM
         nameof(VpyF2QLimitHorizontal), nameof(VpyF2QLimitVertical), nameof(VpyF2QLimitLimit),
         nameof(VpyF2QLimitFilter), nameof(VpyF2QLimitFilterDisplay),
         nameof(SelectedF2QLimitFilter), nameof(SelectedF2QLimitFilterDisplay));
+
+    // ---- Spatial denoise: split into Denoise (ManyPlus) / Denoise (VCM)
+    // Expanders, each visible only on its own tab, so buttons bind directly
+    // to the backend filter (no Selected* dispatch). Per-backend state
+    // wherever signatures diverge (Avs*/Vpy*). Script-only.
+    public static string DenoiseManyPlusGroupTitle => FilterScribeModalLangProvider.Current["SrcScribe.DenoiseManyPlusGroupTitle"];
+    public static string DenoiseVcmGroupTitle => FilterScribeModalLangProvider.Current["SrcScribe.DenoiseVcmGroupTitle"];
+    public static string FanTitle => FilterScribeModalLangProvider.Current["SrcScribe.FanTitle"];
+    public static string FanSpanLabel => FilterScribeModalLangProvider.Current["SrcScribe.FanSpanLabel"];
+    public static string FanEdgeLabel => FilterScribeModalLangProvider.Current["SrcScribe.FanEdgeLabel"];
+    public static string FanUvLabel => FilterScribeModalLangProvider.Current["SrcScribe.FanUvLabel"];
+    public static string FanPlusLabel => FilterScribeModalLangProvider.Current["SrcScribe.FanPlusLabel"];
+    public static string FanMinusLabel => FilterScribeModalLangProvider.Current["SrcScribe.FanMinusLabel"];
+    public static string MedianTitle => FilterScribeModalLangProvider.Current["SrcScribe.MedianTitle"];
+    public static string MedianMaxgridLabel => FilterScribeModalLangProvider.Current["SrcScribe.MedianMaxgridLabel"];
+    public static string MedianYPlaneLabel => FilterScribeModalLangProvider.Current["SrcScribe.MedianYPlaneLabel"];
+    public static string MedianUPlaneLabel => FilterScribeModalLangProvider.Current["SrcScribe.MedianUPlaneLabel"];
+    public static string MedianVPlaneLabel => FilterScribeModalLangProvider.Current["SrcScribe.MedianVPlaneLabel"];
+    public static string MedianPlanesLabel => FilterScribeModalLangProvider.Current["SrcScribe.MedianPlanesLabel"];
+    public static string MeanTitle => FilterScribeModalLangProvider.Current["SrcScribe.MeanTitle"];
+    public static string MeanGridLabel => FilterScribeModalLangProvider.Current["SrcScribe.MeanGridLabel"];
+    public static string MeanTolLabel => FilterScribeModalLangProvider.Current["SrcScribe.MeanTolLabel"];
+    public static string MeanUvLabel => FilterScribeModalLangProvider.Current["SrcScribe.MeanUvLabel"];
+    public static string DeJitterTitle => FilterScribeModalLangProvider.Current["SrcScribe.DeJitterTitle"];
+    public static string DeJitterJmaxLabel => FilterScribeModalLangProvider.Current["SrcScribe.DeJitterJmaxLabel"];
+    public static string DeJitterThLabel => FilterScribeModalLangProvider.Current["SrcScribe.DeJitterThLabel"];
+    public static string DeJitterWsynLabel => FilterScribeModalLangProvider.Current["SrcScribe.DeJitterWsynLabel"];
+    public static string StepFilterTitle => FilterScribeModalLangProvider.Current["SrcScribe.StepFilterTitle"];
+    public static string StepFilterAddLabel => FilterScribeModalLangProvider.Current["SrcScribe.StepFilterAddLabel"];
+    public static string StepFilterBoostLabel => FilterScribeModalLangProvider.Current["SrcScribe.StepFilterBoostLabel"];
+    public static string StepFilterSegmentHorLabel => FilterScribeModalLangProvider.Current["SrcScribe.StepFilterSegmentHorLabel"];
+    public static string StepFilterSegmentVertLabel => FilterScribeModalLangProvider.Current["SrcScribe.StepFilterSegmentVertLabel"];
+    public static string StepFilterClipLabel => FilterScribeModalLangProvider.Current["SrcScribe.StepFilterClipLabel"];
+    public static string StepFilterLimitLabel => FilterScribeModalLangProvider.Current["SrcScribe.StepFilterLimitLabel"];
+    public static string VeedTitle => FilterScribeModalLangProvider.Current["SrcScribe.VeedTitle"];
+    public static string VeedRadLabel => FilterScribeModalLangProvider.Current["SrcScribe.VeedRadLabel"];
+    public static string VeedStrLabel => FilterScribeModalLangProvider.Current["SrcScribe.VeedStrLabel"];
+    public static string VeedRyLabel => FilterScribeModalLangProvider.Current["SrcScribe.VeedRyLabel"];
+    public static string VeedGuLabel => FilterScribeModalLangProvider.Current["SrcScribe.VeedGuLabel"];
+    public static string VeedBvLabel => FilterScribeModalLangProvider.Current["SrcScribe.VeedBvLabel"];
+    public static string VeedPryLabel => FilterScribeModalLangProvider.Current["SrcScribe.VeedPryLabel"];
+    public static string VeedPguLabel => FilterScribeModalLangProvider.Current["SrcScribe.VeedPguLabel"];
+    public static string VeedPbvLabel => FilterScribeModalLangProvider.Current["SrcScribe.VeedPbvLabel"];
+    public static string VeedPlanesLabel => FilterScribeModalLangProvider.Current["SrcScribe.VeedPlanesLabel"];
+    public static string VeedPlimitLabel => FilterScribeModalLangProvider.Current["SrcScribe.VeedPlimitLabel"];
+    public static string VeedMlimitLabel => FilterScribeModalLangProvider.Current["SrcScribe.VeedMlimitLabel"];
+    public static string VeedIndividualPlimitLabel => FilterScribeModalLangProvider.Current["SrcScribe.VeedIndividualPlimitLabel"];
+    public static string VeedIndividualMlimitLabel => FilterScribeModalLangProvider.Current["SrcScribe.VeedIndividualMlimitLabel"];
+    public static string SaltPepperTitle => FilterScribeModalLangProvider.Current["SrcScribe.SaltPepperTitle"];
+    public static string SaltPepperOptLabel => FilterScribeModalLangProvider.Current["SrcScribe.SaltPepperOptLabel"];
+    public static string SaltPepperSaltLabel => FilterScribeModalLangProvider.Current["SrcScribe.SaltPepperSaltLabel"];
+    public static string SaltPepperPepperLabel => FilterScribeModalLangProvider.Current["SrcScribe.SaltPepperPepperLabel"];
+    public static string SaltPepperBothLabel => FilterScribeModalLangProvider.Current["SrcScribe.SaltPepperBothLabel"];
+    public static string SaltPepperUvLabel => FilterScribeModalLangProvider.Current["SrcScribe.SaltPepperUvLabel"];
+    public static string SaltPepperAvgLabel => FilterScribeModalLangProvider.Current["SrcScribe.SaltPepperAvgLabel"];
+    public static string SaltPepperFeedbackLabel => FilterScribeModalLangProvider.Current["SrcScribe.SaltPepperFeedbackLabel"];
+    public static string SaltPepperFeedbackEnabledLabel => FilterScribeModalLangProvider.Current["SrcScribe.SaltPepperFeedbackEnabledLabel"];
+    public static string SaltPepperPlanesLabel => FilterScribeModalLangProvider.Current["SrcScribe.SaltPepperPlanesLabel"];
+    public static string SaltPepperTolLabel => FilterScribeModalLangProvider.Current["SrcScribe.SaltPepperTolLabel"];
+    public static List<string> FanToleranceTickLabels => GenerateScaledTickLabels(GenerateTickValues(0, 5, 6), 0.1);
+    public static List<int> FanToleranceTickValues => GenerateTickValues(0, 5, 6);
+    public static List<string> FanVpySpanTickLabels => GenerateIntegerTickLabels([3, 15, 27, 39, 51]);
+    public static List<int> FanVpySpanTickValues => [3, 15, 27, 39, 51];
+    public static List<string> MedianMaxgridTickLabels => GenerateIntegerTickLabels([3, 5, 7, 9, 11]);
+    public static List<int> MedianMaxgridTickValues => [3, 5, 7, 9, 11];
+    public static List<string> MeanVpyGridTickLabels => GenerateIntegerTickLabels([3, 5, 7, 9, 11]);
+    public static List<int> MeanVpyGridTickValues => [3, 5, 7, 9, 11];
+    public static List<string> MeanAvsGridTickLabels => GenerateIntegerTickLabels([3, 5, 7, 9, 11, 13, 15]);
+    public static List<int> MeanAvsGridTickValues => [3, 5, 7, 9, 11, 13, 15];
+    public static List<string> DeJitterThTickLabels => GenerateScaledTickLabels(GenerateTickValues(1, 10, 5), 0.05);
+    public static List<int> DeJitterThTickValues => GenerateTickValues(1, 10, 5);
+    public static List<string> StepFilterBoostTickLabels => GenerateScaledTickLabels(GenerateTickValues(5, 50, 5), 0.1);
+    public static List<int> StepFilterBoostTickValues => GenerateTickValues(5, 50, 5);
+    public static List<string> VeedLimitTickLabels => GenerateRangeTickLabels(0, 10);
+    public static List<string> MeanTolTickLabels => GenerateScaledTickLabels(GenerateTickValues(2, 100, 5), 0.01);
+    public static List<int> MeanTolTickValues => GenerateTickValues(2, 100, 5);
+    public static List<string> VeedRadTickLabels => GenerateRangeTickLabels(1, 8);
+    public static List<string> AvsVeedStrTickLabels => GenerateRangeTickLabels(1, 10);
+    public static List<string> VpyVeedStrTickLabels => GenerateRangeTickLabels(1, 8);
+    public static List<string> SaltPepperFeedbackTickLabels => GenerateRangeTickLabels(0, 10);
+    public static List<string> SaltPepperTolTickLabels => GenerateIntegerTickLabels([0, 1, 2, 3, 4, 5]);
+
+    // Fan: AVS span odd 3..W/4 (51 fallback without a source); VCM span
+    // odd 3..51. plus/minus are tenths 0..5 (0.0..0.5).
+    private int _avsFanSpan = 7, _vpyFanSpan = 5;
+    private int _avsFanPlusTick = 1, _avsFanMinusTick = 1, _vpyFanPlusTick = 1, _vpyFanMinusTick = 1;
+    private bool _avsFanEdge = true, _avsFanUv = true, _vpyFanEdge = true, _vpyFanUv = true;
+    public int AvsFanSpanMaximum => HasSource ? Math.Max(3, SourceWidth / 4) : 51;
+    public List<string> AvsFanSpanTickLabels => GenerateRangeTickLabels(3, AvsFanSpanMaximum);
+    public int AvsFanSpan { get => _avsFanSpan; set { if (SetProperty(ref _avsFanSpan, SnapToOdd(value, 3, AvsFanSpanMaximum))) NotifyFanProperties(); } }
+    public int VpyFanSpan { get => _vpyFanSpan; set { if (SetProperty(ref _vpyFanSpan, SnapToOdd(value, 3, 51))) NotifyFanProperties(); } }
+    public int AvsFanPlusTick { get => _avsFanPlusTick; set { if (SetProperty(ref _avsFanPlusTick, Math.Clamp(value, 0, 5))) NotifyFanProperties(); } }
+    public int AvsFanMinusTick { get => _avsFanMinusTick; set { if (SetProperty(ref _avsFanMinusTick, Math.Clamp(value, 0, 5))) NotifyFanProperties(); } }
+    public int VpyFanPlusTick { get => _vpyFanPlusTick; set { if (SetProperty(ref _vpyFanPlusTick, Math.Clamp(value, 0, 5))) NotifyFanProperties(); } }
+    public int VpyFanMinusTick { get => _vpyFanMinusTick; set { if (SetProperty(ref _vpyFanMinusTick, Math.Clamp(value, 0, 5))) NotifyFanProperties(); } }
+    public string AvsFanPlusText => FormatTrimmedDecimal(_avsFanPlusTick * 0.1);
+    public string AvsFanMinusText => FormatTrimmedDecimal(_avsFanMinusTick * 0.1);
+    public string VpyFanPlusText => FormatTrimmedDecimal(_vpyFanPlusTick * 0.1);
+    public string VpyFanMinusText => FormatTrimmedDecimal(_vpyFanMinusTick * 0.1);
+    public bool AvsFanEdge { get => _avsFanEdge; set { if (SetProperty(ref _avsFanEdge, value)) NotifyFanProperties(); } }
+    public bool AvsFanUv { get => _avsFanUv; set { if (SetProperty(ref _avsFanUv, value)) NotifyFanProperties(); } }
+    public bool VpyFanEdge { get => _vpyFanEdge; set { if (SetProperty(ref _vpyFanEdge, value)) NotifyFanProperties(); } }
+    public bool VpyFanUv { get => _vpyFanUv; set { if (SetProperty(ref _vpyFanUv, value)) NotifyFanProperties(); } }
+    public string AvsFanFilter => string.Join("\r\n",
+        [$"LoadPlugin(\"{ManyPlusPluginPath}\")",
+         $"Fan(span={_avsFanSpan}, edge={_avsFanEdge.ToString().ToLowerInvariant()}, uv={_avsFanUv.ToString().ToLowerInvariant()}, plus={AvsFanPlusText}, minus={AvsFanMinusText})"]);
+    public string AvsFanFilterDisplay => BuildPluginLoadDisplay(AvsFanFilter);
+    public string VpyFanFilter => string.Join("\r\n",
+        [$"core.std.LoadPlugin(r\"{VcmPluginPath}\")",
+         $"src = core.vcm.Fan(src, span={_vpyFanSpan}, edge={(_vpyFanEdge ? 1 : 0)}, plus={VpyFanPlusText}, minus={VpyFanMinusText}, uv={(_vpyFanUv ? 1 : 0)})"]);
+    public string VpyFanFilterDisplay => BuildPluginLoadDisplay(VpyFanFilter);
+    private void NotifyFanProperties() => NotifyProperties(
+        nameof(AvsFanSpan), nameof(AvsFanSpanMaximum), nameof(AvsFanSpanTickLabels),
+        nameof(VpyFanSpan), nameof(AvsFanPlusTick), nameof(AvsFanMinusTick),
+        nameof(VpyFanPlusTick), nameof(VpyFanMinusTick), nameof(AvsFanPlusText),
+        nameof(AvsFanMinusText), nameof(VpyFanPlusText), nameof(VpyFanMinusText),
+        nameof(AvsFanEdge), nameof(AvsFanUv), nameof(VpyFanEdge), nameof(VpyFanUv),
+        nameof(AvsFanFilter), nameof(AvsFanFilterDisplay),
+        nameof(VpyFanFilter), nameof(VpyFanFilterDisplay));
+
+    // Median: AVS yy/uu/vv booleans, VCM plane[3]; at least one plane.
+    private int _avsMedianMaxgrid = 5, _vpyMedianMaxgrid = 5;
+    private bool _avsMedianYy = true, _avsMedianUu, _avsMedianVv;
+    private bool _vpyMedianPlane0 = true, _vpyMedianPlane1 = true, _vpyMedianPlane2 = true;
+    public int AvsMedianMaxgrid { get => _avsMedianMaxgrid; set { if (SetProperty(ref _avsMedianMaxgrid, SnapToOdd(value, 3, 11))) NotifyMedianProperties(); } }
+    public int VpyMedianMaxgrid { get => _vpyMedianMaxgrid; set { if (SetProperty(ref _vpyMedianMaxgrid, SnapToOdd(value, 3, 11))) NotifyMedianProperties(); } }
+    public bool AvsMedianYy { get => _avsMedianYy; set { if (SetProperty(ref _avsMedianYy, value)) NotifyMedianProperties(); } }
+    public bool AvsMedianUu { get => _avsMedianUu; set { if (SetProperty(ref _avsMedianUu, value)) NotifyMedianProperties(); } }
+    public bool AvsMedianVv { get => _avsMedianVv; set { if (SetProperty(ref _avsMedianVv, value)) NotifyMedianProperties(); } }
+    public bool VpyMedianPlane0 { get => _vpyMedianPlane0; set { if (SetProperty(ref _vpyMedianPlane0, value)) NotifyMedianProperties(); } }
+    public bool VpyMedianPlane1 { get => _vpyMedianPlane1; set { if (SetProperty(ref _vpyMedianPlane1, value)) NotifyMedianProperties(); } }
+    public bool VpyMedianPlane2 { get => _vpyMedianPlane2; set { if (SetProperty(ref _vpyMedianPlane2, value)) NotifyMedianProperties(); } }
+    public bool AvsMedianHasPlane => _avsMedianYy || _avsMedianUu || _avsMedianVv;
+    public bool VpyMedianHasPlane => _vpyMedianPlane0 || _vpyMedianPlane1 || _vpyMedianPlane2;
+    public string AvsMedianFilter => AvsMedianHasPlane ? string.Join("\r\n",
+        [$"LoadPlugin(\"{ManyPlusPluginPath}\")",
+         $"Median(maxgrid={_avsMedianMaxgrid}, yy={_avsMedianYy.ToString().ToLowerInvariant()}, uu={_avsMedianUu.ToString().ToLowerInvariant()}, vv={_avsMedianVv.ToString().ToLowerInvariant()})"])
+        : LangProviderBase.NAText;
+    public string AvsMedianFilterDisplay => BuildPluginLoadDisplay(AvsMedianFilter);
+    public string VpyMedianFilter => VpyMedianHasPlane ? string.Join("\r\n",
+        [$"core.std.LoadPlugin(r\"{VcmPluginPath}\")",
+         $"src = core.vcm.Median(src, maxgrid={_vpyMedianMaxgrid}, plane=[{(_vpyMedianPlane0 ? 1 : 0)}, {(_vpyMedianPlane1 ? 1 : 0)}, {(_vpyMedianPlane2 ? 1 : 0)}])"])
+        : LangProviderBase.NAText;
+    public string VpyMedianFilterDisplay => BuildPluginLoadDisplay(VpyMedianFilter);
+    private void NotifyMedianProperties() => NotifyProperties(
+        nameof(AvsMedianMaxgrid), nameof(VpyMedianMaxgrid), nameof(AvsMedianYy),
+        nameof(AvsMedianUu), nameof(AvsMedianVv), nameof(VpyMedianPlane0),
+        nameof(VpyMedianPlane1), nameof(VpyMedianPlane2), nameof(AvsMedianHasPlane),
+        nameof(VpyMedianHasPlane), nameof(AvsMedianFilter), nameof(AvsMedianFilterDisplay),
+        nameof(VpyMedianFilter), nameof(VpyMedianFilterDisplay));
+
+    // Mean: AVS grid odd 3..15, tol hundredths (0.02..1.0, default 0.1),
+    // uv; VCM grid odd 3..11, tol hundredths (default 0.05).
+    private int _avsMeanGrid = 5, _vpyMeanGrid = 5;
+    private int _avsMeanTolTick = 10, _vpyMeanTolTick = 5;
+    private bool _avsMeanUv = true;
+    public int AvsMeanGrid { get => _avsMeanGrid; set { if (SetProperty(ref _avsMeanGrid, SnapToOdd(value, 3, 15))) NotifyMeanProperties(); } }
+    public int VpyMeanGrid { get => _vpyMeanGrid; set { if (SetProperty(ref _vpyMeanGrid, SnapToOdd(value, 3, 11))) NotifyMeanProperties(); } }
+    public int AvsMeanTolTick { get => _avsMeanTolTick; set { if (SetProperty(ref _avsMeanTolTick, Math.Clamp(value, 2, 100))) NotifyMeanProperties(); } }
+    public int VpyMeanTolTick { get => _vpyMeanTolTick; set { if (SetProperty(ref _vpyMeanTolTick, Math.Clamp(value, 2, 100))) NotifyMeanProperties(); } }
+    public string AvsMeanTolText => FormatHundredths(_avsMeanTolTick);
+    public string VpyMeanTolText => FormatHundredths(_vpyMeanTolTick);
+    public bool AvsMeanUv { get => _avsMeanUv; set { if (SetProperty(ref _avsMeanUv, value)) NotifyMeanProperties(); } }
+    public string AvsMeanFilter => string.Join("\r\n",
+        [$"LoadPlugin(\"{ManyPlusPluginPath}\")",
+         $"Mean(grid={_avsMeanGrid}, tol={AvsMeanTolText}, uv={_avsMeanUv.ToString().ToLowerInvariant()})"]);
+    public string AvsMeanFilterDisplay => BuildPluginLoadDisplay(AvsMeanFilter);
+    public string VpyMeanFilter => string.Join("\r\n",
+        [$"core.std.LoadPlugin(r\"{VcmPluginPath}\")",
+         $"src = core.vcm.Mean(src, grid={_vpyMeanGrid}, tol={VpyMeanTolText})"]);
+    public string VpyMeanFilterDisplay => BuildPluginLoadDisplay(VpyMeanFilter);
+    private void NotifyMeanProperties() => NotifyProperties(
+        nameof(AvsMeanGrid), nameof(VpyMeanGrid), nameof(AvsMeanTolTick),
+        nameof(VpyMeanTolTick), nameof(AvsMeanTolText), nameof(VpyMeanTolText),
+        nameof(AvsMeanUv), nameof(AvsMeanFilter), nameof(AvsMeanFilterDisplay),
+        nameof(VpyMeanFilter), nameof(VpyMeanFilterDisplay));
+
+    // DeJitter: jmax dynamic <= W/4; th/thresh ticks 1..10 (0.05..0.50);
+    // wsyn <= W - jmax (VCM also <= 40). jmax re-clamps wsyn.
+    private int _avsDeJitterJmax = 32, _vpyDeJitterJmax = 40;
+    private int _avsDeJitterThTick = 5, _vpyDeJitterThTick = 2;
+    private int _avsDeJitterWsyn = 10, _vpyDeJitterWsyn = 20;
+    public int AvsDeJitterJmaxMaximum => HasSource ? Math.Max(4, SourceWidth / 4) : 32;
+    public int VpyDeJitterJmaxMaximum => HasSource ? Math.Max(1, SourceWidth / 4) : 40;
+    public int AvsDeJitterWsynMaximum => HasSource ? Math.Max(0, SourceWidth - _avsDeJitterJmax) : 320;
+    public int VpyDeJitterWsynMaximum => HasSource ? Math.Min(40, Math.Max(0, SourceWidth - _vpyDeJitterJmax)) : 40;
+    public List<string> AvsDeJitterJmaxTickLabels => GenerateRangeTickLabels(4, AvsDeJitterJmaxMaximum);
+    public List<string> VpyDeJitterJmaxTickLabels => GenerateRangeTickLabels(1, VpyDeJitterJmaxMaximum);
+    public List<string> AvsDeJitterWsynTickLabels => GenerateRangeTickLabels(0, AvsDeJitterWsynMaximum);
+    public List<string> VpyDeJitterWsynTickLabels => GenerateRangeTickLabels(0, VpyDeJitterWsynMaximum);
+    public int AvsDeJitterJmax
+    {
+        get => _avsDeJitterJmax;
+        set
+        {
+            if (!SetProperty(ref _avsDeJitterJmax, Math.Clamp(value, 4, AvsDeJitterJmaxMaximum))) return;
+            SetProperty(ref _avsDeJitterWsyn, Math.Clamp(_avsDeJitterWsyn, 0, AvsDeJitterWsynMaximum), nameof(AvsDeJitterWsyn));
+            NotifyDeJitterProperties();
+        }
+    }
+    public int VpyDeJitterJmax
+    {
+        get => _vpyDeJitterJmax;
+        set
+        {
+            if (!SetProperty(ref _vpyDeJitterJmax, Math.Clamp(value, 1, VpyDeJitterJmaxMaximum))) return;
+            SetProperty(ref _vpyDeJitterWsyn, Math.Clamp(_vpyDeJitterWsyn, 0, VpyDeJitterWsynMaximum), nameof(VpyDeJitterWsyn));
+            NotifyDeJitterProperties();
+        }
+    }
+    public int AvsDeJitterThTick { get => _avsDeJitterThTick; set { if (SetProperty(ref _avsDeJitterThTick, Math.Clamp(value, 1, 10))) NotifyDeJitterProperties(); } }
+    public int VpyDeJitterThTick { get => _vpyDeJitterThTick; set { if (SetProperty(ref _vpyDeJitterThTick, Math.Clamp(value, 1, 10))) NotifyDeJitterProperties(); } }
+    public string AvsDeJitterThText => FormatTrimmedDecimal(_avsDeJitterThTick * 0.05);
+    public string VpyDeJitterThText => FormatTrimmedDecimal(_vpyDeJitterThTick * 0.05);
+    public int AvsDeJitterWsyn { get => _avsDeJitterWsyn; set { if (SetProperty(ref _avsDeJitterWsyn, Math.Clamp(value, 0, AvsDeJitterWsynMaximum))) NotifyDeJitterProperties(); } }
+    public int VpyDeJitterWsyn { get => _vpyDeJitterWsyn; set { if (SetProperty(ref _vpyDeJitterWsyn, Math.Clamp(value, 0, VpyDeJitterWsynMaximum))) NotifyDeJitterProperties(); } }
+    // DeJitter requires full-resolution planes (YUV444). When the source is
+    // YUV420/YUV422, wrap it in fmtconv resample calls: up to YUV444, filter,
+    // then back to the source subsampling (spline36, chroma placed left, as in
+    // the chroma-subsampling filters). Gray sources skip the wrapper: a gray
+    // clip is a single full-resolution plane already accepted directly (VCM
+    // accepts RGB / YUV444 / Gray; AVS accepts planar), so there is no chroma
+    // to upsample. Already-YUV444 / unknown sources likewise skip it.
+    private static string FmtconvPluginPath => Path.Combine(
+        Environment.Is64BitProcess
+            ? BundledToolPathResolver.ResolveFolder("x64-AVS-VS-plugins")
+            : BundledToolPathResolver.ResolveFolder("x86-AVS-VS-plugins"),
+        "fmtconv.dll");
+
+    private string? DeJitterSourceCss => _sourceFormat.LooksLikeGray ? null : SourceChromaSubsampling switch
+    {
+        ChromaSubsampling.Yuv420 => "420",
+        ChromaSubsampling.Yuv422 => "422",
+        _ => null
+    };
+
+    public string AvsDeJitterFilter
+    {
+        get
+        {
+            string filter = $"DeJitter(jmax={_avsDeJitterJmax}, th={AvsDeJitterThText}, wsyn={_avsDeJitterWsyn})";
+            if (DeJitterSourceCss is not string css) return string.Join("\r\n",
+                [$"LoadPlugin(\"{ManyPlusPluginPath}\")", filter]);
+            string upPlacement = SourceChromaSubsampling == ChromaSubsampling.Yuv422 && SourceChromaLocation != null
+                ? $"cplaces=\"{SourceChromaLocation}\", cplaced=\"left\""
+                : "cplace=\"left\"";
+            return string.Join("\r\n",
+                [$"LoadPlugin(\"{ManyPlusPluginPath}\")",
+                 $"LoadPlugin(\"{FmtconvPluginPath}\")",
+                 $"fmtc_resample(css=\"444\", kernel=\"spline36\", {upPlacement})",
+                 filter,
+                 $"fmtc_resample(css=\"{css}\", kernel=\"spline36\", cplace=\"left\")"]);
+        }
+    }
+    public string AvsDeJitterFilterDisplay => BuildPluginLoadDisplay(AvsDeJitterFilter);
+    public string VpyDeJitterFilter
+    {
+        get
+        {
+            string filter = $"src = core.vcm.DeJitter(src, jmax={_vpyDeJitterJmax}, thresh={VpyDeJitterThText}, wsyn={_vpyDeJitterWsyn})";
+            if (DeJitterSourceCss is not string css) return string.Join("\r\n",
+                [$"core.std.LoadPlugin(r\"{VcmPluginPath}\")", filter]);
+            string upPlacement = SourceChromaSubsampling == ChromaSubsampling.Yuv422 && SourceChromaLocation != null
+                ? $", cplace_in=\"{SourceChromaLocation}\""
+                : string.Empty;
+            return string.Join("\r\n",
+                [$"core.std.LoadPlugin(r\"{VcmPluginPath}\")",
+                 $"core.std.LoadPlugin(r\"{FmtconvPluginPath}\")",
+                 $"src = core.fmtc.resample(src, css=\"444\", kernel=\"spline36\", cplace=\"left\"{upPlacement})",
+                 filter,
+                 $"src = core.fmtc.resample(src, css=\"{css}\", kernel=\"spline36\", cplace=\"left\")"]);
+        }
+    }
+    public string VpyDeJitterFilterDisplay => BuildPluginLoadDisplay(VpyDeJitterFilter);
+    private void NotifyDeJitterProperties() => NotifyProperties(
+        nameof(AvsDeJitterJmax), nameof(VpyDeJitterJmax), nameof(AvsDeJitterJmaxMaximum),
+        nameof(VpyDeJitterJmaxMaximum), nameof(AvsDeJitterJmaxTickLabels),
+        nameof(VpyDeJitterJmaxTickLabels), nameof(AvsDeJitterWsynMaximum),
+        nameof(VpyDeJitterWsynMaximum), nameof(AvsDeJitterWsynTickLabels),
+        nameof(VpyDeJitterWsynTickLabels), nameof(AvsDeJitterThTick), nameof(VpyDeJitterThTick),
+        nameof(AvsDeJitterThText), nameof(VpyDeJitterThText), nameof(AvsDeJitterWsyn),
+        nameof(VpyDeJitterWsyn), nameof(AvsDeJitterFilter), nameof(AvsDeJitterFilterDisplay),
+        nameof(VpyDeJitterFilter), nameof(VpyDeJitterFilterDisplay));
+
+    // StepFilter: boost tenths 5..50 (0.5..5.0); segments 16..W/2 / H/2
+    // (0/full-frame omitted). AVS clip bool, VCM limit 0/1.
+    private int _avsStepFilterBoostTick = 10, _vpyStepFilterBoostTick = 10;
+    private int _avsStepFilterSegmentHor = 64, _avsStepFilterSegmentVert = 64;
+    private int _vpyStepFilterSegmentHor = 60, _vpyStepFilterSegmentVert = 60;
+    private bool _avsStepFilterAdd = true, _avsStepFilterClip = true, _vpyStepFilterAdd = true, _vpyStepFilterLimit;
+    public int StepFilterSegmentHorMaximum => HasSource ? Math.Max(16, SourceWidth / 2) : 64;
+    public int StepFilterSegmentVertMaximum => HasSource ? Math.Max(16, SourceHeight / 2) : 64;
+    public List<string> StepFilterSegmentHorTickLabels => GenerateRangeTickLabels(16, StepFilterSegmentHorMaximum);
+    public List<string> StepFilterSegmentVertTickLabels => GenerateRangeTickLabels(16, StepFilterSegmentVertMaximum);
+    public int AvsStepFilterBoostTick { get => _avsStepFilterBoostTick; set { if (SetProperty(ref _avsStepFilterBoostTick, Math.Clamp(value, 5, 50))) NotifyStepFilterProperties(); } }
+    public int VpyStepFilterBoostTick { get => _vpyStepFilterBoostTick; set { if (SetProperty(ref _vpyStepFilterBoostTick, Math.Clamp(value, 5, 50))) NotifyStepFilterProperties(); } }
+    public string AvsStepFilterBoostText => FormatTrimmedDecimal(_avsStepFilterBoostTick * 0.1);
+    public string VpyStepFilterBoostText => FormatTrimmedDecimal(_vpyStepFilterBoostTick * 0.1);
+    public int AvsStepFilterSegmentHor { get => _avsStepFilterSegmentHor; set { if (SetProperty(ref _avsStepFilterSegmentHor, Math.Clamp(value, 16, StepFilterSegmentHorMaximum))) NotifyStepFilterProperties(); } }
+    public int AvsStepFilterSegmentVert { get => _avsStepFilterSegmentVert; set { if (SetProperty(ref _avsStepFilterSegmentVert, Math.Clamp(value, 16, StepFilterSegmentVertMaximum))) NotifyStepFilterProperties(); } }
+    public int VpyStepFilterSegmentHor { get => _vpyStepFilterSegmentHor; set { if (SetProperty(ref _vpyStepFilterSegmentHor, Math.Clamp(value, 16, StepFilterSegmentHorMaximum))) NotifyStepFilterProperties(); } }
+    public int VpyStepFilterSegmentVert { get => _vpyStepFilterSegmentVert; set { if (SetProperty(ref _vpyStepFilterSegmentVert, Math.Clamp(value, 16, StepFilterSegmentVertMaximum))) NotifyStepFilterProperties(); } }
+    public bool AvsStepFilterAdd { get => _avsStepFilterAdd; set { if (SetProperty(ref _avsStepFilterAdd, value)) NotifyStepFilterProperties(); } }
+    public bool AvsStepFilterClip { get => _avsStepFilterClip; set { if (SetProperty(ref _avsStepFilterClip, value)) NotifyStepFilterProperties(); } }
+    public bool VpyStepFilterAdd { get => _vpyStepFilterAdd; set { if (SetProperty(ref _vpyStepFilterAdd, value)) NotifyStepFilterProperties(); } }
+    public bool VpyStepFilterLimit { get => _vpyStepFilterLimit; set { if (SetProperty(ref _vpyStepFilterLimit, value)) NotifyStepFilterProperties(); } }
+    public string AvsStepFilterFilter => string.Join("\r\n",
+        [$"LoadPlugin(\"{ManyPlusPluginPath}\")",
+         $"StepFilter(add={_avsStepFilterAdd.ToString().ToLowerInvariant()}, boost={AvsStepFilterBoostText}, segmenthor={_avsStepFilterSegmentHor}, segmentvert={_avsStepFilterSegmentVert}, clip={_avsStepFilterClip.ToString().ToLowerInvariant()})"]);
+    public string AvsStepFilterFilterDisplay => BuildPluginLoadDisplay(AvsStepFilterFilter);
+    public string VpyStepFilterFilter => string.Join("\r\n",
+        [$"core.std.LoadPlugin(r\"{VcmPluginPath}\")",
+         $"src = core.vcm.StepFilter(src, add={(_vpyStepFilterAdd ? 1 : 0)}, boost={VpyStepFilterBoostText}, segmenthor={_vpyStepFilterSegmentHor}, segmentvert={_vpyStepFilterSegmentVert}, limit={(_vpyStepFilterLimit ? 1 : 0)})"]);
+    public string VpyStepFilterFilterDisplay => BuildPluginLoadDisplay(VpyStepFilterFilter);
+    private void NotifyStepFilterProperties() => NotifyProperties(
+        nameof(AvsStepFilterBoostTick), nameof(VpyStepFilterBoostTick),
+        nameof(AvsStepFilterBoostText), nameof(VpyStepFilterBoostText),
+        nameof(AvsStepFilterSegmentHor), nameof(AvsStepFilterSegmentVert),
+        nameof(VpyStepFilterSegmentHor), nameof(VpyStepFilterSegmentVert),
+        nameof(StepFilterSegmentHorMaximum), nameof(StepFilterSegmentVertMaximum),
+        nameof(StepFilterSegmentHorTickLabels), nameof(StepFilterSegmentVertTickLabels),
+        nameof(AvsStepFilterAdd), nameof(AvsStepFilterClip), nameof(VpyStepFilterAdd),
+        nameof(VpyStepFilterLimit), nameof(AvsStepFilterFilter), nameof(AvsStepFilterFilterDisplay),
+        nameof(VpyStepFilterFilter), nameof(VpyStepFilterFilterDisplay));
+
+    // Veed (AVS): shared P-limit by default (only the first slider shown,
+    // the others hidden and emitted from it); turning individual on
+    // snapshots the shared value into the hidden sliders and unbinds them.
+    private int _avsVeedRad = 4, _avsVeedStr = 4;
+    private bool _avsVeedRy, _avsVeedGu = true, _avsVeedBv = true;
+    private int _avsVeedPry = 2, _avsVeedPgu = 2, _avsVeedPbv = 2;
+    private bool _avsVeedIndividualPlimit;
+    public int AvsVeedRad { get => _avsVeedRad; set { if (SetProperty(ref _avsVeedRad, Math.Clamp(value, 1, 8))) NotifyVeedProperties(); } }
+    public int AvsVeedStr { get => _avsVeedStr; set { if (SetProperty(ref _avsVeedStr, Math.Clamp(value, 1, 10))) NotifyVeedProperties(); } }
+    public bool AvsVeedRy { get => _avsVeedRy; set { if (SetProperty(ref _avsVeedRy, value)) NotifyVeedProperties(); } }
+    public bool AvsVeedGu { get => _avsVeedGu; set { if (SetProperty(ref _avsVeedGu, value)) NotifyVeedProperties(); } }
+    public bool AvsVeedBv { get => _avsVeedBv; set { if (SetProperty(ref _avsVeedBv, value)) NotifyVeedProperties(); } }
+    public int AvsVeedPry { get => _avsVeedPry; set { if (SetProperty(ref _avsVeedPry, Math.Clamp(value, 0, 10))) NotifyVeedProperties(); } }
+    public int AvsVeedPgu { get => _avsVeedPgu; set { if (SetProperty(ref _avsVeedPgu, Math.Clamp(value, 0, 10))) NotifyVeedProperties(); } }
+    public int AvsVeedPbv { get => _avsVeedPbv; set { if (SetProperty(ref _avsVeedPbv, Math.Clamp(value, 0, 10))) NotifyVeedProperties(); } }
+    public bool AvsVeedIndividualPlimit
+    {
+        get => _avsVeedIndividualPlimit;
+        set
+        {
+            if (!SetProperty(ref _avsVeedIndividualPlimit, value)) return;
+            if (value)
+            {
+                SetProperty(ref _avsVeedPgu, _avsVeedPry, nameof(AvsVeedPgu));
+                SetProperty(ref _avsVeedPbv, _avsVeedPry, nameof(AvsVeedPbv));
+            }
+            NotifyVeedProperties();
+        }
+    }
+    public bool AvsVeedHasPlane => _avsVeedRy || _avsVeedGu || _avsVeedBv;
+    public string AvsVeedFilter => AvsVeedHasPlane ? string.Join("\r\n",
+        [$"LoadPlugin(\"{ManyPlusPluginPath}\")",
+         $"Veed(rad={_avsVeedRad}, str={_avsVeedStr}, ry={_avsVeedRy.ToString().ToLowerInvariant()}, gu={_avsVeedGu.ToString().ToLowerInvariant()}, bv={_avsVeedBv.ToString().ToLowerInvariant()}, pry={_avsVeedPry}, pgu={(_avsVeedIndividualPlimit ? _avsVeedPgu : _avsVeedPry)}, pbv={(_avsVeedIndividualPlimit ? _avsVeedPbv : _avsVeedPry)})"])
+        : LangProviderBase.NAText;
+    public string AvsVeedFilterDisplay => BuildPluginLoadDisplay(AvsVeedFilter);
+
+    // Veed (VCM): same shared/individual scheme for plimit and mlimit.
+    private int _vpyVeedStr = 4, _vpyVeedRad = 4;
+    private bool _vpyVeedPlane0, _vpyVeedPlane1 = true, _vpyVeedPlane2 = true;
+    private int _vpyVeedPlimit0 = 2, _vpyVeedPlimit1 = 2, _vpyVeedPlimit2 = 2;
+    private int _vpyVeedMlimit0 = 2, _vpyVeedMlimit1 = 2, _vpyVeedMlimit2 = 2;
+    private bool _vpyVeedIndividualPlimit, _vpyVeedIndividualMlimit;
+    public int VpyVeedStr { get => _vpyVeedStr; set { if (SetProperty(ref _vpyVeedStr, Math.Clamp(value, 1, 8))) NotifyVeedProperties(); } }
+    public int VpyVeedRad { get => _vpyVeedRad; set { if (SetProperty(ref _vpyVeedRad, Math.Clamp(value, 1, 8))) NotifyVeedProperties(); } }
+    public bool VpyVeedPlane0 { get => _vpyVeedPlane0; set { if (SetProperty(ref _vpyVeedPlane0, value)) NotifyVeedProperties(); } }
+    public bool VpyVeedPlane1 { get => _vpyVeedPlane1; set { if (SetProperty(ref _vpyVeedPlane1, value)) NotifyVeedProperties(); } }
+    public bool VpyVeedPlane2 { get => _vpyVeedPlane2; set { if (SetProperty(ref _vpyVeedPlane2, value)) NotifyVeedProperties(); } }
+    public int VpyVeedPlimit0 { get => _vpyVeedPlimit0; set { if (SetProperty(ref _vpyVeedPlimit0, Math.Clamp(value, 0, 10))) NotifyVeedProperties(); } }
+    public int VpyVeedPlimit1 { get => _vpyVeedPlimit1; set { if (SetProperty(ref _vpyVeedPlimit1, Math.Clamp(value, 0, 10))) NotifyVeedProperties(); } }
+    public int VpyVeedPlimit2 { get => _vpyVeedPlimit2; set { if (SetProperty(ref _vpyVeedPlimit2, Math.Clamp(value, 0, 10))) NotifyVeedProperties(); } }
+    public int VpyVeedMlimit0 { get => _vpyVeedMlimit0; set { if (SetProperty(ref _vpyVeedMlimit0, Math.Clamp(value, 0, 10))) NotifyVeedProperties(); } }
+    public int VpyVeedMlimit1 { get => _vpyVeedMlimit1; set { if (SetProperty(ref _vpyVeedMlimit1, Math.Clamp(value, 0, 10))) NotifyVeedProperties(); } }
+    public int VpyVeedMlimit2 { get => _vpyVeedMlimit2; set { if (SetProperty(ref _vpyVeedMlimit2, Math.Clamp(value, 0, 10))) NotifyVeedProperties(); } }
+    public bool VpyVeedIndividualPlimit
+    {
+        get => _vpyVeedIndividualPlimit;
+        set
+        {
+            if (!SetProperty(ref _vpyVeedIndividualPlimit, value)) return;
+            if (value)
+            {
+                SetProperty(ref _vpyVeedPlimit1, _vpyVeedPlimit0, nameof(VpyVeedPlimit1));
+                SetProperty(ref _vpyVeedPlimit2, _vpyVeedPlimit0, nameof(VpyVeedPlimit2));
+            }
+            NotifyVeedProperties();
+        }
+    }
+    public bool VpyVeedIndividualMlimit
+    {
+        get => _vpyVeedIndividualMlimit;
+        set
+        {
+            if (!SetProperty(ref _vpyVeedIndividualMlimit, value)) return;
+            if (value)
+            {
+                SetProperty(ref _vpyVeedMlimit1, _vpyVeedMlimit0, nameof(VpyVeedMlimit1));
+                SetProperty(ref _vpyVeedMlimit2, _vpyVeedMlimit0, nameof(VpyVeedMlimit2));
+            }
+            NotifyVeedProperties();
+        }
+    }
+    public bool VpyVeedHasPlane => _vpyVeedPlane0 || _vpyVeedPlane1 || _vpyVeedPlane2;
+    public string VpyVeedFilter => VpyVeedHasPlane ? string.Join("\r\n",
+        [$"core.std.LoadPlugin(r\"{VcmPluginPath}\")",
+         $"src = core.vcm.Veed(src, str={_vpyVeedStr}, rad={_vpyVeedRad}, planes=[{(_vpyVeedPlane0 ? 1 : 0)}, {(_vpyVeedPlane1 ? 1 : 0)}, {(_vpyVeedPlane2 ? 1 : 0)}], plimit=[{_vpyVeedPlimit0}, {(_vpyVeedIndividualPlimit ? _vpyVeedPlimit1 : _vpyVeedPlimit0)}, {(_vpyVeedIndividualPlimit ? _vpyVeedPlimit2 : _vpyVeedPlimit0)}], mlimit=[{_vpyVeedMlimit0}, {(_vpyVeedIndividualMlimit ? _vpyVeedMlimit1 : _vpyVeedMlimit0)}, {(_vpyVeedIndividualMlimit ? _vpyVeedMlimit2 : _vpyVeedMlimit0)}])"])
+        : LangProviderBase.NAText;
+    public string VpyVeedFilterDisplay => BuildPluginLoadDisplay(VpyVeedFilter);
+    private void NotifyVeedProperties() => NotifyProperties(
+        nameof(AvsVeedRad), nameof(AvsVeedStr), nameof(AvsVeedRy), nameof(AvsVeedGu),
+        nameof(AvsVeedBv), nameof(AvsVeedPry), nameof(AvsVeedPgu), nameof(AvsVeedPbv),
+        nameof(AvsVeedIndividualPlimit), nameof(AvsVeedHasPlane),
+        nameof(AvsVeedFilter), nameof(AvsVeedFilterDisplay), nameof(VpyVeedStr),
+        nameof(VpyVeedRad), nameof(VpyVeedPlane0), nameof(VpyVeedPlane1),
+        nameof(VpyVeedPlane2), nameof(VpyVeedPlimit0), nameof(VpyVeedPlimit1),
+        nameof(VpyVeedPlimit2), nameof(VpyVeedMlimit0), nameof(VpyVeedMlimit1),
+        nameof(VpyVeedMlimit2), nameof(VpyVeedIndividualPlimit),
+        nameof(VpyVeedIndividualMlimit), nameof(VpyVeedHasPlane),
+        nameof(VpyVeedFilter), nameof(VpyVeedFilterDisplay));
+
+    // SaltPepper (AVS): opt single-select (salt/pepper/both); feedback
+    // only emitted when avg and the optional-slider toggle are both on.
+    private string _avsSaltPepperOpt = "both";
+    private bool _avsSaltPepperUv = true, _avsSaltPepperAvg = true, _avsSaltPepperFeedbackEnabled;
+    private int _avsSaltPepperFeedback = 3;
+    public bool IsAvsSaltPepperSalt { get => _avsSaltPepperOpt == "salt"; set { if (value) SetAvsSaltPepperOpt("salt"); } }
+    public bool IsAvsSaltPepperPepper { get => _avsSaltPepperOpt == "pepper"; set { if (value) SetAvsSaltPepperOpt("pepper"); } }
+    public bool IsAvsSaltPepperBoth { get => _avsSaltPepperOpt == "both"; set { if (value) SetAvsSaltPepperOpt("both"); } }
+    private void SetAvsSaltPepperOpt(string opt)
+    {
+        if (_avsSaltPepperOpt == opt) return;
+        _avsSaltPepperOpt = opt;
+        NotifySaltPepperProperties();
+    }
+    public bool AvsSaltPepperUv { get => _avsSaltPepperUv; set { if (SetProperty(ref _avsSaltPepperUv, value)) NotifySaltPepperProperties(); } }
+    public bool AvsSaltPepperAvg { get => _avsSaltPepperAvg; set { if (SetProperty(ref _avsSaltPepperAvg, value)) NotifySaltPepperProperties(); } }
+    public bool AvsSaltPepperFeedbackEnabled { get => _avsSaltPepperFeedbackEnabled; set { if (SetProperty(ref _avsSaltPepperFeedbackEnabled, value)) NotifySaltPepperProperties(); } }
+    public int AvsSaltPepperFeedback { get => _avsSaltPepperFeedback; set { if (SetProperty(ref _avsSaltPepperFeedback, Math.Clamp(value, 0, 10))) NotifySaltPepperProperties(); } }
+    public string AvsSaltPepperFilter => string.Join("\r\n",
+        [$"LoadPlugin(\"{ManyPlusPluginPath}\")",
+         $"SaltPepper(opt=\"{_avsSaltPepperOpt}\", uv={_avsSaltPepperUv.ToString().ToLowerInvariant()}, avg={_avsSaltPepperAvg.ToString().ToLowerInvariant()}{(_avsSaltPepperAvg && _avsSaltPepperFeedbackEnabled ? $", feedback={_avsSaltPepperFeedback}" : string.Empty)})"]);
+    public string AvsSaltPepperFilterDisplay => BuildPluginLoadDisplay(AvsSaltPepperFilter);
+
+    // SaltPepper (VCM): planes checked -> 3 (both), unchecked -> 0; tol 0..5.
+    private bool _vpySaltPepperPlane0 = true, _vpySaltPepperPlane1 = true, _vpySaltPepperPlane2 = true;
+    private int _vpySaltPepperTol = 3;
+    private bool _vpySaltPepperAvg = true;
+    public bool VpySaltPepperPlane0 { get => _vpySaltPepperPlane0; set { if (SetProperty(ref _vpySaltPepperPlane0, value)) NotifySaltPepperProperties(); } }
+    public bool VpySaltPepperPlane1 { get => _vpySaltPepperPlane1; set { if (SetProperty(ref _vpySaltPepperPlane1, value)) NotifySaltPepperProperties(); } }
+    public bool VpySaltPepperPlane2 { get => _vpySaltPepperPlane2; set { if (SetProperty(ref _vpySaltPepperPlane2, value)) NotifySaltPepperProperties(); } }
+    public int VpySaltPepperTol { get => _vpySaltPepperTol; set { if (SetProperty(ref _vpySaltPepperTol, Math.Clamp(value, 0, 5))) NotifySaltPepperProperties(); } }
+    public bool VpySaltPepperAvg { get => _vpySaltPepperAvg; set { if (SetProperty(ref _vpySaltPepperAvg, value)) NotifySaltPepperProperties(); } }
+    public bool VpySaltPepperHasPlane => _vpySaltPepperPlane0 || _vpySaltPepperPlane1 || _vpySaltPepperPlane2;
+    public string VpySaltPepperFilter => VpySaltPepperHasPlane ? string.Join("\r\n",
+        [$"core.std.LoadPlugin(r\"{VcmPluginPath}\")",
+         $"src = core.vcm.SaltPepper(src, planes=[{(_vpySaltPepperPlane0 ? 3 : 0)}, {(_vpySaltPepperPlane1 ? 3 : 0)}, {(_vpySaltPepperPlane2 ? 3 : 0)}], tol={_vpySaltPepperTol}, avg={(_vpySaltPepperAvg ? 1 : 0)})"])
+        : LangProviderBase.NAText;
+    public string VpySaltPepperFilterDisplay => BuildPluginLoadDisplay(VpySaltPepperFilter);
+    private void NotifySaltPepperProperties() => NotifyProperties(
+        nameof(IsAvsSaltPepperSalt), nameof(IsAvsSaltPepperPepper), nameof(IsAvsSaltPepperBoth),
+        nameof(AvsSaltPepperUv), nameof(AvsSaltPepperAvg), nameof(AvsSaltPepperFeedbackEnabled),
+        nameof(AvsSaltPepperFeedback), nameof(AvsSaltPepperFilter), nameof(AvsSaltPepperFilterDisplay),
+        nameof(VpySaltPepperPlane0), nameof(VpySaltPepperPlane1), nameof(VpySaltPepperPlane2),
+        nameof(VpySaltPepperTol), nameof(VpySaltPepperAvg), nameof(VpySaltPepperHasPlane),
+        nameof(VpySaltPepperFilter), nameof(VpySaltPepperFilterDisplay));
 
     public bool CanInsertAvsRotateFilter => RotateMode > 0;
     public bool CanInsertVpyRotateFilter => RotateMode > 0;
@@ -10640,6 +11112,61 @@ public class FilterScribeVM : BaseVM
         OnPropertyChanged(nameof(PhaseStylizeTitle));
         OnPropertyChanged(nameof(PhaseOutputTitle));
         OnPropertyChanged(nameof(DenoiseGroupTitle));
+        OnPropertyChanged(nameof(DenoiseFrequencyDomainGroupTitle));
+        OnPropertyChanged(nameof(DenoiseManyPlusGroupTitle));
+        OnPropertyChanged(nameof(DenoiseVcmGroupTitle));
+        OnPropertyChanged(nameof(FanTitle));
+        OnPropertyChanged(nameof(FanSpanLabel));
+        OnPropertyChanged(nameof(FanEdgeLabel));
+        OnPropertyChanged(nameof(FanUvLabel));
+        OnPropertyChanged(nameof(FanPlusLabel));
+        OnPropertyChanged(nameof(FanMinusLabel));
+        OnPropertyChanged(nameof(MedianTitle));
+        OnPropertyChanged(nameof(MedianMaxgridLabel));
+        OnPropertyChanged(nameof(MedianYPlaneLabel));
+        OnPropertyChanged(nameof(MedianUPlaneLabel));
+        OnPropertyChanged(nameof(MedianVPlaneLabel));
+        OnPropertyChanged(nameof(MedianPlanesLabel));
+        OnPropertyChanged(nameof(MeanTitle));
+        OnPropertyChanged(nameof(MeanGridLabel));
+        OnPropertyChanged(nameof(MeanTolLabel));
+        OnPropertyChanged(nameof(MeanUvLabel));
+        OnPropertyChanged(nameof(DeJitterTitle));
+        OnPropertyChanged(nameof(DeJitterJmaxLabel));
+        OnPropertyChanged(nameof(DeJitterThLabel));
+        OnPropertyChanged(nameof(DeJitterWsynLabel));
+        OnPropertyChanged(nameof(StepFilterTitle));
+        OnPropertyChanged(nameof(StepFilterAddLabel));
+        OnPropertyChanged(nameof(StepFilterBoostLabel));
+        OnPropertyChanged(nameof(StepFilterSegmentHorLabel));
+        OnPropertyChanged(nameof(StepFilterSegmentVertLabel));
+        OnPropertyChanged(nameof(StepFilterClipLabel));
+        OnPropertyChanged(nameof(StepFilterLimitLabel));
+        OnPropertyChanged(nameof(VeedTitle));
+        OnPropertyChanged(nameof(VeedRadLabel));
+        OnPropertyChanged(nameof(VeedStrLabel));
+        OnPropertyChanged(nameof(VeedRyLabel));
+        OnPropertyChanged(nameof(VeedGuLabel));
+        OnPropertyChanged(nameof(VeedBvLabel));
+        OnPropertyChanged(nameof(VeedPryLabel));
+        OnPropertyChanged(nameof(VeedPguLabel));
+        OnPropertyChanged(nameof(VeedPbvLabel));
+        OnPropertyChanged(nameof(VeedPlanesLabel));
+        OnPropertyChanged(nameof(VeedPlimitLabel));
+        OnPropertyChanged(nameof(VeedMlimitLabel));
+        OnPropertyChanged(nameof(VeedIndividualPlimitLabel));
+        OnPropertyChanged(nameof(VeedIndividualMlimitLabel));
+        OnPropertyChanged(nameof(SaltPepperTitle));
+        OnPropertyChanged(nameof(SaltPepperOptLabel));
+        OnPropertyChanged(nameof(SaltPepperSaltLabel));
+        OnPropertyChanged(nameof(SaltPepperPepperLabel));
+        OnPropertyChanged(nameof(SaltPepperBothLabel));
+        OnPropertyChanged(nameof(SaltPepperUvLabel));
+        OnPropertyChanged(nameof(SaltPepperAvgLabel));
+        OnPropertyChanged(nameof(SaltPepperFeedbackLabel));
+        OnPropertyChanged(nameof(SaltPepperFeedbackEnabledLabel));
+        OnPropertyChanged(nameof(SaltPepperPlanesLabel));
+        OnPropertyChanged(nameof(SaltPepperTolLabel));
         OnPropertyChanged(nameof(ColorToneTitle));
         OnPropertyChanged(nameof(AvsPrefix));
         OnPropertyChanged(nameof(AvsSuffix));

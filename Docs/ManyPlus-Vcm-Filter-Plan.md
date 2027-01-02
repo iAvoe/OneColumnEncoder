@@ -1,4 +1,4 @@
-# manyPlus.dll / vcm.dll — FilterScribe introduction plan
+﻿# manyPlus.dll / vcm.dll — FilterScribe introduction plan
 
 Audit only. No filter code has been added yet. Sources: `Parameters_avisynth_manyPlus.md`
 (legacy manyPlus doc) & `Parameters_vapoursynth_vcm.md` (vcm).
@@ -92,6 +92,28 @@ Control density harms usability.
   (`F1QClean` `fromf`/`upto` 0–512) cannot be coarsened without losing
   precision — keep them, as with the Resize sliders.
 
+### Slider tick and margin rules
+
+**Ticks** — every `IntegerSlider` and `FilterOptionalSlider` binds
+`TickLabels`; a slider with no tick binding is a defect. Plain integer
+ranges use `GenerateRangeTickLabels(min, max)` (5 ticks, `TickCount="5"`);
+small ranges use an explicit list (`0–5` → 6 ticks, `TickCount="6"`).
+Scaled or formatted labels (tenths/hundredths, name lists) additionally
+bind paired `TickLabelValues` holding the raw tick values — without them
+the labels are positioned by parsing their leading number and cluster at
+the left end (the `GBlur` `sd` / `F2QSharp` `wn` precedent). Examples:
+`Mean` `tol` (`0.02–1.0`, scaled hundredths), `Veed` `rad`/`str`,
+`SaltPepper` `feedback`/`tol`.
+
+**Margin** — the first control after a `FilterGroupTitle` gets top `10`
+(`Margin="0 10 0 0"` for sliders; when the first control is an option row,
+override the `FilterOptionRow` style's `1 5 0 0` with `Margin="1 10 0 0"`,
+as in `SaltPepper`). Subsequent controls get top `5` (`Margin="0 5 0 0"`,
+or the `FilterCheckBoxBlock` / `FilterOptionRow` style defaults).
+`FilterOptionalSlider` takes no outer `Margin` — its internal checkbox and
+slider already carry `0 5 0 0`. No explicit `Padding` is written anywhere;
+the common style leaves it implicit at `0`.
+
 ### Inter-slider interference
 
 Sliders interfere through the VM only: a driver setter recomputes a sibling's
@@ -140,8 +162,12 @@ both 0, no plane enabled): `CanInsert` disables the row.
 
 ## Groups
 
-- **Denoise** (existing `Expander`): Fan, GBlur, Median, Mean, DeJitter,
-  StepFilter, `Veed` (both), `SaltPepper` (both).
+- **Denoise** (existing `Expander`): hqdn3d / NLM / VSZipCL only.
+  Spatial manyPlus/VCM denoise is split into two separate `Expander`s,
+  each visible only on its own tab: **Denoise (ManyPlus)** (AVS only:
+  Fan, Median, Mean, DeJitter, StepFilter, Veed, SaltPepper) and
+  **Denoise (VCM)** (VapourSynth only: same seven). GBlur stays in the
+  BlurSharpen expander (implemented with the blur batch).
 - **Denoise (Frequency Domain)** (own `Expander`, script tabs only —
   AviSynth / VapourSynth): `F1QClean` (both), `F1QLimit` (VCM only,
   single group), `F2QLimit` (VCM only, single group). These are
@@ -150,12 +176,12 @@ both 0, no plane enabled): `CanInsert` disables the row.
   suppression, like `Veed`'s P/M-limit — not by implementation domain
   (same rationale as `F2QBlur` / `F2QSharp` in BlurSharpen).
   `F1Quiver` / `F2Quiver` are multi-context — Excluded.
+- **ColorTone** (existing, under "Color Grading & Stylization"): `TweakHist`
+  type 1 (equalization only, AVS only).
 - **BlurSharpen** (existing, under the `PhaseStylizeTitle` H2 "Color Grading &
   Stylization"): `F2QBlur` (both), `F2QSharp` (both), and `Morph`
   (AVS only) as the **last** `FilterGroupTitle` subsection, after Blur /
   ASharp / CAS / Unsharp.
-- **ColorTone** (existing, under "Color Grading & Stylization"): `Hist` /
-  `TweakHist` type 1 (equalization only).
 - **Geometry** (new, 几何校正 / 幾何校正): `Reform`, `Fisheye`, `DeBarrel` / `Barrel`,
   `IFishI` (AVS only) — all Ready. Free Rotate stays its own expander.
 
@@ -187,21 +213,21 @@ re-deciding the exclusion. VCM frequency filters need no such line.
 ## Ready (implementable with existing controls)
 
 Per-backend state is separate wherever the signatures diverge (name pairs:
-`Hist`/`TweakHist`, `DeBarrel`/`Barrel`, `F2QCorr`/`F2QCorrelation`,
+`DeBarrel`/`Barrel`, `F2QCorr`/`F2QCorrelation`,
 `F2QLimit`/`F2Qlimit`). Rows already implemented stay here as the spec
 record and are also listed under Finished.
 
 | Filter           | AVS                                  | VCM                                                | Controls / notes                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
 |------------------|--------------------------------------|----------------------------------------------------|------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| Fan              | ✓                                    | ✓                                                  | `span` Step 2 (VCM 3–51; AVS ≤ `W/4`, dynamic), `edge`/`uv` CheckBoxes, `plus`/`minus` tenths 0–5 (0.0–0.5)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
+| ~~Fan~~             | ✓                                    | ✓                                                  | `span` Step 2 (VCM 3–51; AVS ≤ `W/4`, dynamic), `edge`/`uv` CheckBoxes, `plus`/`minus` tenths 0–5 (0.0–0.5)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
 | ~~GBlur~~            | ✓ (`rad` 3–32, `sd`, `u`/`v`)        | ✓ (`ksize` Step 2, 3–11, `sd`)                     | `sd` tenths 1–30 (0.1–3.0); hint on ineffective `ksize`/`sd` combos (VCM)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
-| Median           | ✓ (`maxgrid` Step 2, `yy`/`uu`/`vv`) | ✓ (`maxgrid` Step 2, `plane[3]` from 3 CheckBoxes) | Require ≥ 1 plane enabled                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
-| Mean             | ✓ (`grid` Step 2, `tol`, `uv`)       | ✓ (`grid` Step 2, `tol`)                           | `tol` hundredths 1–100 (defaults differ: AVS 0.1, VCM 0.05)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
-| Veed             | ✓                                    | ✓                                                  | Defaults (override VCM doc defaults of `str`/`rad` 5, `planes`/`limits` 1/3): AVS `rad=4, str=4, ry=false, gu=true, bv=true, pry=2, pgu=2, pbv=2`; VCM `str=4, rad=4, planes=[0,1,1], plimit=[2,2,2], mlimit=[2,2,2]`. `str`/`rad` `IntegerSlider` (AVS `str` 1–10, `rad` 1–8; VCM `str`/`rad` 1–8). Planes `0`/`1`/`2` CheckBoxes (VSZipCL deband layout) toggle `ry`/`gu`/`bv` (AVS) / `planes` (VCM); require ≥ 1 plane enabled. P-limit: 3 `IntegerSlider`s 0–10 (`pry`/`pgu`/`pbv` AVS, `plimit` VCM) — by default only the Y/R slider shows and the U/G and V/B sliders are hidden and bound to it (one value emitted for all three); the "Use individual P-limit" CheckBox reveals the two hidden sliders and unbinds them. VCM `mlimit` is the same 3-slider shared/individual scheme with its own "Use individual M-limit" CheckBox. `fl` ignored (AVS) |
-| SaltPepper       | ✓                                    | ✓                                                  | AVS: `opt` single-select (salt/pepper/both), `uv`, `avg`, `feedback` 0–10 via `FilterOptionalSlider` (gated by `avg`). VCM: Planes `0`/`1`/`2` CheckBoxes (VSZipCL deband layout) — checked → `3` (both), unchecked → `0` (bypass); `tol` 0–5, `avg`. Salt-only/pepper-only per plane are not offered. Verify the undocumented `tol` in AVS examples against the DLL                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
-| DeJitter         | ✓                                    | ✓                                                  | `jmax` dynamic ≤ `W/4`, `th`/`thresh` in 0.05 steps (1–10), `wsyn` dynamic ≤ `W - jmax`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
-| StepFilter       | ✓                                    | ✓                                                  | `add`, `boost` tenths 5–50 (0.5–5.0), `segmenthor`/`segmentvert` dynamic ≤ `W/2`/`H/2`, `clip` (AVS) / `limit` (VCM) CheckBoxes. `segment = 0` (full frame) omitted initially                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
-| Hist / TweakHist | ✓ type 1 only                        | ✓ type 1 only                                      | `type=1` equalization, `limit` Step 5 (AVS 1–100, VCM 0–99), `rgb` single-select (AVS), `window` CheckBox (VCM). Types 2–4 permanently excluded (see Excluded)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
+| ~~Median~~          | ✓ (`maxgrid` Step 2, `yy`/`uu`/`vv`) | ✓ (`maxgrid` Step 2, `plane[3]` from 3 CheckBoxes) | Require ≥ 1 plane enabled                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
+| ~~Mean~~            | ✓ (`grid` Step 2, `tol`, `uv`)       | ✓ (`grid` Step 2, `tol`)                           | `tol` hundredths 2–100 (0.02–1.0; defaults differ: AVS 0.1, VCM 0.05)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
+| ~~Veed~~            | ✓                                    | ✓                                                  | Defaults (override VCM doc defaults of `str`/`rad` 5, `planes`/`limits` 1/3): AVS `rad=4, str=4, ry=false, gu=true, bv=true, pry=2, pgu=2, pbv=2`; VCM `str=4, rad=4, planes=[0,1,1], plimit=[2,2,2], mlimit=[2,2,2]`. `str`/`rad` `IntegerSlider` (AVS `str` 1–10, `rad` 1–8; VCM `str`/`rad` 1–8). Planes `0`/`1`/`2` CheckBoxes (VSZipCL deband layout) toggle `ry`/`gu`/`bv` (AVS) / `planes` (VCM); require ≥ 1 plane enabled. P-limit: 3 `IntegerSlider`s 0–10 (`pry`/`pgu`/`pbv` AVS, `plimit` VCM) — by default only the Y/R slider shows and the U/G and V/B sliders are hidden and bound to it (one value emitted for all three); the "Use individual P-limit" CheckBox reveals the two hidden sliders and unbinds them. VCM `mlimit` is the same 3-slider shared/individual scheme with its own "Use individual M-limit" CheckBox. `fl` ignored (AVS) |
+| ~~SaltPepper~~      | ✓                                    | ✓                                                  | AVS: `opt` single-select (salt/pepper/both), `uv`, `avg`, `feedback` 0–10 via `FilterOptionalSlider` (gated by `avg`). VCM: Planes `0`/`1`/`2` CheckBoxes (VSZipCL deband layout) — checked → `3` (both), unchecked → `0` (bypass); `tol` 0–5, `avg`. Salt-only/pepper-only per plane are not offered. Verify the undocumented `tol` in AVS examples against the DLL                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
+| ~~DeJitter~~        | ✓                                    | ✓                                                  | `jmax` dynamic ≤ `W/4`, `th`/`thresh` in 0.05 steps (1–10), `wsyn` dynamic ≤ `W - jmax`. Requires full-resolution planes: YUV420/YUV422 sources are wrapped in fmtconv `resample` (spline36, `cplace="left"`, `cplace_in`/`cplaces` for 422) up to YUV444, filtered, then converted back to the source subsampling. Gray sources skip the wrapper (single full-resolution plane, accepted directly)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
+| ~~StepFilter~~      | ✓                                    | ✓                                                  | `add`, `boost` tenths 5–50 (0.5–5.0), `segmenthor`/`segmentvert` dynamic ≤ `W/2`/`H/2`, `clip` (AVS) / `limit` (VCM) CheckBoxes. `segment = 0` (full frame) omitted initially
+| TweakHist         | ✓ type 1 only                        | —                                                  | `type=1` equalization, `limit` Step 5 (AVS 1–100), `rgb` single-select (AVS). Types 2–4 permanently excluded (see Excluded)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
 | ~~F1QClean~~         | ✓ option 0 only                      | ✓                                                  | AVS: prefix the call with `AssumeFrameBased().SeparateFields()`. `from`/`upto` via `IntegerMinMaxSlider` on the **half scale 0–256** (manyPlus Nyquist is 256, unlike VCM's full 0–512), `span` 5–49, `option=0` fixed, `limit` omitted; `from` in `span/2 … 256-span/2-span`, `upto` in `from+span … 256-span/2` (VM clamps/validates). VCM: `fromf`/`upto` via `IntegerMinMaxSlider` — `fromf` must lie in `10+span/2 … 245-span/2`, `upto` in `fromf+span … 502-span` (track 0–512, VM clamps/validates); `span` Step 2 (odd), 3–63                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
 | ~~F1QLimit~~         | —                                    | ✓                                                  | Single frequency group only (multi-group excluded). `span` `IntegerSlider` 3–63 Step 2 (odd), default 15; `limit` `IntegerSlider` 0–99 Step 1, default 50; single `freqs` `IntegerSlider` `10+span/2 … 502-span/2` Step 2, default 256 (center frequency) — bounds re-clamped when `span` changes. No AviSynth counterpart                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
 | ~~F2QLimit~~         | —                                    | ✓                                                  | Single fspec group only (multi-group excluded). `grid` `IntegerSlider` 1–50 Step 1, default 10; `inner` `IntegerSlider` 0–`grid` Step 1, default `grid/10` (integer division, initially 1); `warn` dropdown (default 1: 0 Accept all / 1 Reject frequency origin point / 2 Also reject frequency axes); fspec as 3 `IntegerSlider`s — `horizontal` 0–255 Step 1 default 64, `vertical` −256–255 Step 1 default 64, `limit` 0–99 Step 1 default 50. No AviSynth counterpart                                                                                                                                                                                                                                                                                                                                                                                       |
@@ -365,9 +391,14 @@ alone, AVS only, with the UI spec above (Ready).
 - `Bokeh` / `F2QBokeh` (both): `clipb` must be a heavily blurred version
   of the input — the input clip itself as `clipb` is a no-op, so a second
   clip is mandatory.
-- `Hist` types 2–4 (both): permanently excluded — equalization only.
-  Type 2 needs a second matching clip + `mf` frame (no second-clip picker);
-  types 3–4 need a table of pairs (2–20 VCM, ≤ 25 AVS).
+- `Hist` (VCM only, all types): excluded — VapourSynth already ships a
+  histogram-equalization filter, so the plugin version is redundant,
+  including type 1 (equalization). Types 2–4 are additionally blocked:
+  type 2 needs a second matching clip + `mf` frame (no second-clip
+  picker); types 3–4 need a table of pairs (2–20 VCM).
+- `TweakHist` types 2–4 (AVS only): permanently excluded — equalization
+  (type 1) only. Type 2 needs a second matching clip + `mf` frame (no
+  second-clip picker); types 3–4 need a table of pairs (≤ 25 AVS).
 - `ColorBox` (VCM): test-clip generator, no input clip, fixed 640×480.
 - `Grid` (both): overlay only. Keep as a calibration aid mentioned in
   `Reform`/`Fisheye` hints, not a filter row.
@@ -758,10 +789,31 @@ VapourSynth is verified separately (neither ships in the repo).
     (0 accept all / 1 origin / 2 axes), `fspec` as horizontal /
     vertical / limit sliders.
 
+- Spatial denoise batch (implemented; `dotnet build` passes, A/B preview
+  against AviSynth+ / VapourSynth still pending), split into
+  `Denoise (ManyPlus)` and `Denoise (VCM)` `Expander`s (tab-visible
+  only, direct backend bindings):
+  - `Fan` (both) — AVS `span` odd, dynamic ≤ `W/4`; VCM `span` odd
+    3–51; `plus`/`minus` tenths 0–5; `edge`/`uv`.
+  - `Median` (both) — `maxgrid` odd 3–11; AVS `yy`/`uu`/`vv`, VCM
+    `plane[3]`; ≥ 1 plane required.
+  - `Mean` (both) — AVS `grid` odd 3–15, `tol` hundredths (default
+    0.1), `uv`; VCM `grid` odd 3–11, `tol` hundredths (default 0.05).
+  - `DeJitter` (both) — `jmax` dynamic ≤ `W/4` re-clamps `wsyn`
+    (≤ `W - jmax`, VCM also ≤ 40); `th`/`thresh` in 0.05 steps.
+  - `StepFilter` (both) — `boost` tenths 5–50; segments 16..`W/2` /
+    `H/2` (`segment = 0` omitted); AVS `clip` / VCM `limit`.
+  - `Veed` (both) — shared P-limit (AVS) / P- and M-limit (VCM) by
+    default, individual checkbox snapshots the shared value and
+    reveals the hidden sliders; ≥ 1 plane required.
+  - `SaltPepper` (both) — AVS `opt` single-select, `feedback` via
+    `FilterOptionalSlider` gated by `avg`; VCM planes checked → `3`,
+    `tol` 0–5; ≥ 1 plane required.
+
 ## Implementation order
 
 1. Denoise batch (Fan, GBlur, Median, Mean, DeJitter, StepFilter,
-   Veed both, SaltPepper both, Hist type 1, F1QClean both, F1QLimit
+   Veed both, SaltPepper both, TweakHist type 1 (AVS), F1QClean both, F1QLimit
    VCM only, F2QLimit VCM only) — existing controls only.
 2. BlurSharpen batch (F2QBlur both, F2QSharp both, Morph AVS) — existing
    controls only. GBlur (Denoise batch, Gaussian blur) is implemented
