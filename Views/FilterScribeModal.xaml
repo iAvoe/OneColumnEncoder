@@ -1245,6 +1245,148 @@
                         </StackPanel>
                     </Expander>
 
+                    <!-- Frequency-domain denoise: AviSynth / VapourSynth only -->
+                    <Expander Visibility="{Binding IsScriptTabSelected, Converter={StaticResource BoolToVisibility}}"
+                              Header="{Binding DenoiseFrequencyDomainGroupTitle}"
+                              Style="{StaticResource FilterGroupExpander}">
+                        <StackPanel>
+                            <StackPanel Visibility="{Binding IsScriptTabSelected, Converter={StaticResource BoolToVisibility}}">
+                                <TextBlock Text="{Binding F1QCleanTitle}"
+                                           Style="{StaticResource FilterGroupTitle}" />
+                                <StackPanel Visibility="{Binding IsAvsTabSelected, Converter={StaticResource BoolToVisibility}}">
+                                    <comps:IntegerSlider Margin="0 10 0 0"
+                                                         Label="{Binding F1QCleanSpanLabel}"
+                                                         Minimum="5"
+                                                         Maximum="49"
+                                                         Value="{Binding AvsF1QCleanSpan, Mode=TwoWay}"
+                                                         TickCount="5"
+                                                         Step="1" />
+                                    <comps:IntegerMinMaxSlider Margin="0 5 0 0"
+                                                               Label="{Binding F1QCleanFromLabel}"
+                                                               Minimum="0"
+                                                               Maximum="512"
+                                                               MinimumGap="{Binding AvsF1QCleanSpan}"
+                                                               MinValue="{Binding AvsF1QCleanFrom, Mode=TwoWay}"
+                                                               MaxValue="{Binding AvsF1QCleanUpto, Mode=TwoWay}"
+                                                               TickLabels="{Binding F1QCleanRangeTickLabels}"
+                                                               TickCount="5"
+                                                               Step="1" />
+                                </StackPanel>
+                                <StackPanel Visibility="{Binding IsVpyTabSelected, Converter={StaticResource BoolToVisibility}}">
+                                    <comps:IntegerSlider Margin="0 10 0 0"
+                                                         Label="{Binding F1QCleanSpanLabel}"
+                                                         Minimum="3"
+                                                         Maximum="63"
+                                                         Value="{Binding VpyF1QCleanSpan, Mode=TwoWay}"
+                                                         TickCount="5"
+                                                         Step="2" />
+                                    <comps:IntegerMinMaxSlider Margin="0 5 0 0"
+                                                               Label="{Binding F1QCleanFromLabel}"
+                                                               Minimum="0"
+                                                               Maximum="512"
+                                                               MinimumGap="{Binding VpyF1QCleanSpan}"
+                                                               MinValue="{Binding VpyF1QCleanFromf, Mode=TwoWay}"
+                                                               MaxValue="{Binding VpyF1QCleanUpto, Mode=TwoWay}"
+                                                               TickLabels="{Binding F1QCleanRangeTickLabels}"
+                                                               TickCount="5"
+                                                               Step="1" />
+                                </StackPanel>
+                                <Button Content="{Binding SelectedF1QCleanFilterDisplay}"
+                                        CommandParameter="{Binding SelectedF1QCleanFilter}"
+                                        ToolTip="F1QClean"
+                                        Style="{StaticResource FilterRowButton}" />
+                            </StackPanel>
+
+                            <StackPanel Visibility="{Binding IsVpyTabSelected, Converter={StaticResource BoolToVisibility}}">
+                                <TextBlock Text="{Binding F1QLimitTitle}"
+                                           Style="{StaticResource FilterGroupTitle}" />
+                                <comps:IntegerSlider Margin="0 10 0 0"
+                                                     Label="{Binding F1QLimitSpanLabel}"
+                                                     Minimum="3"
+                                                     Maximum="63"
+                                                     Value="{Binding VpyF1QLimitSpan, Mode=TwoWay}"
+                                                     TickCount="5"
+                                                     Step="2" />
+                                <comps:IntegerSlider Margin="0 5 0 0"
+                                                     Label="{Binding F1QLimitLimitLabel}"
+                                                     Minimum="0"
+                                                     Maximum="99"
+                                                     Value="{Binding VpyF1QLimitLimit, Mode=TwoWay}"
+                                                     TickCount="5"
+                                                     Step="1" />
+                                <comps:IntegerSlider Margin="0 5 0 0"
+                                                     Label="{Binding F1QLimitFreqsLabel}"
+                                                     Minimum="{Binding F1QLimitFreqMinimum}"
+                                                     Maximum="{Binding F1QLimitFreqMaximum}"
+                                                     Value="{Binding VpyF1QLimitFreqs, Mode=TwoWay}"
+                                                     TickLabels="{Binding F1QLimitFreqTickLabels}"
+                                                     TickCount="5"
+                                                     Step="2" />
+                                <Button Content="{Binding SelectedF1QLimitFilterDisplay}"
+                                        CommandParameter="{Binding SelectedF1QLimitFilter}"
+                                        ToolTip="F1QLimit"
+                                        Style="{StaticResource FilterRowButton}" />
+                            </StackPanel>
+
+                            <StackPanel Visibility="{Binding IsVpyTabSelected, Converter={StaticResource BoolToVisibility}}">
+                                <TextBlock Text="{Binding F2QLimitTitle}"
+                                           Style="{StaticResource FilterGroupTitle}" />
+                                <comps:IntegerSlider Margin="0 10 0 0"
+                                                     Label="{Binding F2QLimitGridLabel}"
+                                                     Minimum="1"
+                                                     Maximum="50"
+                                                     Value="{Binding VpyF2QLimitGrid, Mode=TwoWay}"
+                                                     TickCount="5"
+                                                     Step="1" />
+                                <comps:IntegerSlider Margin="0 5 0 0"
+                                                     Label="{Binding F2QLimitInnerLabel}"
+                                                     Minimum="0"
+                                                     Maximum="{Binding VpyF2QLimitGrid}"
+                                                     Value="{Binding VpyF2QLimitInner, Mode=TwoWay}"
+                                                     TickCount="5"
+                                                     Step="1" />
+                                <StackPanel Style="{StaticResource FilterOptionRow}">
+                                    <TextBlock Text="{Binding F2QLimitWarnLabel}"
+                                               Style="{StaticResource FilterOptionLabel}" />
+                                    <CheckBox Content="{Binding F2QLimitWarnAcceptAllLabel}"
+                                              IsChecked="{Binding IsF2QLimitWarnAcceptAll, Mode=TwoWay}"
+                                              Style="{StaticResource FilterOptionCheckBoxSpaced}" />
+                                    <CheckBox Content="{Binding F2QLimitWarnOriginLabel}"
+                                              IsChecked="{Binding IsF2QLimitWarnOrigin, Mode=TwoWay}"
+                                              Style="{StaticResource FilterOptionCheckBoxSpaced}" />
+                                    <CheckBox Content="{Binding F2QLimitWarnAxesLabel}"
+                                              IsChecked="{Binding IsF2QLimitWarnAxes, Mode=TwoWay}"
+                                              Style="{StaticResource FilterOptionCheckBox}" />
+                                </StackPanel>
+                                <comps:IntegerSlider Margin="0 5 0 0"
+                                                     Label="{Binding F2QLimitHorizontalLabel}"
+                                                     Minimum="0"
+                                                     Maximum="255"
+                                                     Value="{Binding VpyF2QLimitHorizontal, Mode=TwoWay}"
+                                                     TickCount="5"
+                                                     Step="1" />
+                                <comps:IntegerSlider Margin="0 5 0 0"
+                                                     Label="{Binding F2QLimitVerticalLabel}"
+                                                     Minimum="-256"
+                                                     Maximum="255"
+                                                     Value="{Binding VpyF2QLimitVertical, Mode=TwoWay}"
+                                                     TickCount="5"
+                                                     Step="1" />
+                                <comps:IntegerSlider Margin="0 5 0 0"
+                                                     Label="{Binding F2QLimitLimitLabel}"
+                                                     Minimum="0"
+                                                     Maximum="99"
+                                                     Value="{Binding VpyF2QLimitLimit, Mode=TwoWay}"
+                                                     TickCount="5"
+                                                     Step="1" />
+                                <Button Content="{Binding SelectedF2QLimitFilterDisplay}"
+                                        CommandParameter="{Binding SelectedF2QLimitFilter}"
+                                        ToolTip="F2QLimit"
+                                        Style="{StaticResource FilterRowButton}" />
+                            </StackPanel>
+                        </StackPanel>
+                    </Expander>
+
                     <Expander Visibility="{Binding IsDebandSectionVisible, Converter={StaticResource BoolToVisibility}}"
                               Header="{Binding DebandTitle}"
                               Style="{StaticResource FilterGroupExpander}">

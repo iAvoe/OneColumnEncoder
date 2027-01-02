@@ -619,6 +619,18 @@ public class FilterScribeVM : BaseVM
         GetSelectedTabFilter(AvsMorphFilterDisplay, LangProviderBase.NAText, LangProviderBase.NAText);
     public string SelectedMorphFilter =>
         GetSelectedTabFilter(AvsMorphFilter, LangProviderBase.NAText, LangProviderBase.NAText);
+    public string SelectedF1QCleanFilterDisplay =>
+        GetSelectedTabFilter(AvsF1QCleanFilterDisplay, VpyF1QCleanFilterDisplay, LangProviderBase.NAText);
+    public string SelectedF1QCleanFilter =>
+        GetSelectedTabFilter(AvsF1QCleanFilter, VpyF1QCleanFilter, LangProviderBase.NAText);
+    public string SelectedF1QLimitFilterDisplay =>
+        GetSelectedTabFilter(LangProviderBase.NAText, VpyF1QLimitFilterDisplay, LangProviderBase.NAText);
+    public string SelectedF1QLimitFilter =>
+        GetSelectedTabFilter(LangProviderBase.NAText, VpyF1QLimitFilter, LangProviderBase.NAText);
+    public string SelectedF2QLimitFilterDisplay =>
+        GetSelectedTabFilter(LangProviderBase.NAText, VpyF2QLimitFilterDisplay, LangProviderBase.NAText);
+    public string SelectedF2QLimitFilter =>
+        GetSelectedTabFilter(LangProviderBase.NAText, VpyF2QLimitFilter, LangProviderBase.NAText);
 
     public string SelectedDenoiseFilterDisplay =>
         GetSelectedTabFilter(AviSynthHqdn3dDsnoiseFilterDisplay, LangProviderBase.NAText, FFmpegHqdn3dDenoiseFilterDisplay);
@@ -794,6 +806,12 @@ public class FilterScribeVM : BaseVM
             nameof(SelectedF2QSharpFilter),
             nameof(SelectedMorphFilterDisplay),
             nameof(SelectedMorphFilter),
+            nameof(SelectedF1QCleanFilterDisplay),
+            nameof(SelectedF1QCleanFilter),
+            nameof(SelectedF1QLimitFilterDisplay),
+            nameof(SelectedF1QLimitFilter),
+            nameof(SelectedF2QLimitFilterDisplay),
+            nameof(SelectedF2QLimitFilter),
             nameof(SelectedCasFilterDisplay),
             nameof(SelectedCasFilter),
             nameof(SelectedColorBalanceFilterDisplay),
@@ -2251,6 +2269,220 @@ public class FilterScribeVM : BaseVM
         nameof(IsMorphIterApplicable), nameof(MorphOptText), nameof(MorphStrText),
         nameof(AvsMorphFilter), nameof(AvsMorphFilterDisplay),
         nameof(SelectedMorphFilter), nameof(SelectedMorphFilterDisplay));
+
+    // ---- Frequency-domain denoise (plan: ManyPlus-Vcm-Filter-Plan.md) ----
+    // F1QClean (both), F1QLimit / F2QLimit (VCM only, single frequency group
+    // only). Script-only via the Selected* dispatch. AVS F1QClean is
+    // option=0 only and preceded by AssumeFrameBased().SeparateFields().
+    public static string F1QCleanTitle => FilterScribeModalLangProvider.Current["SrcScribe.F1QCleanTitle"];
+    public static string F1QCleanSpanLabel => FilterScribeModalLangProvider.Current["SrcScribe.F1QCleanSpanLabel"];
+    public static string F1QCleanFromLabel => FilterScribeModalLangProvider.Current["SrcScribe.F1QCleanFromLabel"];
+    public static string F1QCleanUptoLabel => FilterScribeModalLangProvider.Current["SrcScribe.F1QCleanUptoLabel"];
+    public static string F1QLimitTitle => FilterScribeModalLangProvider.Current["SrcScribe.F1QLimitTitle"];
+    public static string F1QLimitSpanLabel => FilterScribeModalLangProvider.Current["SrcScribe.F1QLimitSpanLabel"];
+    public static string F1QLimitLimitLabel => FilterScribeModalLangProvider.Current["SrcScribe.F1QLimitLimitLabel"];
+    public static string F1QLimitFreqsLabel => FilterScribeModalLangProvider.Current["SrcScribe.F1QLimitFreqsLabel"];
+    public static string F2QLimitTitle => FilterScribeModalLangProvider.Current["SrcScribe.F2QLimitTitle"];
+    public static string F2QLimitGridLabel => FilterScribeModalLangProvider.Current["SrcScribe.F2QLimitGridLabel"];
+    public static string F2QLimitInnerLabel => FilterScribeModalLangProvider.Current["SrcScribe.F2QLimitInnerLabel"];
+    public static string F2QLimitWarnLabel => FilterScribeModalLangProvider.Current["SrcScribe.F2QLimitWarnLabel"];
+    public static string F2QLimitWarnAcceptAllLabel => FilterScribeModalLangProvider.Current["SrcScribe.F2QLimitWarnAcceptAllLabel"];
+    public static string F2QLimitWarnOriginLabel => FilterScribeModalLangProvider.Current["SrcScribe.F2QLimitWarnOriginLabel"];
+    public static string F2QLimitWarnAxesLabel => FilterScribeModalLangProvider.Current["SrcScribe.F2QLimitWarnAxesLabel"];
+    public static string F2QLimitHorizontalLabel => FilterScribeModalLangProvider.Current["SrcScribe.F2QLimitHorizontalLabel"];
+    public static string F2QLimitVerticalLabel => FilterScribeModalLangProvider.Current["SrcScribe.F2QLimitVerticalLabel"];
+    public static string F2QLimitLimitLabel => FilterScribeModalLangProvider.Current["SrcScribe.F2QLimitLimitLabel"];
+
+    private static int SnapToOdd(int value, int min, int max)
+    {
+        value = Math.Clamp(value, min, max);
+        if (value % 2 == 0)
+            value = value + 1 <= max ? value + 1 : value - 1;
+        return value;
+    }
+
+    public static List<string> F1QCleanRangeTickLabels => GenerateRangeTickLabels(0, 512);
+
+    // F1QClean (AVS): same clamping as VCM — span 5..49; from in
+    // 10+span/2 .. 245-span/2, upto in from+span .. 502-span. Track stays
+    // 0..512 with MinimumGap = span (dragging pushes the other thumb);
+    // setters clamp against the driver span.
+    private int _avsF1QCleanSpan = 7, _avsF1QCleanFrom = 30, _avsF1QCleanUpto = 200;
+    private int AvsF1QCleanFromMinimum => 10 + _avsF1QCleanSpan / 2;
+    private int AvsF1QCleanFromMaximum => 245 - _avsF1QCleanSpan / 2;
+    private int AvsF1QCleanUptoMaximum => 502 - _avsF1QCleanSpan;
+    public int AvsF1QCleanSpan
+    {
+        get => _avsF1QCleanSpan;
+        set
+        {
+            if (!SetProperty(ref _avsF1QCleanSpan, Math.Clamp(value, 5, 49))) return;
+            // Clamp from against its absolute bounds first, then push upto
+            // up to from+span: clamping against upto-span first can invert
+            // the range when upto was dragged low before span grew.
+            SetProperty(ref _avsF1QCleanFrom,
+                Math.Clamp(_avsF1QCleanFrom, AvsF1QCleanFromMinimum, AvsF1QCleanFromMaximum),
+                nameof(AvsF1QCleanFrom));
+            SetProperty(ref _avsF1QCleanUpto,
+                Math.Clamp(_avsF1QCleanUpto, _avsF1QCleanFrom + _avsF1QCleanSpan, AvsF1QCleanUptoMaximum),
+                nameof(AvsF1QCleanUpto));
+            NotifyF1QCleanProperties();
+        }
+    }
+    public int AvsF1QCleanFrom
+    {
+        get => _avsF1QCleanFrom;
+        set
+        {
+            if (SetProperty(ref _avsF1QCleanFrom, Math.Clamp(value, AvsF1QCleanFromMinimum,
+                    Math.Min(AvsF1QCleanFromMaximum, _avsF1QCleanUpto - _avsF1QCleanSpan))))
+                NotifyF1QCleanProperties();
+        }
+    }
+    public int AvsF1QCleanUpto
+    {
+        get => _avsF1QCleanUpto;
+        set
+        {
+            if (SetProperty(ref _avsF1QCleanUpto, Math.Clamp(value, _avsF1QCleanFrom + _avsF1QCleanSpan, AvsF1QCleanUptoMaximum)))
+                NotifyF1QCleanProperties();
+        }
+    }
+    public string AvsF1QCleanFilter
+    {
+        get
+        {
+            return string.Join("\r\n", [$"LoadPlugin(\"{ManyPlusPluginPath}\")",
+                "AssumeFrameBased().SeparateFields()",
+                $"F1QClean({_avsF1QCleanFrom}, {_avsF1QCleanUpto}, option=0, span={_avsF1QCleanSpan})"]);
+        }
+    }
+    public string AvsF1QCleanFilterDisplay => BuildPluginLoadDisplay(AvsF1QCleanFilter);
+
+    // F1QClean (VCM): span odd 3..63; fromf in 10+span/2 .. 245-span/2,
+    // upto in fromf+span .. 502-span. Setters clamp against the driver span.
+    private int _vpyF1QCleanSpan = 5, _vpyF1QCleanFromf = 30, _vpyF1QCleanUpto = 497;
+    private int VpyF1QCleanFromMinimum => 10 + _vpyF1QCleanSpan / 2;
+    private int VpyF1QCleanFromMaximum => 245 - _vpyF1QCleanSpan / 2;
+    private int VpyF1QCleanUptoMaximum => 502 - _vpyF1QCleanSpan;
+    public int VpyF1QCleanSpan
+    {
+        get => _vpyF1QCleanSpan;
+        set
+        {
+            if (!SetProperty(ref _vpyF1QCleanSpan, SnapToOdd(value, 3, 63))) return;
+            // Same order as AVS: absolute from bounds first, then push upto.
+            SetProperty(ref _vpyF1QCleanFromf,
+                Math.Clamp(_vpyF1QCleanFromf, VpyF1QCleanFromMinimum, VpyF1QCleanFromMaximum),
+                nameof(VpyF1QCleanFromf));
+            SetProperty(ref _vpyF1QCleanUpto,
+                Math.Clamp(_vpyF1QCleanUpto, _vpyF1QCleanFromf + _vpyF1QCleanSpan, VpyF1QCleanUptoMaximum),
+                nameof(VpyF1QCleanUpto));
+            NotifyF1QCleanProperties();
+        }
+    }
+    public int VpyF1QCleanFromf
+    {
+        get => _vpyF1QCleanFromf;
+        set
+        {
+            if (SetProperty(ref _vpyF1QCleanFromf, Math.Clamp(value, VpyF1QCleanFromMinimum,
+                    Math.Min(VpyF1QCleanFromMaximum, _vpyF1QCleanUpto - _vpyF1QCleanSpan))))
+                NotifyF1QCleanProperties();
+        }
+    }
+    public int VpyF1QCleanUpto
+    {
+        get => _vpyF1QCleanUpto;
+        set
+        {
+            if (SetProperty(ref _vpyF1QCleanUpto, Math.Clamp(value, _vpyF1QCleanFromf + _vpyF1QCleanSpan, VpyF1QCleanUptoMaximum)))
+                NotifyF1QCleanProperties();
+        }
+    }
+    public string VpyF1QCleanFilter => string.Join("\r\n",
+        [$"core.std.LoadPlugin(r\"{VcmPluginPath}\")",
+         $"src = core.vcm.F1QClean(src, span={_vpyF1QCleanSpan}, fromf={_vpyF1QCleanFromf}, upto={_vpyF1QCleanUpto})"]);
+    public string VpyF1QCleanFilterDisplay => BuildPluginLoadDisplay(VpyF1QCleanFilter);
+    private void NotifyF1QCleanProperties() => NotifyProperties(
+        nameof(AvsF1QCleanSpan), nameof(AvsF1QCleanFrom), nameof(AvsF1QCleanUpto),
+        nameof(VpyF1QCleanSpan), nameof(VpyF1QCleanFromf), nameof(VpyF1QCleanUpto),
+        nameof(AvsF1QCleanFilter), nameof(AvsF1QCleanFilterDisplay),
+        nameof(VpyF1QCleanFilter), nameof(VpyF1QCleanFilterDisplay),
+        nameof(SelectedF1QCleanFilter), nameof(SelectedF1QCleanFilterDisplay));
+
+    // F1QLimit (VCM only): single freqs group; span odd 3..63 drives the
+    // freqs bounds 10+span/2 .. 502-span/2.
+    private int _vpyF1QLimitSpan = 15, _vpyF1QLimitLimit = 50, _vpyF1QLimitFreqs = 256;
+    public int F1QLimitFreqMinimum => 10 + _vpyF1QLimitSpan / 2;
+    public int F1QLimitFreqMaximum => 502 - _vpyF1QLimitSpan / 2;
+    public List<string> F1QLimitFreqTickLabels => GenerateRangeTickLabels(F1QLimitFreqMinimum, F1QLimitFreqMaximum);
+    public int VpyF1QLimitSpan
+    {
+        get => _vpyF1QLimitSpan;
+        set
+        {
+            if (!SetProperty(ref _vpyF1QLimitSpan, SnapToOdd(value, 3, 63))) return;
+            SetProperty(ref _vpyF1QLimitFreqs, Math.Clamp(_vpyF1QLimitFreqs, F1QLimitFreqMinimum, F1QLimitFreqMaximum),
+                nameof(VpyF1QLimitFreqs));
+            NotifyF1QLimitProperties();
+        }
+    }
+    public int VpyF1QLimitLimit { get => _vpyF1QLimitLimit; set { if (SetProperty(ref _vpyF1QLimitLimit, Math.Clamp(value, 0, 99))) NotifyF1QLimitProperties(); } }
+    public int VpyF1QLimitFreqs
+    {
+        get => _vpyF1QLimitFreqs;
+        set { if (SetProperty(ref _vpyF1QLimitFreqs, Math.Clamp(value, F1QLimitFreqMinimum, F1QLimitFreqMaximum))) NotifyF1QLimitProperties(); }
+    }
+    public string VpyF1QLimitFilter => string.Join("\r\n",
+        [$"core.std.LoadPlugin(r\"{VcmPluginPath}\")",
+         $"src = core.vcm.F1QLimit(src, span={_vpyF1QLimitSpan}, limit={_vpyF1QLimitLimit}, freqs=[{_vpyF1QLimitFreqs}])"]);
+    public string VpyF1QLimitFilterDisplay => BuildPluginLoadDisplay(VpyF1QLimitFilter);
+    private void NotifyF1QLimitProperties() => NotifyProperties(
+        nameof(VpyF1QLimitSpan), nameof(VpyF1QLimitLimit), nameof(VpyF1QLimitFreqs),
+        nameof(F1QLimitFreqMinimum), nameof(F1QLimitFreqMaximum),
+        nameof(F1QLimitFreqTickLabels),
+        nameof(VpyF1QLimitFilter), nameof(VpyF1QLimitFilterDisplay),
+        nameof(SelectedF1QLimitFilter), nameof(SelectedF1QLimitFilterDisplay));
+
+    // F2QLimit (VCM only): single fspec group; grid drives inner's maximum.
+    // warn is a single-select checkbox row (0 accept all / 1 origin / 2 axes).
+    private int _vpyF2QLimitGrid = 10, _vpyF2QLimitInner = 1, _vpyF2QLimitWarn = 1;
+    private int _vpyF2QLimitHorizontal = 64, _vpyF2QLimitVertical = 64, _vpyF2QLimitLimit = 50;
+    public int VpyF2QLimitGrid
+    {
+        get => _vpyF2QLimitGrid;
+        set
+        {
+            if (!SetProperty(ref _vpyF2QLimitGrid, Math.Clamp(value, 1, 50))) return;
+            SetProperty(ref _vpyF2QLimitInner, Math.Clamp(_vpyF2QLimitInner, 0, _vpyF2QLimitGrid),
+                nameof(VpyF2QLimitInner));
+            NotifyF2QLimitProperties();
+        }
+    }
+    public int VpyF2QLimitInner { get => _vpyF2QLimitInner; set { if (SetProperty(ref _vpyF2QLimitInner, Math.Clamp(value, 0, _vpyF2QLimitGrid))) NotifyF2QLimitProperties(); } }
+    public bool IsF2QLimitWarnAcceptAll { get => _vpyF2QLimitWarn == 0; set { if (value) SetF2QLimitWarn(0); } }
+    public bool IsF2QLimitWarnOrigin { get => _vpyF2QLimitWarn == 1; set { if (value) SetF2QLimitWarn(1); } }
+    public bool IsF2QLimitWarnAxes { get => _vpyF2QLimitWarn == 2; set { if (value) SetF2QLimitWarn(2); } }
+    private void SetF2QLimitWarn(int warn)
+    {
+        if (_vpyF2QLimitWarn == warn) return;
+        _vpyF2QLimitWarn = warn;
+        NotifyF2QLimitProperties();
+    }
+    public int VpyF2QLimitHorizontal { get => _vpyF2QLimitHorizontal; set { if (SetProperty(ref _vpyF2QLimitHorizontal, Math.Clamp(value, 0, 255))) NotifyF2QLimitProperties(); } }
+    public int VpyF2QLimitVertical { get => _vpyF2QLimitVertical; set { if (SetProperty(ref _vpyF2QLimitVertical, Math.Clamp(value, -256, 255))) NotifyF2QLimitProperties(); } }
+    public int VpyF2QLimitLimit { get => _vpyF2QLimitLimit; set { if (SetProperty(ref _vpyF2QLimitLimit, Math.Clamp(value, 0, 99))) NotifyF2QLimitProperties(); } }
+    public string VpyF2QLimitFilter => string.Join("\r\n",
+        [$"core.std.LoadPlugin(r\"{VcmPluginPath}\")",
+         $"src = core.vcm.F2QLimit(src, grid={_vpyF2QLimitGrid}, inner={_vpyF2QLimitInner}, warn={_vpyF2QLimitWarn}, fspec=[{_vpyF2QLimitHorizontal}, {_vpyF2QLimitVertical}, {_vpyF2QLimitLimit}])"]);
+    public string VpyF2QLimitFilterDisplay => BuildPluginLoadDisplay(VpyF2QLimitFilter);
+    private void NotifyF2QLimitProperties() => NotifyProperties(
+        nameof(VpyF2QLimitGrid), nameof(VpyF2QLimitInner),
+        nameof(IsF2QLimitWarnAcceptAll), nameof(IsF2QLimitWarnOrigin), nameof(IsF2QLimitWarnAxes),
+        nameof(VpyF2QLimitHorizontal), nameof(VpyF2QLimitVertical), nameof(VpyF2QLimitLimit),
+        nameof(VpyF2QLimitFilter), nameof(VpyF2QLimitFilterDisplay),
+        nameof(SelectedF2QLimitFilter), nameof(SelectedF2QLimitFilterDisplay));
 
     public bool CanInsertAvsRotateFilter => RotateMode > 0;
     public bool CanInsertVpyRotateFilter => RotateMode > 0;
@@ -9194,6 +9426,7 @@ public class FilterScribeVM : BaseVM
     public static string PhaseStylizeTitle => FilterScribeModalLangProvider.Current["SrcScribe.PhaseStylizeTitle"];
     public static string PhaseOutputTitle => FilterScribeModalLangProvider.Current["SrcScribe.PhaseOutputTitle"];
     public static string DenoiseGroupTitle => FilterScribeModalLangProvider.Current["SrcScribe.DenoiseGroupTitle"];
+    public static string DenoiseFrequencyDomainGroupTitle => FilterScribeModalLangProvider.Current["SrcScribe.DenoiseFrequencyDomainGroupTitle"];
     public static string ColorToneTitle => FilterScribeModalLangProvider.Current["SrcScribe.ColorToneTitle"];
     public static string TabAvs => LangProviderBase.AviSynth;
     public static string TabVpy => LangProviderBase.VapourSynth;
