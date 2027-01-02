@@ -40,6 +40,7 @@ public class FilterScribeVM : BaseVM
     private readonly Func<long>? _getTotalFrames;
     private readonly Func<string?>? _getAvs2yuvPath;
     private readonly Func<string?>? _getAvs2pipemodPath;
+    private bool _fftwCopyPromptShown;
     private readonly Func<string?>? _getFfmpegPath;
     private readonly Func<string?>? _getTextEditorPath;
     private readonly string? _sourceFfprobeJson;
@@ -156,8 +157,8 @@ public class FilterScribeVM : BaseVM
     private const int LevelsRangeMinDefault = 0;
     private const int LevelsRangeMaxDefault = 255;
     private const int LevelsRangeMinimumGapValue = 2;
-    // FFmpeg Levels plane bitmask (lutyuv y/u/v): bit 0 = Y, bit 1 = U, bit 2 = V; default Y only.
-    private const int LevelsRangePlanesDefault = 1;
+    // FFmpeg Levels plane single-select (lutyuv y/u/v): index 0 = Y, 1 = U, 2 = V; default Y only.
+    private const int LevelsRangePlaneDefault = 0;
     // ffmpeg eq: brightness ticks -10..10 scaled by 0.1 cover -1.0..1.0. Contrast switches range via
     // the extreme-value checkboxes: normal ticks -10..30 scaled by 0.1 (-1.0..3.0, step 0.1); extreme
     // positive 3..903 and extreme negative -900..-1 use step 50 and are emitted as-is. Blackening
@@ -267,8 +268,8 @@ public class FilterScribeVM : BaseVM
     private const int LevelsGammaBlackenTickMaximum = 9;
     private const int LevelsGammaBlackenTickDefault = 9;
     private const double LevelsGammaScale = 0.1;
-    // Plane bitmask behind the Levels plane checkboxes; default is plane 0 only.
-    private const int LevelsGammaPlanesDefault = 1;
+    // Single-select plane behind the Levels gamma plane checkboxes; default is plane 0 only.
+    private const int LevelsGammaPlaneDefault = 0;
     // vsTAAmbk_lite is a VapourSynth-only Python AA script; the AA kernel supports
     // Eedi3 (2) and NNEDI3 (3) via vszip, or disabled (0), so the AA plane checkboxes map
     // to aatype/aatypeu/aatypev = kernel/0. Float parameters use 0.1-scaled integer slider ticks.
@@ -388,7 +389,7 @@ public class FilterScribeVM : BaseVM
     private int _levelsRangeUChromaMax = LevelsRangeMaxDefault;
     private int _levelsRangeVChromaMin = LevelsRangeMinDefault;
     private int _levelsRangeVChromaMax = LevelsRangeMaxDefault;
-    private int _levelsRangePlanes = LevelsRangePlanesDefault;
+    private int _levelsRangePlane = LevelsRangePlaneDefault;
     private bool _levelsRangeStretch = true;
     private int _eqBrightnessTick = EqBrightnessTickDefault;
     private bool _eqContrastExtremePositive;
@@ -484,7 +485,7 @@ public class FilterScribeVM : BaseVM
     private int _tweakDitherStrength = TweakDitherStrengthDefault;
     private bool _levelsGammaBlacken;
     private int _levelsGammaTick = LevelsGammaWhitenTickDefault;
-    private int _levelsGammaPlanes = LevelsGammaPlanesDefault;
+    private int _levelsGammaPlane = LevelsGammaPlaneDefault;
     private bool _taaMbkAaY = true;
     private bool _taaMbkAaU = true;
     private bool _taaMbkAaV = true;
@@ -601,6 +602,23 @@ public class FilterScribeVM : BaseVM
 
     public string SelectedAsharpFilter =>
         GetSelectedTabFilter(AviSynthAsharpFilter, VapourSynthASharpFilter, LangProviderBase.NAText);
+
+    public string SelectedGBlurFilterDisplay =>
+        GetSelectedTabFilter(AvsGBlurFilterDisplay, VpyGBlurFilterDisplay, LangProviderBase.NAText);
+    public string SelectedGBlurFilter =>
+        GetSelectedTabFilter(AvsGBlurFilter, VpyGBlurFilter, LangProviderBase.NAText);
+    public string SelectedF2QBlurFilterDisplay =>
+        GetSelectedTabFilter(AvsF2QBlurFilterDisplay, VpyF2QBlurFilterDisplay, LangProviderBase.NAText);
+    public string SelectedF2QBlurFilter =>
+        GetSelectedTabFilter(AvsF2QBlurFilter, VpyF2QBlurFilter, LangProviderBase.NAText);
+    public string SelectedF2QSharpFilterDisplay =>
+        GetSelectedTabFilter(AvsF2QSharpFilterDisplay, VpyF2QSharpFilterDisplay, LangProviderBase.NAText);
+    public string SelectedF2QSharpFilter =>
+        GetSelectedTabFilter(AvsF2QSharpFilter, VpyF2QSharpFilter, LangProviderBase.NAText);
+    public string SelectedMorphFilterDisplay =>
+        GetSelectedTabFilter(AvsMorphFilterDisplay, LangProviderBase.NAText, LangProviderBase.NAText);
+    public string SelectedMorphFilter =>
+        GetSelectedTabFilter(AvsMorphFilter, LangProviderBase.NAText, LangProviderBase.NAText);
 
     public string SelectedDenoiseFilterDisplay =>
         GetSelectedTabFilter(AviSynthHqdn3dDsnoiseFilterDisplay, LangProviderBase.NAText, FFmpegHqdn3dDenoiseFilterDisplay);
@@ -768,6 +786,14 @@ public class FilterScribeVM : BaseVM
             nameof(SelectedBlurFilter),
             nameof(SelectedAsharpFilterDisplay),
             nameof(SelectedAsharpFilter),
+            nameof(SelectedGBlurFilterDisplay),
+            nameof(SelectedGBlurFilter),
+            nameof(SelectedF2QBlurFilterDisplay),
+            nameof(SelectedF2QBlurFilter),
+            nameof(SelectedF2QSharpFilterDisplay),
+            nameof(SelectedF2QSharpFilter),
+            nameof(SelectedMorphFilterDisplay),
+            nameof(SelectedMorphFilter),
             nameof(SelectedCasFilterDisplay),
             nameof(SelectedCasFilter),
             nameof(SelectedColorBalanceFilterDisplay),
@@ -834,6 +860,8 @@ public class FilterScribeVM : BaseVM
             nameof(IsRgbToYuvConversionApplicable),
             nameof(ScaleNotApplicableText));
         NotifyFreeRotateFilterProperties();
+        NotifyF2QBlurProperties();
+        NotifyF2QSharpProperties();
         RefreshTAAmbkSourceDependentProperties();
     }
 
@@ -1938,6 +1966,291 @@ public class FilterScribeVM : BaseVM
             nameof(VpyFreeRotateFilterDisplay),
             nameof(CanInsertVpyFreeRotateFilter));
     }
+
+    // ---- manyPlus / vcm blur filters (plan: ManyPlus-Vcm-Filter-Plan.md) ----
+    // Per-backend state wherever signatures diverge (Avs*/Vpy*). Script-only:
+    // FFmpeg gets N/A via the Selected* dispatch. F2Q filters require a
+    // source because x/y maxima are W/8 and H/8.
+    public static string GBlurTitle => FilterScribeModalLangProvider.Current["SrcScribe.GBlurTitle"];
+    public static string GBlurRadiusLabel => FilterScribeModalLangProvider.Current["SrcScribe.GBlurRadiusLabel"];
+    public static string GBlurSdLabel => FilterScribeModalLangProvider.Current["SrcScribe.GBlurSdLabel"];
+    public static string GBlurUPlaneLabel => FilterScribeModalLangProvider.Current["SrcScribe.GBlurUPlaneLabel"];
+    public static string GBlurVPlaneLabel => FilterScribeModalLangProvider.Current["SrcScribe.GBlurVPlaneLabel"];
+    public static string GBlurHint => FilterScribeModalLangProvider.Current["SrcScribe.GBlurHint"];
+    public static string F2QBlurTitle => FilterScribeModalLangProvider.Current["SrcScribe.F2QBlurTitle"];
+    public static string F2QBlurLinearLabel => FilterScribeModalLangProvider.Current["SrcScribe.F2QBlurLinearLabel"];
+    public static string F2QBlurFocusLabel => FilterScribeModalLangProvider.Current["SrcScribe.F2QBlurFocusLabel"];
+    public static string F2QBlurXLabel => FilterScribeModalLangProvider.Current["SrcScribe.F2QBlurXLabel"];
+    public static string F2QBlurYLabel => FilterScribeModalLangProvider.Current["SrcScribe.F2QBlurYLabel"];
+    public static string F2QBlurNegativeLabel => FilterScribeModalLangProvider.Current["SrcScribe.F2QBlurNegativeLabel"];
+    public static string F2QSharpTitle => FilterScribeModalLangProvider.Current["SrcScribe.F2QSharpTitle"];
+    public static string F2QSharpLinearLabel => FilterScribeModalLangProvider.Current["SrcScribe.F2QSharpLinearLabel"];
+    public static string F2QSharpFocusLabel => FilterScribeModalLangProvider.Current["SrcScribe.F2QSharpFocusLabel"];
+    public static string F2QSharpXLabel => FilterScribeModalLangProvider.Current["SrcScribe.F2QSharpXLabel"];
+    public static string F2QSharpYLabel => FilterScribeModalLangProvider.Current["SrcScribe.F2QSharpYLabel"];
+    public static string F2QSharpNegativeLabel => FilterScribeModalLangProvider.Current["SrcScribe.F2QSharpNegativeLabel"];
+    public static string F2QSharpWnLabel => FilterScribeModalLangProvider.Current["SrcScribe.F2QSharpWnLabel"];
+    public static string F2QSharpScaleLabel => FilterScribeModalLangProvider.Current["SrcScribe.F2QSharpScaleLabel"];
+    public static string F2QSharpScaleX1000Label => FilterScribeModalLangProvider.Current["SrcScribe.F2QSharpScaleX1000Label"];
+    public static string F2QSharpFradLabel => FilterScribeModalLangProvider.Current["SrcScribe.F2QSharpFradLabel"];
+    public static string F2QSharpHamLabel => FilterScribeModalLangProvider.Current["SrcScribe.F2QSharpHamLabel"];
+    public static string F2QSharpUvLabel => FilterScribeModalLangProvider.Current["SrcScribe.F2QSharpUvLabel"];
+    public static string F2QSharpPlanesLabel => FilterScribeModalLangProvider.Current["SrcScribe.F2QSharpPlanesLabel"];
+    public static string MorphTitle => FilterScribeModalLangProvider.Current["SrcScribe.MorphTitle"];
+    public static string MorphOptLabel => FilterScribeModalLangProvider.Current["SrcScribe.MorphOptLabel"];
+    public static string MorphStrLabel => FilterScribeModalLangProvider.Current["SrcScribe.MorphStrLabel"];
+    public static string MorphIterLabel => FilterScribeModalLangProvider.Current["SrcScribe.MorphIterLabel"];
+    public static string MorphIterEnabledLabel => FilterScribeModalLangProvider.Current["SrcScribe.MorphIterEnabledLabel"];
+    public static string MorphHint => FilterScribeModalLangProvider.Current["SrcScribe.MorphHint"];
+
+    private static List<string> GenerateRangeTickLabels(int min, int max) =>
+        GenerateIntegerTickLabels(GenerateTickValues(min, max, 5));
+
+    // GBlur
+    private int _avsGBlurRad = 3, _avsGBlurSdTick = 15, _vpyGBlurKsize = 5, _vpyGBlurSdTick = 15;
+    private bool _avsGBlurU, _avsGBlurV;
+    public int AvsGBlurRad { get => _avsGBlurRad; set { if (SetProperty(ref _avsGBlurRad, Math.Clamp(value, 3, 32))) NotifyGBlurProperties(); } }
+    public int AvsGBlurSdTick { get => _avsGBlurSdTick; set { if (SetProperty(ref _avsGBlurSdTick, Math.Clamp(value, 1, 30))) NotifyGBlurProperties(); } }
+    public string AvsGBlurSdText => FormatHundredths(_avsGBlurSdTick * 10);
+    public bool AvsGBlurU { get => _avsGBlurU; set { if (SetProperty(ref _avsGBlurU, value)) NotifyGBlurProperties(); } }
+    public bool AvsGBlurV { get => _avsGBlurV; set { if (SetProperty(ref _avsGBlurV, value)) NotifyGBlurProperties(); } }
+    public int VpyGBlurKsize { get => _vpyGBlurKsize; set { if (SetProperty(ref _vpyGBlurKsize, Math.Clamp(value, 3, 11))) NotifyGBlurProperties(); } }
+    public int VpyGBlurSdTick { get => _vpyGBlurSdTick; set { if (SetProperty(ref _vpyGBlurSdTick, Math.Clamp(value, 1, 30))) NotifyGBlurProperties(); } }
+    public string VpyGBlurSdText => FormatHundredths(_vpyGBlurSdTick * 10);
+    public static List<string> GBlurSdTickLabels => GenerateScaledTickLabels(GenerateTickValues(1, 30, 5), 0.1);
+    // Paired raw tick values: without them the labels ("0.1", "0.8", …) are
+    // positioned by parsing their leading number on the 1–30 range, i.e. all
+    // squeezed at the left end.
+    public static List<int> GBlurSdTickValues => GenerateTickValues(1, 30, 5);
+    public static List<string> AvsGBlurRadTickLabels => GenerateRangeTickLabels(3, 32);
+    public static List<string> VpyGBlurKsizeTickLabels => GenerateRangeTickLabels(3, 11);
+    public bool ShowVpyGBlurHint => _vpyGBlurKsize >= 9 && _vpyGBlurSdTick < 10;
+    public string VpyGBlurHintText => ShowVpyGBlurHint ? GBlurHint : string.Empty;
+    public string AvsGBlurFilter => string.Join("\r\n",
+        [$"LoadPlugin(\"{ManyPlusPluginPath}\")",
+         $"GBlur(rad={_avsGBlurRad}, sd={AvsGBlurSdText}, u={_avsGBlurU.ToString().ToLowerInvariant()}, v={_avsGBlurV.ToString().ToLowerInvariant()})"]);
+    public string AvsGBlurFilterDisplay => BuildPluginLoadDisplay(AvsGBlurFilter);
+    public string VpyGBlurFilter => string.Join("\r\n",
+        [$"core.std.LoadPlugin(r\"{VcmPluginPath}\")",
+         $"src = core.vcm.GBlur(src, ksize={_vpyGBlurKsize}, sd={VpyGBlurSdText})"]);
+    public string VpyGBlurFilterDisplay => BuildPluginLoadDisplay(VpyGBlurFilter);
+    private void NotifyGBlurProperties() => NotifyProperties(
+        nameof(AvsGBlurRad), nameof(AvsGBlurSdTick), nameof(AvsGBlurSdText),
+        nameof(AvsGBlurU), nameof(AvsGBlurV), nameof(VpyGBlurKsize),
+        nameof(VpyGBlurSdTick), nameof(VpyGBlurSdText), nameof(ShowVpyGBlurHint),
+        nameof(VpyGBlurHintText), nameof(AvsGBlurFilter), nameof(AvsGBlurFilterDisplay),
+        nameof(VpyGBlurFilter), nameof(VpyGBlurFilterDisplay),
+        nameof(SelectedGBlurFilter), nameof(SelectedGBlurFilterDisplay));
+
+    // F2QBlur: single-select Linear/Focus (mirrors IsRotate90 pattern), y as
+    // magnitude + Negative sign flip. Circular/focus requires x >= 1.
+    private bool _avsF2QBlurLinear = true, _vpyF2QBlurLinear = true;
+    private int _avsF2QBlurX = 6, _avsF2QBlurYMag = 2, _vpyF2QBlurX = 2, _vpyF2QBlurYMag = 2;
+    private bool _avsF2QBlurYNegative, _vpyF2QBlurYNegative;
+    public int F2QBlurXMaximum => HasSource ? Math.Max(1, SourceWidth / 8) : 8;
+    public int F2QBlurYMaximum => HasSource ? Math.Max(1, SourceHeight / 8) : 8;
+    public List<string> AvsF2QBlurXTickLabels => GenerateRangeTickLabels(_avsF2QBlurLinear ? 0 : 1, F2QBlurXMaximum);
+    public List<string> AvsF2QBlurYTickLabels => GenerateRangeTickLabels(0, F2QBlurYMaximum);
+    public List<string> VpyF2QBlurXTickLabels => GenerateRangeTickLabels(_vpyF2QBlurLinear ? 0 : 1, F2QBlurXMaximum);
+    public List<string> VpyF2QBlurYTickLabels => GenerateRangeTickLabels(0, F2QBlurYMaximum);
+    private void SetF2QBlurLinear(bool avs, bool linear)
+    {
+        bool cur = avs ? _avsF2QBlurLinear : _vpyF2QBlurLinear;
+        if (cur == linear) return;
+        if (avs) { _avsF2QBlurLinear = linear; if (!linear && _avsF2QBlurX < 1) _avsF2QBlurX = 1; }
+        else { _vpyF2QBlurLinear = linear; if (!linear && _vpyF2QBlurX < 1) _vpyF2QBlurX = 1; }
+        NotifyF2QBlurProperties();
+    }
+    public bool IsAvsF2QBlurLinear { get => _avsF2QBlurLinear; set => SetF2QBlurLinear(true, value); }
+    public bool IsAvsF2QBlurFocus { get => !_avsF2QBlurLinear; set { if (value) SetF2QBlurLinear(true, false); else if (!_avsF2QBlurLinear) SetF2QBlurLinear(true, true); } }
+    public bool IsVpyF2QBlurLinear { get => _vpyF2QBlurLinear; set => SetF2QBlurLinear(false, value); }
+    public bool IsVpyF2QBlurFocus { get => !_vpyF2QBlurLinear; set { if (value) SetF2QBlurLinear(false, false); else if (!_vpyF2QBlurLinear) SetF2QBlurLinear(false, true); } }
+    public int AvsF2QBlurX { get => _avsF2QBlurX; set { if (SetProperty(ref _avsF2QBlurX, Math.Clamp(value, _avsF2QBlurLinear ? 0 : 1, F2QBlurXMaximum))) NotifyF2QBlurProperties(); } }
+    public int AvsF2QBlurYMag { get => _avsF2QBlurYMag; set { if (SetProperty(ref _avsF2QBlurYMag, Math.Clamp(value, 0, F2QBlurYMaximum))) NotifyF2QBlurProperties(); } }
+    public bool AvsF2QBlurYNegative { get => _avsF2QBlurYNegative; set { if (SetProperty(ref _avsF2QBlurYNegative, value)) NotifyF2QBlurProperties(); } }
+    public int VpyF2QBlurX { get => _vpyF2QBlurX; set { if (SetProperty(ref _vpyF2QBlurX, Math.Clamp(value, _vpyF2QBlurLinear ? 0 : 1, F2QBlurXMaximum))) NotifyF2QBlurProperties(); } }
+    public int VpyF2QBlurYMag { get => _vpyF2QBlurYMag; set { if (SetProperty(ref _vpyF2QBlurYMag, Math.Clamp(value, 0, F2QBlurYMaximum))) NotifyF2QBlurProperties(); } }
+    public bool VpyF2QBlurYNegative { get => _vpyF2QBlurYNegative; set { if (SetProperty(ref _vpyF2QBlurYNegative, value)) NotifyF2QBlurProperties(); } }
+    private int AvsF2QBlurY => _avsF2QBlurYNegative ? -_avsF2QBlurYMag : _avsF2QBlurYMag;
+    private int VpyF2QBlurY => _vpyF2QBlurYNegative ? -_vpyF2QBlurYMag : _vpyF2QBlurYMag;
+    public string AvsF2QBlurFilter
+    {
+        get
+        {
+            if (!HasSource || (_avsF2QBlurX == 0 && AvsF2QBlurY == 0)) return LangProviderBase.NAText;
+            return string.Join("\r\n", [$"LoadPlugin(\"{ManyPlusPluginPath}\")",
+                "AssumeFrameBased().SeparateFields()",
+                $"F2QBlur(psf={(_avsF2QBlurLinear ? "\"line\"" : "\"focus\"")}, x={_avsF2QBlurX}, y={AvsF2QBlurY})"]);
+        }
+    }
+    public string AvsF2QBlurFilterDisplay => BuildPluginLoadDisplay(AvsF2QBlurFilter);
+    public string VpyF2QBlurFilter
+    {
+        get
+        {
+            if (!HasSource || (_vpyF2QBlurX == 0 && VpyF2QBlurY == 0)) return LangProviderBase.NAText;
+            return string.Join("\r\n", [$"core.std.LoadPlugin(r\"{VcmPluginPath}\")",
+                $"src = core.vcm.F2QBlur(src, line={(_vpyF2QBlurLinear ? 1 : 0)}, x={_vpyF2QBlurX}, y={VpyF2QBlurY})"]);
+        }
+    }
+    public string VpyF2QBlurFilterDisplay => BuildPluginLoadDisplay(VpyF2QBlurFilter);
+    private void NotifyF2QBlurProperties() => NotifyProperties(
+        nameof(IsAvsF2QBlurLinear), nameof(IsAvsF2QBlurFocus), nameof(IsVpyF2QBlurLinear),
+        nameof(IsVpyF2QBlurFocus), nameof(AvsF2QBlurX), nameof(AvsF2QBlurYMag),
+        nameof(AvsF2QBlurYNegative), nameof(VpyF2QBlurX), nameof(VpyF2QBlurYMag),
+        nameof(VpyF2QBlurYNegative), nameof(F2QBlurXMaximum), nameof(F2QBlurYMaximum),
+        nameof(AvsF2QBlurXTickLabels), nameof(AvsF2QBlurYTickLabels),
+        nameof(VpyF2QBlurXTickLabels), nameof(VpyF2QBlurYTickLabels),
+        nameof(AvsF2QBlurFilter), nameof(AvsF2QBlurFilterDisplay),
+        nameof(VpyF2QBlurFilter), nameof(VpyF2QBlurFilterDisplay),
+        nameof(SelectedF2QBlurFilter), nameof(SelectedF2QBlurFilterDisplay));
+
+    // F2QSharp: same Linear/Focus + magnitude/negative y pattern as F2QBlur.
+    private bool _avsF2QSharpLinear = true, _vpyF2QSharpLinear;
+    private int _avsF2QSharpWnTick = 5, _vpyF2QSharpWnTick = 5;
+    private int _avsF2QSharpX = 6, _avsF2QSharpYMag = 2, _vpyF2QSharpX = 2, _vpyF2QSharpYMag = 2;
+    private bool _avsF2QSharpYNegative, _vpyF2QSharpYNegative;
+    public int F2QSharpXMaximum => HasSource ? Math.Max(1, SourceWidth / 8) : 8;
+    public int F2QSharpYMaximum => HasSource ? Math.Max(1, SourceHeight / 8) : 8;
+    public List<string> AvsF2QSharpXTickLabels => GenerateRangeTickLabels(_avsF2QSharpLinear ? 0 : 1, F2QSharpXMaximum);
+    public List<string> AvsF2QSharpYTickLabels => GenerateRangeTickLabels(0, F2QSharpYMaximum);
+    public List<string> VpyF2QSharpXTickLabels => GenerateRangeTickLabels(_vpyF2QSharpLinear ? 0 : 1, F2QSharpXMaximum);
+    public List<string> VpyF2QSharpYTickLabels => GenerateRangeTickLabels(0, F2QSharpYMaximum);
+    public static List<string> F2QSharpWnTickLabels => GenerateScaledTickLabels(GenerateTickValues(1, 99, 5), 0.01);
+    // Same squeeze bug as GBlur sd: scaled labels ("0.01", "0.26", …) need
+    // their raw tick values to be positioned on the 1–99 range.
+    public static List<int> F2QSharpWnTickValues => GenerateTickValues(1, 99, 5);
+    public static List<string> F2QSharpScaleTickLabels => GenerateIntegerTickLabels(GenerateTickValues(1, 100, 5));
+    public static List<string> F2QSharpFradTickLabels => GenerateRangeTickLabels(10, 50);
+    private void SetF2QSharpLinear(bool avs, bool linear)
+    {
+        bool cur = avs ? _avsF2QSharpLinear : _vpyF2QSharpLinear;
+        if (cur == linear) return;
+        if (avs) { _avsF2QSharpLinear = linear; if (!linear && _avsF2QSharpX < 1) _avsF2QSharpX = 1; }
+        else { _vpyF2QSharpLinear = linear; if (!linear && _vpyF2QSharpX < 1) _vpyF2QSharpX = 1; }
+        NotifyF2QSharpProperties();
+    }
+    public bool IsAvsF2QSharpLinear { get => _avsF2QSharpLinear; set => SetF2QSharpLinear(true, value); }
+    public bool IsAvsF2QSharpFocus { get => !_avsF2QSharpLinear; set { if (value) SetF2QSharpLinear(true, false); else if (!_avsF2QSharpLinear) SetF2QSharpLinear(true, true); } }
+    public bool IsVpyF2QSharpLinear { get => _vpyF2QSharpLinear; set => SetF2QSharpLinear(false, value); }
+    public bool IsVpyF2QSharpFocus { get => !_vpyF2QSharpLinear; set { if (value) SetF2QSharpLinear(false, false); else if (!_vpyF2QSharpLinear) SetF2QSharpLinear(false, true); } }
+    public int AvsF2QSharpWnTick { get => _avsF2QSharpWnTick; set { if (SetProperty(ref _avsF2QSharpWnTick, Math.Clamp(value, 1, 99))) NotifyF2QSharpProperties(); } }
+    public int VpyF2QSharpWnTick { get => _vpyF2QSharpWnTick; set { if (SetProperty(ref _vpyF2QSharpWnTick, Math.Clamp(value, 1, 99))) NotifyF2QSharpProperties(); } }
+    public string AvsF2QSharpWnText => FormatHundredths(_avsF2QSharpWnTick);
+    public string VpyF2QSharpWnText => FormatHundredths(_vpyF2QSharpWnTick);
+    public int AvsF2QSharpX { get => _avsF2QSharpX; set { if (SetProperty(ref _avsF2QSharpX, Math.Clamp(value, _avsF2QSharpLinear ? 0 : 1, F2QSharpXMaximum))) NotifyF2QSharpProperties(); } }
+    public int AvsF2QSharpYMag { get => _avsF2QSharpYMag; set { if (SetProperty(ref _avsF2QSharpYMag, Math.Clamp(value, 0, F2QSharpYMaximum))) NotifyF2QSharpProperties(); } }
+    public bool AvsF2QSharpYNegative { get => _avsF2QSharpYNegative; set { if (SetProperty(ref _avsF2QSharpYNegative, value)) NotifyF2QSharpProperties(); } }
+    public int VpyF2QSharpX { get => _vpyF2QSharpX; set { if (SetProperty(ref _vpyF2QSharpX, Math.Clamp(value, _vpyF2QSharpLinear ? 0 : 1, F2QSharpXMaximum))) NotifyF2QSharpProperties(); } }
+    public int VpyF2QSharpYMag { get => _vpyF2QSharpYMag; set { if (SetProperty(ref _vpyF2QSharpYMag, Math.Clamp(value, 0, F2QSharpYMaximum))) NotifyF2QSharpProperties(); } }
+    public bool VpyF2QSharpYNegative { get => _vpyF2QSharpYNegative; set { if (SetProperty(ref _vpyF2QSharpYNegative, value)) NotifyF2QSharpProperties(); } }
+    private int AvsF2QSharpY => _avsF2QSharpYNegative ? -_avsF2QSharpYMag : _avsF2QSharpYMag;
+    private int VpyF2QSharpY => _vpyF2QSharpYNegative ? -_vpyF2QSharpYMag : _vpyF2QSharpYMag;
+
+    // F2QSharp (cont.): scale as integer 1..100 + x1000 toggle (values <1 or
+    // >100000 not offered); frad 10..50; VCM ham doubles as the optional-slider
+    // toggle revealing frad; VCM planes rgb/yuv, >=1 enabled per row.
+    private int _avsF2QSharpScaleTick = 1, _vpyF2QSharpScaleTick = 1;
+    private bool _avsF2QSharpScaleX1000, _vpyF2QSharpScaleX1000;
+    private int _avsF2QSharpFrad = 30, _vpyF2QSharpFrad = 30;
+    private bool _avsF2QSharpHam = true, _vpyF2QSharpHam, _avsF2QSharpUv;
+    // Merged plane control: one selection drives both rgb and yuv arrays
+    // (the input format decides which one the plugin reads).
+    private bool _vpyF2QSharpPlane0 = true, _vpyF2QSharpPlane1 = true, _vpyF2QSharpPlane2 = true;
+    public int AvsF2QSharpScaleTick { get => _avsF2QSharpScaleTick; set { if (SetProperty(ref _avsF2QSharpScaleTick, Math.Clamp(value, 1, 100))) NotifyF2QSharpProperties(); } }
+    public int VpyF2QSharpScaleTick { get => _vpyF2QSharpScaleTick; set { if (SetProperty(ref _vpyF2QSharpScaleTick, Math.Clamp(value, 1, 100))) NotifyF2QSharpProperties(); } }
+    public bool AvsF2QSharpScaleX1000 { get => _avsF2QSharpScaleX1000; set { if (SetProperty(ref _avsF2QSharpScaleX1000, value)) NotifyF2QSharpProperties(); } }
+    public bool VpyF2QSharpScaleX1000 { get => _vpyF2QSharpScaleX1000; set { if (SetProperty(ref _vpyF2QSharpScaleX1000, value)) NotifyF2QSharpProperties(); } }
+    public string AvsF2QSharpScaleText => (_avsF2QSharpScaleTick * (_avsF2QSharpScaleX1000 ? 1000 : 1)).ToString(CultureInfo.InvariantCulture);
+    public string VpyF2QSharpScaleText => (_vpyF2QSharpScaleTick * (_vpyF2QSharpScaleX1000 ? 1000 : 1)).ToString(CultureInfo.InvariantCulture);
+    public int AvsF2QSharpFrad { get => _avsF2QSharpFrad; set { if (SetProperty(ref _avsF2QSharpFrad, Math.Clamp(value, 10, 50))) NotifyF2QSharpProperties(); } }
+    public int VpyF2QSharpFrad { get => _vpyF2QSharpFrad; set { if (SetProperty(ref _vpyF2QSharpFrad, Math.Clamp(value, 10, 50))) NotifyF2QSharpProperties(); } }
+    public bool AvsF2QSharpHam { get => _avsF2QSharpHam; set { if (SetProperty(ref _avsF2QSharpHam, value)) NotifyF2QSharpProperties(); } }
+    public bool VpyF2QSharpHam { get => _vpyF2QSharpHam; set { if (SetProperty(ref _vpyF2QSharpHam, value)) NotifyF2QSharpProperties(); } }
+    public bool AvsF2QSharpUv { get => _avsF2QSharpUv; set { if (SetProperty(ref _avsF2QSharpUv, value)) NotifyF2QSharpProperties(); } }
+    public bool VpyF2QSharpPlane0 { get => _vpyF2QSharpPlane0; set { if (SetProperty(ref _vpyF2QSharpPlane0, value)) NotifyF2QSharpProperties(); } }
+    public bool VpyF2QSharpPlane1 { get => _vpyF2QSharpPlane1; set { if (SetProperty(ref _vpyF2QSharpPlane1, value)) NotifyF2QSharpProperties(); } }
+    public bool VpyF2QSharpPlane2 { get => _vpyF2QSharpPlane2; set { if (SetProperty(ref _vpyF2QSharpPlane2, value)) NotifyF2QSharpProperties(); } }
+    public bool VpyF2QSharpHasPlane => _vpyF2QSharpPlane0 || _vpyF2QSharpPlane1 || _vpyF2QSharpPlane2;
+    public string AvsF2QSharpFilter
+    {
+        get
+        {
+            if (!HasSource || (_avsF2QSharpX == 0 && AvsF2QSharpY == 0)) return LangProviderBase.NAText;
+            return string.Join("\r\n", [$"LoadPlugin(\"{ManyPlusPluginPath}\")",
+                "AssumeFrameBased().SeparateFields()",
+                $"F2QSharp(psf={(_avsF2QSharpLinear ? "\"line\"" : "\"focus\"")}, wn={AvsF2QSharpWnText}, x={_avsF2QSharpX}, y={AvsF2QSharpY}, scale={AvsF2QSharpScaleText}, frad={_avsF2QSharpFrad}, ham={_avsF2QSharpHam.ToString().ToLowerInvariant()}, uv={_avsF2QSharpUv.ToString().ToLowerInvariant()})"]);
+        }
+    }
+    public string AvsF2QSharpFilterDisplay => BuildPluginLoadDisplay(AvsF2QSharpFilter);
+    public string VpyF2QSharpFilter
+    {
+        get
+        {
+            if (!HasSource || (_vpyF2QSharpX == 0 && VpyF2QSharpY == 0)
+                || !VpyF2QSharpHasPlane) return LangProviderBase.NAText;
+            string planes = $"[{(_vpyF2QSharpPlane0 ? 1 : 0)}, {(_vpyF2QSharpPlane1 ? 1 : 0)}, {(_vpyF2QSharpPlane2 ? 1 : 0)}]";
+            string rgb = $"rgb={planes}";
+            string yuv = $"yuv={planes}";
+            string fradPart = _vpyF2QSharpHam ? $", frad={_vpyF2QSharpFrad}" : string.Empty;
+            return string.Join("\r\n", [$"core.std.LoadPlugin(r\"{VcmPluginPath}\")",
+                $"src = core.vcm.F2QSharp(src, line={(_vpyF2QSharpLinear ? 1 : 0)}, wn={VpyF2QSharpWnText}, x={_vpyF2QSharpX}, y={VpyF2QSharpY}, scale={VpyF2QSharpScaleText}, ham={(_vpyF2QSharpHam ? 1 : 0)}{fradPart}, {rgb}, {yuv})"]);
+        }
+    }
+    public string VpyF2QSharpFilterDisplay => BuildPluginLoadDisplay(VpyF2QSharpFilter);
+    private void NotifyF2QSharpProperties() => NotifyProperties(
+        nameof(IsAvsF2QSharpLinear), nameof(IsAvsF2QSharpFocus), nameof(IsVpyF2QSharpLinear),
+        nameof(IsVpyF2QSharpFocus), nameof(AvsF2QSharpWnTick), nameof(VpyF2QSharpWnTick),
+        nameof(AvsF2QSharpWnText), nameof(VpyF2QSharpWnText), nameof(AvsF2QSharpX),
+        nameof(AvsF2QSharpYMag), nameof(AvsF2QSharpYNegative), nameof(VpyF2QSharpX),
+        nameof(VpyF2QSharpYMag), nameof(VpyF2QSharpYNegative), nameof(F2QSharpXMaximum),
+        nameof(F2QSharpYMaximum), nameof(AvsF2QSharpXTickLabels), nameof(AvsF2QSharpYTickLabels),
+        nameof(VpyF2QSharpXTickLabels), nameof(VpyF2QSharpYTickLabels),
+        nameof(AvsF2QSharpScaleTick), nameof(VpyF2QSharpScaleTick),
+        nameof(AvsF2QSharpScaleX1000), nameof(VpyF2QSharpScaleX1000),
+        nameof(AvsF2QSharpScaleText), nameof(VpyF2QSharpScaleText),
+        nameof(AvsF2QSharpFrad), nameof(VpyF2QSharpFrad), nameof(AvsF2QSharpHam),
+        nameof(VpyF2QSharpHam), nameof(AvsF2QSharpUv), nameof(VpyF2QSharpPlane0),
+        nameof(VpyF2QSharpPlane1), nameof(VpyF2QSharpPlane2), nameof(VpyF2QSharpHasPlane),
+        nameof(AvsF2QSharpFilter),
+        nameof(AvsF2QSharpFilterDisplay), nameof(VpyF2QSharpFilter),
+        nameof(VpyF2QSharpFilterDisplay), nameof(SelectedF2QSharpFilter),
+        nameof(SelectedF2QSharpFilterDisplay));
+
+    // Morph (AVS only): opt/str as integer sliders with ValueText = name;
+    // iter via optional slider, only applicable for dilate/erode.
+    private int _morphOpt, _morphStr, _morphIter = 1;
+    private bool _morphIterEnabled;
+    public static List<string> MorphOptNames => ["dilate", "erode", "open", "close", "median"];
+    public static List<string> MorphStrNames => ["square", "plus", "x", "y", "z", "H", "-", "l", "l45", "l135"];
+    // Name labels parse to 0 without paired values, so every tick would sit
+    // at the left end; pair them with the slider values instead.
+    public static List<int> MorphOptTickValues => [.. Enumerable.Range(0, 5)];
+    public static List<int> MorphStrTickValues => [.. Enumerable.Range(0, 10)];
+    public static List<string> MorphIterTickLabels => ["1", "2", "3", "4", "5", "6"];
+    public static List<int> MorphIterTickValues => [.. Enumerable.Range(1, 6)];
+    public int MorphOpt { get => _morphOpt; set { if (SetProperty(ref _morphOpt, Math.Clamp(value, 0, 4))) NotifyMorphProperties(); } }
+    public int MorphStr { get => _morphStr; set { if (SetProperty(ref _morphStr, Math.Clamp(value, 0, 9))) NotifyMorphProperties(); } }
+    public int MorphIter { get => _morphIter; set { if (SetProperty(ref _morphIter, Math.Clamp(value, 1, 6))) NotifyMorphProperties(); } }
+    public bool MorphIterEnabled { get => _morphIterEnabled; set { if (SetProperty(ref _morphIterEnabled, value)) NotifyMorphProperties(); } }
+    public bool IsMorphIterApplicable => _morphOpt is 0 or 1;
+    public string MorphOptText => MorphOptNames[_morphOpt];
+    public string MorphStrText => MorphStrNames[_morphStr];
+    public string AvsMorphFilter
+    {
+        get
+        {
+            string iterPart = _morphIterEnabled && IsMorphIterApplicable ? $", iter={_morphIter}" : string.Empty;
+            return string.Join("\r\n", [$"LoadPlugin(\"{ManyPlusPluginPath}\")",
+                $"Morph(opt=\"{MorphOptText}\"{iterPart}, str=\"{MorphStrText}\")"]);
+        }
+    }
+    public string AvsMorphFilterDisplay => BuildPluginLoadDisplay(AvsMorphFilter);
+    private void NotifyMorphProperties() => NotifyProperties(
+        nameof(MorphOpt), nameof(MorphStr), nameof(MorphIter), nameof(MorphIterEnabled),
+        nameof(IsMorphIterApplicable), nameof(MorphOptText), nameof(MorphStrText),
+        nameof(AvsMorphFilter), nameof(AvsMorphFilterDisplay),
+        nameof(SelectedMorphFilter), nameof(SelectedMorphFilterDisplay));
 
     public bool CanInsertAvsRotateFilter => RotateMode > 0;
     public bool CanInsertVpyRotateFilter => RotateMode > 0;
@@ -4849,24 +5162,25 @@ public class FilterScribeVM : BaseVM
     }
 
     /// <summary>
-    /// FFmpeg Levels plane checkboxes follow lutyuv's y/u/v inputs. Availability follows the
-    /// source plane count and at least one plane stays selected, matching the VapourSynth pickers.
+    /// FFmpeg Levels plane checkboxes follow lutyuv's y/u/v inputs, as a single-select
+    /// group like F2QSharp's Linear/Focus pair: exactly one plane stays selected, so
+    /// unchecking the active one is a no-op. Availability follows the source plane count.
     /// </summary>
     public bool IsLevelsRangePlaneY
     {
-        get => (_levelsRangePlanes & LevelsRangePlaneBit(0)) != 0;
+        get => _levelsRangePlane == 0;
         set => SetLevelsRangePlane(0, value);
     }
 
     public bool IsLevelsRangePlaneU
     {
-        get => (_levelsRangePlanes & LevelsRangePlaneBit(1)) != 0;
+        get => _levelsRangePlane == 1;
         set => SetLevelsRangePlane(1, value);
     }
 
     public bool IsLevelsRangePlaneV
     {
-        get => (_levelsRangePlanes & LevelsRangePlaneBit(2)) != 0;
+        get => _levelsRangePlane == 2;
         set => SetLevelsRangePlane(2, value);
     }
 
@@ -4879,8 +5193,6 @@ public class FilterScribeVM : BaseVM
     public bool IsLevelsRangeUVisible => IsLevelsRangePlaneU && !IsAvsTabSelected;
     public bool IsLevelsRangeVVisible => IsLevelsRangePlaneV && !IsAvsTabSelected;
 
-    private static int LevelsRangePlaneBit(int index) => 1 << index;
-
     private bool IsLevelsRangePlaneAvailable(int index) => index switch
     {
         0 => true,
@@ -4890,27 +5202,18 @@ public class FilterScribeVM : BaseVM
     };
 
     private bool IsLevelsRangePlaneSelected(int index) =>
-        IsLevelsRangePlaneAvailable(index) && (_levelsRangePlanes & LevelsRangePlaneBit(index)) != 0;
+        IsLevelsRangePlaneAvailable(index) && _levelsRangePlane == index;
 
     private void SetLevelsRangePlane(int index, bool value)
     {
-        if (!IsLevelsRangePlaneAvailable(index))
+        if (!IsLevelsRangePlaneAvailable(index) || (!value && _levelsRangePlane == index))
         {
             NotifyLevelsRangePlaneProperties();
             return;
         }
 
-        int next = value
-            ? _levelsRangePlanes | LevelsRangePlaneBit(index)
-            : _levelsRangePlanes & ~LevelsRangePlaneBit(index);
-        // Keep at least one plane selected so lutyuv never ends up with an empty plane set.
-        if (next < 1)
-        {
-            NotifyLevelsRangePlaneProperties();
-            return;
-        }
-
-        if (!SetProperty(ref _levelsRangePlanes, next)) return;
+        if (!value) return; // Unchecking an inactive plane changes nothing.
+        if (!SetProperty(ref _levelsRangePlane, index)) return;
         NotifyLevelsRangeFilterProperties();
     }
 
@@ -5131,17 +5434,9 @@ public class FilterScribeVM : BaseVM
 
     private void NotifyLevelsRangePlanesAvailability()
     {
-        int availableMask = 0;
-        for (int index = 0; index <= 2; index++)
-        {
-            if (IsLevelsRangePlaneAvailable(index))
-                availableMask |= LevelsRangePlaneBit(index);
-        }
-
-        // Drop selections the new source cannot carry and keep Y fallback when none remain.
-        int sanitized = _levelsRangePlanes & availableMask;
-        if (sanitized < 1) sanitized = LevelsRangePlanesDefault;
-        if (sanitized != _levelsRangePlanes) _levelsRangePlanes = sanitized;
+        // Fall back to Y when the new source cannot carry the selected plane.
+        if (!IsLevelsRangePlaneAvailable(_levelsRangePlane))
+            _levelsRangePlane = LevelsRangePlaneDefault;
 
         NotifyProperties(
             nameof(IsLevelsRangePlaneUAvailable),
@@ -6456,38 +6751,38 @@ public class FilterScribeVM : BaseVM
     public List<string> LevelsGammaTickLabels => GenerateScaledTickLabels(LevelsGammaTickValuesList, LevelsGammaScale);
 
     /// <summary>
-    /// VapourSynth Levels plane checkboxes, one checkbox per plane index like the CAS group:
-    /// availability follows the source plane count and at least one plane stays selected.
+    /// VapourSynth Levels plane checkboxes, one checkbox per plane index, as a
+    /// single-select group like F2QSharp's Linear/Focus pair: exactly one plane stays
+    /// selected, so unchecking the active one is a no-op. Availability follows the
+    /// source plane count.
     /// </summary>
     public bool IsLevelsGammaPlane0
     {
-        get => (_levelsGammaPlanes & LevelsGammaPlaneBit(0)) != 0;
+        get => _levelsGammaPlane == 0;
         set => SetLevelsGammaPlane(0, value);
     }
 
     public bool IsLevelsGammaPlane1
     {
-        get => (_levelsGammaPlanes & LevelsGammaPlaneBit(1)) != 0;
+        get => _levelsGammaPlane == 1;
         set => SetLevelsGammaPlane(1, value);
     }
 
     public bool IsLevelsGammaPlane2
     {
-        get => (_levelsGammaPlanes & LevelsGammaPlaneBit(2)) != 0;
+        get => _levelsGammaPlane == 2;
         set => SetLevelsGammaPlane(2, value);
     }
 
     public bool IsLevelsGammaPlane3
     {
-        get => (_levelsGammaPlanes & LevelsGammaPlaneBit(3)) != 0;
+        get => _levelsGammaPlane == 3;
         set => SetLevelsGammaPlane(3, value);
     }
 
     public bool IsLevelsGammaPlane1Available => SourcePlaneCount >= 2;
     public bool IsLevelsGammaPlane2Available => SourcePlaneCount >= 3;
     public bool IsLevelsGammaPlane3Available => SourcePlaneCount >= 4;
-
-    private static int LevelsGammaPlaneBit(int index) => 1 << index;
 
     private bool IsLevelsGammaPlaneAvailable(int index) => index switch
     {
@@ -6500,37 +6795,19 @@ public class FilterScribeVM : BaseVM
 
     private void SetLevelsGammaPlane(int index, bool value)
     {
-        if (!IsLevelsGammaPlaneAvailable(index))
+        if (!IsLevelsGammaPlaneAvailable(index) || (!value && _levelsGammaPlane == index))
         {
             NotifyLevelsGammaPlaneProperties();
             return;
         }
 
-        int next = value ? _levelsGammaPlanes | LevelsGammaPlaneBit(index) : _levelsGammaPlanes & ~LevelsGammaPlaneBit(index);
-        // Keep at least one plane selected so Levels never emits an empty planes list.
-        if (next < 1)
-        {
-            NotifyLevelsGammaPlaneProperties();
-            return;
-        }
-
-        if (!SetProperty(ref _levelsGammaPlanes, next)) return;
+        if (!value) return; // Unchecking an inactive plane changes nothing.
+        if (!SetProperty(ref _levelsGammaPlane, index)) return;
         NotifyLevelsGammaFilterProperties();
     }
 
-    private List<int> GetSelectedLevelsGammaPlanes()
-    {
-        List<int> planes = [];
-        for (int index = 0; index <= 3; index++)
-        {
-            if (IsLevelsGammaPlaneAvailable(index) && (_levelsGammaPlanes & LevelsGammaPlaneBit(index)) != 0)
-                planes.Add(index);
-        }
-
-        // The source may not carry planes selected earlier; fall back to plane 0 like CAS.
-        if (planes.Count == 0) planes.Add(0);
-        return planes;
-    }
+    // The single selected plane, falling back to plane 0 when the source cannot carry it.
+    private int SelectedLevelsGammaPlane => IsLevelsGammaPlaneAvailable(_levelsGammaPlane) ? _levelsGammaPlane : 0;
 
     /// <summary>
     /// VapourSynth std.Levels gamma call. std is native, so no plugin load line is emitted;
@@ -6539,11 +6816,7 @@ public class FilterScribeVM : BaseVM
     /// </summary>
     public string VapourSynthLevelsGammaFilter
     {
-        get
-        {
-            string planes = string.Join(", ", GetSelectedLevelsGammaPlanes());
-            return $"src = core.std.Levels(src, gamma={LevelsGammaText}, planes=[{planes}])";
-        }
+        get => $"src = core.std.Levels(src, gamma={LevelsGammaText}, planes=[{SelectedLevelsGammaPlane}])";
     }
 
     /// <summary>
@@ -6595,6 +6868,10 @@ public class FilterScribeVM : BaseVM
 
     private void NotifyLevelsGammaPlanesAvailability()
     {
+        // Fall back to plane 0 when the new source cannot carry the selected plane.
+        if (!IsLevelsGammaPlaneAvailable(_levelsGammaPlane))
+            _levelsGammaPlane = LevelsGammaPlaneDefault;
+
         NotifyProperties(
             nameof(IsLevelsGammaPlane1Available),
             nameof(IsLevelsGammaPlane2Available),
@@ -8508,7 +8785,85 @@ public class FilterScribeVM : BaseVM
         else if (IsVpyTabSelected)
             AppendScriptFilter(ref _vpyUserInput, filter, nameof(VpyUserInput));
         else
+        {
+            // Inserting a manyPlus frequency-domain filter is the first moment
+            // the libfftw3f-3.dll dependency becomes certain; check then, once
+            // per FilterScribe session, before the filter lands in the script.
+            if (IsManyPlusFrequencyFilter(filter)) CheckAndOfferFftwCopy();
             AppendScriptFilter(ref _avsUserInput, filter, nameof(AvsUserInput));
+        }
+    }
+
+    private static bool IsManyPlusFrequencyFilter(string? filter) =>
+        !string.IsNullOrWhiteSpace(filter)
+        && FrequencyFilterCallRegex.IsMatch(filter);
+
+    private static readonly System.Text.RegularExpressions.Regex FrequencyFilterCallRegex =
+        new(@"\bF[12]Q\w*\s*\(", System.Text.RegularExpressions.RegexOptions.Compiled);
+
+    /// <summary>
+    /// manyPlus frequency-domain filters load libfftw3f-3.dll from the
+    /// avs2yuv / avs2pipemod directory, but the bundled copy lives under
+    /// 1cenc/x64-AVS-VS-plugins (64-bit) or x86-AVS-VS-plugins (32-bit).
+    /// The file name is the same in both, so only the process-matching
+    /// build can be copied. When a destination is missing, ask once
+    /// whether to copy it there; declining (or a failed copy) never blocks
+    /// the insert — the user can still fix it by hand.
+    /// </summary>
+    private static string FftwPluginFolder =>
+        Environment.Is64BitProcess ? "x64-AVS-VS-plugins" : "x86-AVS-VS-plugins";
+    private void CheckAndOfferFftwCopy()
+    {
+        if (_fftwCopyPromptShown) return;
+        _fftwCopyPromptShown = true;
+
+        List<string> destinations = [];
+        foreach (string? toolPath in ExistingTools(_getAvs2yuvPath?.Invoke(), _getAvs2pipemodPath?.Invoke()))
+        {
+            string destination = Path.Combine(Path.GetDirectoryName(toolPath)!, "libfftw3f-3.dll");
+            if (!File.Exists(destination)) destinations.Add(destination);
+        }
+        if (destinations.Count == 0) return;
+
+        string source = Path.Combine(
+            BundledToolPathResolver.ResolveFolder(FftwPluginFolder), "libfftw3f-3.dll");
+        if (!File.Exists(source))
+        {
+            new OpenErrModalCmd(_modalNavS,
+                FilterScribeModalLangProvider.Current["SrcScribe.FftwMissingTitle"],
+                string.Format(FilterScribeModalLangProvider.Current["SrcScribe.FftwSourceMissing"], FftwPluginFolder)).Execute(null);
+            return;
+        }
+
+        if (!ShowFftwCopyConfirmation(string.Join("\r\n", destinations), FftwPluginFolder)) return;
+
+        try
+        {
+            foreach (string destination in destinations)
+                File.Copy(source, destination, overwrite: true);
+        }
+        catch (Exception ex)
+        {
+            new OpenErrModalCmd(_modalNavS,
+                FilterScribeModalLangProvider.Current["SrcScribe.FftwMissingTitle"], ex.Message).Execute(null);
+        }
+    }
+
+    private bool ShowFftwCopyConfirmation(string destinations, string pluginFolder)
+    {
+        ConfirmationModal window = new();
+        ConfirmationVM vm = ConfirmationVM.CreateWarning(
+            FilterScribeModalLangProvider.Current["SrcScribe.FftwMissingTitle"],
+            string.Format(FilterScribeModalLangProvider.Current["SrcScribe.FftwMissingMessage"], destinations, pluginFolder),
+            new ActionCmd(_ => { window.DialogResult = false; window.Close(); }),
+            new ActionCmd(_ => { window.DialogResult = true; window.Close(); }));
+        window.DataContext = vm;
+        Window? owner = OpenCloseBase.GetSafeOwnerWindow();
+        if (owner != null) window.Owner = owner;
+        _modalNavS.CurrentModalVM = vm;
+        bool result = window.ShowDialog() == true;
+        _modalNavS.Close();
+        return result;
     }
 
     private static bool CanInsertFilter(object? parameter) =>
@@ -10112,6 +10467,45 @@ public class FilterScribeVM : BaseVM
         OnPropertyChanged(nameof(VSZipBlurRadiusLabel));
         OnPropertyChanged(nameof(VSZipBlurCyclesLabel));
         OnPropertyChanged(nameof(SelectedAsharpFilterDisplay));
+        OnPropertyChanged(nameof(GBlurTitle));
+        OnPropertyChanged(nameof(GBlurRadiusLabel));
+        OnPropertyChanged(nameof(GBlurSdLabel));
+        OnPropertyChanged(nameof(GBlurUPlaneLabel));
+        OnPropertyChanged(nameof(GBlurVPlaneLabel));
+        OnPropertyChanged(nameof(GBlurHint));
+        OnPropertyChanged(nameof(SelectedGBlurFilterDisplay));
+        OnPropertyChanged(nameof(SelectedGBlurFilter));
+        OnPropertyChanged(nameof(F2QBlurTitle));
+        OnPropertyChanged(nameof(F2QBlurLinearLabel));
+        OnPropertyChanged(nameof(F2QBlurFocusLabel));
+        OnPropertyChanged(nameof(F2QBlurXLabel));
+        OnPropertyChanged(nameof(F2QBlurYLabel));
+        OnPropertyChanged(nameof(F2QBlurNegativeLabel));
+        OnPropertyChanged(nameof(SelectedF2QBlurFilterDisplay));
+        OnPropertyChanged(nameof(SelectedF2QBlurFilter));
+        OnPropertyChanged(nameof(F2QSharpTitle));
+        OnPropertyChanged(nameof(F2QSharpLinearLabel));
+        OnPropertyChanged(nameof(F2QSharpFocusLabel));
+        OnPropertyChanged(nameof(F2QSharpXLabel));
+        OnPropertyChanged(nameof(F2QSharpYLabel));
+        OnPropertyChanged(nameof(F2QSharpNegativeLabel));
+        OnPropertyChanged(nameof(F2QSharpWnLabel));
+        OnPropertyChanged(nameof(F2QSharpScaleLabel));
+        OnPropertyChanged(nameof(F2QSharpScaleX1000Label));
+        OnPropertyChanged(nameof(F2QSharpFradLabel));
+        OnPropertyChanged(nameof(F2QSharpHamLabel));
+        OnPropertyChanged(nameof(F2QSharpUvLabel));
+        OnPropertyChanged(nameof(F2QSharpPlanesLabel));
+        OnPropertyChanged(nameof(SelectedF2QSharpFilterDisplay));
+        OnPropertyChanged(nameof(SelectedF2QSharpFilter));
+        OnPropertyChanged(nameof(MorphTitle));
+        OnPropertyChanged(nameof(MorphOptLabel));
+        OnPropertyChanged(nameof(MorphStrLabel));
+        OnPropertyChanged(nameof(MorphIterLabel));
+        OnPropertyChanged(nameof(MorphIterEnabledLabel));
+        OnPropertyChanged(nameof(MorphHint));
+        OnPropertyChanged(nameof(SelectedMorphFilterDisplay));
+        OnPropertyChanged(nameof(SelectedMorphFilter));
         OnPropertyChanged(nameof(BlurRadiusLabel));
         OnPropertyChanged(nameof(BlurAsSharpenLabel));
         OnPropertyChanged(nameof(HisteqTitle));
